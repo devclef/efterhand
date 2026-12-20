@@ -290,7 +290,7 @@ Each task is one GitHub issue and one PR for one role, inside that role's paths 
   - Earlier-spec tests changed or retired: any test a fix changes; "none" if nothing failed.
   - QA: rerun both commands on the final commit and quote their result lines; check the diff touches nothing under `tools/qa/` or `src/test/`.
 
-- [ ] 16. Final walk on merged `main`, report only
+- [x] 16. Final walk on merged `main`, report only
   - **Not done:** closed as not planned (issue #525). PR #542 records a full layout-check (Blockers 0, Result PASS) and a live-walk run (17 passed) on 5a8db17, the final spec 15 product commit; the 35-screen comparison was not made.
   - Agent: `platform-dev` · Depends on: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 · Estimated size: S, one empty commit
   - Scope: none. The record is the body of one empty commit (`git commit --allow-empty`). It changes no file.

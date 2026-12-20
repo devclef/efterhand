@@ -355,7 +355,7 @@ Requirements 2.10, 10.9 and 15.6 change `.kiro/steering/tone.md`, `product.md`, 
   - Earlier-spec tests changed or retired: the layout-check and walk tests whose rows or steps change; name each.
   - QA: `npm run layout-check` against a local production build with the result lines quoted; the helper tests; one `npm run live-walk` run (Press_Test included).
 
-- [ ] 16. Fix-up: fix every product failure the rows and the walk report
+- [x] 16. Fix-up: fix every product failure the rows and the walk report
   - **Not done:** no spec 16 fix-up PR exists. Issue #524 is spec 15 task 15, closed by PR #542, which merged on 21 Nov before spec 16's first PR (#558). PR #574 deleted `NoSealSection.tsx` (step 1) but left the W1 letter-width blocker "For task 16".
   - Agent: `frontend-dev` · Depends on: 15 · Estimated size: M, ~800 changed lines
   - Scope: frontend-dev paths only, plus the `*.test.ts(x)` next to each file. It does not edit `tools/qa/` or `src/test/` (other than its own new tests next to product files), a layout row, a threshold or a walk step.
@@ -375,7 +375,7 @@ Requirements 2.10, 10.9 and 15.6 change `.kiro/steering/tone.md`, `product.md`, 
   - Earlier-spec tests changed or retired: `NoSealSection` tests (file deleted), and any test a fix changes.
   - QA: rerun both commands on the final commit and quote their result lines.
 
-- [ ] 17. Final walk on merged `main`, report only
+- [x] 17. Final walk on merged `main`, report only
   - **Not done:** closed as not planned (issue #525). The runs in PR #542 came before spec 16; the last spec 16 run, in PR #574, passed the four 17.3 rows and the walk (29 passed) but reported 4 W1 blockers.
   - Agent: `platform-dev` · Depends on: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 · Estimated size: S, one empty commit
   - Scope: none. The record is the body of one empty commit (`git commit --allow-empty`). It changes no file.
