@@ -1,0 +1,176 @@
+{
+  "name": "frontend-dev",
+  "description": "Revenant UI engineer: pages, components, styling, cards, .ics, recall wording, persona text.",
+  "prompt": "file://./prompts/frontend-dev.md",
+  "tools": [
+    "fs_read",
+    "fs_write",
+    "execute_bash",
+    "grep",
+    "glob",
+    "code",
+    "@playwright"
+  ],
+  "allowedTools": [
+    "fs_read",
+    "grep",
+    "glob",
+    "code",
+    "@playwright"
+  ],
+  "includeMcpJson": false,
+  "mcpServers": {
+    "playwright": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "PLAYWRIGHT_MCP_OUTPUT_DIR=\"$HOME/kiro/revenant-crew/dev-shots\" exec npx -y @playwright/mcp@0.0.83 --headless --browser chromium --isolated --file-paths absolute"
+      ],
+      "timeout": 120000
+    }
+  },
+  "hooks": {
+    "stop": [
+      {
+        "command": "node tools/hooks/tone-check.mjs --role frontend-dev",
+        "timeout_ms": 60000
+      },
+      {
+        "command": "python3 tools/hooks/scope-check.py --role frontend-dev",
+        "timeout_ms": 60000
+      }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://.kiro/agents/prompts/common.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          ".env.example",
+          "content/personas/**",
+          "package-lock.json",
+          "package.json",
+          "public/**",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx",
+          "src/app/**/*.css",
+          "src/app/**/*.tsx",
+          "src/app/fonts/**",
+          "src/components/**",
+          "src/lib/cards/**",
+          "src/lib/ics/**",
+          "src/lib/personas/**",
+          "src/lib/recall/**",
+          "src/test/integration/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/**",
+          ".github/**",
+          "tools/agents/**",
+          "tools/dispatcher/**",
+          "tools/hooks/**",
+          "scripts/check.sh"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm *",
+          "npx *",
+          "node *",
+          "bash scripts/check.sh*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "git add *",
+          "git commit *",
+          "git merge*",
+          "git rev-parse*",
+          "git ls-files*",
+          "ls*",
+          "mkdir *",
+          "pwd",
+          "docker run*",
+          "docker rm*",
+          "docker stop*",
+          "npm run build",
+          "npm start*",
+          "npm run db:migrate",
+          "npm run seal-personas*",
+          "PORT=* npm start*",
+          "PORT=* DATABASE_URL=* npm start*",
+          "RP_ID=* npm start*",
+          "DATABASE_URL=* npm run db:migrate",
+          "DATABASE_URL=* npm run seal-personas*",
+          "DATABASE_URL=* npm run fetch-figures*",
+          "kill *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git push*",
+          "git remote*",
+          "git config*",
+          "git reset*",
+          "git checkout main*",
+          "gh *",
+          "sudo *",
+          "kubectl *",
+          "helm install*",
+          "helm upgrade*",
+          "rm -rf /*",
+          "rm -rf ~*",
+          "env",
+          "printenv*",
+          "*github.com*",
+          "*api.github*",
+          "cd *",
+          "*&& cd *",
+          "*; cd *",
+          "pushd *",
+          "*--prefix*",
+          "npm -g*",
+          "npm * -g*",
+          "npm *--global*",
+          "npx --yes*",
+          "*~/*",
+          "*$HOME*",
+          "*/home/*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "playwright/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "playwright/browser_run_code_unsafe",
+          "playwright/browser_file_upload"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "model": "claude-opus-5.5"
+}

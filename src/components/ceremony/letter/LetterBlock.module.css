@@ -1,0 +1,167 @@
+/* Feature: 07-judge-journey (spec task 5, R13); spec 09 L6 (task 18, step 1)
+ *
+ * The letter stage. The Caption_Block sits on the desk (dark) in the sans. The
+ * paper below it sets its own text colour (--ink), so no paper text inherits
+ * the desk's light ink. Nothing here applies a mask, clip or fade to the letter
+ * text (R13.4). The colour tokens fall back to their literal values so this
+ * block renders the same when the scene tokens are not loaded. */
+
+.letterBlock {
+  position: relative;
+  text-align: left;
+}
+
+/* The Caption_Block: the Stage heading, the labels, and the Seal_Verdict with
+   its Fingerprint. It is on the dark, so it sets light text and the sans. The
+   child selectors keep the caption colours off the Fingerprint's own text. */
+.caption {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-sans);
+  color: var(--text, #f5f3ff);
+  margin: 0 0 1rem;
+}
+
+.caption > h2 {
+  color: var(--text, #f5f3ff);
+}
+
+.caption > p {
+  color: var(--muted, #bdb4dc);
+}
+
+/* The letter Stage focuses this heading and scrolls it into view (spec 11 P4.4).
+   The Top_Bar is fixed and at most 96 px tall (reveal.module.css --topbar-clear),
+   so the heading clears it with the same margin as the Figures_Heading. */
+.caption > h2 {
+  scroll-margin-top: calc(96px + 0.75rem);
+}
+
+/* Focus in the caption is the desk's light ring, since the caption is on the
+   dark. The selector is 0,3,0 (.letterBlock .caption plus :focus-visible), so
+   it wins over the ink ring from .flow :focus-visible (0,2,0) in
+   reveal.module.css whatever the stylesheet order. */
+.letterBlock .caption :focus-visible {
+  outline: 2px solid var(--text, #f5f3ff);
+  outline-offset: 2px;
+}
+
+/* The paper: flat --paper, the Letter_Text alone. The paper's top and bottom
+   padding are at most 1.5 rem each, so the empty space above and below the
+   letter is at most 48 px (spec 10 C7.3). */
+.paper {
+  --ink: #1f1b16;
+  position: relative;
+  color: var(--ink);
+  background-color: var(--paper, #f4ecd8);
+  border-radius: 6px;
+  padding: var(--paper-pad);
+  margin: 0;
+  text-align: left;
+}
+
+/* The global `p` rule adds a 1.25em bottom margin. Inside the paper that margin
+   is empty space under the letter, so the paper's Letter_Text paragraph sets it
+   to 0 and the paper's padding alone sets the space below the text (C7.3). */
+.paper > p {
+  margin: 0;
+}
+
+/* The sheet holds the paper, the Light_Shaft and the creases. It is as tall as
+   the paper (the article is its only in-flow child), so the creases at 1/3 and
+   2/3 of the sheet are at 1/3 and 2/3 of the paper. It unfolds as one. */
+/* --paper-pad is the paper's inline and block padding. It lives on the sheet so
+   the creases (children of the sheet, not of the paper) can read
+   --letter-pad-x, which is the same value (issue #476, R2). */
+.sheet {
+  --paper-pad: clamp(1rem, 3vw, 1.5rem);
+  --letter-pad-x: var(--paper-pad);
+  position: relative;
+}
+
+/* At 900 px and wider the letter Stage centres this sheet at 680 px at most
+   (issue #476, R1). Below 900 px the sheet keeps the spec 08 R3.3 layout. */
+@media (min-width: 900px) {
+  .sheet {
+    width: min(680px, 100%);
+    margin-inline: auto;
+  }
+}
+
+/* The Light_Shaft: the lit band above the paper, which lights its top edge and
+   the dark around it. It is a gradient only, no solid fill, and it sits behind
+   the Caption_Block. Its band is at most 80 px below 600 px (phone sizes, spec
+   09 L7). It is decorative, so it takes no pointer events. */
+.lightShaft {
+  position: absolute;
+  left: -0.5rem;
+  right: -0.5rem;
+  bottom: 100%;
+  height: 80px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--purple, transparent) 35%, transparent),
+    transparent
+  );
+}
+
+@media (min-width: 600px) {
+  .lightShaft {
+    height: 120px;
+  }
+}
+
+/* Calm, light and still letters mark the shaft static (LetterBlock.tsx sets
+   data-light="static"). It rests at its final state with no animation. The
+   reduced-motion rule does the same for the OS preference. */
+.lightShaft[data-light="static"] {
+  transform: none;
+  opacity: 1;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightShaft {
+    transform: none;
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* A crease: a hairline with a light line under it (design.md, Creases). It is
+   drawn as two segments, one in each side padding of the paper, so the text
+   column never has a line across it (issue #476, R2). Decorative only. */
+.crease {
+  position: absolute;
+  height: 0;
+  border-top: 1px solid rgba(31, 27, 22, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+/* The left and right segments fill the side padding (--letter-pad-x). The
+   padding never resolves below 8 px (its minimum is 0.875rem, 14 px), so no
+   container rule hides the segments. */
+.crease[data-crease="left"] {
+  left: 0;
+  width: var(--letter-pad-x);
+}
+
+.crease[data-crease="right"] {
+  right: 0;
+  width: var(--letter-pad-x);
+}
+
+/* Below LETTER_NARROW_PX (600 px) the paper padding tightens, so the
+   Letter_Text keeps at least 280 px at 360 px wide (spec 08, R3.3). */
+@media (max-width: 599.98px) {
+  .letterBlock {
+    padding: 0.5rem;
+  }
+
+  .sheet {
+    --paper-pad: 0.875rem;
+  }
+}

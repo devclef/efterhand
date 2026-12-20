@@ -1,0 +1,187 @@
+/*
+ * Feature: 13-the-seal, restyled for 14-write-desk (spec 14, S6.1 to S6.7).
+ *
+ * The envelope is one control, drawn on the dark Seal step surface. Its paper
+ * is the cream #f1e4c8 and its text is the caption ink, set here on the paper.
+ * The wax is the only orange (--wax). The focus ring is --accent. Every
+ * focusable part is at least 44 CSS px square (P1.2).
+ *
+ * --press-progress (0 to 1) is written by usePressEnvelope each frame. The
+ * wax grows with it from a 44 px floor at rest to its full size at 1.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* The envelope is 440 px at most and never wider than its press column (S6.1, S6.8). */
+.press {
+  --press-progress: 0;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  width: min(440px, 100cqi);
+  aspect-ratio: 1.55;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.press[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.press:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.envelope {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background-color: #f1e4c8;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* The flap: a triangle whose point lies on the vertical centre line (S6.1). */
+.flap {
+  position: absolute;
+  inset: 0;
+  background-color: #e6d5b2;
+  clip-path: polygon(0 0, 100% 0, 50% 58%);
+}
+
+/* The sealing caption, bottom left, display only (S6.2). */
+.caption {
+  position: absolute;
+  left: 20px;
+  bottom: 16px;
+  max-width: calc(100% - 40px);
+  font-family: var(--font-sans);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #4a4036;
+}
+
+/* The ghost pressed into the wax (spec 15, task 9). It is inside the wax, so
+ * it shares the wax's opacity and press transform. The fill is a darker wax
+ * tone with a light lip, so the relief reads in every seal state. */
+.relief {
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 64%;
+  height: 64%;
+  fill: rgba(92, 34, 4, 0.42);
+  filter: drop-shadow(0 1px 0 rgba(255, 214, 170, 0.45));
+  pointer-events: none;
+}
+
+/*
+ * The wax: 112 px at 440 px wide, in proportion below that (S6.3). At rest it
+ * is 44 px, the smallest visible seal (issue #586). Progress 1 gives the full
+ * size, so the width interpolates from 44 px to the full size.
+ */
+.wax {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: calc(
+    44px + (min(440px, 100cqi) * 112 / 440 - 44px) * var(--press-progress)
+  );
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--wax);
+  transform: translate(-50%, -50%);
+}
+
+/* Unready: the seal shows at 35 % before a backup choice (spec 15, task 9). */
+.press[aria-disabled="true"] .wax {
+  opacity: 0.35;
+}
+
+/* A running passkey prompt or sealing keeps the wax whole: full opacity and no
+ * halo, while aria-disabled stays "true" on the press (S6.4). */
+.press[data-press-running][aria-disabled="true"] .wax {
+  opacity: 1;
+  box-shadow: none;
+}
+
+/*
+ * The double halo marks a ready press (S6.5). No halo under reduced motion or
+ * Calm_Mode, which is the :root[data-calm] attribute set by the Calm control.
+ */
+.press[data-ready] .wax {
+  box-shadow:
+    0 0 0 10px rgba(255, 123, 28, 0.18),
+    0 0 0 22px rgba(255, 123, 28, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press[data-ready] .wax {
+    box-shadow: none;
+  }
+}
+
+:root[data-calm] .press[data-ready] .wax {
+  box-shadow: none;
+}
+
+/*
+ * The three pool stages (P3). usePressEnvelope sets data-pool-stage only when
+ * the stage changes, so the shape swaps three times per hold. Progress still
+ * drives size through the transform on .wax alone.
+ *   bead: a small flat drop, the first wax to gather.
+ *   spread: a lobed blob, the wax spreading under the press.
+ *   full: the finished round pool, the same shape as the unstaged .wax.
+ */
+.press[data-pool-stage="bead"] .wax {
+  aspect-ratio: 2 / 1;
+  border-radius: 50%;
+}
+
+.press[data-pool-stage="spread"] .wax {
+  aspect-ratio: 1.15 / 1;
+  border-radius: 46% 54% 50% 50% / 52% 44% 56% 48%;
+}
+
+.press[data-pool-stage="full"] .wax {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+/* The one status line (S6.7). Muted and accent are the only two colours, both on the dark surface. */
+.line {
+  box-sizing: border-box;
+  min-height: 2lh;
+  margin: 0;
+  max-width: 36ch;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #bdb4dc;
+}
+
+.line[data-tone="muted"] {
+  color: #bdb4dc;
+}
+
+.line[data-tone="accent"] {
+  color: #ff9a4d;
+}

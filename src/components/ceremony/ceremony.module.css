@@ -1,0 +1,254 @@
+/*
+ * Shared Ceremony styles: focus rings and the rules every
+ * Stage shares (R1.7).
+ *
+ * R1.7: the Ceremony never edits src/app/globals.css. All of its colours,
+ * tokens and global-looking rules live here, in a CSS module under
+ * src/components/ceremony/. The desk uses the scene tokens (--bg, --text,
+ * --muted) and the dark-desk surfaces are the counterparts to the paper tokens in globals.css; paper surfaces (the
+ * envelope, the letter, the stamps) keep --paper / --paper-deep and the
+ * globals.css text tokens unchanged.
+ *
+ * Contrast (see design.md "Colour and contrast", verified by contrast.test.ts
+ * / Property 22): on the desk, every text token clears WCAG 2.2 AA on the
+ * desk surface (--bg). Tokens are kept as 6-digit hex so the contrast test can parse them.
+ *
+ * Neutrality (neutrality.md, R10.1): no colour here depends on any value or
+ * direction. A figure that rose and one that fell are drawn with identical
+ * rules; there is no green/red and no directional semantics anywhere.
+ */
+
+/* --- Paper shading token (R1.7) --- */
+
+.desk {
+  /* Dark surfaces and their text come from the scene tokens (scene/tokens.css),
+     so the desk, the controls and the DEMO label share one palette. Every
+     text token here sits on --bg and clears AA there. */
+  --demo-label-ink: var(--text);
+  --demo-label-rule: var(--line);
+  color: var(--text);
+  background-color: var(--bg);
+
+  /* The darkest shading under text on a paper panel sitting on the desk (the
+     envelope, the letter, the stamps). Paper panels keep the globals.css
+     text tokens; --paper-shadowed is their deepest shaded surface, on which
+     the lowest text token still clears AA (see design.md
+     "Colour and contrast", verified by contrast.test.ts / Property 22). It
+     lives here, not in globals.css, because the Ceremony never edits
+     globals.css (R1.7). */
+  --paper-shadowed: #d9cba9;
+}
+
+/* --- Focus rings (R11.8) --- */
+
+/*
+ * Focus indicators are 2px and at least 9:1 against their surface:
+ *   - --ink on paper surfaces (the globals.css ink token),
+ *   - --text on the desk.
+ * Up and down, past and present all share these rules; focus colour never
+ * encodes a value or direction (neutrality.md).
+ */
+.desk :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Paper surfaces that sit on the desk keep the ink focus ring. */
+.onPaper :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/*
+ * A Stage heading is given focus programmatically when its Stage appears
+ * (it carries tabIndex={-1}). It draws no ring for a script or pointer focus:
+ * the heading rule in globals.css (spec 09 A12.1) hides it, and the
+ * :focus-visible rings above show it for keyboard users only.
+ */
+h1[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus,
+[data-step-heading]:focus {
+  outline: none;
+}
+
+/*
+ * The Calm and Skip controls (CeremonyRoot.tsx). They sit on the desk, not in
+ * a paper panel, so they use the desk tokens and never the browser's default
+ * button look. `.desk` (above) sets --text and the desk background on the
+ * element; this rule then sets the lit-desk surface and a solid ink border.
+ * --bg is the lit-desk surface that the contrast test checks for --text
+ * text, so the label clears AA there.
+ * The border is --text, which clears the 3:1 non-text contrast minimum
+ * (WCAG 1.4.11) on the lit desk.
+ */
+.deskControl {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  max-width: 100%;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.deskControl:hover {
+  background-color: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deskControl {
+    transition: none;
+  }
+}
+
+/* The control carries `.desk` itself, so `.desk :focus-visible` (a descendant
+   rule) does not reach it. This gives it the same 2px desk-ink ring. */
+.deskControl:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* --- Shared Ceremony rules (R1.7) --- */
+
+/*
+ * The region that wraps a whole Ceremony page. Centres the stage and keeps a
+ * readable measure; carries no judgement colour.
+ */
+.ceremony {
+  position: relative;
+  min-height: 100%;
+}
+
+/*
+ * The region itself is a -1 tab stop that receives focus when a Stage changes
+ * (CeremonyRoot.tsx). It is a container, not a control, so it draws no focus
+ * ring. The rings above (`.desk :focus`, `.onPaper :focus`) still apply to the
+ * controls and headings inside it. This rule comes after them and has the same
+ * specificity, so it wins.
+ */
+.ceremony:focus,
+.ceremony:focus-visible {
+  outline: none;
+}
+
+/*
+ * A Stage fades in over STAGE_FADE_MS (constants.ts). The animation is
+ * decorative only: it never inserts, removes or reorders content.
+ */
+.stageFade {
+  animation: ceremony-stage-fade 400ms ease both;
+}
+
+@keyframes ceremony-stage-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * A spec 03 Stage that the Ceremony has not rebuilt yet renders its paper view
+ * inside a surface on the desk (R18.4).
+ */
+.onPaper {
+  margin: 0 auto;
+  max-width: var(--measure);
+}
+
+/*
+ * The polite live region (LiveRegion.tsx, R3.1). Visually hidden but present
+ * for assistive technology: it is heard, never seen. The clip/size recipe
+ * keeps it off-screen without display:none or visibility:hidden (which would
+ * stop a screen reader announcing it). It carries no colour or direction, so
+ * it treats then, now, a rise and a fall identically (neutrality.md, R10.1).
+ */
+.liveRegion {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Calm_Mode / prefers-reduced-motion: no decorative motion runs (R11).
+ * Both the OS preference and the judge's Calm control resolve to
+ * data-ceremony-motion="calm" on the root; the media query covers the OS
+ * preference directly.
+ */
+.ceremony[data-ceremony-motion="calm"] .stageFade,
+.ceremony[data-ceremony-motion="light"] .stageFade {
+  animation-duration: 120ms; /* CALM_FADE_MS: at most 150 (R11.2) */
+}
+
+.ceremony[data-ceremony-motion="calm"] .stageFade {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageFade {
+    animation: none;
+  }
+}
+
+/*
+ * The sound note beside the sound toggle (CeremonyRoot.tsx). It carries `.desk`
+ * itself, so the desk tokens reach it, and it uses the softer desk ink, which
+ * clears AA on every desk surface.
+ */
+.soundNote {
+  display: block;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/*
+ * The letter Stage (data-letter-stage, reveal/Reveal.tsx). At 900 px and wider
+ * it is a one-track grid that centres the Letter_Block; the paper (.sheet,
+ * 680 px at most, LetterBlock.module.css) centres inside that block. Below
+ * 900 px the spec 08 R3.3 layout stays. The Ghost is absolutely positioned, so
+ * it is never in this grid and cannot move the column (issue #476, R1).
+ * CeremonyRoot imports this module on the reveal page, so the rule applies there.
+ */
+@media (min-width: 900px) {
+  .ceremony [data-letter-stage] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .ceremony [data-letter-stage] > * {
+    width: 100%;
+  }
+}
+
+/*
+ * Clearance under the Step_Track (CeremonyRoot.tsx, StepTrack). At 900 px and
+ * wider the first line of a Stage (the "A letter from" line on Remember, the
+ * "You remembered, just now" heading on Break the seal) sits at least 16 px
+ * below the track. Below 900 px the spacing stays as it was.
+ */
+@media (min-width: 900px) {
+  .ceremony [data-step-track] + [data-stage-content] {
+    padding-block-start: 1rem;
+  }
+}

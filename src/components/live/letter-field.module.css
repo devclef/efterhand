@@ -1,0 +1,74 @@
+/*
+ * The letter textarea on the live Write step (spec 09 W1).
+ *
+ * The field is a serif surface, the one place outside the Letter_Text module
+ * that sets --font-serif (see src/test/serif-scope.test.ts). It reads --paper
+ * and --ink from the scene tokens, so its text keeps the same ink on every
+ * paper surface.
+ *
+ * The field shows a fixed number of lines at each width. WriteForm grows the
+ * field to its content with an inline height; the CSS minimum below keeps it
+ * at least as tall as --letter-lines, and the field scrolls inside itself past
+ * its cap.
+ */
+
+.letterField {
+  --letter-lines: 10;
+
+  box-sizing: border-box;
+  /* Never wider than the Writing_Column that holds it (live.module.css). */
+  max-width: 100%;
+  font-family: var(--font-serif);
+  line-height: 1.6;
+  padding: 1rem;
+  background-color: var(--paper);
+  color: var(--ink);
+  min-height: calc(var(--letter-lines) * 1em * 1.6 + 2rem + 2px);
+  overflow-y: auto;
+}
+
+@supports (height: 1lh) {
+  .letterField {
+    min-height: calc(var(--letter-lines) * 1lh + 2rem + 2px);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .letterField {
+    --letter-lines: 6;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .letterField {
+    --letter-lines: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  .letterField {
+    --letter-lines: 10;
+  }
+}
+
+/*
+ * The serif for the Letter_Sheet's textarea on the Write desk (spec 14, W5.1).
+ * It lives here because this module is the live letter field, one of the two
+ * serif modules that src/test/serif-scope.test.ts allows. Only the font family
+ * is set here; the size, rules and colour come from sheet.module.css.
+ */
+
+.sheetLetter {
+  font-family: var(--font-serif);
+}
+
+/*
+ * The serif for the Letter_Sheet's salutation and sign-off (spec 14, W4.2,
+ * W4.4: EB Garamond italic). They sit here, not in sheet.module.css, because
+ * src/test/serif-scope.test.ts allows the serif only in this module and the
+ * Letter_Text module. sheet.module.css sets no font-family on them.
+ */
+.sheetSerif {
+  font-family: var(--font-serif);
+  font-style: italic;
+}

@@ -1,0 +1,73 @@
+{
+  "personas": [
+    {
+      "key": "us-maya",
+      "display_name": "Maya",
+      "intro_line": "Maya, who works early shifts at a clinic, writes on a November Sunday about her commute, filling the tank and Saturday deliveries.",
+      "region": "United States",
+      "letter_id": "kpEJa0qqTmWhhdHxGEKKYw",
+      "envelope_hash": "dae5a84170010fd03f7ceed0715457b63fa01375daaa9bf37cb4258d5c3acf92",
+      "written_as_of": "2024-11-17",
+      "opens_at": "2026-11-17T00:00:00.000Z",
+      "metrics": [
+        {
+          "metric_id": "us-gasoline-regular",
+          "recall_subject": "a gallon of regular gasoline"
+        },
+        {
+          "metric_id": "us-diesel",
+          "recall_subject": "a gallon of diesel"
+        }
+      ],
+      "letter_path": "letters/us-maya.txt"
+    },
+    {
+      "key": "eu-tomas",
+      "display_name": "Tomás",
+      "intro_line": "Tomás, who works shifts at a hospital pharmacy, writes on a November Sunday about his commute, the car and the market with Inês.",
+      "region": "European Union",
+      "letter_id": "700DMH1MEVBPnIGF_Q8t1w",
+      "envelope_hash": "98260fdff3e7ddc81be70e3840604a678fa95edf9755d3fc12f81097d2345619",
+      "written_as_of": "2024-11-17",
+      "opens_at": "2026-11-17T00:00:00.000Z",
+      "metrics": [
+        {
+          "metric_id": "eu-petrol-euro95",
+          "recall_subject": "a litre of unleaded petrol"
+        },
+        {
+          "metric_id": "eu-diesel",
+          "recall_subject": "a litre of diesel"
+        }
+      ],
+      "letter_path": "letters/eu-tomas.txt"
+    },
+    {
+      "key": "us-priya",
+      "display_name": "Priya",
+      "intro_line": "Priya, who teaches a Saturday class, writes on a November Sunday about her week, a plan with her sister and a choice at work.",
+      "region": "United States",
+      "letter_id": "qD78HLsrYGy6oIpbo76q4Q",
+      "envelope_hash": "6cd59b1abba3af90bdb47262b27af0959c7bee47bb7b1c51dd490b1901fa51a5",
+      "written_as_of": "2024-11-17",
+      "opens_at": "2026-11-17T00:00:00.000Z",
+      "metrics": [],
+      "author_questions": [
+        "What am I looking forward to most right now?",
+        "What am I worried about right now?"
+      ],
+      "letter_path": "letters/us-priya.txt"
+    }
+  ],
+  "retired_letter_ids": [
+    "wom_GdH6gqP6AGgnyhIMgA",
+    "GNUIStxJIx6BBmZXHGHBnA",
+    "Qbm5FLgjOC6vJiRAy5Wh0g",
+    "ydsos6hcjdEUOs3sK42RQg",
+    "8t6Bz4bWlaUky-byt1mzGg",
+    "CFtrFrKUnj-R-71e819chQ",
+    "NvKu8C4wTJsMYe8uv1AkAQ",
+    "zGQh3PULIzdSxkyu9elzUA",
+    "9cvEPNCigWy7H7peQprIWg"
+  ]
+}

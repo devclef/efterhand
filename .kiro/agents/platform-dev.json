@@ -1,0 +1,171 @@
+{
+  "name": "platform-dev",
+  "description": "Revenant platform engineer: scaffold, config, health routes, DB client and migrations, Dockerfile, Helm chart.",
+  "prompt": "file://./prompts/platform-dev.md",
+  "tools": [
+    "fs_read",
+    "fs_write",
+    "execute_bash",
+    "grep",
+    "glob",
+    "code"
+  ],
+  "allowedTools": [
+    "fs_read",
+    "grep",
+    "glob",
+    "code"
+  ],
+  "includeMcpJson": false,
+  "mcpServers": {},
+  "hooks": {
+    "stop": [
+      {
+        "command": "python3 tools/hooks/scope-check.py --role platform-dev",
+        "timeout_ms": 60000
+      }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://.kiro/agents/prompts/common.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "*.config.*",
+          ".dockerignore",
+          ".env.example",
+          ".gitignore",
+          ".nvmrc",
+          "Dockerfile",
+          "README.md",
+          "deploy/**",
+          "docs/video-script.md",
+          "docs/writeup-gaps.md",
+          "drizzle.config.*",
+          "drizzle/**",
+          "next-env.d.ts",
+          "package-lock.json",
+          "package.json",
+          "public/**",
+          "scripts/check-js-budget.mjs",
+          "scripts/migrate.mjs",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx",
+          "src/app/api/health/**",
+          "src/app/globals.css",
+          "src/app/layout.tsx",
+          "src/app/page.tsx",
+          "src/lib/*.test.ts",
+          "src/lib/*.ts",
+          "src/lib/db/**",
+          "src/middleware.test.ts",
+          "src/middleware.ts",
+          "src/test/**",
+          "src/test/integration/**",
+          "tools/qa/**",
+          "tsconfig.json"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/**",
+          ".github/**",
+          "tools/agents/**",
+          "tools/dispatcher/**",
+          "tools/hooks/**",
+          "scripts/check.sh"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm *",
+          "npx *",
+          "node *",
+          "bash scripts/check.sh*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "git add *",
+          "git commit *",
+          "git merge*",
+          "git rev-parse*",
+          "git ls-files*",
+          "ls*",
+          "mkdir *",
+          "pwd",
+          "docker build*",
+          "docker run*",
+          "docker rm*",
+          "docker stop*",
+          "docker logs*",
+          "helm lint*",
+          "helm template*",
+          "curl *localhost*",
+          "curl *127.0.0.1*",
+          "npm run build",
+          "npm start*",
+          "npm run db:migrate",
+          "npm run seal-personas*",
+          "PORT=* npm start*",
+          "PORT=* DATABASE_URL=* npm start*",
+          "RP_ID=* npm start*",
+          "DATABASE_URL=* npm run db:migrate",
+          "DATABASE_URL=* npm run seal-personas*",
+          "DATABASE_URL=* npm run fetch-figures*",
+          "WALK=1 npm *",
+          "DATABASE_URL=* WALK=1 npm *",
+          "kill *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git push*",
+          "git remote*",
+          "git config*",
+          "git reset*",
+          "git checkout main*",
+          "gh *",
+          "sudo *",
+          "kubectl *",
+          "helm install*",
+          "helm upgrade*",
+          "rm -rf /*",
+          "rm -rf ~*",
+          "env",
+          "printenv*",
+          "*github.com*",
+          "*api.github*",
+          "cd *",
+          "*&& cd *",
+          "*; cd *",
+          "pushd *",
+          "*--prefix*",
+          "npm -g*",
+          "npm * -g*",
+          "npm *--global*",
+          "npx --yes*",
+          "*~/*",
+          "*$HOME*",
+          "*/home/*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "model": "claude-opus-5.5"
+}

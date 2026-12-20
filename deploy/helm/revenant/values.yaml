@@ -1,0 +1,157 @@
+# Default values for the Revenant chart.
+# Every setting is documented here; the chart README mirrors this file.
+# No secret values live here — all secrets come from an existing Kubernetes
+# Secret (see `existingSecret` below). See deploy.md and tech.md.
+
+# -- Number of web Deployment replicas. Keep at 1 in the MVP: migrations run in
+# an init container of the web pod, so more than one replica would run them
+# concurrently. Moving to >1 requires a separate migration Job first.
+replicaCount: 1
+
+image:
+  # -- Container image repository. One image serves web, migrations and the
+  # daily fetch job.
+  repository: ghcr.io/devclef/revenant
+  # -- Image tag. Empty falls back to the chart's appVersion. Never rely on
+  # `latest`. Use a full git SHA or a `v*` version in production; `dev` is a
+  # moving tag for the iterative cycle only (needs pullPolicy: Always).
+  tag: ""
+  # -- Image pull policy. IfNotPresent for pinned tags; use Always only with the
+  # moving `dev` tag.
+  pullPolicy: IfNotPresent
+
+service:
+  # -- Service type. ClusterIP; the app is reached through the Ingress.
+  type: ClusterIP
+  # -- Service port. The web container listens on 3000 (Next.js standalone).
+  port: 3000
+
+# -- Public hostname served by the Ingress. MUST equal `rpId`: passkeys are
+# bound to this origin, so TLS and a matching host are required.
+host: revenant.devclef.se
+
+# -- WebAuthn Relying Party ID. Passkeys are bound to this domain. Must match
+# the Ingress `host` and the registrable domain of `appOrigin`.
+rpId: revenant.devclef.se
+
+# -- Full origin (scheme + host) the app runs on. Used for WebAuthn and
+# absolute links. Must be https and match `host`.
+appOrigin: https://revenant.devclef.se
+
+ingress:
+  # -- Create an Ingress for the web Service.
+  enabled: true
+  # -- IngressController class name. Empty uses the cluster's default class.
+  className: ""
+  # -- cert-manager ClusterIssuer that issues the TLS certificate for `host`.
+  clusterIssuer: letsencrypt-prod
+
+# -- Name of an existing Kubernetes Secret holding all sensitive values. The
+# chart NEVER renders secret values; create this Secret out of band. Required
+# keys:
+#   DATABASE_URL      — postgres connection string the app and migrations use
+#   POSTGRES_PASSWORD — password for the bundled Postgres
+# Source API keys (e.g. BLS_API_KEY, EIA_API_KEY) are added to this Secret as
+# the fetch job needs them.
+existingSecret: revenant
+
+postgres:
+  # -- Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here.
+  enabled: true
+  # -- Postgres image, pinned to a major version. Also provides `pg_isready`
+  # for the wait-for-postgres init container.
+  image: postgres:17-alpine
+  service:
+    # -- In-cluster Service name the app connects through. Never exposed via
+    # Ingress.
+    name: postgres
+    # -- Postgres Service port.
+    port: 5432
+  storage:
+    # -- PersistentVolumeClaim size for Postgres data.
+    size: 5Gi
+    # -- StorageClass for the PVC. Empty uses the cluster default (Harvester
+    # CSI on this cluster).
+    className: ""
+
+demo:
+  # -- Seal the demo persona letters in the migrate init container, after the
+  # schema migrations succeed. When true, the migrate init container runs
+  # `node scripts/migrate.mjs && node scripts/seal-personas.mjs`; when false it
+  # runs `node scripts/migrate.mjs` alone. A non-zero exit from either step
+  # fails the init container, so the web container never starts.
+  sealPersonas: true
+
+# -- Turn on the real sealing flow. Renders REAL_SEALING as "on" when true and
+# "off" otherwise. The app reads it on the server only (src/lib/feature-flags.ts).
+realSealing: false
+
+figures:
+  # -- Where GET /api/figures reads figures from. `db` serves the figures the
+  # daily fetch job stored; `file` serves the bundled demo figures. Written to
+  # the FIGURES_SOURCE variable in the ConfigMap. Only `db` or `file` are
+  # accepted.
+  source: db
+
+fetchFigures:
+  # -- Render the daily figure fetch CronJob (scripts/fetch-figures.mjs).
+  enabled: true
+  # -- Cron schedule for the fetch, in `timeZone`. Default: 06:17 every day.
+  schedule: "17 6 * * *"
+  # -- IANA time zone the schedule is evaluated in.
+  timeZone: "Etc/UTC"
+  # -- Seconds after the scheduled time a run may still start if it was missed.
+  # Empty or 0 leaves the Kubernetes default (no deadline).
+  startingDeadlineSeconds: 600
+  # -- Seconds a single fetch run may take before Kubernetes stops it. Empty or
+  # 0 leaves it unlimited.
+  activeDeadlineSeconds: 1800
+  # -- Successful CronJob runs kept. Minimum 1.
+  successfulJobsHistoryLimit: 3
+  # -- Failed CronJob runs kept. Minimum 1.
+  failedJobsHistoryLimit: 3
+  # -- Run the figure fetch once as a Job on every install and upgrade, so the
+  # figures exist before the first scheduled run. Its logs are in the Job named
+  # `<fullname>-fetch-seed-r<revision>`. Set to false to skip the seed run.
+  seedOnDeploy: true
+  # -- Seconds the seed Job waits for the database schema (created by the
+  # migrate init container of the web pod) before it gives up. A seed run that
+  # times out fails the Job; the scheduled CronJob still runs daily.
+  seedWaitForSchemaSeconds: 600
+
+# -- Pod-level security context. Runs the whole pod as a non-root user.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+
+# -- Container-level security context for the web app. Non-root, no privilege
+# escalation, all capabilities dropped, read-only root filesystem.
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# -- CPU/memory requests and limits for the web container. Empty by default;
+# set per environment.
+resources: {}
+  # limits:
+  #   cpu: 500m
+  #   memory: 512Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 256Mi
+
+# -- Node selector for scheduling the web pod. Empty by default.
+nodeSelector: {}
+
+# -- Tolerations for the web pod. Empty by default.
+tolerations: []
+
+# -- Affinity rules for the web pod. Empty by default.
+affinity: {}

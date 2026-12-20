@@ -1,0 +1,905 @@
+/*
+ * Styles for the Opening_Flow, recall step and staged Reveal.
+ *
+ * Only the colour tokens from globals.css are used: --ink / --ink-soft for
+ * text, --paper / --paper-deep for surfaces, and --ink-soft for decoration only. There is no
+ * judgement colour anywhere -- no green/red, no directional semantics. A
+ * figure that rose and one that fell are drawn with the exact same classes
+ * (see .change, .figure below), so up and down get identical treatment
+ * (neutrality.md).
+ *
+ * R9.5: the @media (prefers-reduced-motion: reduce) block sets
+ *       transition: none and animation: none.
+ * R9.6: :focus-visible gets a 2px ink outline.
+ * R9.7 / R13.6: text uses --ink / --ink-soft; labels use --ink,
+ *       all AA on --paper per globals.css.
+ */
+
+/* --- Layout --- */
+
+.flow {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+/* Persona page only (spec 07, R5.18): the content column is left-aligned and
+   at most CONTENT_COLUMN_MAX wide, so it stays clear of the Ghost_Body_Box. */
+.flowPersona {
+  max-width: min(34rem, 46vw);
+  margin: 0;
+}
+
+/* Below 900 px the Ghost is centred low, so the column may be comfortably wide
+   above it: the tight 46vw cap is only needed at >=900 px where the Ghost sits
+   at 72 % of the frame. A wider narrow column keeps the card text readable. */
+@media (max-width: 899.98px) {
+  .flowPersona {
+    max-width: min(22rem, 92vw);
+  }
+
+  .flowPersona:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
+    padding-inline: 0;
+  }
+}
+
+/* Spec 08 R3.2: once the Ghost has left (letter, figures, close) the column
+   cap no longer applies. The grid below sets the widths instead. */
+.flowPersona:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
+  max-width: none;
+}
+
+/* Spec 12 X1: the Live_Reveal, embedded in the stepper's Reveal_Host (see
+   OpeningFlow.tsx `flowLive`). It is a centred column of at most 40 rem for the
+   Testify and Marks Stages. From the Letter Stage on it takes the full width of
+   the host, and below 900 px it has no side padding, so the Letter_Block and
+   the figures use the card's width. Only the three Stages after the Ghost has
+   left are changed; .flowPersona above is untouched. */
+.flowLive {
+  max-width: min(40rem, 100%);
+  min-width: 0;
+  margin: 0 auto;
+  overflow-wrap: break-word;
+}
+
+.flowLive:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
+  max-width: none;
+}
+
+@media (max-width: 899.98px) {
+  .flowLive:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
+    padding-inline: 0;
+  }
+}
+
+/* The Letter_Block is 560 px to 760 px wide when the host is wide enough, and
+   it fills a narrower host (a 390 px phone keeps at least 300 px). The paper
+   inside it keeps its own padding and word wrapping. */
+.flowLive .letterCol {
+  width: min(760px, 100%);
+  min-width: min(560px, 100%);
+  margin-inline: auto;
+}
+
+.view {
+  margin: 0 auto;
+}
+
+/* --- Still sealed / verification / errors --- */
+
+.sealed,
+.error {
+  /* Paper panels set their own ink, so text never inherits the desk's cream
+     colour (issue #119). */
+  --ink: #1f1b16;
+  color: var(--ink);
+  text-align: left;
+}
+
+.remaining {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain text button in the product voice; no judgement colour. Labels wrap
+   inside the button (spec 09 A8.1). */
+.button {
+  font: inherit;
+  color: var(--ink);
+  background-color: var(--paper-deep);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.5rem 1.1rem;
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.button:hover {
+  background-color: var(--paper);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* "Show everything": an outline control beside the Stage's primary button. Only
+   the primary button is orange (buttons.module.css), so this one stays plain. */
+.outlineButton {
+  font: inherit;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: transparent;
+  border: 1px solid #8f86ad;
+  border-radius: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.5rem 1.1rem;
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.outlineButton:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* --- Recall step --- */
+
+.recall {
+  text-align: left;
+}
+
+.recallHint {
+  color: var(--ink-soft);
+}
+
+/* Below 900 px the recall card keeps its question, field and Next button above
+   the fold at 360 x 640 (layout check R1). The paper's padding shrinks here only,
+   so the card gives the field and button the room. Text colour stays the paper's. */
+@media (max-width: 899px) {
+  section.recall {
+    padding: 0.9rem 1rem;
+  }
+}
+
+.fieldset {
+  border: 1px solid var(--ink-soft); /* decorative rule only */
+  border-radius: 2px;
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.noAnswer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  color: var(--ink);
+}
+
+.legend {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  padding: 0 0.4rem;
+}
+
+.inputRow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.input {
+  font: inherit;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.4rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* The unit takes the colour of the line it sits in: the desk text on the
+   marks and the ink inside a paper panel. */
+.unit {
+  color: inherit;
+}
+
+.fieldError {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--ink); /* never the only signal */
+}
+
+/* --- Staged reveal --- */
+
+.reveal {
+  text-align: left;
+  /* Focus after "See the numbers" (spec 08, R2.2): the Top_Bar is at most 96 px
+     tall, so the Figures_Heading below clears it. */
+  --topbar-clear: 96px;
+}
+
+.figuresThenNow h2[data-figures-heading] {
+  scroll-margin-top: calc(var(--topbar-clear) + 0.75rem);
+}
+
+.stage {
+  margin: 0 0 2.5rem;
+}
+
+/* The testimony card from stage 2 on sits on the desk, not in a paper panel.
+   The paper ink tokens are remapped to the desk text tokens, so the card's
+   ink-coloured rules read as the desk's cream text (spec 09 L6.1). */
+.marksOnDesk {
+  --ink: var(--text);
+  --ink-soft: var(--muted);
+  color: var(--text);
+  margin: 0 0 2.5rem;
+}
+
+/* The next-stage and "Show everything" controls, shown together while a stage
+   is still hidden (R9.4). Both are plain .button controls; neither direction
+   nor progress is encoded in colour. */
+.stageControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* --- Reveal, stage 1 (marks column) --- */
+
+.marks {
+  text-align: left;
+}
+
+.marksHeading {
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.marksAnswers {
+  margin: 0 0 1.25rem;
+}
+
+/* One question and its answer. No ordering or colour hints at which way a
+   figure moved (neutrality.md). Wide: the answer sits at the row's end. */
+.marksRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.marksQuestion {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+/* The marks card sits on the desk (.marksOnDesk), so its text takes the desk
+   text colour. The paper ink here made the card unreadable (spec 12 X1). */
+.marksAnswer {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The judge's own answer: the Accent fill marks "you" (tone.md). The value is
+   ink on the Accent, about 6.5 : 1, because orange text on paper fails AA. */
+.marksValue {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2px;
+  background-color: var(--accent);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.marksBreak {
+  margin: 1.5rem 0 0;
+}
+
+.marksSound {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+
+/* Plain ink on the paper panel. The desk text tokens are cream and would be
+   unreadable here. */
+.marksSoundNote {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Below 900 px each row stacks the label above its value, and the value does
+   not wrap. Rows use 0.92 rem so the column fits a 360 px screen. */
+@media (max-width: 899.98px) {
+  .marksRow {
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.92rem;
+  }
+
+  .marksAnswer {
+    white-space: nowrap;
+  }
+}
+
+.yourAnswerValue .sampleLabel {
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* Each stage fades in; disabled under reduced motion (see the block below). */
+.fade {
+  animation: reveal-fade-in 600ms ease both;
+}
+
+/* Calm_Mode (R11.2): the judge's Calm control sets data-ceremony-motion="calm"
+   on the Ceremony root. In Calm no stage fades in; it is drawn settled. */
+:global([data-ceremony-motion="calm"]) .fade {
+  animation: none;
+}
+
+@keyframes reveal-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.letter {
+  white-space: pre-wrap;
+  font-family: var(--font-serif);
+  color: var(--ink);
+  /* Spec 08 R3.2: LETTER_TEXT_MAX_EM. */
+  max-width: 34em;
+}
+
+/*
+ * A figure that rose and one that fell share this single class. There is no
+ * .rose / .fell variant and no colour change, so direction is never encoded
+ * in the styling (neutrality.md).
+ */
+.figure,
+.change {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.period,
+.region {
+  color: var(--ink-soft);
+}
+
+.formula {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "fixture data" / historical-record label: ink text in a 1px ink border, so
+   it is readable without relying on colour alone (R13.5, R13.6). */
+.fixtureLabel {
+  display: inline-block;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.85em;
+}
+
+/* The stage-3 fixture notice, shown once when any figure is fixture data
+   (R13.5). Plain ink text, no judgement colour; the per-figure label
+   (.fixtureLabel) is separate. */
+.fixtureNote {
+  color: var(--ink);
+}
+
+.source {
+  color: var(--ink-soft);
+}
+
+.source summary {
+  /* Neutral ink, not the wax red: a Source control is not a warning or a
+     judgement (neutrality.md). Clears AA on --paper and --paper-deep. */
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* --- Reveal, stage 2 (the sealed letter) --- */
+
+.sealedLetter {
+  text-align: left;
+}
+
+/* --- Reveal, stage 3 (figures then vs now) --- */
+
+.figuresThenNow {
+  text-align: left;
+}
+
+/* One metric's then/now block. No layout or ordering difference between
+   metrics, and no colour that could hint at which way a figure moved
+   (neutrality.md). */
+.figureGroup {
+  margin: 0 0 1.25rem;
+  /* Painted with the desk colour so the group's own background contains every
+     card and label (spec 09 P6.3, layout-check PH5). */
+  display: flow-root;
+  background-color: var(--bg);
+}
+
+.metricName {
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+/* "then" / "now" row labels: plain ink text, identical treatment for both, so
+   neither the past nor the present figure is visually favoured (neutrality.md). */
+.then,
+.now {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Focus (R9.6) --- */
+
+.flow :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Each stage heading is given focus programmatically when its stage appears
+   (it carries tabIndex={-1}). Only keyboard focus draws the ring, so a
+   plainly focused heading shows none (spec 09 A12.1, globals.css). The
+   sealed letter heading sits inside the Letter_Block, which sets its own
+   white ring (LetterBlock.module.css), so it is not listed here. */
+.figuresThenNow h2:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* --- Reduced motion (R9.5) --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .fade,
+  .button,
+  .stage {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --- Spec 07 R14: letter and figures grid (one breakpoint, 900 px) --- */
+
+.letterFigures {
+  display: grid;
+  gap: 2.5rem;
+  min-width: 0;
+}
+
+.letterCol,
+.figuresCol {
+  min-width: 0;
+}
+
+/* At 900 px and wider, with the letter alone (no figures panel yet), the letter
+   grid is one track, so the letter Stage spans the whole grid and centres its
+   sheet (issue #476, R1). Below 900 px the spec 08 R3.3 stack is unchanged. */
+@media (min-width: 900px) {
+  .letterFigures:not(:has(> [data-figures-panel])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* At or above 1,200 px (REVEAL_SIDE_BY_SIDE_PX): the Letter_Block on the left,
+   the figures beside it. Below 1,200 px the figures stack under the
+   Letter_Block (spec 08, R3.1). The two tracks apply only while a figures
+   panel is rendered (stage 3 and later). */
+@media (min-width: 1200px) {
+  .letterFigures:has(> [data-figures-panel]) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(20rem, 1fr);
+    align-items: start;
+  }
+}
+
+/* Spec 08 R3.4: a long series ID (the Oil Bulletin name has no spaces) wraps
+   inside the source details instead of pushing the Stage sideways. */
+.source,
+.src {
+  overflow-wrap: anywhere;
+}
+
+/* The figures column sits on the dark desk, never inside the Letter_Block
+   (R14.1). Text on it uses the desk tokens (tone.md, R4). */
+.figuresCol {
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+/* --- Spec 07 R14.3: one Figure_Entry on the desk --- */
+
+.fig {
+  margin: 0 0 2.5rem;
+  color: var(--text);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.figName {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* One row of the entry: "Then" or "Now", the value, unit, period and region.
+   Desk text only; the row label and the items share one treatment. */
+.figRow {
+  margin: 0 0 0.5rem;
+  color: var(--text);
+}
+
+.rowLabel {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* A then or now value. Both rows use this class, so the two values have equal
+   weight and no direction is encoded (R14.12). The size is set inline from
+   FIG_VALUE_SIZE. No Accent here: Accent marks the judge's answer only. */
+.figValue {
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Your answer: No answer", shown only when no Mark is drawn. */
+.figAnswer {
+  margin: 0 0 0.5rem;
+  color: var(--text);
+}
+
+.src {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.src summary {
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* The desk-side figure classes shared with the spec 03 rendering (FigureLine,
+   ChangeLine, FixtureNote) are re-coloured for the desk inside the figures
+   section. Only the section scope changes; paper surfaces keep their ink. */
+.figuresThenNow {
+  color: var(--text);
+}
+
+/* The stage heading sits on the dark desk, so it takes the scene text colour
+   rather than the global paper ink. */
+.figuresThenNow h2 {
+  color: var(--text);
+}
+
+.figuresThenNow .figure,
+.figuresThenNow .change,
+.figuresThenNow .then,
+.figuresThenNow .now,
+.figuresThenNow .fixtureNote,
+.figuresThenNow .metricName,
+.figuresThenNow .formula {
+  color: var(--text);
+}
+
+.figuresThenNow .period,
+.figuresThenNow .region {
+  color: var(--muted);
+}
+
+.figuresThenNow .fixtureLabel {
+  color: var(--text);
+  border-color: var(--text);
+}
+
+.figuresThenNow .source,
+.figuresThenNow .source summary {
+  color: var(--text);
+}
+
+/* The Source control is a 44 px tall touch target below 600 px (layout-check
+   PH7). The summary keeps its disclosure marker. */
+@media (max-width: 599.98px) {
+  .source summary,
+  .src summary {
+    min-height: 44px;
+    padding-block: 0.6rem;
+  }
+}
+
+/* The "Check this figure at the source" link is a 44 px tall touch target at
+   every width (Journey_Check J6 PH7). Only the box grows; the text keeps its
+   size, colour and place in the card. */
+.checkLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* P4.3: a persona's Seal_Verdict and its fingerprint control share one row
+   directly above the paper, on the desk (--bg), so the row takes the desk text
+   tokens. The verdict sits on the left and the control on the right. The row
+   wraps only on a narrow width. An open disclosure takes a full row beneath
+   the verdict. The Fingerprint section is laid out as `display: contents`, so
+   its verdict and disclosure become the row's two items. */
+.sealRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 1.5rem 0 0;
+  color: var(--text);
+}
+
+/* --- Issue #250 A7: "Your answer" on a Figure_Entry with no Number_Line ---
+   The line sits on the desk (--bg), so it uses the desk tokens. The label is
+   --muted and the answer is --text in bold. The Accent is not used here:
+   figure-entry.property.test.tsx (Property 8, R14.12) allows the Accent only
+   on the Number_Line's Mark. Revisit with the ticket owner (issue #250 A7.1
+   asks for the Accent on the answer). */
+.yourAnswer {
+  margin: 0 0 1rem;
+  color: var(--text);
+  text-align: left;
+}
+
+.yourAnswerLabel {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.yourAnswerValue {
+  display: block;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* The Answer_List (spec 09 A9, C4.1): one line per answer, the name then the
+   answer. Text sits on the desk, so it uses the desk text token. */
+.answerList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.answerItem {
+  margin: 0 0 0.75rem;
+}
+
+.answerName {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.answerValue {
+  display: block;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* A text Author_Question answer in the Answer_List (spec 10 C6.10, C8.1). The
+   question is a plain label; the answer is plain text with a 3 px Accent left
+   border that marks "you" without colouring the paragraph orange (tone.md,
+   neutrality.md). Its two-line clamp is `.answerClamped` (spec 11 P4.2). */
+.answerTextItem {
+  margin: 0 0 0.9rem;
+}
+
+.answerQuestion {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* The label above a Persona_Answer (the Fictional_Label, spec 11 P1.7). It
+   sits on the same surface as the question, so it takes the same colour. */
+.answerLabel {
+  display: block;
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.answerText {
+  display: block;
+  margin: 0.25rem 0 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+/* The clamp for every displayed answer (spec 11 P4.2, ANSWER_CLAMP_LINES_LETTER
+   = 2). The full text stays in the DOM; only this class hides the rest. */
+.answerClamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The show-full control under an answer. Its colour is set on its own surface,
+   so it never inherits the desk or paper ink. */
+.answerToggle {
+  display: inline-block;
+  min-height: 44px;
+  margin: 0.25rem 0 0 0.6rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* --- Spec 09 P6 and C3.4: receipts and the marks card on the phone ---
+ *
+ * The figures panel and every Receipt_Card use `display: flow-root` with no
+ * fixed height, so their painted background contains every child (P6.3, PH5).
+ */
+.figuresCol,
+.fig {
+  display: flow-root;
+}
+
+/* The Figure group above carries the gap between cards. Its flow-root would
+   otherwise take the card's own bottom margin inside the group (RC1). */
+.fig {
+  margin: 0;
+}
+
+/* Value and unit stay on one line (P6.1). Below 600 px the period, region and
+   provenance label move to their own line under them. */
+.valueLine {
+  white-space: nowrap;
+}
+
+/* The meta line is a block at every width: the period and region on the first
+   line, the provenance badge on its own line under them (ReceiptCard). */
+.metaLine {
+  display: block;
+}
+
+/* The period and region stay together on one line, with no break inside. */
+.periodRegion {
+  white-space: nowrap;
+}
+
+/* The provenance badge sits on its own line, with no separator before it. */
+.badgeLine {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* The marks card collapsed to its heading from `figures` on, at 600 px and
+   wider (C3.4). Its heading is the summary; the disclosure marker stays. */
+.testimony {
+  margin: 0 0 1.5rem;
+  text-align: left;
+}
+
+.testimony summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.testimony[open] summary {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 599.98px) {
+  /* A value and its unit must fit a 360 px screen on one line (P6.1). The
+     inline size is FIG_VALUE_SIZE, which is 2.5rem at this width, so the
+     phone sets a smaller size over it. */
+  .figValue {
+    font-size: 2rem !important;
+  }
+
+  /* Tighter spacing between cards keeps the closing line inside the P7 budget.
+     The group above carries the gap between cards, so the card adds none. */
+  .fig {
+    margin: 0;
+  }
+
+  /* Spec 09 P6 (PH1): on the phone, the letter column, the Fingerprint and the
+     figures heading sit above the first Receipt_Card. Their gaps are cut so the
+     card starts inside the First_Viewport at 360 x 640 and 390 x 844. */
+  .letterFigures {
+    gap: 1rem;
+  }
+
+  .letterFigures > .letterCol,
+  .letterFigures > .figuresCol {
+    margin-bottom: 1rem;
+  }
+
+  .figuresThenNow h2[data-figures-heading] {
+    margin-bottom: 1rem;
+  }
+
+  /* The Number_Line's mark ring can sit 0.5rem left of the axis at the lowest
+     value. The inline padding keeps that ring inside the Figure_Entry (PH5). */
+  .figureGroup {
+    padding-inline: 0.5rem;
+  }
+
+  .sealRow {
+    margin-top: 0.75rem;
+  }
+
+  /* "See the receipts" stays on screen while the long letter is read
+     (PH1, P6). It sits on the desk, so it has a solid background behind it. */
+  .stageControls {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 0.75rem 0;
+    background-color: var(--bg);
+  }
+}
+
+/* --- Spec 08 later-tasks R26.6: the self-reported figures, after the official
+ * ones. The group sets its own ink, as every panel does. It uses the same
+ * figure classes as the official figures, with no now row and no Number_Line. */
+.selfReportedGroup {
+  margin: 1.5rem 0 1.25rem;
+  color: var(--ink);
+}
+
+.selfReportedHeading {
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}

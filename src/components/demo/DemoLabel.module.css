@@ -1,0 +1,28 @@
+/*
+ * DemoLabel: a small, quiet "Demo" badge. Set in the body sans face, upper
+ * case with wide tracking so it reads as a label rather than a heading.
+ *
+ * Colour: --ink-soft text inside a hairline border of the same ink, set by the
+ * --demo-label-rule token. The border is decorative only (never on text). No
+ * green/red or directional colour -- neutrality.md.
+ *
+ * On the demo index the two tokens are overridden to the desk text colours.
+ */
+
+.badge {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  /* The text and rule colours come from two tokens so a surface can retune
+     them. The default is the paper pair. The ceremony desk sets both tokens
+     to its own text and gold (DeskScene.module.css), because paper ink is
+     unreadable on the dark desk. */
+  color: var(--demo-label-ink, var(--ink-soft));
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--demo-label-rule, var(--ink-soft));
+  border-radius: 0.25rem;
+  line-height: 1;
+}

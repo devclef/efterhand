@@ -1,0 +1,26 @@
+/* HeldSeal: the pointer target over the wax seal (design.md "HeldSeal").
+ * The hit box is a ::before square at least --seal-hit-min (SEAL_HIT_MIN_PX,
+ * 60 px) wide, centred on the seal. It is never smaller than the seal itself. */
+
+.target {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.target::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* --seal-hit-compact is set on the pit below 600 px (the Compact_Ghost is
+     scaled to 0.58, so its hit square grows to keep 44 px on screen, P8.4). */
+  width: max(100%, var(--seal-hit-min), var(--seal-hit-compact, 0px));
+  height: max(100%, var(--seal-hit-min), var(--seal-hit-compact, 0px));
+  transform: translate(-50%, -50%);
+  /* The box takes the pointer; the seal drawn inside it is decoration. */
+  background: transparent;
+}

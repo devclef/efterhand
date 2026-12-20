@@ -1,0 +1,147 @@
+/*
+ * The Write desk (spec 14, W2 and W3). Header and Occasion pills first; the
+ * desk row and the sheet come in later tasks. Text colours are set on each
+ * element here, so nothing inherits from a paper surface (desk tokens only).
+ */
+
+.header {
+  margin: 0;
+  max-width: 620px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: #bdb4dc;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  color: #ffffff;
+}
+
+.intro {
+  margin: 16px 0 0;
+  max-width: 620px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+  color: #bdb4dc;
+}
+
+.occasions {
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.occasionLegend {
+  float: left;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #bdb4dc;
+}
+
+.pills {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  min-height: 44px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 0 16px;
+  border: 1px solid #4a4266;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.pill[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0b0912;
+}
+
+.pill:focus-visible {
+  outline: 2px solid #ff7b1c;
+  outline-offset: 2px;
+}
+
+/* The Step_Container (W1.1): centred, at most 1240 px, 32 px side padding. The
+   desk sets its own text colour, so nothing inherits from a paper surface. */
+.container {
+  box-sizing: border-box;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 32px;
+  color: #ffffff;
+}
+
+/* The desk row (W1.1, W1.2): a wrapping flex row with a 32 px gap. The sheet and
+   the panel share a line at 992 px of content width and wrap below it (W1.4). */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+  margin-top: 28px;
+}
+
+.sheetColumn {
+  flex: 999 1 620px;
+  min-width: 0;
+}
+
+/* The Envelope_Panel is the flex item itself, so its sticky state moves it
+   within the row (W1.3). Its paper and ink come from panel.module.css. */
+.panelColumn {
+  flex: 1 1 340px;
+  min-width: 0;
+  align-self: flex-start;
+}
+
+/* Below 600 px the pills form one line that scrolls sideways. The page does
+   not scroll sideways (W3.5). */
+@media (max-width: 599px) {
+  .heading {
+    font-size: 36px;
+  }
+
+  /* 24 px a side on a phone, so the receipt panel is the viewport minus 48 px
+     (342 px at 390 px, 312 px at 360 px). */
+  .container {
+    padding-inline: 24px;
+  }
+
+  /* contain: inline-size stops the one-line pills from setting the width of the
+     grid column they sit in, so the page keeps the viewport width (W3.5). */
+  .pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    contain: inline-size;
+  }
+}

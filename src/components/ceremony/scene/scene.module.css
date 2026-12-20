@@ -1,0 +1,1342 @@
+/*
+ * Feature: 07-judge-journey
+ *
+ * Scene_Frame, Top_Bar, backdrop, Soil_Fallback and headline (design.md "The
+ * Scene_Frame", "SceneBackdrop and the Soil", "SceneShell, TopBar").
+ *
+ * Narrow values are the base rules. The wide layout (at or above 900 px) is in
+ * one min-width block below. Every geometry value here equals its constant in
+ * constants.ts; scene-frame.test.ts checks them. Colours come from
+ * tokens.css only (R3.8).
+ *
+ * No time value appears here. Motion belongs to later tasks.
+ */
+
+/* The Scene. Sets the frame variables every child reads. */
+.scene {
+  --frame-w: min(100vw, 1440px);
+  --frame-l: calc((100vw - var(--frame-w)) / 2);
+  --pad: clamp(1rem, 3vw, 2.5rem);
+  --soil-top: 69vh;
+  --soil-band: 8vh;
+  --content-column-max: min(34rem, 100%);
+  /* The Soil_Band's drawn height (--soil-band) plus 16 px. The Scene content
+     reserves this at its bottom, so the last text ends above the band at the
+     end of the scroll (spec 14 B2.1). */
+  --soil-clear: calc(var(--soil-band) + 16px);
+  position: relative;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* The page content. Shares its side padding with the Top_Bar, so the wordmark
+   and the headline start on the same line (R8.14). */
+.main {
+  position: relative;
+  /* Above the Ghost layer (z-index 2), so the column text is never covered by
+     the Ghost body. The marks layer (z-index 4) sits above the column. */
+  z-index: 3;
+  padding-top: 6rem;
+  padding-inline: calc(var(--frame-l) + var(--pad));
+}
+
+/* The bottom reserve for the Soil_Band (--soil-clear). It applies only when the
+   Scene draws its bottom soil strip (SoilStrip, rendered by SceneBackdrop), so
+   text never sits under the band at the end of the scroll. A Scene with no soil
+   strip keeps its page content to the bottom edge. */
+.scene:has([data-soil-strip]) .main {
+  padding-bottom: var(--soil-clear);
+}
+
+/* The persona Content_Column (spec 07 task 2, design.md "Pick up and the
+   status line", R5.18, R5.19, R6.15, R9.16).
+
+   Below 900 px the Ghost sits centred at 50 % of the window with its body
+   over the middle of the viewport, so the column is full width but its content
+   is pushed clear: the headline sits in the top band above the Ghost body, and
+   the flow's status line and button are held below the Soil strip on the plain
+   background. At or above 900 px the Ghost is at 72 % of the frame, so the
+   column is left-aligned and capped at CONTENT_COLUMN_MAX, clear of the
+   Ghost_Body_Box, and its foot stays above the Soil strip. */
+.personaColumn {
+  position: relative;
+  /* Narrow: full width, nothing capped sideways; the Ghost is centred and the
+     column content is placed vertically (headline top band, flow below strip).
+     A top gap clears the fixed Top_Bar even with the two-line notice (R8.4). */
+  display: flex;
+  flex-direction: column;
+  padding-top: 2.5rem;
+}
+
+/* Narrow stage card (below 900 px). The seal card must clear two things at
+   once: the Ghost above (its eyes and held Envelope end near y 414 and the body
+   box near y 432 at 360x640, so no text may sit on the Ghost_Body_Box, G1) and
+   the Soil strip below (its top is at --soil-top = 69vh = 442 px at 360x640).
+   Those leave no gap between them, so the card cannot sit in the band above the
+   strip without covering the Ghost. It belongs on the plain background BELOW
+   the strip, where design.md "Pick up and the status line" places the flow's
+   status line and button.
+
+   The region's backdrop is fixed to the window (position: fixed), so taking
+   the region out of flow does not disturb the Soil strip, Ghost or canvas. We
+   pin the region to the Scene (its positioned ancestor, which starts at the
+   top of the window) with its top at the Soil strip bottom
+   (--soil-top + --soil-band) plus a small gap, so the seal card and its Begin
+   button sit clear of the strip (F2) and clear of the Ghost (G1) at every
+   narrow height, since both soil anchors are in vh. The region spans the
+   column (left/right 0), which already carries the side padding. The same rule
+   covers the handed stages (recall, marks, seal): the backdrop no
+   longer lifts, so the narrow Ghost stays risen and low, and for every placed
+   Stage the Soil strip is the one thing the status card and the recall card
+   must clear. Pinning the region below the strip clears the Ghost at the same
+   time (G1, F1, F2). The desktop (>=900 px) layout is untouched. The :has()
+   selector needs a browser that supports it; older browsers keep the flow
+   layout and still show the card below the strip. */
+@media (max-width: 899.98px) {
+  .personaColumn:has(> [data-ceremony="recall"]),
+  .personaColumn:has(> [data-ceremony="marks"]),
+  .personaColumn:has(> [data-ceremony="seal"]) {
+    min-height: calc(100vh - 6rem);
+  }
+
+  /* recall, marks and seal hide the intro, so they stay pinned under the strip. */
+  .personaColumn > [data-ceremony="recall"],
+  .personaColumn > [data-ceremony="marks"],
+  .personaColumn > [data-ceremony="seal"] {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--soil-top) + var(--soil-band) + 0.25rem - 6rem);
+  }
+
+  /* Narrow, with the Persona_Intro shown (spec 09 C1, P5.3): emerging and
+     sealed. There is no room for the card above the Ghost body (about 120 px
+     between the headline and the body at 360 x 640), so the headline leaves the
+     flow and keeps its top band. The card then starts under the Soil strip
+     (intro.module.css sets its top margin), and the stage card follows it in the
+     flow. Neither sits on the Ghost body. */
+  .personaColumn:has(> [data-ceremony="emerging"]) > .headline,
+  .personaColumn:has(> [data-ceremony="sealed"]) > .headline {
+    position: absolute;
+    top: 2.5rem;
+    left: 0;
+    right: 0;
+  }
+
+  /* Narrow handed lift (spec 08 R8.2). In recall, marks and seal the backdrop
+     (Soil, light, Ghost) moves up 18 vh, and the pinned region's top moves up
+     by the same 18 vh, so the card keeps its place under the Soil. Both sides
+     are in vh, so no JavaScript measures them. The 600 ms transform transition
+     comes from the full-motion rule below. */
+  .scene:has([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"]) .backdrop {
+    transform: translateY(-18vh);
+  }
+
+  .personaColumn > [data-ceremony="recall"],
+  .personaColumn > [data-ceremony="marks"],
+  .personaColumn > [data-ceremony="seal"] {
+    top: calc(var(--soil-top) + var(--soil-band) + 0.25rem - 6rem - 18vh);
+  }
+
+  /* Hero after the First_Step, narrow (spec 08 R8.1). Below 900 px the Hero
+     is HERO_AFTER_NARROW, smaller than in emerging and sealed. */
+  .personaColumn:has(> :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) .headline {
+    max-width: none;
+    font-size: clamp(1.375rem, 5vw, 1.75rem);
+  }
+}
+
+/* The headline never crosses into the Ghost column. Narrow: it is smaller and
+   capped so its box clears the centred Ghost body (R5.19). */
+.personaColumn .headline {
+  max-width: 9ch;
+  font-size: clamp(2rem, 6.6vw, 3rem);
+}
+
+/* Narrow: the Tagline is four lines, and at the default size its last line
+   ("Revenant doesn't.") reaches into the Ghost_Body_Box (G1 at 360x640). A
+   smaller headline keeps the block in the top band above the Ghost. Desktop
+   keeps the size above. */
+@media (max-width: 899.98px) {
+  .personaColumn .headline {
+    font-size: clamp(1.75rem, 5.2vw, 2.5rem);
+  }
+}
+
+/* The Persona_Intro (spec 09 C1, C1.2) shows in emerging and sealed.
+   From the recall Stage on, the page has moved past it, so it is hidden here. */
+.personaColumn:has(> :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) > [data-persona-intro] {
+  display: none;
+}
+
+/* The Top_Bar. Fixed to the top of the window (R8.1). */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  padding: 0.35rem calc(var(--frame-l) + var(--pad));
+  background: var(--bg);
+}
+
+.brand {
+  order: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* The wordmark links home. It keeps the wordmark's look and shows a focus ring. */
+.wordmarkLink {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Links on the desk use the desk text colour. The global link rule is the
+   wax-seal red, so it cannot be used here. Links inside a paper panel (any
+   element with data-paper) keep the paper rule, so the paper colour is not
+   changed. The :not() takes the specificity of its argument, which is zero. */
+.scene a:not(:where([data-paper] *)) {
+  color: var(--text);
+}
+
+.wordmarkLink:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The plain shell (SceneShell variant "plain"): the desk surface, no backdrop,
+   no ceremony root. It sets its own text colour from the desk tokens. */
+.plain {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.chip {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.controls {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.control {
+  flex: none;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.control:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The reserved Skip slot (spec 15 Requirement 5.1). While no sequence runs,
+   this empty box holds Skip's place at the start of the button group. It is
+   not a control: no text, no focus, no button role. Its size matches the Skip
+   control at each width, so the controls keep their place. */
+.skipReserve {
+  flex: none;
+  width: 3.25rem;
+  min-height: 36px;
+}
+
+/* The control's icon and label. At 600 px and wider the label shows and the
+   icon is hidden. Below 600 px the phone block swaps them (P5.2). */
+.controlIcon {
+  display: none;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: currentColor;
+}
+
+/* The notice. On its own full-width row below 900 px, so it is never cut off.
+   flex-grow takes the rest of the row. flex-basis stays at 100%, so the notice
+   wraps onto its own line instead of sharing the first row. */
+.notice {
+  order: 3;
+  flex-grow: 1;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+/* Narrow Top_Bar fit (R8.1, T0 <= 96 px). Below 900 px the wordmark+chip and
+   the Calm+Skip controls must share one row, with the notice on its own second
+   row. The default control width tipped brand+controls onto two rows (so the
+   bar became three rows and overran 96 px with Skip shown), so the narrow
+   controls are compact: smaller font, tighter padding, no wrap between them. */
+@media (max-width: 899.98px) {
+  .wordmark {
+    font-size: 0.92rem;
+    letter-spacing: 0.08em;
+  }
+
+  .controls {
+    order: 2;
+    margin-left: auto;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .control {
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .notice {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+}
+
+/* The Compact_Top_Bar (spec 09 P5, OD13 a). Below 600 px (PHONE_BELOW_PX; the
+   largest width under it is 599.98px) the bar is one row, 56 px tall, on every
+   page without the persona notice. Motion and Skip are 44 x 44 icon controls,
+   named by aria-label and title. The 56 px height is COMPACT_TOP_BAR_PX in
+   constants.ts. On a persona page TopBar always shows the notice (spec 14 B1.4),
+   so the bar wraps: the controls and brand share the first row and the notice
+   takes the second. That bar is at most 96 px tall (TOP_BAR_MAX_PX). Declared
+   after the 900 px block, so it wins below 600 px. */
+@media (max-width: 599.98px) {
+  .topbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: 56px;
+    max-height: 56px;
+    padding-block: 0;
+  }
+
+  /* Persona bar: the notice needs its own row, so the bar wraps and grows to
+     fit it. It must stay under TOP_BAR_MAX_PX; the layout check measures it. */
+  .topbar:has([data-topbar-slot="notice"]) {
+    flex-wrap: wrap;
+    height: auto;
+    max-height: 96px;
+    padding-block: 0.35rem;
+  }
+
+  .wordmark {
+    font-size: 0.92rem;
+  }
+
+  .controls {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .skipReserve {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  /* The brand comes first and the Controls_Group last, at the inline end. The
+     DOM order is unchanged, so the Tab order is too. */
+  .brand {
+    order: 1;
+  }
+
+  .controls {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .controlIcon {
+    display: block;
+  }
+
+  .controlLabel {
+    display: none;
+  }
+}
+
+/* Phone stage card (below 600 px). The Ghost sits above every Stage card. Its
+   layer is anchored to the document below 600 px (see .ghostLayer), so it
+   scrolls with the page. */
+/* The backdrop. One aria-hidden layer under the content; the pointer passes
+   through it. It is one window tall and sits at the bottom of the Scene root
+   (spec 14 B2.2). On a page no taller than the window it covers the window
+   exactly as the old fixed layer did. On a taller page the Soil_Band moves to
+   the Scene's bottom, so text scrolled over the middle of the page never sits
+   under it. Colours, edge and motion are unchanged. */
+.backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The Ghost layer (spec 07 A11, issue #253). Above every Stage card, below the
+   Top_Bar (z-index 10 at the root). It clips and passes pointer events through,
+   as the backdrop did, so the Ghost keeps the same placement and clipping. */
+.ghostLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The Ghost's drawn bottom on the phone, before the First_Step (the risen pose,
+   not the Compact_Ghost). The hem is the lowest drawn point, SVG y 230 of the
+   240-unit viewBox (BODY_PATH in ghost-geometry.ts). The Ghost_Box is 1.2 W tall
+   with W = min(26vh, 170px). Its bottom edge is 3vh below --soil-top (.ghost has
+   bottom: -3vh on a zero-height .pit), and the risen pose lifts it 3 % of its
+   height (--ghost-risen). The hem bottom is therefore
+   --soil-top + 3vh - 1.2 W * (1 + 0.03 - 230 / 240).
+   1.2 W * 0.071667 = 0.086 W, which gives the value below. The glow's blur
+   (26 px) is decoration and is not counted. The layer is positioned from the top
+   of the document, so this is a document-space length. It is set on .scene,
+   not on the layer, because the Persona_Intro is a sibling of the layer and
+   reads the value by inheritance. */
+@media (max-width: 599.98px) {
+  .scene {
+    --ghost-bottom: calc(var(--soil-top) + 3vh - 0.086 * min(26vh, 170px));
+  }
+}
+
+/* Below 600 px the persona layer scrolls with the page. The landing Ghost and
+   the live demo keep the fixed layer above. The persona Stage nests the layer
+   inside its ceremony wrapper, so the rule matches the layer at any depth under
+   the Scene that holds the persona column. Its containing block is then the
+   positioned Stage, which starts at the top of the document, so the Ghost stays
+   at its document position and scrolls away when the card is read to the
+   bottom. Recall text then never sits over the Ghost body box (GT1). */
+@media (max-width: 599.98px) {
+  .scene:has([data-persona-column]) .ghostLayer {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100vh;
+  }
+}
+
+/* The light: a shaft rising from the Soil. Its foot is the Ghost's x and the
+   Soil's top. It is not a slab: the purple is strongest at the Soil, fades to
+   nothing toward the top, and narrows to a column at the sides (the ellipse is
+   centred on the element's bottom edge, which sits below the clip). It is
+   static (no animation), so Calm and reduced motion show the same light. */
+.light {
+  position: absolute;
+  left: 50%;
+  top: var(--soil-top);
+  width: 40vmax;
+  height: 130vmax;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--purple), transparent 100%);
+  opacity: 0.4;
+  /* LIGHT_CLIP_GAP_PX in constants.ts. Only the top half plus the gap shows. */
+  clip-path: inset(0 0 calc(50% - 12px) 0);
+}
+
+/* The pit: the Ghost's placement, centred in the window (spec 15 R5.5). The
+   Ghost_Box hangs from the pit point, and the clip keeps everything below the
+   Soil line (SOIL_LINE: 3vh below the pit) hidden, so the hem rises out of the
+   Soil. The clip is inset from a zero-size box, so its sides are wide enough to
+   never cut the drawing. */
+.pit {
+  --ghost-w: min(50vh, 560px);
+  --ghost-risen: -7%;
+  position: absolute;
+  left: 50%;
+  top: var(--soil-top);
+  transform: translateX(-50%);
+  clip-path: inset(-100vh -100vw -3vh -100vw);
+}
+
+/* The narrow layout (below 900 px). */
+@media (max-width: 899.98px) {
+  .pit {
+    --ghost-w: min(26vh, 170px);
+    --ghost-risen: -3%;
+  }
+}
+
+/* The Ghost_Box: 1.2 times as tall as it is wide (aspect 5 : 6), hung from the
+   pit point. Its base transform is the risen pose. */
+.ghost {
+  position: absolute;
+  left: calc(var(--ghost-w) * -0.5);
+  bottom: -3vh;
+  width: var(--ghost-w);
+  aspect-ratio: 5 / 6;
+  transform: translateY(var(--ghost-risen));
+}
+
+/*
+ * The reveal dim (design.md "The dissolve on break", R12.7). The light and the
+ * Soil fade to --reveal-dim-opacity. Only a full-motion break eases the change
+ * over --reveal-dim-ms (data-dim-animated). Show everything, Skip and Calm dim
+ * at once. The values come from constants.ts through the inline variables.
+ */
+.backdrop[data-dimmed="true"] .light,
+.backdrop[data-dimmed="true"] .soilStrip,
+.backdrop[data-dimmed="true"] .soilLayer {
+  opacity: var(--reveal-dim-opacity, 0.18);
+}
+
+.backdrop[data-dim-animated="true"] .light,
+.backdrop[data-dim-animated="true"] .soilStrip,
+.backdrop[data-dim-animated="true"] .soilLayer {
+  transition: opacity var(--reveal-dim-ms, 500ms) ease;
+}
+
+/* The Soil_Canvas layer. It covers the backdrop, and the one canvas inside it
+   is sized to the window by soil-canvas.ts. The pointer passes through. */
+.soilLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.soilLayer > canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+/* The Soil_Fallback strip. Full window width. Its top edge is a jag. Each point
+   sits between 2 % and 11 % of the strip height, and never above 12 px, so the
+   jag stays inside the 14 px band at every size (R6.3). */
+.soilStrip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--soil-top);
+  height: var(--soil-band);
+  clip-path: polygon(
+    0% 100%,
+    0% min(7%, 12px),
+    6% min(3%, 12px),
+    11% min(9%, 12px),
+    17% min(4%, 12px),
+    24% min(10%, 12px),
+    31% min(2%, 12px),
+    38% min(8%, 12px),
+    45% min(5%, 12px),
+    52% min(11%, 12px),
+    59% min(3%, 12px),
+    66% min(9%, 12px),
+    73% min(4%, 12px),
+    80% min(10%, 12px),
+    87% min(2%, 12px),
+    93% min(7%, 12px),
+    100% min(5%, 12px),
+    100% 100%
+  );
+  background:
+    radial-gradient(ellipse 30% 90% at 50% 0%, var(--soil-lit), transparent),
+    radial-gradient(var(--clod) 1px, transparent 1.5px) 0 0 / 14px 14px,
+    linear-gradient(to bottom, var(--soil-mid), var(--soil-deep));
+}
+
+/* Fades the bottom quarter of the strip into the page background. */
+.soilStrip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 25%;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+}
+
+/* The headline. The only h1 on the scene (R3.18, data-scene-ceiling). */
+.headline {
+  margin: 0;
+  max-width: 11.5ch;
+  font-size: clamp(2.35rem, 8.4vw, 7.6rem);
+  font-weight: 900;
+  line-height: 0.95;
+  color: var(--text);
+}
+
+/* The Eyebrow above the headline: small, uppercase, in --muted on --bg. */
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* "Revenant doesn't." stays on one line (F2). */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* The Accent: "receipts." only, never on a figure (R3.10). */
+.accent {
+  color: var(--accent);
+}
+
+/* Wide layout, at or above 900 px. */
+@media (min-width: 900px) {
+  .scene {
+    --content-column-max: min(34rem, 46vw);
+    --soil-top: 74vh;
+    --soil-band: 14vh;
+    /* The Ghost's centre line and the light's x at wide widths: 72 % of the
+       Scene_Frame, clear of the letter column on its left. Centred over the
+       column, the Ghost body covered the Testify question, the marks text and
+       the Break the seal control (#515, QA G1). Matches ghostCentreX in
+       scene/layout.ts. */
+    --ghost-cx: calc(var(--frame-l) + var(--frame-w) * 0.72);
+  }
+
+  .pit,
+  .light {
+    left: var(--ghost-cx);
+  }
+
+  /* The Soil_Band sits at the bottom of the backdrop, which is the bottom of
+     the Scene (spec 14 B2.2). The page content reserves --soil-clear there, so
+     text never runs under the band. Narrow keeps the top-anchored band that its
+     card positions rely on. */
+  .soilStrip {
+    top: auto;
+    bottom: 0;
+  }
+
+  .main {
+    padding-top: 5rem;
+  }
+
+  /* Wide: the column is left-aligned and at most CONTENT_COLUMN_MAX wide, so
+     it stays clear of the Ghost at 72 % of the frame (R5.18). Its foot reserves
+     the lower band so the status line and button sit above the Soil strip
+     (design.md "Pick up and the status line", R6.15, R9.16). */
+  .personaColumn {
+    max-width: var(--content-column-max);
+    padding-bottom: calc(26vh + 2rem);
+  }
+
+  /* Break the seal (spec 10 C6.3): in `marks` and `seal` the column is capped
+     at MARKS_COLUMN_MAX, narrower than the pre-reveal column, so the Seal_Group
+     fits between the column and the Ghost at every Desktop_Size.
+     constants-css.test.ts checks this value equals MARKS_COLUMN_MAX. */
+  .personaColumn:has(> :is([data-ceremony="marks"], [data-ceremony="seal"])) {
+    max-width: min(28rem, 40vw);
+    padding-block-end: var(--soil-clear);
+  }
+
+  /* Spec 08 R3.2: after the Ghost leaves (letter, figures, close) the column
+     cap is lifted, so the reveal can use the width beside the Ghost. */
+  .personaColumn:has(> :is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) {
+    max-width: none;
+    padding-bottom: 4rem;
+  }
+
+  .personaColumn .headline {
+    max-width: 11.5ch;
+    font-size: clamp(2.35rem, 6vw, 5.4rem);
+  }
+
+  /* Hero after the First_Step, wide (spec 08 R8.1). HERO_AFTER_WIDE. */
+  .personaColumn:has(> :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) .headline {
+    max-width: 20ch;
+    font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  }
+
+  .topbar {
+    gap: 0 1rem;
+    padding-block: 0.75rem;
+  }
+
+  .brand {
+    order: 0;
+  }
+
+  .wordmark {
+    font-size: 1.1rem;
+  }
+
+  /* The controls stay at the inline end. The notice sits between the brand
+     and the controls (order 1), and the controls come last (order 2). */
+  .controls {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .control {
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
+
+  /* Wide: the persona notice sits in the bar on one line (spec 15 R5.2). */
+  .notice {
+    order: 1;
+    flex-grow: 1;
+    flex-basis: auto;
+    margin-left: auto;
+    font-size: 0.8rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/*
+ * The Ghost and the Emergence (design.md "The Ghost", "The Emergence is CSS
+ * first"). Every ms value and the easing equal their constants in constants.ts;
+ * constants-css.test.ts checks them. Animations change transform only.
+ *
+ * Gate: each animation runs only with motion allowed by the device and by the
+ * page's motion mode. The end pose is the base style, so without the gate the
+ * Ghost rests risen from the first render (R9.14).
+ */
+
+/* The Ghost_Box width and the risen pose live on .pit (above). */
+
+.bob {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The glow: two drop shadows in --ghost-glow (26 px and 4 px blur). */
+.ghostGlow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter:
+    drop-shadow(0 0 26px var(--ghost-glow))
+    drop-shadow(0 0 4px var(--ghost-glow));
+}
+
+/* The Ghost body never takes the hit test. It sits under the column text and
+   the marks layer, and the Break the seal control is in the marks layer above
+   it, so the reader's clicks reach the seal and the text. */
+.ghostSvg {
+  pointer-events: none;
+}
+
+.ghostSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ghostFold {
+  fill: none;
+  stroke: var(--ghost-fold);
+  stroke-width: 2;
+  stroke-opacity: 0.35;
+}
+
+.ghostEye {
+  fill: var(--bg);
+}
+
+/* The slot an Envelope is held in. Placement is set by the Envelope tasks. */
+.heldSlot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The held Envelope's pressable seal and the Seal_Group are placed by
+   scene.module.css, keyed on data-envelope-seal and data-seal-group
+   (spec 10 C6.1, C6.3). */
+
+/* SEAL_ON_FLAP (C6.1): the pressable seal sits on the turned Envelope's flap.
+   The back face's drawn WaxSeal centres at 50 % x 55.3 % of the Envelope box.
+   Its width is the Break the seal token (U8.1, U8.2), not a share of the
+   Envelope, so the seal is 160 px at 1440 and 120 px at the phone widths.
+   constants.ts holds the three numbers (SEAL_ON_FLAP_*) and BREAK_SEAL_D;
+   constants-css.test.ts checks the two agree. */
+.heldEnvelope [data-envelope-seal] {
+  position: absolute;
+  left: 50%;
+  top: 55.3%;
+  width: var(--break-seal-d);
+  aspect-ratio: 1 / 1;
+  /* The seal's pointer target stays at least 44 by 44 px (spec 09 C5.2). */
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* The marks layer (spec 10 C6.3): a sibling of the aria-hidden Ghost layer,
+   drawn above the Stage cards and above the Ghost layer (z-index 2), and below
+   the Top_Bar (z-index 10). The Ghost body takes pointer events while the seal
+   is up, so this layer must sit above it: "Break the seal" is then the topmost
+   element at its centre. It passes pointer events through; only the Seal_Group
+   takes them. */
+.marksLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The one Seal_Group (hint, Seal_Button, Skip_Link) at 900 px and wider
+   (spec 10 C6.3). It sits SEAL_GROUP_GAP_PX (20) outside the Ghost_Body_Box
+   edge facing the Content_Column, centred on the WaxSeal, left-aligned.
+
+   The position repeats the Ghost's placement from the same scene variables:
+   - Ghost_Box width W is --ghost-w (on .pit); its centre is the pit point, at
+     the window centre (50 %, pit left, translateX(-50 %)).
+   - The Ghost_Body_Box edge is 12 % of W from that left edge, so the group's
+     right edge is that minus the gap.
+   - Vertically the box bottom sits at --soil-top + 3vh (the Ghost_Box's
+     bottom -3vh on .pit), the box is 1.2 W tall, and the handed pose lifts it 12 % of its
+     height. The held Envelope starts at 48 % of the box height, is 64 % of W
+     wide and 188 / 300 of its width tall (the Envelope viewBox). The WaxSeal
+     centre is 55.3 % down the Envelope.
+   Sum, from --soil-top: 3vh + W * (-1.2 * 1.12 + 0.48 * 1.2 + 0.553 * 0.64 *
+   188 / 300) = 3vh - 0.54621 W. The marks and seal stages are always handed,
+   so only the handed lift is used. The gap and width repeat constants.ts. */
+@media (min-width: 900px) {
+  .marksLayer {
+    --ghost-w: min(50vh, 560px);
+  }
+
+  .marksLayer [data-seal-group] {
+    --seal-group-gap: 20px; /* SEAL_GROUP_GAP_PX */
+    position: absolute;
+    /* The group sits left of the Ghost body, but never left of the column's
+       left edge (frame left plus side pad), so it stays inside the viewport at
+       1280 and 1366 wide, where the Ghost body edge alone would put it below 0. */
+    /* D7 (spec 17, LC1): the group sits 24 px right of the marks card's right
+       edge, so it stays within 64 px of the card. The card's right edge is the
+       column's left edge plus its width (min(28rem, 40vw), the marks cap). The
+       Ghost-based left still caps the group, so it never moves right of the
+       old position. */
+    left: calc(
+      max(
+        var(--frame-l) + var(--pad),
+        min(
+          var(--ghost-cx) - var(--ghost-w) / 2 + var(--ghost-w) * 0.12 - var(--seal-group-gap) -
+            14rem,
+          var(--frame-l) + var(--pad) + min(28rem, 40vw) + 24px
+        )
+      )
+    );
+    top: calc(var(--soil-top) + 3vh - var(--ghost-w) * 0.54621);
+    transform: translateY(-50%);
+    width: 14rem; /* SEAL_GROUP_WIDTH */
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    text-align: left;
+    pointer-events: auto;
+  }
+}
+
+/* The Idle_Bob holds still in `marks` and `seal` (spec 10 C6). The Seal_Group
+   is placed from the Ghost's geometry, so a bobbing Ghost would drift it. */
+.scene:has(:is([data-ceremony="marks"], [data-ceremony="seal"])) .bob {
+  animation: none;
+}
+
+/* The held Envelope's placement in the Ghost's slot (design.md "Held in the
+   Ghost's subtree": left 18 %, width 64 %, top 48 % at or above 900 px, 47 %
+   below). The envelope spans SVG y 115-203 (wide) / 113-211 (narrow), clearing
+   the eyes (lowest y 112) and the hem (highest y 212), so it covers neither
+   (R5.2). */
+.heldEnvelope {
+  position: absolute;
+  left: 18%;
+  top: 48%;
+  width: 64%;
+}
+
+@media (max-width: 899.98px) {
+  .heldEnvelope {
+    top: 47%;
+  }
+}
+
+/* The rise from below the Soil to the risen pose. Starts 900 ms after the
+   first style, runs 1500 ms, and holds its end pose (backwards fill). */
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(var(--ghost-risen));
+  }
+}
+
+/*
+ * The Ghost leave (design.md "The dissolve on break", R12.6). Set by the
+ * data-leaving attribute only after a full-motion break. The Ghost moves up
+ * and scales over --ghost-leave-ms and fades over --ghost-fade-ms. The bob
+ * stops at once. The values come from constants.ts through inline variables.
+ */
+@keyframes ghostLeave {
+  from {
+    transform: translateY(var(--ghost-risen));
+  }
+  to {
+    transform: translateY(-55vh) scale(0.92);
+  }
+}
+
+@keyframes ghostFade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * The sink on a stored seal (spec 09 D1). The Ghost, holding the Envelope, moves
+ * from the risen pose back below the Soil, the reverse of the rise. Transform
+ * only (R21.4). The end pose is GHOST_SUNK_TRANSLATE in constants.ts.
+ */
+@keyframes ghostSink {
+  from {
+    transform: translateY(var(--ghost-risen));
+  }
+  to {
+    transform: translateY(105%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ceremony-motion="full"] .ghost[data-leaving="true"] {
+    animation:
+      ghostLeave var(--ghost-leave-ms, 1100ms) var(--ghost-leave-ease, cubic-bezier(0.4, 0, 0.6, 1)) forwards,
+      ghostFade var(--ghost-fade-ms, 900ms) ease-in forwards;
+  }
+
+  /* The bob stops on the break (R5.10, design.md "Idle_Bob"). */
+  [data-ceremony-motion="full"] .ghost[data-leaving="true"] .bob {
+    animation: none;
+  }
+}
+
+/* The Idle_Bob: 3 px over 3600 ms, from the end of the rise on. */
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* The shake of the pit: 2 px, once. Keeps the pit's own -50% centring. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(-50%);
+  }
+  25% {
+    transform: translateX(calc(-50% - 2px));
+  }
+  75% {
+    transform: translateX(calc(-50% + 2px));
+  }
+}
+
+/* The shake of the Soil strip: 2 px, once. */
+@keyframes shakeSoil {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ceremony-motion="full"] .pit {
+    animation: shake 500ms linear 750ms 1;
+  }
+
+  [data-ceremony-motion="full"] .soilStrip {
+    animation: shakeSoil 500ms linear 750ms 1;
+  }
+
+  [data-ceremony-motion="full"] .ghost {
+    animation: rise 1500ms cubic-bezier(0.16, 0.84, 0.3, 1) 900ms backwards;
+  }
+
+  [data-ceremony-motion="full"] .bob {
+    animation: bob 3600ms ease-in-out calc(900ms + 1500ms) infinite;
+  }
+
+  /* The sink on a stored seal (spec 09 D1). Only "sinking" animates. "sunk"
+     holds its end pose with no animation, so a reload never replays the sink. */
+  [data-ceremony-motion="full"] .ghost[data-sink="sinking"] {
+    animation: ghostSink 900ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+
+  [data-ceremony-motion="full"] .ghost[data-sink="sunk"] {
+    animation: none;
+  }
+}
+
+/* The settled sunk pose: GHOST_SUNK_TRANSLATE. Calm and reduced motion show it
+   at once, with no animation. */
+.ghost[data-sink="sunk"] {
+  transform: translateY(105%);
+}
+
+/* Pick up (design.md "The Ghost" pose table, "Narrow layout during `recall`
+   and `marks`", R10.7, R10.15). The Ghost's classes and its horizontal
+   placement never change with the pose. Only the vertical lift changes here,
+   and the narrow pit scales about its own bottom. Transform only (R21.4). */
+
+/* Handed pose: GHOST_HANDED, -12 % of the Ghost's height, in both layouts. */
+.ghost[data-pose="handed"] {
+  transform: translateY(-12%);
+}
+
+@media (min-width: 600px) and (max-width: 899.98px) {
+  /* 600 px to 899.98 px: the pit scales to NARROW_GHOST_SCALE once handed (R10.15).
+     Below 600 px the Compact_Ghost below replaces this (spec 09 P4.2). */
+  .pit[data-pose="handed"] {
+    transform: translateX(-50%) scale(0.8);
+    transform-origin: 50% 100%;
+  }
+}
+
+/* The Compact_Ghost (spec 09 P4.2, P4.3). Below 600 px, after the First_Step
+   (data-compact="true" on the pit), the Ghost_Box is scaled by COMPACT_GHOST_SCALE
+   about the pit point, which is the window's centre (spec 15 R5.5). Its top sits
+   at 56 px (the Compact_Top_Bar's bottom edge). It is moved only vertically, so it
+   stays in the centred column. Its box is 0.58 x 1.2 x min(26vh, 170px) tall,
+   at most 118 px. The seal's hit square grows so it stays 44 px on screen
+   (HeldSeal.module.css, --seal-hit-compact). */
+@media (max-width: 599.98px) {
+  .pit[data-compact="true"] {
+    --seal-hit-compact: 76px;
+    transform-origin: 0 0;
+    transform: translate(
+        0,
+        calc(56px - var(--soil-top) + 0.58 * (1.2 * min(26vh, 170px) - 3vh))
+      )
+      scale(0.58);
+  }
+
+  /* The Hero is hidden after the First_Step, and the Step_Indicator row takes the
+     top band under the Compact_Top_Bar. The region starts at 56 px so the row
+     (120 px) comes first, then the question, field and Next (P4.1, R1). The
+     handed backdrop lift does not apply below 600 px: the Compact_Ghost is fixed
+     to the row, so the lift would move it off the row. */
+  .scene:has([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"]) .backdrop {
+    transform: none;
+  }
+
+  .personaColumn > [data-ceremony="recall"],
+  .personaColumn > [data-ceremony="marks"],
+  .personaColumn > [data-ceremony="seal"] {
+    /* Below the compact Ghost. The Ghost's box spans 56 px to 56 + 0.696 W
+       (1.2 W tall, scaled 0.58, W = min(26vh, 170px)), so the flow starts at
+       the box's bottom edge. The 0.75rem gap that c6f5dfb added is removed
+       (#515 task 2): it pushed the question, field and Next button below the
+       first viewport at 360 x 640. The region is placed against the
+       Persona_Column, which starts 6rem down the page (the main padding), so
+       the 6rem comes off as in the wider rules above. The Compact_Ghost is
+       drawn inside the region, beside the Step_Indicator row (which reserves
+       its box on the right), so the region starts at the 56 px band under the
+       Compact_Top_Bar and the Ghost moves with it (spec 15 task 15, R1, PV1). */
+    top: calc(56px - 6rem);
+  }
+
+  /* The Soil fades out once the persona Stages start (after the First_Step). */
+  :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) .soilStrip,
+  :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) .soilLayer {
+    opacity: 0;
+  }
+
+  /* The Hero stays in the document for the outline but is visually hidden after
+     the First_Step (spec 09 design, Group P). Not display: none, so screen
+     readers keep it. */
+  .personaColumn:has(> :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) .headline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+    /* Held at the column's top edge, above the Compact_Ghost. Its clipped text
+       still has line boxes, and in the old place (the column's 2.5rem top gap)
+       a long name ran into the Ghost body once the recall region moved up
+       (layout-check G1, spec 15 task 15). */
+    top: 0;
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 599.98px) {
+  /* The Compact_Ghost and the Soil fade animate in full motion only. Calm shows
+     the end state at once. */
+  [data-ceremony-motion="full"] .soilStrip,
+  [data-ceremony-motion="full"] .soilLayer {
+    transition: opacity 400ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The lift over GHOST_LIFT_MS, the scene move and the scale over
+     PICKUP_MOVE_MS. Calm and reduced motion have no transition (they jump). */
+  [data-ceremony-motion="full"] .ghost {
+    transition: transform 400ms cubic-bezier(0.16, 0.84, 0.3, 1);
+  }
+
+  [data-ceremony-motion="full"] .pit {
+    transition: transform 600ms ease;
+  }
+
+  [data-ceremony-motion="full"] .backdrop {
+    transition: transform 600ms ease;
+  }
+}
+
+/*
+ * The Hero settle (spec 08 R8.3, R8.4). The Hero size changes in one frame.
+ * In full motion only, the same selector fades the headline in from 0.4 to 1
+ * over HERO_SETTLE_MS. Its animation-name stays the same through every later
+ * Stage, so it plays once, at the move from the first Stage to recall. Opacity only.
+ * Calm and reduced motion show the final size with no animation.
+ */
+@keyframes heroSettle {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ceremony-motion="full"] .personaColumn:has(> :is([data-ceremony="recall"], [data-ceremony="marks"], [data-ceremony="seal"], [data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"])) .headline {
+    animation: heroSettle 240ms ease-out;
+  }
+}
+
+/* The landing Content_Column (spec 07 task 7). Full width below 900 px. At or
+   above 900 px it takes the same cap as the persona column (CONTENT_COLUMN_MAX)
+   and a larger headline. */
+.landingColumn {
+  position: relative;
+}
+
+@media (min-width: 900px) {
+  .landingColumn {
+    max-width: min(34rem, 46vw);
+  }
+
+  .landingColumn .headline {
+    max-width: 12ch;
+    font-size: clamp(3rem, 6vw, 4.5rem);
+  }
+}
+
+/* The full-width frame under the landing column (SceneShell `below`, ticket H1).
+   This frame takes the start edge of the content box with no inline offset, so
+   `margin-inline: auto` would centre it and move it right of the hero at 1440 px.
+   The section text inside gets its 1.25 rem start padding from
+   landing.module.css (.section at 600 px and wider), which matches the hero's
+   1.25 rem side padding, so the section text and hero text share one left edge. */
+.landingBelowFrame {
+  max-width: 1200px;
+  width: 100%;
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}
+
+/* Below 900 px the fixed Ghost layer (.ghostLayer, z-index 2) sits over the
+   page. The frame paints above it, so the section text is not covered by the
+   Ghost body as the page scrolls. The ritual cards take an opaque surface in
+   landing.module.css. */
+@media (max-width: 899.98px) {
+  .landingBelowFrame {
+    position: relative;
+    z-index: 3;
+  }
+}
+
+/* The landing calls to action (LandingHero's actions block, data-block
+   "actions"). Below 900 px they are taken out of the flow and placed under the
+   Soil strip: the top is the strip's bottom edge plus 1.5 rem, measured from the
+   hero's top (the column's top padding, 6 rem). The Accent link then sits clear
+   of the Landing_Ghost body, which ends above the strip. The hero's side padding
+   (1.25 rem) is repeated here so the buttons keep its width.
+
+   Scoped to 600-899 px only. Below 600 px the landing hero is a plain stacked
+   flex column (landing.module.css .hero) and the Soil strip is far below the
+   first viewport, so the actions belong in normal flow after the Hero_Sentence:
+   taking them out of flow here left a tall gap under the sentence (PH2) and
+   pushed the secondary call to action past the 640 px fold (PH1) at phone
+   widths. The Soil-strip overlap this rule prevents (F2: "Seal your own..."
+   sitting on the strip) only occurs at 600 px and wider, so the fix is pinned
+   to that range. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .landingColumn [data-block="actions"] {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    top: calc(var(--soil-top) + var(--soil-band) + 1.5rem - 6rem);
+  }
+}
+
+/* Phone persona headline on one line (layout-check PH3, eu-tomas). The persona
+   heading is always "{name}'s letter" with no other words, so nowrap keeps the
+   name and "letter" together. Without it the 9ch cap split "Tomás's" alone on
+   the first line. The /demo headline is not in the persona column, so it wraps
+   as before. */
+@media (max-width: 599.98px) {
+  .personaColumn .headline {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+/* Phone Top_Bar hit area (PH7). The wordmark link keeps the bar at 56 px and
+   gives its link a 44 px tall hit area, centred in the bar. */
+@media (max-width: 599.98px) {
+  .wordmarkLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Phone headline (spec 09 P2.1, P3, design "Group P", the persona page). Below
+   600 px the persona and /demo headline is 1.55 to 1.9 rem, balanced across
+   lines, so it wraps to at most two lines with no lone word. Placed after the
+   900 px rules so it wins at equal specificity. */
+@media (max-width: 599.98px) {
+  .headline,
+  .personaColumn .headline {
+    font-size: clamp(1.55rem, 7.2vw, 1.9rem);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+}
+
+/* The persona heading stays on one line below 600 px (layout-check PH3). The
+   rule above sets text-wrap: balance, and that shorthand resets text-wrap-mode
+   to wrap, which would override the nowrap set earlier for .personaColumn. This
+   block comes after it, so the persona heading keeps nowrap. */
+@media (max-width: 599.98px) {
+  .personaColumn .headline {
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Phone Step_Indicator row and the Compact_Ghost (spec 10 X2.1, X2.3, C1.6).
+ * Below 600 px the Step_Indicator row sits under the Compact_Top_Bar, and the
+ * Compact_Ghost is centred in the window (top 56 px, width about 0.58 times
+ * min(26vh, 170px)). The row's right padding stops the phone step line at the
+ * Ghost's left edge: half the column, plus 0.29 times min(26vh, 170px), plus
+ * an 8 px gap. The Ghost is centred, so a right-edge reserve left the line
+ * under it.
+ *
+ * The pit's transition is off below 600 px. The full-motion rule
+ * `[data-ceremony-motion="full"] .pit` (0,2,0) comes later in this file and
+ * would win over `.pit[data-compact="true"]` at equal specificity, so this
+ * rule has one more class-level selector and wins.
+ */
+@media (max-width: 599.98px) {
+  /* .scene keeps the selector pure for CSS Modules (it must hold a local class).
+     The Compact_Ghost is centred (pit at 50%), 0.58 x W wide, so its left edge
+     is 50% - 0.29 W. The right padding is half the column (50%) plus 0.29 W
+     plus an 8 px gap, so the phone step line ends at the Ghost's left edge.
+     The old reserve sat on the right and let the line run under the Ghost
+     (layout-check GT1, spec 15 task 15 fix-up). */
+  .scene [data-ceremony] > [data-step-indicator] {
+    box-sizing: border-box;
+    min-height: calc(0.58 * 1.2 * min(26vh, 170px));
+    padding-right: calc(50% + 0.29 * min(26vh, 170px) + 8px);
+    align-content: center;
+  }
+
+  /* Break the seal and the seal (PR #542 QA blocker): the Compact_Ghost's feet
+     end about 13 px below the Step_Indicator row, on the first heading ("Your
+     testimony"). A 1.5rem gap under the row puts the heading clear of them at
+     360 x 640 and 390 x 844. The Ghost is placed against the region, not the
+     row, so it stays where it is. Recall keeps the row as it is: its question,
+     field and Next must stay inside 640 px (layout-check R1). */
+  .scene [data-ceremony="marks"] > [data-step-indicator],
+  .scene [data-ceremony="seal"] > [data-step-indicator] {
+    margin-bottom: 1.5rem;
+  }
+
+  [data-ceremony-motion="full"] .pit[data-compact="true"] {
+    transition: none;
+  }
+
+  /* C1.6: the compact pit never transitions, in any motion mode. Declared here
+     after the full-motion pit transition, so it wins at equal specificity. */
+  .pit[data-compact="true"] {
+    transition: none;
+  }
+}

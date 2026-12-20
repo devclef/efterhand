@@ -1,0 +1,460 @@
+/*
+ * Styles for the Recall_Pager (design.md "Recall_Pager", spec 07 R11). Only the
+ * colour tokens from globals.css are used. The surface is a paper panel
+ * (ui/paper.module.css), which sets --ink itself, so every text colour here is set on purpose.
+ * The Accent (--accent) marks the reader's own control, the submit or Next
+ * button; it never marks a figure, a change or a direction (tone.md).
+ */
+
+.counter {
+  margin: 0 0 0.25rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* The line above an author question (spec 15, 11.1). It sits on the paper, so
+   it sets its own ink colour rather than inheriting one. */
+.asked {
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.form {
+  margin: 0;
+}
+
+/* The question text is a body-level heading, not a display heading (R11.16).
+   It uses the sans at the heavy weight (800), as the other headings do. */
+.qTitle {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* The question row: the wax disc (aria-hidden, so it is not in the question's
+   name) sits 16 px to the left of the question heading. */
+.qRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.qRow > :global([data-wax-disc]) {
+  margin-top: 0.1rem;
+}
+
+.qText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fieldset {
+  /* No gold rule. The gold border token is retired (spec 09 L3.1). */
+  border: 0;
+  border-radius: 2px;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Stretch, not flex-start: the Recall_Scale track is absolutely positioned, so a
+   shrink-to-fit scale collapses to 0 px and its centred "No answer yet" readout
+   spills past the paper card's left edge at 360 px. */
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.intro {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.unit {
+  color: var(--ink-soft);
+}
+
+/* The typed number and the Next or submit control share one wrapping row at every
+   width. Keeping them on one row is what lets the primary control sit inside the
+   360 x 640 First_Viewport at scrollY 0 (spec 10 C1.5). */
+.answerRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  max-width: 100%;
+}
+
+/* The typed number is the largest text in the Stage (R11.16). */
+.input {
+  font: inherit;
+  /* A 44 px tall touch target, also on a phone (layout-check PH7). */
+  min-height: 44px;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.05;
+  width: 6.5ch;
+  min-width: 0;
+  box-sizing: border-box;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.2rem 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The orange primary control (Next question / Record my answers). Its style is
+   the shared primary button lifted to ui/buttons.module.css (spec 10 C6.5),
+   kept in sync with these declarations; buttons-primary-parity.test.ts checks
+   the two match. The 899 px font/padding override below is the recall card's
+   own tightening. */
+.cta {
+  font: inherit;
+  font-weight: 700;
+  /* Labels wrap inside the button (spec 09 A8.1). The 44 px minimum stays as a
+     floor for the touch target; it is not a fixed width. */
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+  color: var(--on-accent);
+  background-color: var(--accent);
+  border: 0;
+  border-radius: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 1.1rem;
+  cursor: pointer;
+}
+
+.cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.link {
+  font: inherit;
+  color: var(--ink);
+  background-color: var(--paper-deep);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+  cursor: pointer;
+}
+
+.noAnswer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  /* The label is the touch target for the checkbox (layout-check PH7). */
+  min-height: 44px;
+  color: var(--ink);
+}
+
+/* The text answer group (C4.5): the textarea, its count, the invalid message and
+   "No answer" sit above the Next button. The count and message are plain paper
+   ink, and the message is bold, so both pass AA on the paper. */
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  max-width: 100%;
+  color: var(--ink);
+}
+
+.textGroup textarea {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.4rem 0.5rem;
+  resize: vertical;
+}
+
+.textGroup p {
+  margin: 0;
+  color: var(--ink);
+}
+
+.textGroup p[id$="-invalid"] {
+  font-weight: 700;
+}
+
+.textGroup label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  /* The label is the touch target for the checkbox (layout-check PH7). */
+  min-height: 44px;
+  color: var(--ink);
+}
+
+.textGroup textarea:focus-visible,
+.textGroup label input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fieldError {
+  display: block;
+  /* Error text is the paper's ink, in bold, so it passes AA on the paper. The
+     Accent orange does not pass AA as text on paper, so it is not used here. */
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.input:focus-visible,
+.cta:focus-visible,
+.link:focus-visible,
+.noAnswer input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Below 640 px the number and the Next control stay on one row (spec 10 C1.5).
+   The rule that stacked them is gone, so only the 360 px layout values remain. */
+/* Below 900 px the intro moves under the answer controls, so the field and the
+   button stay above the fold (R11.15). The number and the button shrink to fit. */
+@media (max-width: 899px) {
+  .intro,
+  .unitHelp {
+    order: 11;
+  }
+
+  .input {
+    font-size: 1.25rem;
+  }
+
+  .cta {
+    font-size: 1rem;
+    padding: 0 0.75rem;
+  }
+
+  .counter {
+    font-size: 0.85rem;
+  }
+
+  .fieldset {
+    padding: 0.2rem 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .body {
+    gap: 0.2rem;
+  }
+
+  .noAnswer {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  /* Question text is a body heading, smaller than the headline at every
+     width (R8.1). Three lines at 360 px is the most the card can spare. */
+  .qTitle {
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+/* The number as read, under the field (R32.8). Its text sits on the paper. */
+.parsed {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Sample_Note under a field that holds its Sample_Answer (spec 10 C5.5).
+   It sits on the paper panel, so it sets --ink itself. */
+.sampleNote {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+/* The Unit_Helper_Line under the unit label (R7.8). */
+.unitHelp {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* The two readings of an Ambiguous_Input (R32.4), in their own group. */
+.readings {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+}
+
+.readings legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+}
+
+.readingOption {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--ink);
+}
+
+.readingOption input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Below 900 px the recall card is tightened so the question, the field and the
+   Next button all sit above the fold at 360 x 640 (layout check R1). The counter
+   and the unit helper each fit on one line, and the gaps between the stacked
+   controls shrink. Sizes only; colours are unchanged. */
+@media (max-width: 899px) {
+  .counter {
+    font-size: 0.8rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .unit {
+    font-size: 0.95rem;
+  }
+
+  .unitHelp {
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .body {
+    gap: 0.2rem;
+  }
+
+  .answerRow {
+    gap: 0.2rem;
+  }
+}
+
+/* Fit at 390 x 844 (spec 14 T2.5): the Nav_Row of a number question sits 16 px
+   below the Sample_Note. The row is the pager's direct child of .body, so the
+   text question's Nav_Row (inside .textGroup) is unchanged. */
+.body > :global([data-nav-row]) {
+  margin-top: 16px;
+}
+
+/* Below 600 px the intro line is 15 px, and the stacked parts take no extra gap
+   (spec 14 T2.5). The scale, the Sample_Note and the Nav_Row keep their own
+   margins. */
+@media (max-width: 599.98px) {
+  .intro {
+    font-size: 15px;
+  }
+
+  .body {
+    gap: 0;
+  }
+
+  .body > :global([data-nav-row]) {
+    gap: 8px;
+  }
+
+  /* The Nav_Row's two buttons share one row, each half the width, and their
+     labels wrap onto two lines. Side by side at full label width they wrap into
+     two stacked rows, which pushes the main button below the 844 px
+     First_Viewport on the last question (spec 14 T2.5). */
+  .body > :global([data-nav-row]) > button {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.25;
+    padding: 0.2rem 0.5rem;
+  }
+
+  /* The phone order as drawn (spec 15, 11.7): the main button sits above the
+     No answer control, so it stays in view at 360 x 640. Only the visual order
+     changes; the markup order and the Tab order are unchanged. */
+  .body > :global([data-nav-row]) {
+    order: 1;
+  }
+
+  .body > .noAnswer {
+    order: 2;
+  }
+}
+
+/* Below 900 px the number question's text lines are tighter, so the Nav_Row of a
+   persona number question with its Sample_Note sits inside the 390 x 844
+   First_Viewport (spec 14 T2.5). Line heights only; sizes and colours are unchanged. */
+@media (max-width: 899px) {
+  .counter {
+    line-height: 1.25;
+  }
+
+  .unit {
+    line-height: 1.25;
+  }
+
+  .sampleNote {
+    line-height: 1.25;
+  }
+}
+
+/* Spec 15 task 15 (layout-check R1, PV1): the question, the field and the Next
+   button sit inside the viewport at scrollY 0 at every checked size. At every
+   width the number question shows, in this visual order: the unit, the field
+   and its reading or error lines, then the Nav_Row, then the Sample_Note, the
+   Recall_Scale and "No answer", then the intro line last. Only the visual
+   order changes; the markup order (T2.1) and the Tab order are unchanged,
+   as with the phone order above (spec 15, 11.7). */
+.body > * {
+  order: 2;
+}
+
+.body > .unit,
+.body > .unitHelp,
+.body > .answerRow,
+.body > .readings,
+.body > .fieldError {
+  order: 0;
+}
+
+.body > :global([data-nav-row]) {
+  order: 1;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.body > .intro {
+  order: 11;
+}

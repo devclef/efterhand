@@ -1,0 +1,21 @@
+/*
+ * WaxSeal styles (design.md "The wax seal", R10.10, R10.12).
+ *
+ * The seal is one orange wax colour for every letter. Its fills are set inline
+ * in WaxSeal.tsx from the scene tokens (--wax, --wax-rim, --wax-inner,
+ * --wax-press, --wax-eye), so this file only sets the layout of the two halves.
+ *
+ * Neutrality (neutrality.md, R10.11): nothing here depends on a value, a
+ * direction or a persona. The seal is decoration on the envelope's back and
+ * carries no text.
+ */
+
+.seal {
+  display: block;
+  overflow: visible;
+}
+
+/* The two halves sit together until the seal breaks (R10.12). */
+.half {
+  transform: none;
+}

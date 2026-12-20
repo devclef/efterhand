@@ -1,0 +1,253 @@
+/*
+ * Feature: 14-write-desk (spec 14, S3 and S5). The Seal step on its own dark
+ * surface: the text column beside the press column from 900 px. Below 900 px
+ * the text comes first in one column. Every text colour is set here, on this
+ * surface (#ffffff and #bdb4dc on #0b0912), never inherited from the paper panel.
+ */
+
+.step {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 32px;
+  background-color: #0b0912;
+  color: #ffffff;
+}
+
+/* On a phone the page already insets 16 px, so 32 px side padding would leave
+   the content column 294 px wide at 390 px. 8 px keeps it within the CW1 floor
+   (viewport minus 48 px). */
+@media (max-width: 600px) {
+  .step {
+    padding-inline: 8px;
+  }
+}
+
+.text {
+  max-width: 520px;
+  min-width: 0;
+}
+
+.intro {
+  max-width: 520px;
+  min-width: 0;
+}
+
+.heading {
+  margin: 0 0 16px;
+  font-family: var(--font-sans);
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+/* The two presses under the wax (spec 15, task 9). Orange marks only the
+ * reader's own next press, the numbered disc of the current step. */
+.steps {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 280px;
+  margin: 16px auto 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  row-gap: 14px;
+}
+
+.stepItem {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 12px;
+  align-items: start;
+}
+
+.stepDisc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #bdb4dc;
+  border-radius: 50%;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.stepItem[data-seal-step-state="done"] .stepDisc {
+  background: #2a2340;
+  border-color: #2a2340;
+}
+
+.stepItem[data-seal-step-state="current"] .stepDisc {
+  background: #ff7b1c;
+  border-color: #ff7b1c;
+  color: #0b0912;
+}
+
+.stepItem[data-seal-step-state="pending"] .stepDisc {
+  color: #bdb4dc;
+}
+
+.stepText {
+  display: grid;
+  row-gap: 2px;
+  padding-top: 3px;
+}
+
+.stepLabel {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.stepItem[data-seal-step-state="pending"] .stepLabel {
+  color: #bdb4dc;
+}
+
+.stepHint {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #bdb4dc;
+}
+
+.heading:focus-visible {
+  outline: 2px solid #ff7b1c;
+  outline-offset: 4px;
+}
+
+.body {
+  margin: 0 0 16px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+  color: #bdb4dc;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: #bdb4dc;
+}
+
+.textLink {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: #bdb4dc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textLink:focus-visible {
+  outline: 2px solid #ff7b1c;
+  outline-offset: 3px;
+}
+
+.textLink:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.crossDevice {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #bdb4dc;
+}
+
+/* The Simulate_Control (spec 20, Requirement 11.1): a native checkbox with its
+   label, on the same dark surface. The label text is #ffffff. */
+.simulate {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 16px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.simulate input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  accent-color: #ff7b1c;
+}
+
+.simulate input:focus-visible {
+  outline: 2px solid #ff7b1c;
+  outline-offset: 3px;
+}
+
+.simulate:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.fallback {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 0 16px;
+  padding: 0 18px;
+  border: 1px solid #bdb4dc;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.fallback:focus-visible {
+  outline: 2px solid #ff7b1c;
+  outline-offset: 3px;
+}
+
+/* The press column is its own container, so the envelope sizes to it (S6.8). */
+.press {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+/* The Seal_Button under the wax (spec 20, Part C). Its colours and focus ring
+   come from the shared primary button; this rule sets only its size and spacing. */
+.sealButton {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  margin-block-start: 1rem;
+}
+
+@media (min-width: 900px) {
+  .step {
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: center;
+  }
+
+  /* The heading, paragraph and warning span both columns above the wax. */
+  .intro {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+}

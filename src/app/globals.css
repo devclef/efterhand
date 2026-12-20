@@ -1,0 +1,359 @@
+/*
+ * Revenant visual voice (see .kiro/steering/tone.md):
+ * parchment and paper, deep ink, wax-seal red and muted gold, generous
+ * negative space, serif headings over a clean readable body face.
+ *
+ * Colour palette and WCAG 2.2 AA contrast.
+ * Body text and any numbers must meet >=4.5:1 (normal) / >=3:1 (large and
+ * UI components). Ratios below are the lower of the two reference surfaces,
+ * --paper (#f4ecd8) and --paper-deep (#ece1c6), and are independently
+ * computed (sRGB relative luminance, WCAG formula). The full per-surface
+ * table and method are recorded at the end of this file.
+ *
+ *   --paper      #f4ecd8  parchment background (reference surface)
+ *   --paper-deep #ece1c6  deeper parchment (reference surface)
+ *   --ink        #1f1b16  body/headings/numbers -> 13.17:1 (AA, AAA)
+ *   --ink-soft   #3a332a  secondary text         ->  9.58:1 (AA, AAA)
+ *
+ * Links and the document focus ring use --ink (spec 09 L3; --accent is
+ * reserved for the WaxSeal). Up and down, good and bad, get the same
+ * treatment -- no green/red or directional semantics anywhere (neutrality.md).
+ */
+
+:root {
+  /* Surfaces */
+  --paper: #f4ecd8;
+  --paper-deep: #ece1c6;
+
+  /* Text (all AA-passing on --paper; see ratios above) */
+  --ink: #1f1b16;
+  --ink-soft: #3a332a;
+
+  /* Links and the document focus ring use --ink (spec 09 L3); --accent is
+     reserved for the WaxSeal and does not pass text contrast on paper. */
+
+  --measure: 68ch; /* comfortable reading width for generous negative space */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Dark page colour behind the content so iOS overscroll shows dark, not paper (R7.11). */
+html,
+body {
+  background: #0b0912;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  /* The layout sets the serif and sans font variables via next/font/local on
+     <html>; these :root values above are only fallbacks before those resolve. */
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--ink);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * A Scene is at least one viewport tall, so its content column must be too.
+ * Without this, a short page (the letter-not-found and error pages, /seal) ends
+ * <main> well above the Scene's bottom and leaves the footer after a large
+ * empty band (FG1). The min-height is the Scene's existing viewport floor, not
+ * extra space: the footer stays where the Scene already put it.
+ */
+main {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Headings: clean sans display face, deep ink, room to breathe. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  margin: 0 0 0.5em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+h3 {
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The landing sections below the hero sit on the near-black Scene, so their
+ * h2 and h3 use the light Scene text token (--text, tokens.css). No element
+ * carries this class yet: the page wraps the four sections in a `landingBelow`
+ * element in the next step (src/app/page.tsx). Until then this rule matches
+ * nothing. The paper and ink colours stay on the letter text. The h1 rule is
+ * unchanged.
+ */
+.landingBelow h2,
+.landingBelow h3 {
+  color: var(--text);
+}
+
+p {
+  margin: 0 0 1.25em;
+  max-width: var(--measure);
+}
+
+/* Links in --ink; the underline (never the only signal) carries the link, so
+   the colour need not differ. --accent is reserved for the WaxSeal and fails
+   text contrast on the paper surface (spec 09 L3). */
+a {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/*
+ * A heading that takes focus from a script or a pointer press (tabIndex -1)
+ * shows no outline. The keyboard ring still appears through :focus-visible
+ * (spec 09 A12.1). The rule matches headings only; the Ceremony region has
+ * its own reset in ceremony.module.css.
+ */
+:where(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Numbers read in body ink so figures always clear AA. */
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+hr {
+  border: none;
+  /* A faint decorative hairline on the paper, the ink at a low, decorative
+     alpha like the letter creases (spec 09 L3 retired the old gold rule). */
+  border-top: 1px solid rgba(31, 27, 22, 0.2);
+  margin: 2.5rem 0;
+}
+
+/*
+ * Landing A4 integration. `LandingBackdrop` renders through the narrow text
+ * column, but its Soil belongs to the Scene: at 900 px and wider the backdrop
+ * is the first viewport's light and Soil, spanning the frame and ending at the
+ * bottom of the Soil band. That keeps the hero's calls to action above the
+ * Soil and puts the band under the Landing_Ghost at the inline end.
+ *
+ * The Ghost holds the Hero_Envelope in the shared held-envelope geometry
+ * (left 18%, top 48%, width 64%). Without it the Hero_Envelope's own column
+ * styles stretch it across the whole Ghost box, so HC1 sees the envelope
+ * outside the Ghost body. The same geometry is used by the opening flow.
+ */
+@media (min-width: 900px) {
+  [data-landing-backdrop] > [aria-hidden="true"]:first-child {
+    top: calc(-1 * 5rem);
+    bottom: auto;
+    left: calc(-1 * (var(--frame-l) + var(--pad)));
+    right: auto;
+    width: 100vw;
+    height: calc(var(--soil-top) + var(--soil-band));
+  }
+
+  [data-landing-ghost-holds] [data-landing-seal] {
+    position: absolute;
+    left: 18%;
+    top: 48%;
+    width: 64%;
+  }
+
+  [data-landing-ghost-holds] [data-landing-seal] > div {
+    width: 100%;
+  }
+}
+
+/*
+ * Below 1440 px the Ghost's body starts closer to the text column. Keep the
+ * first headline line clear of it and keep the calls to action and the quiet
+ * real-seal link above the Soil at 1280x800 and 1366x768. At 1440x900 the
+ * larger type and the regular 1.5rem rhythm already clear both.
+ */
+@media (min-width: 900px) and (max-width: 1439px) {
+  section[data-landing-hero] {
+    gap: 0.75rem;
+  }
+
+  [data-landing-hero] h1 {
+    font-size: min(6vw, 3.75rem);
+  }
+}
+
+/*
+ * Below 900 px the Ghost is hidden, but the landing backdrop still renders
+ * through the narrow column. Anchor it to the Scene's top so the Soil stays at
+ * its designed viewport position instead of following the hero's height (the
+ * quiet real-seal link makes the hero taller). Below 380 px the Soil then lies
+ * under the envelope and the calls to action follow it in the normal flow.
+ *
+ * From 380 px to 599 px the Soil at 69vh would fall between the envelope and
+ * the calls to action (582..650 px at 390x844). Placing the buttons below it
+ * left a 112 px band under the envelope (PH2, limit 64 px). Instead the calls
+ * to action and the quiet real-seal link stay in the normal flow under the
+ * envelope (spec 21 R6.3: envelope above the buttons), and the backdrop is
+ * anchored to the hero's bottom so the Soil sits 1rem under the last control.
+ * The hero's bottom padding reserves the Soil band plus 1rem on each side, so
+ * no text or control sits on the Soil (spec 07 R11.15). The backdrop keeps its
+ * 100vh height, so the Soil_Canvas and the light move with the strip.
+ */
+@media (max-width: 899.98px) {
+  [data-landing-backdrop] > [aria-hidden="true"]:first-child {
+    top: calc(-1 * 6rem);
+    bottom: auto;
+    left: calc(-1 * (var(--frame-l) + var(--pad)));
+    right: auto;
+    width: 100vw;
+    height: 100vh;
+  }
+}
+
+@media (min-width: 380px) and (max-width: 599.98px) {
+  [data-landing-backdrop] > [aria-hidden="true"]:first-child {
+    top: auto;
+    bottom: calc(var(--soil-top) + var(--soil-band) + 1rem - 100vh);
+  }
+
+  section[data-landing-hero] {
+    padding-bottom: calc(var(--soil-band) + 2rem);
+  }
+}
+
+/*
+ * Site footer wrapper (layout.tsx). The footer is an in-flow block after the
+ * page content. Its own z-index 3 must not lift it above Stage content. This
+ * wrapper creates a stacking context at z-index 0, below `main` (z-index 1) and
+ * the Top_Bar, so page content that overlaps the footer paints on top of it.
+ * The spacer keeps the footer clear of Stage content that overflows the scene
+ * bottom (persona Stage, 360x640: "Pick up the letter" button).
+ */
+.site-footer {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  clear: both;
+}
+
+.site-footer::before {
+  content: "";
+  display: block;
+  height: 2rem;
+}
+
+/*
+ * Reduced motion: disable every decorative transition and animation.
+ * The ceremonial reveal and any other motion must be averted here so the
+ * experience respects the user's system preference (tone.md).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * ---------------------------------------------------------------------------
+ * WCAG 2.2 AA contrast record (ticket contrast check)
+ * ---------------------------------------------------------------------------
+ * Method: sRGB -> linearised channels -> relative luminance L (WCAG formula),
+ * contrast = (L_light + 0.05) / (L_dark + 0.05). Computed from the hex tokens
+ * below, not eyeballed. AA thresholds: >=4.5:1 normal text, >=3:1 large text
+ * (>=24px, or >=18.66px bold) and UI components.
+ *
+ * Every text/number token is verified on BOTH background surfaces actually
+ * used: --paper (#f4ecd8, the page surface) and --paper-deep (#ece1c6, the
+ * deeper surface). The worse of the two is what matters.
+ *
+ *   TEXT TOKEN              USED FOR                 on --paper  on --paper-deep
+ *   --ink      #1f1b16   body, headings, numbers,     14.54:1      13.17:1   PASS
+ *                        links, focus ring
+ *   --ink-soft #3a332a   tagline, secondary text      10.57:1       9.58:1   PASS
+ *
+ * Lowest text ratio anywhere: 9.58:1 (--ink-soft on --paper-deep) -- well
+ * above the 4.5:1 normal-text floor, so all text/number pairs clear AA (and
+ * AAA's 7:1) on either surface.
+ *
+ * UI COMPONENT / NON-TEXT
+ *   focus-visible outline uses --ink (#1f1b16): 13.17:1 on paper -- PASS (>=3:1).
+ *   link colour is --ink and the underline is never the only signal.
+ *
+ * DECORATIVE ONLY -- not held to the text threshold, and never applied to
+ * text or numbers:
+ *   hr hairline  rgba(31,27,22,.2)        a faint rule on the paper
+ *   paper-grain gradients (<=0.025 alpha)  texture, carries no information
+ *
+ * Neutrality: up/down, good/bad share one treatment; no green/red or
+ * directional colour anywhere (neutrality.md).
+ * ---------------------------------------------------------------------------
+ */
+
+/*
+ * Landing headline at 1920 px and wider. The landing module raises the hero to
+ * 88 px here. Its first line is nowrap, so the text overflows the hero column
+ * and reaches the Landing_Ghost body at 1920 and 2560 px. 4.25rem (68 px)
+ * keeps the full line clear of the body box at both widths. The Ghost stays on
+ * the shared centre line, so the Soil and the light stay aligned with it.
+ */
+@media (min-width: 1920px) {
+  [data-landing-hero] h1 {
+    font-size: 4.25rem;
+  }
+}

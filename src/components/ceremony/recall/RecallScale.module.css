@@ -1,0 +1,318 @@
+/*
+ * Recall_Scale (RecallScale.tsx). The scale sits on a paper panel, so it sets
+ * --ink itself and never inherits text colour from the desk. The marker's hit
+ * area is 44 x 44 px. The track has touch-action: none so a drag never scrolls
+ * the page.
+ */
+
+.scale {
+  container: recallTrack / inline-size;
+  color: var(--ink);
+  position: relative;
+  margin: 1rem 0 0.5rem;
+}
+
+.track {
+  position: relative;
+  height: 3rem;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.5;
+}
+
+.mark {
+  position: absolute;
+  left: calc(var(--pos-mark) * 100%);
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  cursor: grab;
+  background: transparent;
+}
+
+.mark::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.mark[aria-disabled="true"] {
+  cursor: default;
+}
+
+.mark:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.markFaded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.readout {
+  position: absolute;
+  left: calc(var(--pos-mark) * 100%);
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.unit {
+  margin-left: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.labels {
+  position: relative;
+  height: 1.25rem;
+  font-size: 0.75rem;
+  color: var(--ink);
+  opacity: 0.8;
+}
+
+.label {
+  position: absolute;
+  left: calc(var(--pos-label) * 100%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* The end labels anchor to the track edges so they never hang past the fieldset. */
+.label:first-child {
+  transform: none;
+}
+
+.label:last-child {
+  transform: translateX(-100%);
+}
+
+/* A tick on a linear range. Its anchor class (tickStart, tickCentre, tickEnd) sets the transform. */
+.tick {
+  position: absolute;
+  left: calc(var(--pos-label) * 100%);
+  white-space: nowrap;
+}
+
+.endStart {
+  position: absolute;
+  left: 0;
+}
+
+.endEnd {
+  position: absolute;
+  right: 0;
+}
+
+.zoomRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--ink);
+}
+
+.zoomHint {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/*
+ * "Look closer at the mark" and "Show everything" on the recall scale. This is
+ * the outline style from buttons.module.css (the Stage's one orange button is
+ * the primary). Same 2 px corner, 1 px ink border and sans face as the shared
+ * buttons. The class name stays: tests and the zoom rows refer to it.
+ */
+.wholeScale {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.wholeScale:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/*
+ * The recorded scale on the marks card (RecordedScale.tsx, spec 08 R6). It is a
+ * record, not a control: no thumb, no grab cursor, and every part keeps the
+ * default cursor. The ring Mark uses --accent. Its text label is --ink.
+ */
+
+/*
+ * One recorded scale is one box: its name, its readout, the track and its tick
+ * labels all sit inside it, so an answer label never spills into the scale above.
+ * Scales are spaced MARKS_SCALE_GAP_PX apart (constants.ts, spec 09 A9). The
+ * value is repeated here; the gap test in RecordedScale.test.tsx checks it.
+ */
+.recorded {
+  container: recordedTrack / inline-size;
+  color: var(--ink);
+  margin: 1.5rem 0 0;
+  cursor: default;
+}
+
+.recorded + .recorded {
+  margin-top: 32px;
+}
+
+.recordedName {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.recorded * {
+  cursor: default;
+}
+
+/* The top margin holds the readout above the track; the bottom margin holds the tick row. */
+.recordedTrack {
+  position: relative;
+  height: 2.5rem;
+  margin: 1.75rem 0;
+}
+
+.recordedMark {
+  position: absolute;
+  left: calc(var(--pos-mark) * 100%);
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: transparent;
+}
+
+.recordedReadout {
+  position: absolute;
+  left: calc(var(--pos-mark) * 100%);
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* A readout near an end of the track anchors to that edge so it stays on the paper. */
+.recordedReadoutStart {
+  transform: none;
+}
+
+.recordedReadoutEnd {
+  transform: translateX(-100%);
+}
+
+.recordedNone {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.recordedTicks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 1.25rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
+.recordedTick {
+  position: absolute;
+  left: calc(var(--pos-tick) * 100%);
+  white-space: nowrap;
+}
+
+.tickStart {
+  transform: none;
+}
+
+.tickCentre {
+  transform: translateX(-50%);
+}
+
+.tickEnd {
+  transform: translateX(-100%);
+}
+
+.unitHelp {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/*
+ * The Unit_Helper_Line on a recorded scale. The track's bottom margin already
+ * clears the tick labels; the two margins collapse, so the helper sits on its own
+ * row under them. Scales with no helper are unchanged.
+ */
+.recordedHelp {
+  margin: 1.75rem 0 0;
+}
+
+/*
+ * Below 600 px the scale takes less vertical space, so a number question's
+ * Nav_Row can sit inside the 390 x 844 First_Viewport (spec 14 T2.5). This block
+ * comes last, so it overrides the base rules above. The readout is a 20 px line
+ * that still clears the answer field, and the track keeps its 44 px mark.
+ */
+@media (max-width: 599.98px) {
+  .scale {
+    margin: 1.25rem 0 0;
+  }
+
+  .readout {
+    line-height: 1.25;
+  }
+
+  .track {
+    height: 2.75rem;
+  }
+
+  .labels {
+    height: 1rem;
+    line-height: 1.25;
+  }
+
+  .zoomRow {
+    margin-top: 0;
+  }
+}

@@ -1,0 +1,133 @@
+/*
+ * PersonaCard styling: one closed envelope on the /demo index. The anchor is a
+ * flex column so every card in a grid row stretches to the same height. The
+ * envelope drawing sits on the desk; the paper panel below it holds all the
+ * text and the one orange button.
+ *
+ * The paper panel sets its own --ink and --ink-soft (the same values as the
+ * letter tokens in tokens.css), so the desk's light text never reaches it.
+ * Contrast on --env (#f1e4c8): --ink 14.2:1, --ink-soft 9.6:1, both above the
+ * WCAG 2.2 AA floor for body text. The button is --on-accent on --accent,
+ * about 9:1. No date uses the accent colour, and no direction is coloured.
+ */
+
+.envelope {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.envelope:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.art {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+
+/*
+ * The 96 px persona seal, laid over the flap tip. Its centre sits at 54 percent
+ * from the top of the envelope drawing and at the horizontal centre. It is
+ * decoration only: pointer-events are off, so the whole card stays one link.
+ */
+.seal {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.seal svg {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.paper {
+  --ink: #1f1b16;
+  --ink-soft: #4a4036;
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem 1.15rem;
+  background: var(--env);
+  color: var(--ink);
+  border-radius: 0 0 0.5rem 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: clamp(1.25rem, 3.4vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.region {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+/* The persona's one everyday line, as on the prototype's demo card. Ink, not
+   the accent: the accent marks only what tone.md lists. */
+.intro {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dateRow {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.dateLabel {
+  color: var(--ink-soft);
+}
+
+.dateValue {
+  color: var(--ink);
+}
+
+.button {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.6rem 1rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}

@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Production build / standalone
+build/
+dist/
+
+# Environment files (keep the example checked in)
+.env
+.env.*
+!.env.example
+
+# Test coverage
+coverage/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+
+# Python bytecode (tools/)
+__pycache__/
+
+# Layout check screenshots (npm run layout-check)
+layout-check-shots/
+
+# Walk and QA screenshots (live-walk replay output)
+qa-shots/

@@ -1,0 +1,497 @@
+/**
+ * Tests for the sealing hook (useSealFlow.ts). The project has no DOM test
+ * library, so the hook runs inside a capture component rendered with
+ * renderToStaticMarkup. The handlers returned from that render are then called
+ * directly. The passkey port and the routes are fakes, loaded and built here
+ * with dynamic imports (import-boundary.test.ts forbids a static crypto import).
+ */
+
+import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import type { CryptoModule } from "./crypto-module";
+import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { SealDeps, SealDraft } from "./seal-runner";
+import { useSealFlow, type SealFlow } from "./useSealFlow";
+import { sealReducer } from "./seal-machine";
+import { catalogueMetric, makeFigures } from "./test-figures";
+import { encodeBase64url } from "@/lib/seal-format";
+
+// A pass-through spy on the reducer. The hook keeps its state private, so the
+// failed state's passkeyCreated flag is read from what the reducer returns.
+// The implementation is the real reducer, so no other test changes.
+vi.mock("./seal-machine", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./seal-machine")>();
+  return { ...actual, sealReducer: vi.fn(actual.sealReducer) };
+});
+const sealReducerSpy = vi.mocked(sealReducer);
+
+const T0 = Date.parse("2026-11-02T10:00:00.000Z");
+
+const PREPARED: PrepareResult = {
+  ok: true,
+  letterId: encodeBase64url(new Uint8Array(16)),
+  serverSecret: encodeBase64url(new Uint8Array(32)),
+  serverNow: "2026-11-02T10:00:00.000Z",
+};
+
+const SEALED: SealPostResult = {
+  ok: true,
+  letterId: encodeBase64url(new Uint8Array(16)),
+  sealedAt: "2026-11-02T10:00:00.000Z",
+  opensAt: "2026-11-02T10:00:30.000Z",
+  envelopeHash: "a".repeat(64),
+};
+
+function draft(): SealDraft {
+  return {
+    text: "A short note.",
+    metricIds: ["us-gasoline-regular"],
+    figures: makeFigures([
+      {
+        metric: catalogueMetric("us-gasoline-regular"),
+        figures: [{ period: "2026-10-26", value: "3.412" }],
+      },
+    ]),
+  };
+}
+
+async function buildDeps(fakeConfig: Parameters<typeof import("@/lib/crypto/testing/fake-authenticator").createFakeAuthenticator>[0] = {}) {
+  const crypto = await import("@/lib/crypto");
+  const { createFakeAuthenticator } = await import("@/lib/crypto/testing/fake-authenticator");
+  const fake = createFakeAuthenticator(fakeConfig);
+  const createSpy = vi.fn(fake.create);
+  const getSpy = vi.fn(fake.get);
+  const port = {
+    isAvailable: () => fake.isAvailable(),
+    create: createSpy,
+    get: getSpy,
+  };
+  const api = {
+    prepare: vi.fn(async () => PREPARED),
+    seal: vi.fn(async () => SEALED),
+  };
+  const deps: SealDeps = {
+    crypto: crypto as CryptoModule,
+    port,
+    api: api as unknown as SealApi,
+    rpId: "localhost",
+    now: () => T0,
+  };
+  return { deps, createSpy, getSpy, api };
+}
+
+/** Renders the hook once and returns the handlers it produced. */
+function mount(deps: SealDeps | null, d: SealDraft): SealFlow {
+  let captured: SealFlow | undefined;
+  function Capture() {
+    captured = useSealFlow(deps, d);
+    return null;
+  }
+  renderToStaticMarkup(createElement(Capture));
+  if (captured === undefined) throw new Error("hook did not render");
+  return captured;
+}
+
+/** Lets queued promise callbacks run. */
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Polls until the condition holds. WebCrypto needs several macrotasks to seal. */
+async function waitUntil(condition: () => boolean): Promise<void> {
+  for (let i = 0; i < 500 && !condition(); i++) await flush();
+}
+
+/**
+ * Repeats a press after each macrotask until `done` holds. The hook refuses a
+ * press while the previous step is still in flight, so under load the first
+ * press can land too early. Retrying makes the test wait for the step, not for
+ * a fixed number of ticks.
+ */
+async function pressUntil(press: () => void, done: () => boolean): Promise<void> {
+  for (let i = 0; i < 500 && !done(); i++) {
+    press();
+    await flush();
+  }
+}
+
+describe("useSealFlow double-press guard", () => {
+  it("a second Create_Press before the first resolves starts one passkey prompt", async () => {
+    const { deps, createSpy } = await buildDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    flow.onCreatePress();
+    await flush();
+    expect(createSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a second Confirm_Press before the first resolves starts one confirm and one seal", async () => {
+    const { deps, createSpy, getSpy, api } = await buildDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+    flow.onConfirmPress();
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(api.prepare).toHaveBeenCalledTimes(1);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+  });
+
+  it("Confirm_Press before a passkey exists starts no prompt", async () => {
+    const { deps, createSpy, getSpy } = await buildDeps();
+    const flow = mount(deps, draft());
+    flow.onConfirmPress();
+    await flush();
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it("presses do nothing while the crypto module is not loaded", async () => {
+    const { createSpy } = await buildDeps();
+    const flow = mount(null, draft());
+    flow.onCreatePress();
+    await flush();
+    expect(createSpy).not.toHaveBeenCalled();
+  });
+
+  it("Retry after a cancelled passkey lets the judge press Create_Press again", async () => {
+    const { deps, createSpy } = await buildDeps({ failure: "cancel_create" });
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    await pressUntil(
+      () => {
+        flow.onRetry();
+        flow.onCreatePress();
+      },
+      () => createSpy.mock.calls.length >= 2,
+    );
+    expect(createSpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * Drives the flow to cannot_lock with a short PRF at Confirm_Press. The create
+ * prompt succeeds, then the confirm prompt fails, so the reducer lands in
+ * cannot_lock with passkeyCreated true and no prepare request is sent.
+ */
+async function reachCannotLock(flow: SealFlow, createSpy: { mock: { calls: unknown[] } }, getSpy: { mock: { calls: unknown[] } }): Promise<void> {
+  flow.onCreatePress();
+  await waitUntil(() => createSpy.mock.calls.length > 0);
+  await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+  await flush();
+}
+
+/** Deps whose crypto module records each generateBackupKey call. */
+async function fallbackDeps(config: Parameters<typeof buildDeps>[0] = {}) {
+  const built = await buildDeps(config);
+  const generateSpy = vi.fn(built.deps.crypto.generateBackupKey);
+  const crypto = { ...built.deps.crypto, generateBackupKey: generateSpy } as unknown as CryptoModule;
+  return { ...built, generateSpy, deps: { ...built.deps, crypto } };
+}
+
+describe("useSealFlow backup-key fallback", () => {
+  it("generates the key from the loaded module on FALLBACK_START, and not before", async () => {
+    const { deps, createSpy, getSpy, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    flow.onFallbackStart();
+    await flush();
+    expect(generateSpy).not.toHaveBeenCalled();
+
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+    flow.onFallbackStart();
+    await flush();
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("declining seals nothing and sends no request", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+
+    flow.onFallbackDecline();
+    flow.onFallbackSealPress();
+    await flush();
+
+    expect(api.prepare).not.toHaveBeenCalled();
+    expect(api.seal).not.toHaveBeenCalled();
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("the seal press before a fallback start sends no request", async () => {
+    const { deps, createSpy, getSpy, api } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    await reachCannotLock(flow, createSpy, getSpy);
+    flow.onFallbackSealPress();
+    await flush();
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("sealing with the backup key sends one prepare and one seal and no passkey prompt", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+
+    const promptsBefore = createSpy.mock.calls.length + getSpy.mock.calls.length;
+    await pressUntil(() => flow.onFallbackSealPress(), () => api.seal.mock.calls.length > 0);
+    flow.onFallbackSealPress();
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+
+    expect(api.prepare).toHaveBeenCalledTimes(1);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+    expect(createSpy.mock.calls.length + getSpy.mock.calls.length).toBe(promptsBefore);
+  });
+
+  it("a backup-only seal posts a header with one backup wrap and no passkey fields", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+    await pressUntil(() => flow.onFallbackSealPress(), () => api.seal.mock.calls.length > 0);
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+
+    const calls = api.seal.mock.calls as unknown as [
+      { envelope: { wrappedDeks: { factor: string }[]; rpId?: unknown; credentialId?: unknown; prfSalt?: unknown } },
+    ][];
+    const body = calls[0]?.[0];
+    if (body === undefined) throw new Error("no seal request was posted");
+    expect(body.envelope.wrappedDeks.map((w) => w.factor)).toEqual(["backup"]);
+    expect(body.envelope).not.toHaveProperty("rpId");
+    expect(body.envelope).not.toHaveProperty("credentialId");
+    expect(body.envelope).not.toHaveProperty("prfSalt");
+  });
+
+  it("writes nothing to the console while the backup key is generated and sealed", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const calls: unknown[][] = [];
+    const methods = ["log", "info", "warn", "error", "debug"] as const;
+    const spies = methods.map((m) => vi.spyOn(console, m).mockImplementation((...args: unknown[]) => { calls.push(args); }));
+    try {
+      const flow = mount(deps, draft());
+      await reachCannotLock(flow, createSpy, getSpy);
+      await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+      await pressUntil(() => flow.onFallbackSealPress(), () => api.seal.mock.calls.length > 0);
+      await waitUntil(() => api.seal.mock.calls.length > 0);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(calls).toEqual([]);
+  });
+});
+
+/** A draft with the backup key card box ticked (R21.1). */
+function draftWithCard(): SealDraft {
+  return { ...draft(), backupCard: true };
+}
+
+describe("useSealFlow backup key card at the seal step (R21.1)", () => {
+  it("generates no backup key on Create_Press, and generates one at the seal step when ticked", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps();
+    const flow = mount(deps, draftWithCard());
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    expect(generateSpy).not.toHaveBeenCalled();
+    await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("seals with both wraps, backup first, when the card box is ticked", async () => {
+    const { deps, createSpy, getSpy, api } = await fallbackDeps();
+    const flow = mount(deps, draftWithCard());
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+
+    const calls = api.seal.mock.calls as unknown as [
+      { envelope: { wrappedDeks: { factor: string }[] } },
+    ][];
+    const body = calls[0]?.[0];
+    if (body === undefined) throw new Error("no seal request was posted");
+    expect(body.envelope.wrappedDeks.map((w) => w.factor)).toEqual(["backup", "passkey"]);
+  });
+
+  it("generates no backup key and seals the passkey wrap alone when the card box is unticked", async () => {
+    const { deps, createSpy, getSpy, api, generateSpy } = await fallbackDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+
+    expect(generateSpy).not.toHaveBeenCalled();
+    const calls = api.seal.mock.calls as unknown as [
+      { envelope: { wrappedDeks: { factor: string }[] } },
+    ][];
+    const body = calls[0]?.[0];
+    if (body === undefined) throw new Error("no seal request was posted");
+    expect(body.envelope.wrappedDeks.map((w) => w.factor)).toEqual(["passkey"]);
+  });
+});
+
+describe("useSealFlow backup key text is held in a ref, not in state (R21.3)", () => {
+  it("returns the printed key from the getter once the fallback starts", async () => {
+    const { deps, createSpy, getSpy, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    expect(flow.getBackupKeyText()).toBeNull();
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+    const text = flow.getBackupKeyText();
+    expect(text).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){5}-[0-9A-Z]{3}$/);
+  });
+
+  it("clears the ref when the fallback is declined", async () => {
+    const { deps, createSpy, getSpy, generateSpy } = await fallbackDeps({ getPrf: "short" });
+    const flow = mount(deps, draft());
+    await reachCannotLock(flow, createSpy, getSpy);
+    await pressUntil(() => flow.onFallbackStart(), () => generateSpy.mock.calls.length > 0);
+    expect(flow.getBackupKeyText()).not.toBeNull();
+    flow.onFallbackDecline();
+    expect(flow.getBackupKeyText()).toBeNull();
+  });
+
+  it("does not expose the key text as a state value on the flow", async () => {
+    const { deps } = await fallbackDeps();
+    const flow = mount(deps, draft());
+    expect(flow).not.toHaveProperty("backupKeyText");
+  });
+
+  it("the hook source keeps the key text out of useState", () => {
+    const source = readFileSync(resolve(__dirname, "useSealFlow.ts"), "utf8");
+    expect(source).not.toMatch(/useState<string/);
+    expect(source).toMatch(/const backupKeyText = useRef<string \| null>\(null\)/);
+  });
+});
+
+describe("useSealFlow fake port: one create and at most one get under repeated presses (spec 20, Part C)", () => {
+  it("three Create_Press calls make one create, and three Confirm_Press calls make at most one get", async () => {
+    const { deps, createSpy, getSpy, api } = await buildDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    flow.onCreatePress();
+    flow.onCreatePress();
+    await waitUntil(() => createSpy.mock.calls.length > 0);
+    await flush();
+    expect(createSpy).toHaveBeenCalledTimes(1);
+
+    await pressUntil(
+      () => {
+        flow.onConfirmPress();
+        flow.onConfirmPress();
+        flow.onConfirmPress();
+      },
+      () => getSpy.mock.calls.length > 0,
+    );
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+});
+
+/**
+ * Backup-only start from the Seal_Step (design 3.2, R7.6, R8.x). The state is
+ * not readable from the handlers, so "back at write" is checked by
+ * onBackupOnlyStart, which returns true only from write with no press in flight.
+ */
+describe("useSealFlow backup-only start from the Seal_Step", () => {
+  it("after Not now from seal_step the state is write and no key is held", async () => {
+    const { deps } = await fallbackDeps();
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    expect(flow.getBackupKeyText()).not.toBeNull();
+
+    flow.onFallbackDecline();
+
+    expect(flow.getBackupKeyText()).toBeNull();
+    expect(flow.onBackupOnlyStart()).toBe(true);
+  });
+
+  it("two starts with a seeded source give different keys", async () => {
+    const { deps } = await fallbackDeps();
+    const flow = mount(deps, draft());
+    // A deterministic source: each call fills the buffer with the next value.
+    let seed = 0;
+    const spy = vi
+      .spyOn(globalThis.crypto, "getRandomValues")
+      .mockImplementation((arr) => {
+        seed += 1;
+        if (arr !== null) new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength).fill(seed);
+        return arr;
+      });
+    try {
+      expect(flow.onBackupOnlyStart()).toBe(true);
+      const first = flow.getBackupKeyText();
+      flow.onFallbackDecline();
+      expect(flow.onBackupOnlyStart()).toBe(true);
+      const second = flow.getBackupKeyText();
+
+      expect(first).not.toBeNull();
+      expect(second).not.toBeNull();
+      expect(second).not.toBe(first);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a double Seal with this key sends one prepare request", async () => {
+    const { deps, api } = await fallbackDeps();
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+
+    flow.onFallbackSealPress();
+    flow.onFallbackSealPress();
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+
+    expect(api.prepare).toHaveBeenCalledTimes(1);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed seal clears the key and leaves the flow at failed until Try again", async () => {
+    const { deps, api } = await fallbackDeps();
+    api.seal.mockResolvedValueOnce({ ok: false, kind: "server" });
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => flow.getBackupKeyText() === null);
+
+    expect(flow.getBackupKeyText()).toBeNull();
+    // The FAILED event from the backup-only seal carries no passkey, and the
+    // reducer keeps that flag in the failed state it returns.
+    const failedIndex = sealReducerSpy.mock.calls.findIndex(
+      ([, event]) => event.type === "FAILED",
+    );
+    expect(failedIndex).toBeGreaterThanOrEqual(0);
+    expect(sealReducerSpy.mock.calls[failedIndex]?.[1]).toMatchObject({ passkeyCreated: false });
+    expect(sealReducerSpy.mock.results[failedIndex]?.value).toMatchObject({
+      tag: "failed",
+      passkeyCreated: false,
+    });
+    // Failed is not write, so a backup-only start is refused.
+    expect(flow.onBackupOnlyStart()).toBe(false);
+  });
+
+  it("Try again returns to write with no key held", async () => {
+    const { deps, api } = await fallbackDeps();
+    api.seal.mockResolvedValueOnce({ ok: false, kind: "server" });
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    flow.onFallbackSealPress();
+    await waitUntil(() => flow.getBackupKeyText() === null);
+
+    flow.onRetry();
+
+    expect(flow.getBackupKeyText()).toBeNull();
+    expect(flow.onBackupOnlyStart()).toBe(true);
+  });
+});

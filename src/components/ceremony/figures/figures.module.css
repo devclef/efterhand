@@ -1,0 +1,127 @@
+/*
+ * Styles for the Number_Line of a comparable figure (design.md "Number_Line
+ * geometry", spec 07 R14.4).
+ *
+ * The Number_Line sits on the dark desk (--bg), beside the Letter_Block, so
+ * every graphic uses a desk token and is checked against --bg (WCAG 2.2 AA,
+ * 3:1 for graphical objects; see NumberLine.test.tsx):
+ *
+ * - the axis is --line;
+ * - the then and now pins are --text;
+ * - the Mark is a ring in --accent, the one place on a figure that carries the
+ *   Accent (orange means "you", spec 07 R3.9).
+ *
+ * Neutrality (neutrality.md, R10.1): no colour or direction depends on a value.
+ * A rise and a fall use identical rules. Positions are the only values that
+ * vary, and they reach the markup through the --pos-* custom properties only.
+ */
+
+/* --- Number_Line: a plain axis, two pins and an optional Mark --- */
+
+.numberLine {
+  --figure-line: var(--line);
+  --figure-pin: var(--text);
+  --figure-mark: var(--accent);
+  --figure-surface: var(--bg);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  /* The height is set inline from layoutNumberLine (spec 21 R8.2): only the rows used. */
+  margin: 0.75rem 0;
+  color: var(--text);
+}
+
+.axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-top: 2px solid var(--figure-line);
+}
+
+/* The Then and Now ticks hang from the axis top edge (spec 10 X1.1). Each one's
+   height is set inline from tickLeaderPx, so it ends TICK_LABEL_GAP_PX above
+   its own label row. Its left edge is centred on the point: the 2 px border
+   starts 1 px left of --pos-*. */
+.tick {
+  position: absolute;
+  top: 0;
+  width: 0;
+  border-left: 2px solid var(--figure-pin);
+}
+
+/* The Mark: a ring in --accent centred on the axis at --pos-mark. Its wrapper
+   holds the hidden text, so only this wrapper is positioned by the variable.
+   The wrapper's 2 px left border is the leader under the ring (spec 10 X1.3).
+   Its height is set inline, the same way as a tick. */
+.markWrap {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pos-mark) * 100% - 1px);
+  width: 0;
+  border-left: 2px solid var(--figure-mark);
+}
+
+.markStroke {
+  position: absolute;
+  top: -0.5rem;
+  left: -0.5rem;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--figure-mark);
+  border-radius: 50%;
+  background-color: transparent;
+}
+
+/* The three labels below the axis (spec 08 R5). Each is positioned in px by
+   line-labels.ts through its left and top; the width is its own content, so
+   the measured width is the width drawn. Line height 1.2 keeps a two-line
+   answer label inside its 2.6em row. */
+.lineLabel {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: 200px;
+  /* Opaque, so a tick from a deeper row passes behind the label text (spec 21 R8.3). */
+  background-color: var(--figure-surface);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* "Then" and "Now" share one token, whatever the direction (R5.2). */
+.lineLabelMuted {
+  color: var(--muted);
+}
+
+/* The judge's own answer. Its text takes the surface colour, not --accent: a
+   figure label never carries the accent (spec 20 R9). The orange Mark ring
+   above still marks "you" on the axis. */
+.lineLabelAccent {
+  color: inherit;
+}
+
+.lineLabelLine {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Hidden from sight, read by screen readers (R11.9). */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    animation: none;
+  }
+}

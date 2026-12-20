@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793466953791,
+      "tag": "0000_sealed_letters",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793568873270,
+      "tag": "0001_live_letters",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793896199699,
+      "tag": "0002_figures",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793975626640,
+      "tag": "0003_letter_drafts",
+      "breakpoints": true
+    }
+  ]
+}

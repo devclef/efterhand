@@ -1,0 +1,204 @@
+/*
+ * Styles for the Live_Stepper and its Step_Indicator (spec 09, D2).
+ *
+ * The stepper sits on the desk, so it sets the desk text colour (--text) itself.
+ * The step card is a paper panel, so it sets --ink and --paper itself and never
+ * inherits the desk colour. Step states use weight and a rule, not colour, so
+ * no state reads as a judgement (tone.md, neutrality.md).
+ */
+
+.stepper {
+  position: relative;
+  display: grid;
+  /* One track no wider than the stepper. Without minmax(0, 1fr) the track grows
+     to the widest child's minimum width, so a wide envelope or card pushes the
+     whole page past a 390 px phone (see layout-check notes in the PR body). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.indicator {
+  color: var(--text);
+}
+
+/* The Step_Track wrapper is the step change's scroll target (LiveStepper). It
+   lands 24 px under the fixed Top_Bar, so the track is not hidden by the bar. */
+.track {
+  scroll-margin-top: calc(var(--topbar-clear, 96px) + 24px);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.step[data-state="current"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  color: var(--text);
+}
+
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.card {
+  padding: 1.5rem 1.25rem;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--ink-soft);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+}
+
+/* The Write step sits on the desk, not on paper (spec 14, W1). Its desk text is
+   light, so the card drops its paper and sets the desk text colour itself. The
+   paper pieces inside the desk keep their own ink. */
+.card.deskCard {
+  padding: 0;
+  color: var(--text);
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The step section once the card has dropped away (Testify and Receipts). It
+   sits on the desk, so it sets the desk text colour and no paper. */
+.bare {
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.bareContent {
+  display: grid;
+  gap: 1rem;
+  color: var(--text);
+}
+
+/* The Reveal_Host, the sibling below the card where the embedded Opening_Flow
+   mounts (spec 12, X1). It sits on the desk, so it sets the desk text colour. */
+.revealHost {
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.primary {
+  display: grid;
+  gap: 1rem;
+  color: var(--ink);
+}
+
+.heading {
+  margin: 0;
+  /* Focus and scrollIntoView land the heading below the fixed Top_Bar. TopBar
+     keeps --topbar-clear at the bar's real height (96 px when it is unset). */
+  scroll-margin-top: calc(var(--topbar-clear, 96px) + 16px);
+  color: var(--text);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* The heading colour follows its surface (LiveStepper sets data-surface from
+   the card flag). A paper card takes the paper ink; the desk takes the desk
+   text colour. The heading never inherits the other surface's colour. */
+.heading[data-surface="paper"] {
+  color: var(--ink);
+}
+
+.heading[data-surface="desk"] {
+  color: var(--text);
+}
+
+/* A12: a heading that takes focus from script shows a ring only for keyboard
+   focus. A pointer press does not show one. */
+.heading:where([tabindex="-1"]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+.heading:where([tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Phone width (spec 09 P9, P10): a tighter stepper so each step's heading,
+   fields and Next fit the First_Viewport when the step begins. */
+@media (max-width: 480px) {
+  .stepper {
+    gap: 0.25rem;
+  }
+
+  .steps {
+    gap: 0.25rem 0.5rem;
+  }
+
+  /* One row of numbers on a phone. The current step keeps its name on screen;
+     the other names stay in the accessibility tree, visually hidden. */
+  .step {
+    position: relative;
+    font-size: 0.8125rem;
+  }
+
+  .step[data-state="done"] .name,
+  .step[data-state="todo"] .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .card {
+    padding: 0.5rem 0.75rem 0.625rem;
+  }
+
+  .primary {
+    gap: 0.25rem;
+  }
+
+  .heading {
+    font-size: 1.375rem;
+  }
+}
