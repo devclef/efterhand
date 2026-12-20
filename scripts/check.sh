@@ -11,16 +11,6 @@ export PYTHONDONTWRITEBYTECODE=1
 ran=0
 step() { echo; echo "==> $*"; ran=$((ran + 1)); }
 
-if [[ -f tools/agents/generate_agents.py ]]; then
-  step "agent files match .github/agents.json"
-  python3 tools/agents/generate_agents.py --check
-fi
-
-if [[ -d tools/dispatcher/tests ]]; then
-  step "dispatcher tests"
-  python3 -m unittest discover -s tools/dispatcher/tests -q
-fi
-
 if [[ -f package.json ]]; then
   if [[ ! -f package-lock.json ]]; then
     if [[ -n "${CI:-}" ]]; then

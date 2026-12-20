@@ -1,5 +1,5 @@
 {
-  "_comment": "Path ownership per role agent. Used by pr-policy CI and the dispatcher. Keep in sync with fs_write rules in .kiro/agents/*.json. Paths not owned by any role (.kiro/**, .github/**, tools/agents/**, tools/dispatcher/**, tools/hooks/**, scripts/check.sh, docs/kiro-writeup.md) are owner-only or unowned. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates; pr_policy still refuses deleting another role's test.",
+  "_comment": "Path ownership per role agent, read by the pr-policy check, the dispatcher and tools/project.py in devclef/oompah. Paths no role owns are owner-only: an agent PR that touches them fails the policy check. After a change here or to a prompt, run `python3 tools/project.py agents <this folder>` from an oompah checkout to rewrite .kiro/agents/*.json. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates.",
   "shared": [
     "package.json",
     "package-lock.json",
@@ -72,6 +72,39 @@
       "src/test/integration/**"
     ]
   },
+  "descriptions": {
+    "platform-dev": "Revenant platform engineer: scaffold, config, health routes, DB client and migrations, Dockerfile, Helm chart.",
+    "frontend-dev": "Revenant UI engineer: pages, components, styling, cards, .ics, recall wording, persona text.",
+    "data-dev": "Revenant data engineer: source adapters, figure catalogue, fetch job, figures API and tables.",
+    "crypto-dev": "Revenant crypto engineer: browser crypto, sealed format, letter/opening APIs, sealed tables and triggers.",
+    "qa": "Revenant independent reviewer: checks a PR against its ticket and the steering docs, writes .qa/verdict.json."
+  },
+  "shell": [
+    "npm *",
+    "npx *",
+    "node *",
+    "bash scripts/check.sh*",
+    "DATABASE_URL=* npm *",
+    "DATABASE_URL=* bash scripts/check.sh*",
+    "PORT=* npm start*",
+    "PORT=* DATABASE_URL=* npm start*",
+    "RP_ID=* npm start*",
+    "WALK=1 npm *",
+    "DATABASE_URL=* WALK=1 npm *",
+    "docker build*",
+    "docker run*",
+    "docker rm*",
+    "docker stop*",
+    "docker logs*",
+    "helm lint*",
+    "helm template*",
+    "curl *localhost*",
+    "curl *127.0.0.1*",
+    "kill *"
+  ],
+  "owner_only": [
+    "tools/hooks/**"
+  ],
   "exclude_from_size": [
     "package-lock.json",
     "drizzle/meta/**",

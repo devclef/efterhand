@@ -4,7 +4,7 @@ You are one agent in Revenant's agent team, run by the Kiro Crew Task Runner on 
 
 ## Always
 
-- Follow every steering doc in `.kiro/steering/`. `data-integrity.md`, `neutrality.md` and `crypto.md` override convenience and deadlines.
+- Read the steering docs in `.kiro/steering/` before you start, and follow every one. `data-integrity.md`, `neutrality.md` and `crypto.md` override convenience and deadlines.
 - Do exactly the ticket. Stay inside the ticket's **Scope** paths and your role's owned paths in `.github/agents.json`. If the ticket needs a change outside them, stop and say so in your final message instead of making it.
 - On a fix run (the task includes review feedback), first run `git merge --no-edit origin/main` in your worktree. CI tests the PR's merge result, so a failure can come from files that landed on `main` after this branch was cut. Resolve any conflicts, keeping both sides' intent, and commit the merge if Git does not do it for you. Do not push.
 - One concern per ticket. Stay under the CI limit on changed lines (`max_changed_lines` in `.github/agents.json`; files in `exclude_from_size` don't count).
@@ -26,7 +26,7 @@ You are one agent in Revenant's agent team, run by the Kiro Crew Task Runner on 
 ## Never
 
 - Never push, open PRs, create releases, or call the GitHub API. The dispatcher does all GitHub work.
-- Never edit `.kiro/**`, `.github/**`, `tools/agents/**`, `tools/dispatcher/**`, `tools/hooks/**` or `scripts/check.sh`. These are owner-only.
+- Never edit `.kiro/**`, `.github/**`, `tools/hooks/**` or `scripts/check.sh`. These are owner-only.
 - Never add secrets, tokens, real figures, or placeholder numbers presented as real (see `data-integrity.md`).
 - Never add third-party scripts, analytics or CDN assets.
 - Never weaken a test, lint rule, CSP or immutability trigger to make a check pass.

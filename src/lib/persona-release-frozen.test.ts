@@ -7,8 +7,6 @@ import { describe, expect, it } from "vitest";
 const FROZEN_PATHS = [
   ".kiro/",
   ".github/",
-  "tools/agents/",
-  "tools/dispatcher/",
   "tools/hooks/",
   "src/lib/crypto/",
   "src/lib/seal-format/",
