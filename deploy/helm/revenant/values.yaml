@@ -11,7 +11,7 @@ replicaCount: 1
 image:
   # -- Container image repository. One image serves web, migrations and the
   # daily fetch job.
-  repository: ghcr.io/devclef/revenant
+  repository: ghcr.io/devclef/efterhand
   # -- Image tag. Empty falls back to the chart's appVersion. Never rely on
   # `latest`. Use a full git SHA or a `v*` version in production; `dev` is a
   # moving tag for the iterative cycle only (needs pullPolicy: Always).

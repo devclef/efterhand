@@ -53,7 +53,7 @@ kubectl create secret generic revenant \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install revenant deploy/helm/revenant \
+helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.7.2 \
   --set host=revenant.devclef.se \
   --set rpId=revenant.devclef.se \
   --set appOrigin=https://revenant.devclef.se
@@ -74,7 +74,7 @@ helm template t deploy/helm/revenant
 | Value | Default | Meaning |
 |---|---|---|
 | `replicaCount` | `1` | Web Deployment replicas. Keep at 1 in the MVP: migrations run in an init container of the web pod, so more than one replica would run them concurrently. |
-| `image.repository` | `ghcr.io/devclef/revenant` | Container image repository. One image serves web, migrations and the fetch job. |
+| `image.repository` | `ghcr.io/devclef/efterhand` | Container image repository. One image serves web, migrations and the fetch job. |
 | `image.tag` | `""` | Image tag. Empty falls back to the chart `appVersion`. Use a full git SHA or a `v*` version in production; never rely on `latest`. |
 | `image.pullPolicy` | `IfNotPresent` | Image pull policy. Use `Always` only with the moving `dev` tag. |
 | `service.type` | `ClusterIP` | Service type. The app is reached through the Ingress. |
@@ -182,7 +182,7 @@ overrides:
 
 | Value | Why a GitOps repo overrides it |
 |---|---|
-| `image.repository` | Point at the published image, `ghcr.io/devclef/revenant`. |
+| `image.repository` | Point at the published image, `ghcr.io/devclef/efterhand`. |
 | `image.tag` | Pin to a released `v*` tag or a full git SHA, never `latest`. |
 | `host` | The public hostname for the target cluster. |
 | `rpId` | WebAuthn Relying Party ID; must equal `host`. |
@@ -194,8 +194,10 @@ overrides:
 | `existingSecret` | Name of the pre-created Secret holding sensitive values. |
 
 After this change is merged, the owner tags `v0.2.1`. That tag publishes the
-image `ghcr.io/devclef/revenant:0.2.1`, which a GitOps repo then references via
-`image.tag`.
+image `ghcr.io/devclef/efterhand:0.2.1`, which a GitOps repo then references via
+`image.tag`. The same tag also packages this chart and pushes it to
+`oci://ghcr.io/devclef/efterhand/charts/revenant` at the `version` in `Chart.yaml`.
+To install from a checkout instead, use `deploy/helm/revenant` as the chart.
 
 ## Chart version
 
