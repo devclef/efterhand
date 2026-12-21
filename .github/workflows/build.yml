@@ -41,7 +41,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/devclef/revenant
+          images: ghcr.io/devclef/efterhand
           tags: |
             type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }},enable=${{ github.event_name == 'workflow_run' }}
             type=raw,value=dev,enable=${{ github.event_name == 'workflow_run' }}
@@ -57,3 +57,22 @@ jobs:
           build-args: APP_VERSION=${{ github.event.workflow_run.head_sha || github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # On a version tag, package the Helm chart and push it to GHCR as an OCI
+  # artifact: oci://ghcr.io/devclef/efterhand/charts/revenant.
+  chart:
+    if: github.event_name == 'push'
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+      - name: Package and push the chart
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm lint deploy/helm/revenant
+          helm package deploy/helm/revenant -d chart-dist
+          helm push chart-dist/*.tgz oci://ghcr.io/devclef/efterhand/charts
