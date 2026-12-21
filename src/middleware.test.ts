@@ -17,6 +17,8 @@ const ALWAYS_PRESENT_HEADERS = [
   "Referrer-Policy",
   "X-Content-Type-Options",
   "Permissions-Policy",
+  "Cross-Origin-Opener-Policy",
+  "Cross-Origin-Resource-Policy",
 ] as const;
 
 describe("middleware security headers", () => {
@@ -44,10 +46,10 @@ describe("middleware security headers", () => {
           expect(scriptSrc).not.toContain("unsafe-inline");
         });
 
-        it("sends Strict-Transport-Security: max-age=31536000", () => {
-          expect(response.headers.get("Strict-Transport-Security")).toBe(
-            "max-age=31536000",
-          );
+        it("sends Strict-Transport-Security with includeSubDomains and no preload", () => {
+          const hsts = response.headers.get("Strict-Transport-Security");
+          expect(hsts).toBe("max-age=31536000; includeSubDomains");
+          expect(hsts).not.toContain("preload");
         });
 
         it("sets every other R4.1 header", () => {
@@ -57,6 +59,12 @@ describe("middleware security headers", () => {
           expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
           expect(response.headers.get("X-Content-Type-Options")).toBe(
             "nosniff",
+          );
+          expect(response.headers.get("Cross-Origin-Opener-Policy")).toBe(
+            "same-origin",
+          );
+          expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe(
+            "same-origin",
           );
           const permissionsPolicy =
             response.headers.get("Permissions-Policy") ?? "";
@@ -74,7 +82,7 @@ describe("middleware security headers", () => {
         }),
       );
       expect(response.headers.get("Strict-Transport-Security")).toBe(
-        "max-age=31536000",
+        "max-age=31536000; includeSubDomains",
       );
     });
 

@@ -57,9 +57,10 @@ export function middleware(request: NextRequest): NextResponse {
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
   if (isHttps) {
+    // includeSubDomains, but no preload: preloading is hard to undo.
     response.headers.set(
       "Strict-Transport-Security",
-      "max-age=31536000",
+      "max-age=31536000; includeSubDomains",
     );
   }
 

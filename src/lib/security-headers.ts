@@ -31,6 +31,9 @@ export function buildContentSecurityPolicy(nonce: string): string {
     "connect-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
+    // Forms may submit only to this origin, so injected markup cannot post a
+    // letter or a passphrase elsewhere.
+    "form-action 'self'",
     "object-src 'none'",
   ].join("; ");
 }
@@ -44,6 +47,10 @@ export const STATIC_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  // A page opened from another origin gets no handle on this window, and
+  // another origin cannot embed or read this app's responses.
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
 };
 
 /**
