@@ -25,7 +25,12 @@ import {
 import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
 import { LetterStoreError } from "@/lib/letter-store/store";
 
-import { findRealDraft, findRealLetter, storeRealLetter } from "./real";
+import {
+  SEALED_AT_TOLERANCE_MS,
+  findRealDraft,
+  findRealLetter,
+  storeRealLetter,
+} from "./real";
 
 vi.mock("@/lib/db/client", () => ({
   getDb: vi.fn(),
@@ -257,6 +262,23 @@ describe("storeRealLetter", () => {
     vi.mocked(getDb).mockReturnValue(fake.db as never);
   }
 
+  /** Assert a timestamp rejection stores nothing and leaves the draft intact. */
+  async function expectEnvelopeRejection(
+    envelope: ReturnType<typeof realEnvelope>,
+  ): Promise<void> {
+    const error = await errorFrom(storeRealLetter(await submit(envelope)));
+
+    expect(error).toBeInstanceOf(LetterStoreError);
+    expect((error as LetterStoreError).check).toBe("envelope");
+    expect(fake.letters()).toHaveLength(0);
+    expect(fake.drafts()).toHaveLength(1);
+    expect(
+      fake
+        .statements()
+        .some((s) => s.startsWith("INSERT") || s.startsWith("DELETE")),
+    ).toBe(false);
+  }
+
   beforeEach(() => {
     vi.mocked(getDb).mockReset();
     useFake({ drafts: [draftAged(ID, 1_000)] });
@@ -281,7 +303,10 @@ describe("storeRealLetter", () => {
     expect(fake.letters()[0].envelopeHash).toBe(submitted.envelopeHash);
   });
 
-  it("sets sealed_at from the server clock, not from an in-tolerance header", async () => {
+  it("accepts an in-tolerance header and uses the database clock for sealed_at and opensAt", async () => {
+    // EARLIEST is three calendar months after CLOCK. It is one millisecond
+    // short of that from the header's point of view, so accepting it proves the
+    // lock is checked against the database clock.
     const envelope = realEnvelope(
       EARLIEST,
       new Date(CLOCK.getTime() - 60_000),
@@ -291,6 +316,53 @@ describe("storeRealLetter", () => {
     expect(result.sealedAt).toEqual(CLOCK);
     expect(fake.letters()[0].sealedAt).toEqual(CLOCK);
     expect(result.opensAt).toEqual(EARLIEST);
+  });
+
+  it.each([
+    ["backdated", -SEALED_AT_TOLERANCE_MS - 1],
+    ["future-dated", SEALED_AT_TOLERANCE_MS + 1],
+  ])(
+    "rejects a %s header outside the tolerance, stores nothing and keeps the draft",
+    async (_label, offsetMs) => {
+      const envelope = realEnvelope(
+        EARLIEST,
+        new Date(CLOCK.getTime() + offsetMs),
+      );
+
+      await expectEnvelopeRejection(envelope);
+    },
+  );
+
+  it.each([
+    ["lower", -SEALED_AT_TOLERANCE_MS],
+    ["upper", SEALED_AT_TOLERANCE_MS],
+  ])(
+    "accepts a header at the exact %s tolerance boundary",
+    async (_label, offsetMs) => {
+      const envelope = realEnvelope(
+        EARLIEST,
+        new Date(CLOCK.getTime() + offsetMs),
+      );
+      const result = await storeRealLetter(await submit(envelope));
+
+      expect(result.sealedAt).toEqual(CLOCK);
+      expect(fake.letters()).toHaveLength(1);
+      expect(fake.letters()[0].sealedAt).toEqual(CLOCK);
+      expect(fake.drafts()).toHaveLength(0);
+    },
+  );
+
+  it("rejects sealedAt after opensAt, stores nothing and keeps the draft", async () => {
+    // Both times are inside the tolerance, so only the ordering check can
+    // reject this envelope. The early opensAt does not matter: ordering is
+    // checked before the three-month lock.
+    const opensAt = new Date(CLOCK.getTime() + 60_000);
+    const envelope = realEnvelope(
+      opensAt,
+      new Date(opensAt.getTime() + 1),
+    );
+
+    await expectEnvelopeRejection(envelope);
   });
 
   it("accepts opens_at exactly three calendar months after the clock", async () => {
