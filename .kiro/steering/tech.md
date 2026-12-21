@@ -4,7 +4,7 @@ inclusion: always
 
 # Tech
 
-The goal is a working, demonstrable product for a hackathon, not scale. Prefer the simplest option that keeps the non-negotiables in `data-integrity.md` and `neutrality.md` intact.
+Efterhand holds letters people expect to open years from now. Prefer the simplest option that keeps the non-negotiables in `data-integrity.md` and `neutrality.md` intact, and never trade away a sealed letter's safety for convenience. The code began as a hackathon project, so some limits were sized for a demo (single replica, limits kept in process memory); say so when you meet one instead of building on it.
 
 ## Stack
 
@@ -17,13 +17,13 @@ The goal is a working, demonstrable product for a hackathon, not scale. Prefer t
 | Scheduled jobs | Kubernetes CronJob running a script from the app image | Daily data fetch only. No HTTP endpoint for it. |
 | Encryption | WebCrypto, in the browser only | Details in `crypto.md`. |
 | Unlocking | WebAuthn passkeys with the PRF extension, via the browser API directly | No server-side WebAuthn library; the server never verifies assertions. |
-| Cards and calendar | QR codes, PDF cards and `.ics` generated in the browser | Backup key material must never reach the server. |
-| Container | One Docker image for the app, migrations and the fetch job, at `ghcr.io/devclef/revenant` | Built and pushed by GitHub Actions. |
+| Cards and calendar | QR codes, printable cards and `.ics` generated in the browser | Backup key material must never reach the server. |
+| Container | One Docker image for the app, migrations and the fetch job, at `ghcr.io/devclef/efterhand` | Built and pushed by GitHub Actions. |
 | Deployment | Helm chart in this repo. The user deploys it with Fleet from a separate GitOps repo to their RKE2 cluster (Rancher on Harvester). | Details in `deploy.md`. |
-| Domain | `revenant.devclef.se` for MVP and testing | Passkeys are bound to the domain (RP ID) and need HTTPS. |
+| Domain | Set by `RP_ID` and `APP_ORIGIN`; the production host is not chosen yet (issue 4) | Passkeys are bound to the domain (RP ID) and need HTTPS. Never write a host name into source. |
 | Package manager | npm | |
 
-Not in the MVP: user accounts and login, email or any other delivery channel, LLM features, spam protection beyond the per-client limits on the letter and openings routes (spec 21), public events as opening triggers, languages other than English.
+Not built: user accounts and login, email or any other delivery channel, LLM features, spam protection beyond the per-client limits on the letter and openings routes (spec 21), public events as opening triggers, languages other than English.
 
 ## Sealing and unlocking (summary)
 
@@ -50,7 +50,7 @@ The encrypted payload contains:
 - Every tracked figure with full provenance (value, unit, region, period, source, series ID, `source_url`, `retrieved_at`), both official and self-reported.
 - Metric definitions as they were at sealing: display name, unit, region, source and series ID, so "now" data can be looked up later without the app's catalogue.
 - The recall questions, written out in full at sealing time, with the answer sealed with each author question.
-- Inputs and formula identifiers for any derived value (none in the MVP beyond the then-vs-now change, which is computed at opening).
+- Inputs and formula identifiers for any derived value (none beyond the then-vs-now change, which is computed at opening).
 - A `format_version` for the payload schema.
 
 The unencrypted header holds only what's needed to find, time-lock and unlock the letter (see `crypto.md`). Nothing in it reveals what the letter tracks.
@@ -70,13 +70,13 @@ Opening code must support every `format_version` ever sealed. Never change the m
 
 All generated in the browser at sealing, after the seal is stored.
 
-- **Letter card:** printable PDF and image with a QR code of `https://<domain>/l/<letterId>`, the opening date, and nothing secret.
-- **Backup key card:** separate PDF download with the letter link and the backup key, in text and as a QR code with the key in the URL fragment (see `crypto.md`). Never uploaded or cached by the server or a service worker.
-- **`.ics` file:** one event at `opens_at` (stored and written in UTC), titled in Revenant's voice, with the letter link in the description and `URL` field, and a reminder alarm. It contains no letter content, no figures and no key.
+- **Letter card:** a printable card (the browser's print dialog) and an SVG image with a QR code of `https://<domain>/l/<letterId>`, the opening date, and nothing secret.
+- **Backup key card:** a separate printable card with the letter link and the backup key, in text and as a QR code with the key in the URL fragment (see `crypto.md`). Never uploaded or cached by the server or a service worker.
+- **`.ics` file:** one event at `opens_at` (stored and written in UTC), titled in Efterhand's voice, with the letter link in the description and `URL` field, and a reminder alarm. It contains no letter content, no figures and no key.
 
-### Known limitation (accepted for MVP)
+### Known limitation
 
-Opening depends on Revenant's server releasing the server secret. If the service or its database is gone, sealed letters cannot be opened. Post-MVP options: let users download their encrypted envelope, and publish server secrets after `opens_at` so envelopes can be opened without Revenant.
+Opening depends on Efterhand's server releasing the server secret. If the service or its database is gone, sealed letters cannot be opened. Options not built yet: let users download their encrypted envelope, and publish server secrets after `opens_at` so envelopes can be opened without Efterhand.
 
 ## Integrity enforcement
 
@@ -92,22 +92,18 @@ Each publisher gets one adapter that returns figures with full provenance (see `
 
 The daily fetch job fetches every series in the current catalogue. Removing a series from the catalogue never affects sealed letters; their "now" figure is simply shown as unavailable.
 
-Regions and currencies: **US** in USD, **EU** in EUR (EU-wide averages, wherever a source publishes one), **Sweden** in SEK.
+Regions and currencies: **US** in USD, **EU** in EUR (EU-wide averages, wherever a source publishes one). Sweden is not built (see `product.md`).
 
-Starter candidates, to be confirmed by the first spec task and tuned after the MVP works:
+What exists today: two adapters, `eia` (U.S. EIA weekly retail fuel prices) and `oil-bulletin` (European Commission Weekly Oil Bulletin, EU27 weighted average), and four weekly series in `src/lib/figures/catalogue.ts`: U.S. regular gasoline and diesel in USD per gallon, EU Euro-95 petrol and diesel in EUR per 1,000 litres. There is no BLS, Eurostat or SCB adapter, and no groceries or rent series. New series are an owner decision (issue 4).
 
-| Region | Fuel | Groceries | Rent |
-|---|---|---|---|
-| US | EIA | BLS average prices | BLS (may be index only) |
-| EU | European Commission Weekly Oil Bulletin (EU average) | Eurostat (likely index only) | Eurostat (likely index only) |
-| Sweden | European Commission Weekly Oil Bulletin | SCB (verify actual prices vs index) | SCB |
+A stored series is identified by its exact `source`, `series_id`, `unit` and `region` strings, in the database and inside sealed letters. Never reword them.
 
 Where only an index exists, show it as an index with percentage change. Never convert an index into a price.
 
 ## Secrets and configuration
 
-- All secrets come from environment variables: `DATABASE_URL`, and any source API keys (for example `BLS_API_KEY`, `EIA_API_KEY`). Never commit them, and never log them. In Kubernetes they come from a Secret (see `deploy.md`).
-- `RP_ID` and `APP_ORIGIN` are fixed configuration: `revenant.devclef.se` and `https://revenant.devclef.se` for the MVP, `localhost` for local development outside the cluster.
+- All secrets come from environment variables. Today the only one is `DATABASE_URL`: both adapters read public files and no code reads an API key. Never commit them, and never log them. In Kubernetes they come from a Secret (see `deploy.md`).
+- `RP_ID` and `APP_ORIGIN` are fixed configuration per installation: the production host and its `https://` origin, `localhost` for local development outside the cluster.
 - Keep a `.env.example` listing every variable name with no values.
 
 ## Conventions
@@ -122,4 +118,4 @@ Where only an index exists, show it as an index with percentage change. Never co
 
 ## Keep the Helm chart in sync
 
-The chart in `deploy/helm/revenant` is part of the product, not an afterthought. Any change that adds or renames an environment variable, secret, port, health endpoint, migration step or scheduled job must update the chart, its `values.yaml`, and `.env.example` in the same change, and bump the chart `version`. See `deploy.md`.
+The chart under `deploy/helm/` (one chart; today in the folder `revenant`, to be renamed `efterhand`) is part of the product, not an afterthought. Any change that adds or renames an environment variable, secret, port, health endpoint, migration step or scheduled job must update the chart, its `values.yaml`, and `.env.example` in the same change, and bump the chart `version`. See `deploy.md`.

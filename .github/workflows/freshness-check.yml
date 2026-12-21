@@ -1,3 +1,10 @@
+# Checks that GET /api/figures on the production site is fresh, and keeps one
+# "Freshness check" issue in step with the result. The site is the repository
+# variable PRODUCTION_URL (an origin, no trailing slash); the issue is assigned
+# to the repository variable FRESHNESS_ASSIGNEE. Until PRODUCTION_URL is set the
+# job does not run. Until the script reads FIGURES_URL from its environment
+# (issue 15) the check step is skipped, because the script would otherwise ask
+# the site it has written into it.
 name: freshness-check
 on:
   schedule:
@@ -10,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
+    if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,8 +27,19 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
-      - run: node scripts/fetch-figures-freshness.mjs
+      - name: Does the script take its URL from the environment?
+        id: script
+        run: |
+          if grep -q 'env\.FIGURES_URL' scripts/fetch-figures-freshness.mjs; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "The script still has a fixed URL. Skipped."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.script.outputs.ready == 'yes'
+        run: node scripts/fetch-figures-freshness.mjs
         env:
+          FIGURES_URL: ${{ vars.PRODUCTION_URL }}/api/figures
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          FRESHNESS_ASSIGNEE: devclef
+          FRESHNESS_ASSIGNEE: ${{ vars.FRESHNESS_ASSIGNEE }}

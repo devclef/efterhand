@@ -1,5 +1,5 @@
 {
-  "_comment": "Path ownership per role agent, read by the pr-policy check, the dispatcher and tools/project.py in devclef/oompah. Paths no role owns are owner-only: an agent PR that touches them fails the policy check. After a change here or to a prompt, run `python3 tools/project.py agents <this folder>` from an oompah checkout to rewrite .kiro/agents/*.json. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates.",
+  "_comment": "Path ownership per role agent, read by the pr-policy check, the dispatcher and tools/project.py in devclef/oompah. Paths no role owns are owner-only: an agent PR that touches them fails the policy check. After a change here or to a prompt, run `python3 tools/project.py agents <this folder>` from an oompah checkout to rewrite .kiro/agents/*.json. docs/agent-loop.md and docs/kiro-writeup.md stay owner-only; the rest of docs/ (README images, design mockups) is platform-dev's. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates.",
   "shared": [
     "package.json",
     "package-lock.json",
@@ -33,8 +33,8 @@
       "src/test/**",
       "public/**",
       "README.md",
-      "docs/video-script.md",
-      "docs/writeup-gaps.md",
+      "docs/*.png",
+      "docs/design/**",
       "tools/qa/**",
       "scripts/check-js-budget.mjs"
     ],
@@ -53,7 +53,6 @@
     "data-dev": [
       "src/lib/sources/**",
       "src/lib/figures/**",
-      "src/lib/events/**",
       "src/app/api/figures/**",
       "src/lib/db/schema/figures*",
       "drizzle/**",
@@ -73,11 +72,11 @@
     ]
   },
   "descriptions": {
-    "platform-dev": "Revenant platform engineer: scaffold, config, health routes, DB client and migrations, Dockerfile, Helm chart.",
-    "frontend-dev": "Revenant UI engineer: pages, components, styling, cards, .ics, recall wording, persona text.",
-    "data-dev": "Revenant data engineer: source adapters, figure catalogue, fetch job, figures API and tables.",
-    "crypto-dev": "Revenant crypto engineer: browser crypto, sealed format, letter/opening APIs, sealed tables and triggers.",
-    "qa": "Revenant independent reviewer: checks a PR against its ticket and the steering docs, writes .qa/verdict.json."
+    "platform-dev": "Efterhand platform engineer: scaffold, config, health routes, DB client and migrations, Dockerfile, Helm chart.",
+    "frontend-dev": "Efterhand UI engineer: pages, components, styling, cards, .ics, recall wording, persona text.",
+    "data-dev": "Efterhand data engineer: source adapters, figure catalogue, fetch job, figures API and tables.",
+    "crypto-dev": "Efterhand crypto engineer: browser crypto, sealed format, letter/opening APIs, sealed tables and triggers.",
+    "qa": "Efterhand independent reviewer: checks a PR against its ticket and the steering docs, writes .qa/verdict.json."
   },
   "shell": [
     "npm *",
@@ -108,8 +107,6 @@
   "exclude_from_size": [
     "package-lock.json",
     "drizzle/meta/**",
-    "scripts/fetch-figures.mjs",
-    "scripts/seal-personas.mjs",
     "dist/**",
     "**/*.test.ts",
     "**/*.test.tsx"

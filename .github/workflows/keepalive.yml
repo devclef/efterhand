@@ -1,3 +1,7 @@
+# GitHub turns scheduled workflows off after 60 days without repository
+# activity. This turns them back on each week. It does nothing until the
+# repository variable PRODUCTION_URL is set, which is also what the two checks
+# need before they run.
 name: keepalive
 on:
   schedule:
@@ -7,6 +11,7 @@ permissions:
   actions: write
 jobs:
   keepalive:
+    if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

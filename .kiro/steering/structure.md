@@ -4,7 +4,7 @@ inclusion: always
 
 # Structure
 
-Planned layout. Update this file when the structure changes.
+The layout as it is. Update this file when the structure changes.
 
 ```
 .
@@ -14,12 +14,12 @@ Planned layout. Update this file when the structure changes.
 ├── .kiro/specs/             # Specs; each task is one GitHub issue
 ├── .github/
 │   ├── agents.json          # Path ownership per role agent (source of truth)
-│   └── workflows/           # ci (required ci-gate), pr-policy, build (image to GHCR)
+│   └── workflows/           # ci (required ci-gate), pr-policy, build (image to GHCR); journey-check, freshness-check and keepalive run only when the repository variable PRODUCTION_URL is set
 ├── docs/agent-loop.md       # Runbook for the Crew agent loop
 ├── tools/                   # qa/ (layout and journey checks) and hooks/ (tone check, owner-only)
 ├── scripts/check.sh         # Owner-only: the one "is this OK?" command
 ├── deploy/
-│   └── helm/revenant/       # Helm chart with Postgres (see deploy.md); kept in sync with the app. No Fleet config here.
+│   └── helm/<chart>/        # Helm chart with Postgres (see deploy.md); kept in sync with the app. Today `revenant`, to be renamed `efterhand`. No Fleet config here.
 ├── Dockerfile               # One image for web, migrations and the fetch job
 ├── content/
 │   └── personas/            # Demo persona letters (text only, reviewed against neutrality.md)
@@ -31,7 +31,8 @@ Planned layout. Update this file when the structure changes.
 ├── src/
 │   ├── app/                 # Next.js App Router
 │   │   ├── page.tsx         # Landing
-│   │   ├── seal/            # Write letter, choose figures, opening date, lock, cards
+│   │   ├── seal/            # Real sealing: write, press the seal, keep (behind REAL_SEALING)
+│   │   ├── how-it-is-sealed/  # The cryptography in plain words
 │   │   ├── l/[id]/          # Letter link from the QR card: countdown, unlock, recall, reveal
 │   │   ├── demo/
 │   │   │   ├── personas/    # Demo 1: pre-sealed persona letters
@@ -42,13 +43,15 @@ Planned layout. Update this file when the structure changes.
 │   │       ├── figures/     # Latest figures for the whole catalogue
 │   │       └── health/      # Liveness/readiness probe; touches no letter data
 │   ├── components/
-│   │   ├── seal/            # Sealing ceremony UI
 │   │   ├── reveal/          # Unsealing sequence, then vs now views
 │   │   │   └── short-names.ts  # Short everyday names for receipts, keyed by sealed metric_id
 │   │   ├── ceremony/        # The reveal Ceremony: Stages, motion, seal, recall scale, figures, close
 │   │   │   └── scene/       # The Scene: tokens, Top_Bar, light, Soil, Soil_Canvas, Ghost (browser-only canvas chunk)
 │   │   ├── landing/         # Landing sections below the hero: ritual, resurrection, no-seal, and a static Coven strip (one line, two links, no counts). No SampleReceipt.
-│   │   ├── live/            # Live demo UI: write, seal with a passkey, 30-second wait, unlock
+│   │   ├── brand/           # Shared brand copy (ritual steps, the seal mapping table)
+│   │   ├── demo/            # /demo index: persona cards, the rehearsal entry, the Demo chip
+│   │   ├── how/             # Copy for /how-it-is-sealed
+│   │   ├── live/            # Sealing UI for BOTH /seal (real) and /demo/live (rehearsal): write, seal with a passkey, keep or wait, unlock. Named for the demo it started as.
 │   │   │   ├── desk/        # The /demo/live Write step: letter sheet, questions, envelope panel, receipt card, fold button
 │   │   │   ├── seal-step/   # The /demo/live Press the seal step: text column, backup cards, links, press status line
 │   │   │   └── occasions.ts # Occasions: letter starters and questions, client-side only, never stored
@@ -58,25 +61,24 @@ Planned layout. Update this file when the structure changes.
 │       ├── crypto/          # Browser-only: WebAuthn PRF, HKDF, AES-GCM, backup key, envelope hash
 │       │   └── simulated-port.ts  # Software passkey for live demo letters only (/demo/live); never reachable from /seal or /l/[id]
 │       ├── seal-format/     # Versioned sealed payload schema (one module per format_version)
-│       ├── cards/           # Browser-only: letter card (QR link) and backup key card (PDF)
+│       ├── cards/           # Browser-only: letter card (QR link) and backup key card (printed from the browser)
 │       ├── ics/             # Browser-only: calendar file for the opening date
 │       ├── letter-store/    # Server-only: reads and appends letter, live demo letter and opening rows; per-client limits (rate-limit.ts)
 │       ├── figures/         # Provenance types, comparability checks, then-vs-now change
-│       ├── sources/         # One adapter per publisher: eia, bls, oil-bulletin, eurostat, scb
+│       ├── sources/         # One adapter per publisher: eia, oil-bulletin. Also the fetch job.
 │       ├── recall/          # Writes recall questions at sealing time; they are then sealed
-│       ├── events/          # Planned: event dates with provenance, for suggested opening dates after the MVP
 │       └── db/              # Drizzle schema and client
 └── .env.example
 ```
 
 ## Rules
 
-- `.kiro/` (steering, specs, hooks) is committed to the repository and must never be added to `.gitignore`. The hackathon requires it.
+- `.kiro/` (steering, specs, hooks) is committed to the repository and must never be added to `.gitignore`. `.kiro/specs/` is the record of how Revenant was built. It is history: do not edit it, and do not treat its "judge" and deadline wording as current rules.
 - `lib/crypto`, `lib/cards` and `lib/ics` are browser-only. Server code must not import them.
 - `lib/letter-store` is server-only. Browser code and client components must not import it.
 - `lib/sources` adapters are the only code that talks to external data publishers. Everything else reads figures from the database.
 - `lib/figures` is the only place that computes derived values like the then-vs-now change, so the formula shown to users and the formula used are the same code.
 - Demo letters (personas and live) and real sealed letters live in separate tables (see `data-integrity.md`).
-- `src/components/ceremony/scene/` holds the Scene shared by `/`, `/demo`, `/demo/personas/[key]`, `/demo/live` and `/l/[id]`. The ghost renders in the opening flow, from emergence to the break, and on home at 900 px and wider, holding the sealed envelope. `/demo` shows the envelope on soil without it. Its components render on the server and the client. `soil-canvas.ts` is browser-only and is loaded only by dynamic `import()`, never statically. The landing page (platform-dev) imports from this folder and does not edit it.
+- `src/components/ceremony/scene/` holds the Scene shared by `/`, `/demo`, `/demo/personas/[key]`, `/demo/live` and `/l/[id]`. The ghost renders in the opening flow, from emergence to the break, and on home at 900 px and wider, holding the sealed envelope. `/demo` shows the envelope on soil without it. Its components render on the server and the client. `soil-canvas.ts` is browser-only and is loaded only by dynamic `import()`, never statically. The landing page imports from this folder and does not edit it.
 - User-facing copy follows `tone.md` and `neutrality.md`. Keep strings for the seal, recall and reveal flows together in their feature folders so they're easy to review.
 - `crypto.md` loads automatically for `lib/crypto`, `lib/seal-format`, `api/letters`, `api/openings` and the persona sealing script. Keep crypto-related code inside those paths so the rules load when needed.

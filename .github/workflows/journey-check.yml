@@ -1,9 +1,10 @@
-# The Journey_Check (spec 09-demo-polish, design.md "A6. The Journey_Check" and
-# "Owner patches", n). Opens the judge's pages on production every six hours
-# and keeps one "Journey check: failure" issue in step with the result. J2 (the
-# persona reveals, which store a Recall_Record each) runs on the 00:47 UTC run
-# and on manual runs only (OD8). Runs until the owner removes it after
-# 29 January 2027.
+# The Journey_Check (spec 09-demo-polish, design.md "A6. The Journey_Check").
+# Opens the public pages of the production site every six hours and keeps one
+# "Journey check: failure" issue in step with the result. J2 (the persona
+# reveals, which store a Recall_Record each) runs on the 00:47 UTC run and on
+# manual runs only. The site is the repository variable PRODUCTION_URL (an
+# origin, no trailing slash). Until it is set the job does not run, so this
+# workflow can never walk another project's site.
 name: journey-check
 on:
   schedule:
@@ -17,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
+    if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,12 +27,13 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       # J11 (spec 21, B3) seals and opens a live demo letter on production. It
-      # joins the list once tools/qa/journey-check.mjs defines it.
+      # joins the list while tools/qa/journey-check.mjs defines it.
       - run: |
           checks=J1,J2,J3,J4,J5,J6,J7,J8
           grep -q '"J11"' tools/qa/journey-check.mjs && checks="$checks,J11"
-          node tools/qa/journey-check.mjs --url https://revenant.devclef.se --chromium /usr/bin/google-chrome --require "$checks"
+          node tools/qa/journey-check.mjs --url "$PRODUCTION_URL" --chromium /usr/bin/google-chrome --require "$checks"
         env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}

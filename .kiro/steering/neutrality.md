@@ -4,9 +4,9 @@ inclusion: always
 
 # Neutrality
 
-Revenant never takes a political side. It shows people their own words and real data, and lets them draw their own conclusions. Someone on any side of any issue should be able to use it and feel it treated them fairly.
+Efterhand never takes a political side. It shows people their own words and real data, and lets them draw their own conclusions. Someone on any side of any issue should be able to use it and feel it treated them fairly.
 
-## Revenant does not
+## Efterhand does not
 
 - Explain, attribute or speculate on why a number changed ("because of policy X", "under this government").
 - Name, praise or criticise parties, candidates, officials or movements in product copy.
@@ -20,15 +20,15 @@ Revenant never takes a political side. It shows people their own words and real 
 - Call a sample answer, or any answer, right, close, near, wrong, off or accurate, in the UI or in persona copy.
 - Show an event name next to a persona opening date.
 
-## Election dates (suggested opening dates, after the MVP)
+## Election dates (suggested opening dates, later)
 
-- In the MVP, election dates are not used. Persona dates are plain dates set in `content/personas/personas.json`, and a persona opening date is shown with no event name. Describing a date in plain terms ("2028 U.S. presidential election day") applies only to suggested opening dates after the MVP.
+- For now, election dates are not used. Persona dates are plain dates set in `content/personas/personas.json`, and a persona opening date is shown with no event name. Describing a date in plain terms ("2028 U.S. presidential election day") applies only to suggested opening dates later.
 - The event list includes events across jurisdictions and types and is not curated toward any outcome.
 - Event dates come from an official source and follow the same provenance rules as data (see `data-integrity.md`).
 
 ## Demo persona letters
 
-Persona letters are written by us, so they speak for Revenant. They must:
+Persona letters are written by us, so they speak for Efterhand. They must:
 
 - Be about everyday life: work, family, bills, plans, hopes. No opinions on parties, candidates, policies or the election itself.
 - Not mention who the persona plans to vote for, or whether they will vote.
@@ -39,10 +39,10 @@ A persona's sealed answers and recollections follow the same rules as her letter
 
 Occasion starters and questions follow the same rules: everyday life only, no leading wording, no party, policy or election term.
 
-## Predictions (not in the MVP; rules for when they are added)
+## Predictions (not for now; rules for when they are added)
 
 - Predictions must be resolvable against a named source and a specific figure ("Average U.S. gasoline price in Nov 2028 will be above $4.00/gal, per EIA").
-- Revenant scores the prediction mechanically. It does not reward or comment on what was predicted, only whether it resolved.
+- Efterhand scores the prediction mechanically. It does not reward or comment on what was predicted, only whether it resolved.
 - Predictions about who will win an election or about subjective outcomes are not scored.
 
 ## Copy test
