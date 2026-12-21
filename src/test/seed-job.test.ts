@@ -1,9 +1,16 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // Renders the Helm chart with `helm template` and checks the seed Job that
-// runs the figure fetch on every install and upgrade. Helm must be on PATH.
+// runs the figure fetch on every install and upgrade. Helm is not on every
+// machine that runs the suite, so detect it once and skip instead of failing.
+// The check must happen before `render()` below: a describe callback runs at
+// collection time even when its tests are skipped.
+const HELM_AVAILABLE =
+  spawnSync("helm", ["version"], { stdio: "ignore" }).status === 0;
+const describeWithHelm = describe.skipIf(!HELM_AVAILABLE);
+
 const CHART = fileURLToPath(
   new URL("../../deploy/helm/revenant", import.meta.url),
 );
@@ -27,8 +34,8 @@ function jobs(manifest: string): string[] {
   return documents(manifest).filter((doc) => /^kind: Job$/m.test(doc));
 }
 
-describe("seed Job with chart defaults", () => {
-  const manifest = render();
+describeWithHelm("seed Job with chart defaults", () => {
+  const manifest = HELM_AVAILABLE ? render() : "";
   const [seed] = jobs(manifest);
 
   it("renders exactly one seed Job", () => {
@@ -66,7 +73,7 @@ describe("seed Job with chart defaults", () => {
   });
 });
 
-describe("seed Job guards", () => {
+describeWithHelm("seed Job guards", () => {
   it("renders no Job when fetchFigures.enabled is false", () => {
     expect(jobs(render(["fetchFigures.enabled=false"]))).toHaveLength(0);
   });

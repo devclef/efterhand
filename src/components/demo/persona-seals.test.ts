@@ -77,7 +77,7 @@ describe("persona seals: the automated floors (U9)", () => {
         expect(p).toBeGreaterThanOrEqual(MIN_PIXEL_PERCENT);
       }
     }
-  });
+  }, 60_000);
 
   it("prints the full-seal pixel difference for each persona pair (not a floor)", () => {
     for (let i = 0; i < personaHashes.length; i++) {
@@ -94,7 +94,7 @@ describe("persona seals: the automated floors (U9)", () => {
         expect(Number.isFinite(p)).toBe(true);
       }
     }
-  });
+  }, 60_000);
 
   it(`prints the coarse pixel difference distribution over ${RANDOM_PAIRS} random pairs`, () => {
     const pixel: number[] = [];

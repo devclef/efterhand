@@ -82,6 +82,10 @@ function okFetch() {
 
 async function flush() {
   for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  // `Response.json()` finishes through the body stream, which can take more
+  // than the microtask turns above on some Node versions. A macrotask lets the
+  // whole fetch-and-parse chain land before the test reads the state.
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe("useFigures: one request per reveal", () => {
