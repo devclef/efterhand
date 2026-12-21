@@ -281,11 +281,8 @@ describe("storeRealLetter", () => {
     expect(fake.letters()[0].envelopeHash).toBe(submitted.envelopeHash);
   });
 
-  it("sets sealed_at from the server clock, not from an in-tolerance header", async () => {
-    const envelope = realEnvelope(
-      EARLIEST,
-      new Date(CLOCK.getTime() - 60_000),
-    );
+  it("sets sealed_at from the server clock, not from the header", async () => {
+    const envelope = realEnvelope(EARLIEST, new Date("2026-10-01T00:00:00.000Z"));
     const result = await storeRealLetter(await submit(envelope));
 
     expect(result.sealedAt).toEqual(CLOCK);

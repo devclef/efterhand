@@ -3,9 +3,8 @@
 // `storeRealLetter` validates a sealed envelope and its submitted hash, then in
 // one transaction consumes the matching `letter_drafts` row and inserts the
 // letter into `letters`. The server sets `sealed_at` from its own clock. The
-// request's `opens_at` must meet the 3-calendar-month rule (`meetsRealLock`)
-// against the database clock, and its header `sealedAt` must be close to that
-// clock and not later than `opensAt`.
+// only time value taken from the request is `opens_at`, and it must meet the
+// 3-calendar-month rule (`meetsRealLock`) against the database clock.
 //
 // `findRealDraft` and `findRealLetter` are the read side. They touch only the
 // `letter_drafts` and `letters` tables; demo rows are never read or written here.
@@ -38,9 +37,6 @@ import {
   LetterStoreError,
   isUniqueViolation,
 } from "@/lib/letter-store/store";
-
-/** Allowed absolute difference between header `sealedAt` and the database clock. */
-export const SEALED_AT_TOLERANCE_MS = 5 * 60 * 1000;
 
 /** Arguments to {@link storeRealLetter}. */
 export interface StoreRealLetterArgs {
@@ -82,14 +78,12 @@ export interface RealLetterRow {
  * access. Then one transaction runs, in this order:
  *   1. Take `pg_advisory_xact_lock(SEAL_LOCK_KEY)`.
  *   2. Read `clock_timestamp()` once. That is the server time `now`.
- *   3. The header `sealedAt` must be within `SEALED_AT_TOLERANCE_MS` of `now`
- *      and not later than `opensAt`, else `envelope`.
- *   4. Lock the draft row in `letter_drafts` (`SELECT ... FOR UPDATE`). No row,
+ *   3. Lock the draft row in `letter_drafts` (`SELECT ... FOR UPDATE`). No row,
  *      or a draft that is not fresh, throws `draft_not_found`.
- *   5. The ID must be absent from `letters` and `demo_letters`, else
+ *   4. The ID must be absent from `letters` and `demo_letters`, else
  *      `duplicate_id`.
- *   6. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
- *   7. Insert into `letters` with `sealed_at = now` and the draft's
+ *   5. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
+ *   6. Insert into `letters` with `sealed_at = now` and the draft's
  *      `server_secret`, then delete the draft.
  *
  * Any throw rolls the whole transaction back, so the draft stays in place. A
@@ -126,14 +120,6 @@ export async function storeRealLetter(
         sql`SELECT clock_timestamp() AS t`,
       );
       const now = new Date(clock.t);
-
-      const sealedAtMs = new Date(header.sealedAt).getTime();
-      if (
-        Math.abs(sealedAtMs - now.getTime()) > SEALED_AT_TOLERANCE_MS ||
-        sealedAtMs > opensAt.getTime()
-      ) {
-        throw new LetterStoreError("envelope");
-      }
 
       const drafts = await tx.execute<{
         server_secret: Buffer;
