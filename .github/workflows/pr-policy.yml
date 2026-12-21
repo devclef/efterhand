@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: devclef/oompah
+          # Pinned: this job runs oompah's code. Move it on when oompah's policy check changes.
+          ref: 5f21cdddfa3cdc2f0cfb8dd918d8549dbb3675f7
           path: .oompah
       - name: Check policy
         env:

@@ -14,14 +14,14 @@
 // dir, outside the repo). A second stop in the same session prints the findings
 // but does not block. Errors, missing session_id and garbage input never block:
 // the script always exits 0. Every run appends one line to
-// ~/kiro/revenant-crew/hooks.log (outside the repo).
+// ~/kiro/efterhand-crew/hooks.log (outside the repo).
 import { readFileSync, existsSync, mkdirSync, appendFileSync, writeFileSync } from "node:fs";
 import { resolve, relative, sep, extname, basename, join } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 
 const HOOK_NAME = "tone-check";
-const LOG_FILE = join(homedir(), "kiro", "revenant-crew", "hooks.log");
+const LOG_FILE = join(homedir(), "kiro", "efterhand-crew", "hooks.log");
 
 const JUDGEMENT = [
   "soared", "plunged", "skyrocketed", "finally",
@@ -73,7 +73,7 @@ function argValue(name) {
 
 function log(role, files, result) {
   try {
-    mkdirSync(join(homedir(), "kiro", "revenant-crew"), { recursive: true });
+    mkdirSync(join(homedir(), "kiro", "efterhand-crew"), { recursive: true });
     const list = files.length ? files.join(",") : "-";
     appendFileSync(
       LOG_FILE,
@@ -251,7 +251,7 @@ function main(role) {
   // Block at most once per session. No session id: report, never block.
   let canBlock = false;
   if (/^[A-Za-z0-9._-]{1,128}$/.test(sessionId)) {
-    const dir = join(tmpdir(), "revenant-hooks");
+    const dir = join(tmpdir(), "efterhand-hooks");
     const marker = join(dir, `${HOOK_NAME}-${sessionId}`);
     if (!existsSync(marker)) {
       try {

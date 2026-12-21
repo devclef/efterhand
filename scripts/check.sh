@@ -59,14 +59,19 @@ if [[ -f package.json ]]; then
   fi
 fi
 
-if [[ -f deploy/helm/revenant/Chart.yaml ]] && command -v helm >/dev/null; then
-  step "helm lint and template"
-  helm lint deploy/helm/revenant
-  rendered=$(helm template ci deploy/helm/revenant)
-  if grep -q '^kind: Secret' <<<"$rendered"; then
-    echo "Chart must not render a Secret (use existingSecret)." >&2
-    exit 1
-  fi
+# The chart is found by its Chart.yaml, so renaming its folder does not skip this.
+if command -v helm >/dev/null; then
+  for chart_file in deploy/helm/*/Chart.yaml; do
+    [[ -f "$chart_file" ]] || continue
+    chart=$(dirname "$chart_file")
+    step "helm lint and template ($chart)"
+    helm lint "$chart"
+    rendered=$(helm template ci "$chart")
+    if grep -q '^kind: Secret' <<<"$rendered"; then
+      echo "Chart must not render a Secret (use existingSecret)." >&2
+      exit 1
+    fi
+  done
 fi
 
 echo
