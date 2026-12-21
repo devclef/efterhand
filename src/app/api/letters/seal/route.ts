@@ -9,15 +9,16 @@
 //   5a. RP_ID unset or blank                                   -> 503 not_configured
 //   5b. header rpId differs from RP_ID                         -> 400 invalid_envelope
 //   6.  envelope hash differs from the submitted hash          -> 400 hash_mismatch
-//   7.  opens_at is earlier than three calendar months after the server clock
+//   7.  header sealedAt is later than opensAt                   -> 400 invalid_envelope
+//   8.  opens_at is earlier than three calendar months after the server clock
 //                                                              -> 422 opens_at_too_early
-//   8-9. storeRealLetter: draft, duplicate and insert checks (see STORE_ERROR_RESPONSE).
+//   9-10. storeRealLetter: draft, duplicate and insert checks (see STORE_ERROR_RESPONSE).
 //
-// Check 7 runs here against `Date.now()`, so the route refuses early without a
+// Check 8 runs here against `Date.now()`, so the route refuses early without a
 // database call. `storeRealLetter` repeats the lock check against the database
-// clock inside its transaction, which is the authoritative one. The route sets
-// no time itself: `sealed_at` comes from the store, and `opens_at` is the only
-// time value read from the request.
+// clock inside its transaction, which is the authoritative one. It also checks
+// the header `sealedAt` against that clock. The route sets no time itself:
+// `sealed_at` comes from the store.
 //
 // Failure bodies are the frozen constants in `http.ts`. None echoes a submitted
 // value. This route imports nothing from `@/lib/crypto` and never logs.
@@ -141,13 +142,18 @@ export async function POST(request: Request): Promise<Response> {
       return json(400, HASH_MISMATCH);
     }
 
-    // (7) The lock: opens_at must be at least three calendar months after now.
+    // (7) The seal cannot claim to happen after it opens.
     const opensAtMs = new Date(header.value.opensAt).getTime();
+    if (new Date(header.value.sealedAt).getTime() > opensAtMs) {
+      return json(400, INVALID_ENVELOPE);
+    }
+
+    // (8) The lock: opens_at must be at least three calendar months after now.
     if (!meetsRealLock(opensAtMs, Date.now())) {
       return json(422, OPENS_AT_TOO_EARLY);
     }
 
-    // (8-9) Draft, duplicate and insert checks, then the write.
+    // (9-10) Draft, duplicate and insert checks, then the write.
     const stored = await storeRealLetter({
       envelope,
       envelopeHash: submittedHash,
