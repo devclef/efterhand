@@ -23,6 +23,10 @@ describe("buildSecurityHeaders", () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
+  it("lets forms submit only to this origin", () => {
+    expect(csp).toContain("form-action 'self'");
+  });
+
   it("never allows 'unsafe-eval'", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
@@ -49,6 +53,11 @@ describe("buildSecurityHeaders", () => {
     expect(permissionsPolicy).toContain("camera=()");
     expect(permissionsPolicy).toContain("microphone=()");
     expect(permissionsPolicy).toContain("geolocation=()");
+  });
+
+  it("isolates the window and the responses from other origins", () => {
+    expect(headers["Cross-Origin-Opener-Policy"]).toBe("same-origin");
+    expect(headers["Cross-Origin-Resource-Policy"]).toBe("same-origin");
   });
 
   it("does not include HSTS (that is HTTPS-conditional in middleware)", () => {
