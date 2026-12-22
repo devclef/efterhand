@@ -7,11 +7,18 @@ import { beforeAll, describe, expect, it } from "vitest";
 // PATH. Without it they are skipped, so `npm test` passes on a clean checkout.
 const HELM_CHECK = spawnSync("helm", ["version"], { encoding: "utf8" });
 const HELM_AVAILABLE = !HELM_CHECK.error && HELM_CHECK.status === 0;
+// Why `helm version` failed: the spawn error (ENOENT when helm is not on PATH)
+// or its exit status.
+const HELM_UNAVAILABLE_REASON = HELM_CHECK.error
+  ? HELM_CHECK.error.message
+  : `helm version exited with status ${String(HELM_CHECK.status)}`;
 const SKIP_NOTE = HELM_AVAILABLE
   ? ""
-  : " (helm not on PATH: skipping seed Job chart tests)";
+  : ` (helm not on PATH: skipping seed Job chart tests; ${HELM_UNAVAILABLE_REASON})`;
 if (!HELM_AVAILABLE) {
-  console.warn("helm not on PATH: skipping seed Job chart tests");
+  console.warn(
+    `helm not on PATH: skipping seed Job chart tests (${HELM_UNAVAILABLE_REASON})`,
+  );
 }
 
 const CHART = fileURLToPath(
