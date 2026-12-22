@@ -147,10 +147,9 @@
 //                             [data-ghost] and [data-seal-group].
 //   CF1   card-fit            every [data-card] and [data-stage-panel]: height minus its
 //                             children's union at most 48 px, and it holds a non-control.
-//   FP1   fastest-path        a fresh Maya page, pressing only [data-primary-control] (the
-//                             button inside a wrapper) to [data-figures-heading]: at most
-//                             2 + questions presses. A note on builds with the pick-up, or
-//                             where the empty field leaves the button disabled.
+//   FP1                   retired with the persona walks (issue #39): it pressed only primary
+//                             controls from recall to the figures, which needs a sample answer in
+//                             the field. A real letter has none, so the button starts disabled.
 // The persona walk works before and after spec 10 tasks 5 and 9: it presses "Pick up
 // the letter" only when the build shows it, keeps a prefilled field, fills an empty one,
 // and presses "Next question" and "Record my answers" with the mouse.
@@ -440,7 +439,7 @@ const ALL_SIZES = ["360x640", "390x844", "1024x768", "1280x720", "1280x800", "13
 // Spec 09 (design.md "Owner patches", q). Only these IDs are accepted by --require.
 const SPEC09_CHECKS = ["BO1", "BC1", "RS1", "GZ1", "FV1", "CTA1", "DX1", "HW1", "ST1", "RC1", "PH1", "PH2", "PH3", "PH4", "PH5", "PH6", "PH7", "FONT1", "FONT2"];
 // Spec 10 (spec 10 design.md "Owner patches", ad). Also accepted by --require.
-const SPEC10_CHECKS = ["TK1", "SI1", "GT1", "FC1", "ET1", "SG1", "AL1", "CF1", "FP1"];
+const SPEC10_CHECKS = ["TK1", "SI1", "GT1", "FC1", "ET1", "SG1", "AL1", "CF1"];
 const REQUIRABLE_CHECKS = [...SPEC09_CHECKS, ...SPEC10_CHECKS];
 const TK1_AXIS_TOL_PX = 0.5;
 // The label gap TK1 measures: the tick-to-label distance and the minimum gap between
@@ -450,8 +449,6 @@ const SI1_ITEMS = 4;
 const SI1_LINES_PHONE_MAX = 2;
 const SG1_GAP_MAX_PX = 24;
 const CF1_SLACK_MAX_PX = 48;
-const FP1_MAX_PRESSES = 12;
-const FP1_WAIT_STEPS = 15;
 // The walk waits this long after load for recall or a "Pick up the letter" button.
 const FIRST_STAGE_WAIT_MS = 15000;
 // The walk's answer for an empty text field (an Author_Question, spec 10 task 7 on).
@@ -1357,26 +1354,6 @@ const CF1_READ = () => {
     out.push({ name, height: r.height, union, slack: r.height - union, content });
   }
   return { missing: false, cards: out };
-};
-// FP1 (C5.12): mark the control a judge presses next, or return null. A
-// [data-primary-control] that is a button or link is pressed itself; a wrapper
-// (the recall answer row holds the field and its button) has its enabled button
-// pressed. A press-and-hold target with no button inside is skipped.
-const FP1_TARGET = () => {
-  for (const old of document.querySelectorAll("[data-fp1-target]")) old.removeAttribute("data-fp1-target");
-  const visible = (el) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true }));
-  };
-  for (const c of document.querySelectorAll("[data-primary-control]")) {
-    if (!visible(c)) continue;
-    const el = c.matches("button, a[href]") ? c : [...c.querySelectorAll("button, a[href]")].find((b) => visible(b));
-    if (!el) continue;
-    if (el.disabled || el.getAttribute("aria-disabled") === "true") return { blocked: (el.textContent.trim() || el.tagName).slice(0, 30) };
-    el.setAttribute("data-fp1-target", "");
-    return { label: (el.textContent.trim() || el.tagName).slice(0, 30) };
-  }
-  return null;
 };
 // PH1 on / (P1.1): headline, Hero_Sentence, both calls to action and the Landing_Ghost
 // in the first viewport. The Hero_Sentence is [data-hero-sentence], else the first
@@ -3092,57 +3069,6 @@ async function checkCardFit(page, ctx) {
   const worst = Math.max(...r.cards.map((c) => c.slack));
   report(ctx, result("CF1", "card-fit", bad.length ? "fail" : "pass", `cards=${r.cards.length} worstSlack=${worst.toFixed(1)}px${bad.length ? ` (${bad.slice(0, 3).map((c) => `${c.name} height=${px(c.height)} content=${px(c.union)}${c.content ? "" : " controls only"}`).join("; ")})` : ""} threshold=height minus content<=${CF1_SLACK_MAX_PX}px, holds a non-control`));
 }
-// FP1: a fresh QA letter, unlocked with its backup key, then pressing only
-// [data-primary-control] from recall to the Figures_Heading. Each press stores a
-// Recall_Record in the throwaway database, as the main walk does.
-async function checkFastestPath(context, ctx, p) {
-  ctx.rep.stage(`${p.prefix}fastest path`);
-  const letter = await qaLetter(ctx, p.fixture);
-  const page = await newPage(context);
-  try {
-    const opened = await openToRecall(page, ctx, letter);
-    if (opened) {
-      report(ctx, result("FP1", "fastest-path", "missing", `recall not reached: ${opened}`));
-      return;
-    }
-    const counter = await page.evaluate(() => document.querySelector('[data-fit="counter"]')?.textContent ?? "");
-    const total = Number((/of\s+(\d+)/i.exec(counter) ?? [])[1]) || null;
-    const limit = total === null ? null : 2 + total;
-    const pressed = [];
-    let reached = false;
-    let stuck = null;
-    for (let i = 0; i < FP1_MAX_PRESSES; i += 1) {
-      let target = null;
-      for (let t = 0; t < FP1_WAIT_STEPS; t += 1) {
-        if ((await page.locator("[data-figures-heading]").count()) > 0) {
-          reached = true;
-          break;
-        }
-        target = await page.evaluate(FP1_TARGET);
-        if (target?.label) break;
-        await sleep(400);
-      }
-      if (reached) break;
-      if (!target?.label) {
-        stuck = { stage: await stageOf(page), blocked: target?.blocked ?? null };
-        break;
-      }
-      await page.locator("[data-fp1-target]").first().click({ timeout: WAIT_MS });
-      pressed.push(target.label);
-      await sleep(600);
-    }
-    if (!reached && (await page.locator("[data-figures-heading]").count()) > 0) reached = true;
-    const path = pressed.map((l) => `"${l}"`).join(" > ") || "none";
-    if (!reached && stuck?.blocked && stuck.stage === "recall") {
-      report(ctx, result("FP1", "fastest-path", "missing", `"${stuck.blocked}" is disabled with the field as it loads (no Sample_Answer on this build); presses=${pressed.length} path=${path}`));
-      return;
-    }
-    const ok = reached && limit !== null && pressed.length <= limit;
-    report(ctx, result("FP1", "fastest-path", ok ? "pass" : "fail", `questions=${total ?? "unknown"} presses=${pressed.length} reachedFiguresHeading=${reached}${stuck ? ` stoppedAt=${stuck.stage}${stuck.blocked ? ` ("${stuck.blocked}" disabled)` : ""}` : ""} path=${path} threshold=<=${limit ?? "2+questions"} presses to [data-figures-heading]`));
-  } finally {
-    await page.close();
-  }
-}
 // Answers every recall question. A field that holds a value (a Sample_Answer) is
 // kept; an empty one gets the walk's answer. The primary control is pressed with
 // the mouse, never Enter, since Enter adds a line break in a text field.
@@ -3341,14 +3267,22 @@ async function fromLanding(context, ctx, stage, handler, settleMs) {
 // helper refuses a database whose name has no "test" or "qa". Without
 // --seed-letters it throws NotOnBuild, so a guarded row prints a note.
 // main() turns it on with --seed-letters; every section reads the same flag.
-const qaSeed = { on: false };
-async function qaLetter(ctx, fixture) {
+// With --seed-letters, any other failure is also kept in `failures`. main() then ends
+// the run as INCOMPLETE with exit 3, whatever the caller does with the error, so a gate
+// that could not measure the opening rows never passes.
+export const qaSeed = { on: false, failures: new Set() };
+const sealQaLetters = async (options) => (await import("./qa-letters.mjs")).writeQaLetters(options);
+export async function qaLetter(ctx, fixture, write = sealQaLetters) {
   if (!qaSeed.on) throw new NotOnBuild(QA_LETTERS_NOTE);
-  const { writeQaLetters } = await import("./qa-letters.mjs");
-  const got = await writeQaLetters({ databaseUrl: process.env.DATABASE_URL });
-  const letter = got.letters.find((l) => l.fixture === fixture);
-  if (!letter) throw new Error(`the QA helper sealed no "${fixture}" letter`);
-  return { ...letter, backupKey: got.backupKey };
+  try {
+    const got = await write({ databaseUrl: process.env.DATABASE_URL });
+    const letter = got.letters.find((l) => l.fixture === fixture);
+    if (!letter) throw new Error(`the QA helper sealed no "${fixture}" letter`);
+    return { ...letter, backupKey: got.backupKey };
+  } catch (error) {
+    qaSeed.failures.add(`the QA letters could not be sealed: ${String(error.message || error.code || error).split("\n")[0]}`);
+    throw error;
+  }
 }
 
 // Opens a QA letter on /l/<id>, unlocks it with its backup key and waits for the
@@ -3386,6 +3320,11 @@ async function stillSealed(context, ctx) {
     const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
       ctx.rep.add("blocker", "walk", `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"} for a still-sealed letter`);
+      return;
+    }
+    // A page that is still loading or shows an error has no unlock step either.
+    if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
+      ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
       return;
     }
     await sleep(1500);
@@ -7017,7 +6956,6 @@ async function runSize(browser, base, size, opts, rep) {
       await guard(ctx, "walk", () => stillSealed(context, ctx));
       for (const p of OPENING_WALKS) await guard(ctx, "walk", () => opening(context, ctx, p, p.via));
       await guard(ctx, "walk", () => showAll(context, ctx));
-      await guard(ctx, "FP1", () => checkFastestPath(context, ctx, OPENING_WALKS[0]));
     }
     if (runs("seal")) await guard(ctx, "P1", () => checkPressEnvelope(context, ctx));
     if (runs("seal")) await guard(ctx, "CT1", () => checkPressContrast(context, ctx));
@@ -7295,6 +7233,7 @@ async function main() {
     rows.push(...r.rep.rows);
     if (r.incomplete) incomplete.push(r.incomplete);
   }
+  incomplete.push(...qaSeed.failures);
 
   out("\nSections (seconds):", false);
   for (let i = 0; i < sections.length; i++) out(`  ${sections[i].name}: ${results[i] ? (results[i].ms / 1000).toFixed(1) : "not run"}`, false);

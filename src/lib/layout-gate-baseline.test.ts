@@ -126,7 +126,7 @@ describe("layout gate baseline holds only layout debt", () => {
   });
 
   it("has no seal row under the opening stage name 'fastest path'", () => {
-    expect(rows.filter((row) => row.stage === "fastest path" && row.check !== "FP1")).toEqual([]);
+    expect(rows.filter((row) => row.stage === "fastest path")).toEqual([]);
   });
 });
 

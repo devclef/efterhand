@@ -8,11 +8,14 @@ import {
   checkWaitRules,
   KEEP_UQ1_SEALS,
   makeReport,
+  qaLetter,
+  qaSeed,
   SEAL_STAGES,
   skipFocusHeading,
   stagesAfterBreak,
 } from "../../tools/qa/layout-check.mjs";
 import { focusTargetFor } from "../components/ceremony/stages";
+import { resultOf } from "../../tools/qa/layout-scope.mjs";
 import { goFailures, readSf1Reading, sfFailures, uqFailures } from "../../tools/qa/layout-rules-17.mjs";
 
 // Issue #39: the layout gate walks the real flows. These cover the no-figures opening walk,
@@ -220,5 +223,53 @@ describe("N1 on 'Skip to the receipts'", () => {
 
   it("is the heading the skip walk passes to the check", () => {
     expect(body("showAll")).toContain("{ heading: skipFocusHeading(OPENING_WALKS[0]) }");
+  });
+});
+
+describe("sealing the QA letters", () => {
+  const letters = async () => ({
+    database: "qa",
+    backupKey: "key",
+    letters: [{ fixture: "figures", id: "abc", link: "/l/abc", sealedAt: "", opensAt: "", backupKey: "key" }],
+  });
+
+  afterEach(() => {
+    qaSeed.on = false;
+    qaSeed.failures.clear();
+  });
+
+  it("gives the letter with its backup key and records no failure", async () => {
+    qaSeed.on = true;
+    expect(await qaLetter({}, "figures", letters)).toMatchObject({ link: "/l/abc", backupKey: "key" });
+    expect([...qaSeed.failures]).toEqual([]);
+  });
+
+  it("makes the run fail when sealing fails, even if the caller only prints a note", async () => {
+    qaSeed.on = true;
+    const broken = async () => {
+      throw new Error('column "x" does not exist\nmore');
+    };
+    await expect(qaLetter({}, "figures", broken)).rejects.toThrow("does not exist");
+    await expect(qaLetter({}, "missing", letters)).rejects.toThrow('sealed no "missing" letter');
+    const incomplete = [...qaSeed.failures];
+    expect(incomplete).toEqual([
+      'the QA letters could not be sealed: column "x" does not exist',
+      'the QA letters could not be sealed: the QA helper sealed no "missing" letter',
+    ]);
+    const counts = { blocker: 0, polish: 0, note: 9 };
+    expect(resultOf({ counts, marked: { fresh: 0, onMain: 0 }, incomplete }).code).not.toBe(0);
+    expect(source).toContain("incomplete.push(...qaSeed.failures);");
+  });
+
+  it("records nothing without --seed-letters, where the rows are notes by design", async () => {
+    await expect(qaLetter({}, "figures", letters)).rejects.toThrow();
+    expect([...qaSeed.failures]).toEqual([]);
+  });
+
+  it("waits for the sealed stage before it says there is no unlock step", () => {
+    const fn = body("stillSealed");
+    const wait = fn.indexOf('waitForStage(page, "sealed"');
+    expect(wait).toBeGreaterThan(0);
+    expect(wait).toBeLessThan(fn.indexOf("#unlock-backup-key"));
   });
 });
