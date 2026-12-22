@@ -27,7 +27,7 @@
 // Killing the caller does not stop the build. A second caller sees the build in progress
 // and only waits. The build extracts the commit with `git archive`, runs npm ci (when the
 // lockfile changed) and npm run build, starts a throwaway Postgres (docker run), migrates,
-// fetches figures, starts the app with RP_ID=localhost so /demo/live works, runs the full
+// fetches figures, starts the app with RP_ID=localhost and REAL_SEALING=on so /seal works, runs the full
 // check (every default size and stage group, with --seed-letters so the check seals fresh
 // QA letters from tools/qa/qa-letters.mjs into the throwaway database) and keeps the result.
 // No persona letters are sealed. The database is named efterhand_qa, so the QA letter
@@ -441,8 +441,9 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
 
     const port = await freePort();
     const url = `http://localhost:${port}`;
-    const appEnv = { ...dbEnv, PORT: String(port), RP_ID: "localhost", APP_ORIGIN: url };
-    appendFileSync(logFile, `\n$ npm start (PORT=${port} RP_ID=localhost APP_ORIGIN=${url})\n`);
+    // REAL_SEALING=on only on this QA server, so the seal walks can measure /seal (issue #39).
+    const appEnv = { ...dbEnv, PORT: String(port), RP_ID: "localhost", APP_ORIGIN: url, REAL_SEALING: "on" };
+    appendFileSync(logFile, `\n$ npm start (PORT=${port} RP_ID=localhost APP_ORIGIN=${url} REAL_SEALING=on)\n`);
     setStage(dir, "starting the app");
     app = spawn("npm", ["start"], { cwd: work, env: appEnv, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     recordState(dir, { appPgid: app.pid });

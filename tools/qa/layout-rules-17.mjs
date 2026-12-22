@@ -32,7 +32,8 @@
 //   lcFailures(reading)           LC1 failures for one reading; [] when the columns are coherent.
 //   lcTrackFailures(reading)      LC1 failures for the step track gap; [] when the first line under it is clear.
 //   rectGap(a, b)                 distance in px between two rects that do not overlap; 0 when they touch.
-//   uqFailures(reading)           UQ1 failures for one reading; [] when one Demo label and one wax seal show.
+//   uqFailures(reading, opts)     UQ1 failures for one reading; [] when one wax seal and opts.wantDemoLabels
+//                                 Demo labels show (default one; the /seal walk wants none).
 //   readUq1Reading(page)          reads visible Demo labels (plus the Top_Bar chip) and wax seals on the Wait step.
 //
 // LC1 (GitHub issue #585, spec 17 D7): the Seal group sits at most 64 px right of the figures column and
@@ -673,10 +674,11 @@ export async function readTt1Reading(page) {
 export const UQ1_WANT = 1;
 
 /**
- * UQ1 failures for one reading. An empty array means exactly one Demo label and exactly one wax seal
- * are visible. Each failure names the count, what was counted and the count wanted.
+ * UQ1 failures for one reading. An empty array means exactly `wantDemoLabels` Demo labels (one by
+ * default; none on a real letter sealed on /seal) and exactly one wax seal are visible. Each failure
+ * names the count, what was counted and the count wanted.
  */
-export function uqFailures(reading) {
+export function uqFailures(reading, { wantDemoLabels = UQ1_WANT } = {}) {
   const demoLabels = reading?.demoLabels;
   const seals = reading?.seals;
   const measured = [demoLabels, seals].every((value) => typeof value === "number" && Number.isFinite(value));
@@ -685,11 +687,11 @@ export function uqFailures(reading) {
   }
 
   const failures = [];
-  if (demoLabels !== UQ1_WANT) {
+  if (demoLabels !== wantDemoLabels) {
     failures.push({
       id: "UQ1",
       check: "unique-demo-label",
-      message: `UQ1 ${demoLabels} visible "Demo" labels, want ${UQ1_WANT}.`,
+      message: `UQ1 ${demoLabels} visible "Demo" labels, want ${wantDemoLabels}.`,
     });
   }
   if (seals !== UQ1_WANT) {
