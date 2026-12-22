@@ -1,9 +1,19 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 // Renders the Helm chart with `helm template` and checks the seed Job that
-// runs the figure fetch on every install and upgrade. Helm must be on PATH.
+// runs the figure fetch on every install and upgrade. These tests need Helm on
+// PATH. Without it they are skipped, so `npm test` passes on a clean checkout.
+const HELM_CHECK = spawnSync("helm", ["version"], { encoding: "utf8" });
+const HELM_AVAILABLE = !HELM_CHECK.error && HELM_CHECK.status === 0;
+const SKIP_NOTE = HELM_AVAILABLE
+  ? ""
+  : " (helm not on PATH: skipping seed Job chart tests)";
+if (!HELM_AVAILABLE) {
+  console.warn("helm not on PATH: skipping seed Job chart tests");
+}
+
 const CHART = fileURLToPath(
   new URL("../../deploy/helm/revenant", import.meta.url),
 );
@@ -27,46 +37,54 @@ function jobs(manifest: string): string[] {
   return documents(manifest).filter((doc) => /^kind: Job$/m.test(doc));
 }
 
-describe("seed Job with chart defaults", () => {
-  const manifest = render();
-  const [seed] = jobs(manifest);
+describe.skipIf(!HELM_AVAILABLE)(
+  `seed Job with chart defaults${SKIP_NOTE}`,
+  () => {
+    let manifest = "";
+    let seed = "";
 
-  it("renders exactly one seed Job", () => {
-    expect(jobs(manifest)).toHaveLength(1);
-  });
+    beforeAll(() => {
+      manifest = render();
+      [seed] = jobs(manifest);
+    });
 
-  it("names the Job <fullname>-fetch-seed-r<revision>", () => {
-    expect(seed).toMatch(/^ {2}name: revenant-fetch-seed-r1$/m);
-  });
+    it("renders exactly one seed Job", () => {
+      expect(jobs(manifest)).toHaveLength(1);
+    });
 
-  it("is a plain Job with no Helm hook annotation", () => {
-    expect(seed).not.toMatch(/helm\.sh\/hook/);
-  });
+    it("names the Job <fullname>-fetch-seed-r<revision>", () => {
+      expect(seed).toMatch(/^ {2}name: revenant-fetch-seed-r1$/m);
+    });
 
-  it("waits 600 seconds for the schema by default", () => {
-    expect(seed).toMatch(/^ {12}- --wait-for-schema=600$/m);
-  });
+    it("is a plain Job with no Helm hook annotation", () => {
+      expect(seed).not.toMatch(/helm\.sh\/hook/);
+    });
 
-  it("does not retry inside the Job", () => {
-    expect(seed).toMatch(/^ {2}backoffLimit: 0$/m);
-    expect(seed).toMatch(/^ {6}restartPolicy: Never$/m);
-  });
+    it("waits 600 seconds for the schema by default", () => {
+      expect(seed).toMatch(/^ {12}- --wait-for-schema=600$/m);
+    });
 
-  it("sets activeDeadlineSeconds", () => {
-    expect(seed).toMatch(/^ {2}activeDeadlineSeconds: \d+$/m);
-  });
+    it("does not retry inside the Job", () => {
+      expect(seed).toMatch(/^ {2}backoffLimit: 0$/m);
+      expect(seed).toMatch(/^ {6}restartPolicy: Never$/m);
+    });
 
-  it("keeps the Job after it finishes, so its logs stay available", () => {
-    expect(seed).not.toMatch(/ttlSecondsAfterFinished/);
-  });
+    it("sets activeDeadlineSeconds", () => {
+      expect(seed).toMatch(/^ {2}activeDeadlineSeconds: \d+$/m);
+    });
 
-  it("keeps the web Deployment and the fetch CronJob", () => {
-    expect(manifest).toMatch(/^kind: Deployment$/m);
-    expect(manifest).toMatch(/^kind: CronJob$/m);
-  });
-});
+    it("keeps the Job after it finishes, so its logs stay available", () => {
+      expect(seed).not.toMatch(/ttlSecondsAfterFinished/);
+    });
 
-describe("seed Job guards", () => {
+    it("keeps the web Deployment and the fetch CronJob", () => {
+      expect(manifest).toMatch(/^kind: Deployment$/m);
+      expect(manifest).toMatch(/^kind: CronJob$/m);
+    });
+  },
+);
+
+describe.skipIf(!HELM_AVAILABLE)(`seed Job guards${SKIP_NOTE}`, () => {
   it("renders no Job when fetchFigures.enabled is false", () => {
     expect(jobs(render(["fetchFigures.enabled=false"]))).toHaveLength(0);
   });
@@ -76,9 +94,7 @@ describe("seed Job guards", () => {
   });
 
   it("uses fetchFigures.seedWaitForSchemaSeconds for the wait", () => {
-    const [seed] = jobs(
-      render(["fetchFigures.seedWaitForSchemaSeconds=300"]),
-    );
+    const [seed] = jobs(render(["fetchFigures.seedWaitForSchemaSeconds=300"]));
     expect(seed).toMatch(/^ {12}- --wait-for-schema=300$/m);
   });
 });
