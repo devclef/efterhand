@@ -115,7 +115,7 @@ describeDb("real seal clock (integration)", () => {
   afterAll(async () => {
     // Drafts are not sealed records, so the suite can clean up its own.
     if (draftIds.length > 0) {
-      await sql`DELETE FROM letter_drafts WHERE id = ANY(${sql.array(draftIds)})`;
+      await sql`DELETE FROM letter_drafts WHERE id = ANY(${draftIds}::text[])`;
     }
     await sql.end({ timeout: 5 });
     if (originalRpId === undefined) {
