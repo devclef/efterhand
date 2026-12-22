@@ -15,6 +15,10 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
+          // The seal pixel tests take about 3 s on an idle machine, close to
+          // vitest's 5 s default, and time out when a Crew pod runs other
+          // jobs at the same time. Integration files set their own timeouts.
+          testTimeout: 30_000,
           include: ["src/**/*.{test,spec}.{ts,tsx}"],
           exclude: ["**/node_modules/**", "src/test/integration/**"],
         },
