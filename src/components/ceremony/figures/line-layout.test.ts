@@ -5,7 +5,11 @@
 import { describe, expect, it } from "vitest";
 
 import { LINE_LABEL_GAP_PX } from "../constants";
-import { layoutNumberLine } from "./line-layout";
+import {
+  LAYOUT_EPSILON_PX,
+  layoutNumberLine,
+  type LineLayoutInput,
+} from "./line-layout";
 
 describe("layoutNumberLine: placement order and rows (R8.4)", () => {
   it("puts Then and At opening on row 0 when they fit side by side", () => {
@@ -185,5 +189,79 @@ describe("layoutNumberLine: input checks", () => {
       lineWidth: 400,
     });
     expect(layout.answer).toBeUndefined();
+  });
+});
+
+// Issue 44: float noise in label widths must not change a row, so swapping
+// Then and At opening lays the line out alike (R8.8, neutrality.md).
+describe("layoutNumberLine: float noise in label widths (R8.8)", () => {
+  function swap(input: LineLayoutInput): LineLayoutInput {
+    return {
+      positions: {
+        then: input.positions.now,
+        now: input.positions.then,
+        ...(input.positions.remembered === undefined
+          ? {}
+          : { remembered: input.positions.remembered }),
+      },
+      labelWidths: {
+        then: input.labelWidths.now,
+        now: input.labelWidths.then,
+        ...(input.labelWidths.answer === undefined
+          ? {}
+          : { answer: input.labelWidths.answer }),
+      },
+      lineWidth: input.lineWidth,
+    };
+  }
+
+  it("lays out the Property 5 counterexample alike when Then and At opening swap", () => {
+    const input: LineLayoutInput = {
+      positions: { then: 0, now: 0, remembered: 0.06911416543908006 },
+      labelWidths: {
+        then: 24,
+        now: 24.00000000000001,
+        answer: 24.759831614712066,
+      },
+      lineWidth: 700,
+    };
+    const original = layoutNumberLine(input);
+    const mirrored = layoutNumberLine(swap(input));
+
+    expect(mirrored.answer?.row).toBe(original.answer?.row);
+    expect(mirrored.then.row).toBe(original.then.row);
+    expect(mirrored.now.row).toBe(original.now.row);
+    expect(mirrored.rows).toBe(original.rows);
+    expect(mirrored.heightPx).toBeCloseTo(original.heightPx, 9);
+  });
+
+  it("keeps LAYOUT_EPSILON_PX under 1 px", () => {
+    expect(LAYOUT_EPSILON_PX).toBeGreaterThan(0);
+    expect(LAYOUT_EPSILON_PX).toBeLessThan(1);
+  });
+
+  it("changes no row when label widths grow by less than LAYOUT_EPSILON_PX", () => {
+    // Three 50 px labels on row 0, each exactly LINE_LABEL_GAP_PX from the
+    // next: Then at 100 px, At opening at 162 px, the reader's at 224 px.
+    const base: LineLayoutInput = {
+      positions: { then: 125 / 400, now: 187 / 400, remembered: 249 / 400 },
+      labelWidths: { then: 50, now: 50, answer: 50 },
+      lineWidth: 400,
+    };
+    const baseLayout = layoutNumberLine(base);
+    expect(baseLayout.then.row).toBe(0);
+    expect(baseLayout.now.row).toBe(0);
+    expect(baseLayout.answer?.row).toBe(0);
+
+    for (const delta of [1e-14, 1e-9, 0.001, LAYOUT_EPSILON_PX * 0.9]) {
+      const noisy = layoutNumberLine({
+        ...base,
+        labelWidths: { then: 50 + delta, now: 50 + delta, answer: 50 + delta },
+      });
+      expect(noisy.then.row).toBe(baseLayout.then.row);
+      expect(noisy.now.row).toBe(baseLayout.now.row);
+      expect(noisy.answer?.row).toBe(baseLayout.answer?.row);
+      expect(noisy.rows).toBe(baseLayout.rows);
+    }
   });
 });
