@@ -217,7 +217,9 @@ describeDb("real seal clock (integration)", () => {
   it("accepts an in-tolerance header and stores the database clock", async () => {
     const draft = await freshDraft();
     const draftClock = new Date(draft.serverNow);
-    const sealedAt = new Date(draftClock.getTime() - 60_000);
+    const sealedAt = new Date(
+      draftClock.getTime() - SEALED_AT_TOLERANCE_MS / 5,
+    );
     const opensAt = new Date(
       addCalendarMonthsUtc(draftClock.getTime(), 3) + DAY_MS,
     );
@@ -252,6 +254,34 @@ describeDb("real seal clock (integration)", () => {
     expect(rows[0].opens_at.toISOString()).toBe(opensAt.toISOString());
     expect(body.sealedAt).toBe(rows[0].sealed_at.toISOString());
     expect(body.envelopeHash).toBe(rows[0].envelope_hash);
+    expect(await draftExists(draft.letterId)).toBe(false);
+  });
+
+  it("accepts a header slightly ahead of the clock, inside the tolerance", async () => {
+    const draft = await freshDraft();
+    const draftClock = new Date(draft.serverNow);
+    const sealedAt = new Date(
+      draftClock.getTime() + SEALED_AT_TOLERANCE_MS / 5,
+    );
+    const opensAt = new Date(
+      addCalendarMonthsUtc(draftClock.getTime(), 3) + DAY_MS,
+    );
+
+    const res = await postSeal(
+      await sealBody(draft.letterId, sealedAt, opensAt),
+    );
+
+    expect(res.status).toBe(201);
+    const rows = await sql<LetterRow[]>`
+      SELECT sealed_at, opens_at, envelope_hash
+      FROM letters
+      WHERE id = ${draft.letterId}
+    `;
+    expect(rows).toHaveLength(1);
+    expect(
+      Math.abs(rows[0].sealed_at.getTime() - sealedAt.getTime()),
+    ).toBeLessThanOrEqual(SEALED_AT_TOLERANCE_MS);
+    expect(rows[0].opens_at.toISOString()).toBe(opensAt.toISOString());
     expect(await draftExists(draft.letterId)).toBe(false);
   });
 

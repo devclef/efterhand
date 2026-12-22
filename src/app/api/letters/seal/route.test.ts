@@ -32,10 +32,12 @@ const storeRealLetterSpy = vi.fn<
   (args: StoreRealLetterArgs) => Promise<StoreRealLetterResult>
 >();
 
-vi.mock("@/lib/letter-store/real", () => ({
+vi.mock("@/lib/letter-store/real", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/letter-store/real")>()),
   storeRealLetter: (args: StoreRealLetterArgs) => storeRealLetterSpy(args),
 }));
 
+import { SEALED_AT_TOLERANCE_MS } from "@/lib/letter-store/real";
 import { POST } from "./route";
 
 const URL_UNDER_TEST = "http://x/api/letters/seal";
@@ -296,7 +298,7 @@ describe("POST /api/letters/seal: store errors and success", () => {
     // envelope rejection must still reach the client as a 400.
     storeRealLetterSpy.mockRejectedValueOnce(new LetterStoreError("envelope"));
     const envelope = realEnvelope(EARLIEST_MS, {
-      sealedAt: new Date(NOW_MS - 6 * 60_000).toISOString(),
+      sealedAt: new Date(NOW_MS - SEALED_AT_TOLERANCE_MS - 1).toISOString(),
     });
     const res = await POST(postRequest(await validBody(envelope)));
     expect(res.status).toBe(400);

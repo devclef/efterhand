@@ -310,12 +310,14 @@ describe("storeRealLetter", () => {
     // lock is checked against the database clock.
     const envelope = realEnvelope(
       EARLIEST,
-      new Date(CLOCK.getTime() - 60_000),
+      new Date(CLOCK.getTime() - SEALED_AT_TOLERANCE_MS / 5),
     );
     const result = await storeRealLetter(await submit(envelope));
 
     expect(result.sealedAt).toEqual(CLOCK);
+    expect(fake.letters()).toHaveLength(1);
     expect(fake.letters()[0].sealedAt).toEqual(CLOCK);
+    expect(fake.drafts()).toHaveLength(0);
     expect(result.opensAt).toEqual(EARLIEST);
   });
 
