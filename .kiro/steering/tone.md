@@ -4,7 +4,7 @@ inclusion: always
 
 # Tone and Visual Voice
 
-Efterhand is a sealed letter that comes back. It rises out of the dark, carried by the ghost of your past self, and before you read it you remember first. The look and voice below came with the code from Revenant. They hold until the owner decides otherwise in issue 4; do not invent a new direction in a ticket. The mood is a dark room and one shaft of purple light: something you buried comes back up, carrying your letter. It is spooky the way a quiet night is spooky, not the way a haunted house ride is.
+Efterhand is a sealed letter that comes back. It rises out of the dark, carried by the ghost of your past self, and before you read it you remember first. The look and voice below came with the code from Revenant. The owner keeps them (issue 4), without the Halloween framing; do not invent a new direction in a ticket. The mood is a dark room and one shaft of purple light: something you buried comes back up, carrying your letter. It is spooky the way a quiet night is spooky, not the way a haunted house ride is.
 
 ## The feeling
 
@@ -15,7 +15,7 @@ Efterhand is a sealed letter that comes back. It rises out of the dark, carried 
 ## Copy
 
 - Short sentences. Second person. Calm.
-- **One first-person passage:** the maker's story on the home page ("Why I built it") is the only first-person passage in the UI. It is from the hackathon, and issue 31 decides whether it stays. Everywhere else the second-person rule holds.
+- **One first-person passage:** the maker's story on the home page ("Why I built it") is the only first-person passage in the UI. It is from the hackathon, and issue 31 removes it. Everywhere else the second-person rule holds.
 - Light, consistent metaphor: *seal*, *sealed*, *open*, *unseal*, *letter*, *record*, *then* and *now*, *remember*, *remember first*, *what you remembered*, *the record*, *see the receipts*. Use these as product vocabulary everywhere.
 - Good: "This letter was sealed on 30 October 2026. Before you read it, say what you remember about that autumn."
 - Good: "The seal is intact. Nothing here has changed since it was sealed."
