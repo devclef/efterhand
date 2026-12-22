@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BRAND_COPY } from "../components/brand/copy";
+import { BRAND } from "./brand";
 import { HOME_DESCRIPTION, SITE_NAME, pageMetadata } from "./page-metadata";
 
 describe("pageMetadata", () => {
@@ -44,8 +45,8 @@ describe("pageMetadata", () => {
     expect(meta.title).toBeUndefined();
   });
 
-  it("uses Revenant as the site name", () => {
-    expect(SITE_NAME).toBe("Revenant");
+  it("uses the brand name as the site name", () => {
+    expect(SITE_NAME).toBe(BRAND.name);
   });
 
   it("returns a summary_large_image Twitter card", () => {

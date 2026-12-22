@@ -1,5 +1,5 @@
 /**
- * Security header values for Revenant (requirement R4.1).
+ * Security header values for Efterhand (requirement R4.1).
  *
  * This module is a pure, server-safe source of truth for the static security
  * headers. It intentionally imports nothing from `next/server` (or any runtime
