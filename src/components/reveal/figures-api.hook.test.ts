@@ -80,8 +80,17 @@ function okFetch() {
   );
 }
 
+/**
+ * Waits for the mocked request to settle and the hook to leave `loading`.
+ * A fixed number of microtask ticks was not enough on some Node versions,
+ * because reading the Response body takes more ticks there.
+ */
 async function flush() {
-  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  const fetchMock = vi.mocked(globalThis.fetch);
+  await Promise.allSettled(fetchMock.mock.results.map((result) => result.value));
+  await vi.waitFor(() => {
+    expect(useRerender().status).not.toBe("loading");
+  });
 }
 
 describe("useFigures: one request per reveal", () => {
