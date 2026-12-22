@@ -24,7 +24,7 @@ Self-reported personal numbers use `source = self-reported` and are always label
 
 ## Every displayed figure shows its period
 
-- Wherever a number appears (reveal, sealing screen, demo, cards, exports), its period is shown next to it in plain form, for example "$3.41 per gallon · Sep 2026 · U.S. city average". The source is one tap or click away.
+- Wherever a number appears (reveal, sealing screen, cards, exports), its period is shown next to it in plain form, for example "$3.41 per gallon · Sep 2026 · U.S. city average". The source is one tap or click away.
 - Show the figure's own period, not the date the letter was sealed or opened. A letter sealed in October may hold a September figure, and the UI must make that visible.
 - Derived values show the period of every input, for example "+12% · Sep 2024 to Sep 2026".
 
@@ -32,8 +32,7 @@ Self-reported personal numbers use `source = self-reported` and are always label
 
 - Do not interpolate, extrapolate, average across gaps, or substitute a "close enough" series or region.
 - Never convert currencies. An exact unit rescale (for example a source's "per 1,000 litres" shown as "per litre") is allowed only at display time, is shown to the user, and the stored value stays as published.
-- Do not hardcode figures, use placeholder numbers, or generate numbers with an LLM. Seed and test data must be clearly fake and must never reach production or a demo presented as real.
-- Fixture figures (source and series_id starting with FIXTURE) may appear on the demo site, including in sealed persona letters, only with a visible 'fixture data' label next to each one, until real data replaces them.
+- Do not hardcode figures, use placeholder numbers, or generate numbers with an LLM. Seed and test data must be clearly fake and must never reach production.
 - If a figure is unavailable (source down, series discontinued, period not yet published), show that it is unavailable and why. An honest gap is acceptable. A guessed number is not.
 - If the "then" and "now" figures differ in unit, region, methodology or series, do not compare them. Say they are not comparable.
 
@@ -52,13 +51,6 @@ Derived values (for now, only the change between then and now) are allowed only 
 - Store a cryptographic hash (SHA-256) of the canonical sealed envelope at sealing time, and verify it when the letter opens (see `crypto.md`). Show the user that verification passed. If it fails, say so and do not present the data as trustworthy.
 - If a source later revises a historical figure, the sealed value stays as it was. The reveal may show the revision separately and clearly labelled, never as a replacement.
 - Record times in UTC. Store the user's timezone separately for display.
-
-## Demo mode
-
-- Demo letters are stored separately from real sealed letters and can never be mistaken for or converted into one.
-- **Persona letters:** the people are fictional, but every official figure is a real historical record for the persona's date, with full provenance. Label them "historical record, retrieved [date]", never "sealed on [persona date]". The persona letter says it was written "as of" its date and prepared later as a demo.
-- **Persona personal numbers:** personas have none. Persona letters contain only official figures.
-- **Rehearsal (`/demo/live`):** the visitor's figures are genuinely sealed at that moment. After a 30-second lock, "now" figures will usually be the same as "then". Show that honestly; don't fabricate a change.
 
 ## Fetching "now" data
 
