@@ -74,13 +74,22 @@ function clampTo(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(value, high));
 }
 
+/**
+ * Slack, in px, for the least-gap test. Label widths and tick positions carry
+ * float noise (24.000000000000007 for 24). Noise that small must not change a
+ * row: if it did, swapping Then and At opening could put a label in another
+ * row, and up and down would be laid out differently (neutrality.md, R8.8).
+ * 0.01 px is far under one device pixel, so real widths place as before.
+ */
+export const LAYOUT_EPSILON_PX = 0.01;
+
 // Two boxes in one row are too close when the gap between them is under the
-// least gap. This is the same test line-labels.ts uses for its row search.
+// least gap by more than LAYOUT_EPSILON_PX. A gap within the epsilon of the
+// least gap counts as clear. The test is symmetric in a and b, so it gives
+// the same answer whichever box comes first.
 function tooClose(a: Box, b: Box): boolean {
-  return (
-    a.x < b.x + b.width + LINE_LABEL_GAP_PX &&
-    b.x < a.x + a.width + LINE_LABEL_GAP_PX
-  );
+  const least = LINE_LABEL_GAP_PX - LAYOUT_EPSILON_PX;
+  return a.x < b.x + b.width + least && b.x < a.x + a.width + least;
 }
 
 function place(
