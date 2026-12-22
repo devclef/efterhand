@@ -24,7 +24,6 @@ Efterhand is a sealed letter that comes back. It rises out of the dark, carried 
 - Data copy stays literal and neutral (see `neutrality.md`). Atmosphere never bends a number or adds a judgement.
 - Errors and empty states stay in voice but stay clear: say what happened and what the user can do.
 - A question is written by the author, in their own voice and in the present tense ("What worries me most right now?"). The opening screens add the sealing date ("On 19 November 2026 you asked yourself:"), so the question carries no date of its own.
-- **Rehearsal:** the 30-second rehearsal says plainly that it is a rehearsal of a letter that would normally stay sealed for months.
 
 ## Visual direction
 
@@ -33,7 +32,7 @@ Efterhand is a sealed letter that comes back. It rises out of the dark, carried 
 - Props stay few and physical: lit soil, the envelope, the wax seal, the letter on warm paper. No desk, candle, parchment texture, moon, gravestones, mounds, crosses or cartoon Halloween props.
 - Typography: a very big, heavy sans for headlines, the same clean sans for data and UI, and a serif only for what was sealed: the letter, the author's questions as written and the sealed answers.
 - Paper means then: warm paper and the serif hold only what was sealed. Inter on the dark page is for everything else.
-- In the opening flow the ghost is part of the column: centred, in the flow, never beside or behind a card. It appears from the moment the letter is unlocked until the seal breaks, then it leaves. On home, at 900 px and wider, it stands in the light holding the sealed envelope beside the headline, as in `docs/readme-hero@2x.png` (an image from the Revenant README). It is not on `/demo`, Write, Press the seal, Wait or the receipts.
+- In the opening flow the ghost is part of the column: centred, in the flow, never beside or behind a card. It appears from the moment the letter is unlocked until the seal breaks, then it leaves. On home, at 900 px and wider, it stands in the light holding the sealed envelope beside the headline, as in `docs/readme-hero@2x.png` (an image from the Revenant README). It is not on Write, Press the seal, Wait or the receipts.
 - Orange means "you": the main buttons, the wax, the focus ring, the reader's own answer, what the reader remembered on the receipts screen, the reader's current step on the step track, the press instruction under the seal, the selected backup card, and the numbered question disc (a drop of wax). It never marks a figure, a change or a direction, and it is never text on purple.
 - Text on purple is pure white. Body text and all numbers meet WCAG 2.2 AA contrast on the surface they sit on. Dirt, glow and texture are decoration only and never sit on text.
 - Motion is quick and deliberate. Every sequence can be skipped, and `prefers-reduced-motion` or the calm control turns all decorative motion off.
@@ -45,7 +44,7 @@ Efterhand is a sealed letter that comes back. It rises out of the dark, carried 
 - **Emergence:** the ghost rises out of the soil holding the sealed envelope while the seal is really checked. The letter is offered only once the check has passed.
 - **Sealing:** feels final and a little solemn. Make it clear the letter can't be changed after this.
 - **Waiting:** the sealed letter is visible but unreadable, held and unopened.
-- **Remember:** one question at a time, gentle prompts, no hints about what's inside. One exception, for persona letters only: each figure question may come with one sample answer, labelled as a sample, because the visitor never lived the persona's life. For each author question the reader writes what they think they answered. For the text persona the step shows one question and her recollection of her answer at a time, with a plain control to go on. Her recollections are labelled as fictional. The wording never grades them.
+- **Remember:** one question at a time, gentle prompts, no hints about what's inside, and no sample answers. For each author question the reader writes what they think they answered. The wording never grades it.
 - **See the receipts:** each question with what the reader remembered beside the answer sealed with it, then the letter, then the numbers. By then the reader has already read the letter, so on the Receipts step it stays open where they read it: beside the receipts on a wide screen, before the figures on a phone. A letter with no figures shows the letter in full after the questions. Breaking the seal is the reader's own act. The ghost delivers the letter and leaves; the letter unfolds.
 - **Ending:** quiet. Nothing is added to what the reader remembered, what was written, or the record.
 - **Locking:** the passkey prompt is the wax seal being pressed. Warnings about lost keys stay plain and unmissable. Atmosphere never softens a warning that could cost the user their letter.

@@ -72,7 +72,7 @@ deploy/helm/<chart>/      # today `revenant`; issue 27 renames it to `efterhand`
 
 - `ingressClassName` and the cert-manager `cluster-issuer` annotation are values, not hardcoded. The owner's Let's Encrypt setup issues the certificate for the `host` value.
 - Passkeys only work on a secure origin matching `RP_ID`, so TLS is required and the ingress host must equal `RP_ID`.
-- The chart adds no authentication annotations. Letter links, the demo pages and the static assets must be publicly reachable, so the app must not be placed behind Authentik forward-auth or another SSO proxy.
+- The chart adds no authentication annotations. Letter links, the sealing page and the static assets must be publicly reachable, so the app must not be placed behind Authentik forward-auth or another SSO proxy.
 
 ### GitOps boundary
 

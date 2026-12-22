@@ -32,7 +32,7 @@ Full rules, key hierarchy and threat model are in `crypto.md`, which loads when 
 - The browser encrypts. The server only ever stores ciphertext, the unencrypted header, and the per-letter time-lock `serverSecret`.
 - A letter has a random content key that is wrapped twice: once with a key from the user's passkey (WebAuthn PRF), and once with a backup key. Both wraps also require the `serverSecret`.
 - The server releases the `serverSecret` only when its UTC clock is at or after `opens_at`. The client clock never decides.
-- PRF support must be checked at sealing on the user's actual device. If it passes, the backup key is optional. If it fails, the backup key is required. The author may skip the passkey and seal with the backup key only. In the simulated-passkey mode of `/demo/live`, the check runs against the in-memory simulated port and the backup key is required.
+- PRF support must be checked at sealing on the user's actual device. If it passes, the backup key is optional. If it fails, the backup key is required. The author may skip the passkey and seal with the backup key only.
 - The backup key, PRF output and content key never leave the browser and are never logged.
 - Recall answers are encrypted too, so the operator can't read them.
 
@@ -84,7 +84,7 @@ Opening depends on Efterhand's server releasing the server secret. If the servic
 - Anything that happens after sealing (encrypted recall answers, opening timestamps) goes in separate append-only tables that reference the sealed letter.
 - The sealed envelope (header and ciphertext) is serialised as canonical JSON (RFC 8785) and hashed with SHA-256. The hash is computed in the browser, recomputed and checked by the server at sealing, stored alongside the envelope, and verified again at opening. The AES-GCM authentication tag separately proves the decrypted payload is unaltered.
 - All timestamps are stored in UTC (`timestamptz`).
-- The server enforces the allowed range for `opens_at`: at least 3 months after sealing for real letters. The 30-second lock is accepted only for live demo letters, which live in their own table.
+- The server enforces the allowed range for `opens_at`: at least 3 months after sealing for real letters. No letter opens sooner.
 
 ## Data sources
 
