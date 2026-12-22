@@ -17,7 +17,11 @@ import type { Sql } from "postgres";
 
 import { POST as preparePost } from "@/app/api/letters/prepare/route";
 import { POST as sealPost } from "@/app/api/letters/seal/route";
-import { SEALED_AT_TOLERANCE_MS } from "@/lib/letter-store/real";
+import { getSql } from "@/lib/db/client";
+import {
+  SEALED_AT_TOLERANCE_MINUTES,
+  SEALED_AT_TOLERANCE_MS,
+} from "@/lib/letter-store/real";
 import { addCalendarMonthsUtc, envelopeHash } from "@/lib/seal-format";
 
 import { describeDb } from "./setup";
@@ -118,6 +122,9 @@ describeDb("real seal clock (integration)", () => {
       await sql`DELETE FROM letter_drafts WHERE id = ANY(${draftIds}::text[])`;
     }
     await sql.end({ timeout: 5 });
+    // The routes share the app's pooled client. Close it so this file leaves
+    // no open connection behind for the next integration file or CI teardown.
+    await getSql().end({ timeout: 5 });
     if (originalRpId === undefined) {
       delete process.env.RP_ID;
     } else {
@@ -168,6 +175,10 @@ describeDb("real seal clock (integration)", () => {
     expect(await letterRowCount(letterId)).toBe(0);
     expect(await draftExists(letterId)).toBe(true);
   }
+
+  it("uses the five-minute tolerance this file describes", () => {
+    expect(SEALED_AT_TOLERANCE_MINUTES).toBe(5);
+  });
 
   it("rejects a backdated header with 400 and stores no letters row", async () => {
     const draft = await freshDraft();

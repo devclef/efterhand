@@ -26,6 +26,7 @@ import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
 import { LetterStoreError } from "@/lib/letter-store/store";
 
 import {
+  SEALED_AT_TOLERANCE_MINUTES,
   SEALED_AT_TOLERANCE_MS,
   findRealDraft,
   findRealLetter,
@@ -316,6 +317,11 @@ describe("storeRealLetter", () => {
     expect(result.sealedAt).toEqual(CLOCK);
     expect(fake.letters()[0].sealedAt).toEqual(CLOCK);
     expect(result.opensAt).toEqual(EARLIEST);
+  });
+
+  it("names the sealedAt tolerance in minutes: five minutes", () => {
+    expect(SEALED_AT_TOLERANCE_MINUTES).toBe(5);
+    expect(SEALED_AT_TOLERANCE_MS).toBe(SEALED_AT_TOLERANCE_MINUTES * 60_000);
   });
 
   it.each([

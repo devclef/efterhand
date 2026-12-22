@@ -39,8 +39,11 @@ import {
   isUniqueViolation,
 } from "@/lib/letter-store/store";
 
-/** Allowed absolute difference between header `sealedAt` and the database clock. */
-export const SEALED_AT_TOLERANCE_MS = 5 * 60 * 1000;
+/** Allowed absolute difference, in minutes, between header `sealedAt` and the database clock. */
+export const SEALED_AT_TOLERANCE_MINUTES = 5;
+
+/** {@link SEALED_AT_TOLERANCE_MINUTES} in milliseconds, for comparing instants. */
+export const SEALED_AT_TOLERANCE_MS = SEALED_AT_TOLERANCE_MINUTES * 60 * 1000;
 
 /** Arguments to {@link storeRealLetter}. */
 export interface StoreRealLetterArgs {
