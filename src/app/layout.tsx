@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Footer } from "@/components/ui/Footer";
+import { BRAND } from "@/lib/brand";
 import { HOME_DESCRIPTION } from "@/lib/page-metadata";
 
 // Self-hosted fonts loaded via next/font/local: a build-time local import that
@@ -39,8 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(origin || FALLBACK_ORIGIN),
     title: {
-      default: "Revenant",
-      template: "%s · Revenant",
+      default: BRAND.name,
+      template: `%s · ${BRAND.name}`,
     },
     description: HOME_DESCRIPTION,
     icons: {
