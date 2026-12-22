@@ -10,13 +10,12 @@ Efterhand seals what you believe now, in any part of life: goals for the year, a
 
 The code began as Revenant, a hackathon project. That repository is frozen. Efterhand is the product from here on, and its own installation starts with an empty database. Where this repository still says "Revenant" in user-facing text, that is a leftover to remove. A few stored and cryptographic identifiers keep the old name on purpose; see "Frozen identifiers" in `crypto.md`.
 
-## Pending owner decisions
+## Owner decisions (issue 4)
 
-Issue 4 lists what the owner has not decided yet: the production host, the tagline and how much of the ghost and wax-seal look carries over, and whether Sweden is in scope. The demos are decided: they are removed (see below). Until it is closed:
-
-- Never write a host name into source, tests or copy. The host comes from `RP_ID` and `APP_ORIGIN`.
-- Do not write a new tagline or a new visual direction. A ticket that needs one waits for issue 4.
-- Do not add regions.
+- **Host:** `efterhand.com`, with an exact-host RP ID (`RP_ID` equals the host). It appears only as the Helm chart's defaults (issue 27) and in the README (issue 30). Never write a host name into application source, tests or copy: there the host comes from `RP_ID` and `APP_ORIGIN`.
+- **Look:** the ghost, the wax-seal ceremony and the palette stay. The Halloween framing and the hackathon sections go. No new visual direction.
+- **Tagline:** "Memory drifts with time. A sealed letter doesn't." The description is "Seal what you believe now, a goal, a worry, a decision. When it opens, you remember first, then read what you wrote." The eyebrow "The wax seal, resurrected." goes.
+- **Regions and data:** United States and European Union, English only. Sweden is out of scope and no new series are planned; figures stay a small optional extra.
 
 ## The problem
 
@@ -59,7 +58,7 @@ The gap between memory and record is the product. Efterhand does not interpret t
 
 ## Decisions
 
-- **Regions:** United States and European Union. Sweden is not built, and a test (`src/lib/figures/sweden-guard.test.ts`) keeps it out until the owner decides (issue 4).
+- **Regions:** United States and European Union. Sweden is not built, and a test (`src/lib/figures/sweden-guard.test.ts`) keeps it out.
 - **No predictions for now.** Users can't make scored predictions yet. The rules in `neutrality.md` apply if they are added later.
 - **No wages for now.** No wage statistics and no "hours of work". The reveal shows figures then vs now and the change between them. Hours of work may come back later.
 - **Data sources and recall questions are tuned later.** Start with a small set of series that are easy to fetch, then refine.
@@ -76,7 +75,7 @@ The gap between memory and record is the product. Efterhand does not interpret t
 - **Letter card:** a QR code that is just a link with the letter's random ID. It contains no key. Before the opening date it shows "still sealed" and a countdown. After, it leads to unlock, recall and reveal.
 - **Backup key card:** a separate download. It is the only place the backup key exists. It also carries the letter link, so after the opening date the card alone opens the letter. The card says to keep it like a house key.
 - **Calendar file:** an `.ics` file with the opening date and the same link, generated at sealing.
-- **Domain:** not chosen yet (issue 4). Passkeys are bound to the host a letter was sealed on. If the site moves to a different host later, letters sealed on the old one can only be opened there or with their backup key. So the host is chosen before the first real letter is sealed in production, and it is never written into source.
+- **Domain:** `efterhand.com`. Passkeys are bound to the host a letter was sealed on. If the site moves to a different host later, letters sealed on the old one can only be opened there or with their backup key. Real sealing is on at this host, so it must not change. It is never written into application source.
 - **Dependence on the server:** opening a letter requires the Efterhand server, which holds the time-lock secret. Accepted for now; see `tech.md`.
 - **Real sealing (`/seal`):** this is the product and the only way to seal a letter. The `REAL_SEALING` flag that gated it is being removed (issues 25, 41, 42); do not add new reads of it. The flow is Write, Press the seal, then a Keep step with the sealed view. Every flow must work for a letter sealed for months or years: no countdown in seconds, no demo wording, no demo passkey name.
 - **Delivery:** no email or post for now. The letter card and calendar file are how the user finds the letter again.
@@ -93,7 +92,6 @@ Until those tickets land the code still contains them. Meanwhile:
 
 ## Open product questions
 
-- Everything in issue 4.
 - Delivery method for opened letters (email, physical mail, other).
 - Full metric list per region and final recall question wording.
 - Whether to bring back wages and hours of work.

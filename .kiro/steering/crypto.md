@@ -49,7 +49,7 @@ The same holds for these, which also keep the old name:
 
 ## Passkey (WebAuthn PRF)
 
-- RP ID comes from config (`RP_ID`), never from the request host. Production uses the host chosen in issue 4; local development uses `localhost`. The RP ID is stored in each envelope header so a letter always knows which domain its passkey belongs to.
+- RP ID comes from config (`RP_ID`), never from the request host. Production uses `efterhand.com`; local development uses `localhost`. The RP ID is stored in each envelope header so a letter always knows which domain its passkey belongs to.
 - One new passkey per letter, discoverable (`residentKey: "required"`), `userVerification: "required"`. The user name shown in the passkey manager identifies the letter, for example `Efterhand letter · opens 5 Nov 2030`. No passkey is named as a demo. The names come from `src/lib/brand.ts` once it exists (issue 8).
 - PRF input: a random 32-byte `prfSalt` per letter, stored in the header.
 - The server does not verify WebAuthn assertions. The passkey is a key source, not a login. Security comes from the PRF output, which never leaves the browser.

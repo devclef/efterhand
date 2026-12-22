@@ -223,6 +223,6 @@ describe("runGatedFetch: the run lock", () => {
   });
 
   it("names the advisory lock as the spec gives it", () => {
-    expect(FETCH_LOCK_NAME).toBe("revenant-fetch-figures");
+    expect(FETCH_LOCK_NAME).toBe("efterhand-fetch-figures");
   });
 });

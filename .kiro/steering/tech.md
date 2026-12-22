@@ -20,7 +20,7 @@ Efterhand holds letters people expect to open years from now. Prefer the simples
 | Cards and calendar | QR codes, printable cards and `.ics` generated in the browser | Backup key material must never reach the server. |
 | Container | One Docker image for the app, migrations and the fetch job, at `ghcr.io/devclef/efterhand` | Built and pushed by GitHub Actions. |
 | Deployment | Helm chart in this repo. The user deploys it with Fleet from a separate GitOps repo to their RKE2 cluster (Rancher on Harvester). | Details in `deploy.md`. |
-| Domain | Set by `RP_ID` and `APP_ORIGIN`; the production host is not chosen yet (issue 4) | Passkeys are bound to the domain (RP ID) and need HTTPS. Never write a host name into source. |
+| Domain | Set by `RP_ID` and `APP_ORIGIN`; production is `efterhand.com` | Passkeys are bound to the domain (RP ID) and need HTTPS. Never write a host name into application source; the chart defaults and the README may name it. |
 | Package manager | npm | |
 
 Not built: user accounts and login, email or any other delivery channel, LLM features, spam protection beyond the per-client limits on the letter and openings routes (spec 21), public events as opening triggers, languages other than English.
@@ -94,7 +94,7 @@ The daily fetch job fetches every series in the current catalogue. Removing a se
 
 Regions and currencies: **US** in USD, **EU** in EUR (EU-wide averages, wherever a source publishes one). Sweden is not built (see `product.md`).
 
-What exists today: two adapters, `eia` (U.S. EIA weekly retail fuel prices) and `oil-bulletin` (European Commission Weekly Oil Bulletin, EU27 weighted average), and four weekly series in `src/lib/figures/catalogue.ts`: U.S. regular gasoline and diesel in USD per gallon, EU Euro-95 petrol and diesel in EUR per 1,000 litres. There is no BLS, Eurostat or SCB adapter, and no groceries or rent series. New series are an owner decision (issue 4).
+What exists today: two adapters, `eia` (U.S. EIA weekly retail fuel prices) and `oil-bulletin` (European Commission Weekly Oil Bulletin, EU27 weighted average), and four weekly series in `src/lib/figures/catalogue.ts`: U.S. regular gasoline and diesel in USD per gallon, EU Euro-95 petrol and diesel in EUR per 1,000 litres. There is no BLS, Eurostat or SCB adapter, and no groceries or rent series. No new series are planned (issue 4).
 
 A stored series is identified by its exact `source`, `series_id`, `unit` and `region` strings, in the database and inside sealed letters. Never reword them.
 
