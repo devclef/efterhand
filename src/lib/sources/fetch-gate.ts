@@ -6,7 +6,7 @@
 //      to that many seconds. On timeout it logs `fetch-figures failed: schema`
 //      and fails.
 //   2. Before any read, it takes the session advisory lock
-//      `hashtext('revenant-fetch-figures')`. If another run holds it, it logs
+//      `hashtext('efterhand-fetch-figures')`. If another run holds it, it logs
 //      `fetch-figures skipped: another run in progress`, writes nothing and exits 0.
 //   3. It runs the job while holding the lock, then releases the lock.
 //
@@ -20,7 +20,7 @@
 export const SCHEMA_POLL_MS = 5_000;
 
 /** The lock name passed to `hashtext()` in Postgres. */
-export const FETCH_LOCK_NAME = "revenant-fetch-figures";
+export const FETCH_LOCK_NAME = "efterhand-fetch-figures";
 
 export const SKIPPED_LINE = "fetch-figures skipped: another run in progress";
 export const SCHEMA_FAILED_LINE = "fetch-figures failed: schema";

@@ -46,12 +46,11 @@ The same holds for these, which also keep the old name:
 
 - The trigger function `revenant_forbid_change()` in the applied migrations (`drizzle/0000_sealed_letters.sql`, `0002_figures.sql`). Applied migrations are never edited.
 - The figures response format `revenant-figures-v1`.
-- The published demo backup key in `src/lib/crypto/demo-key.ts`, which the persona letters are sealed with.
 
 ## Passkey (WebAuthn PRF)
 
-- RP ID comes from config (`RP_ID`), never from the request host. Production uses the host chosen in issue 4; local development uses `localhost`. The RP ID is stored in each envelope header so a letter always knows which domain its passkey belongs to.
-- One new passkey per letter, discoverable (`residentKey: "required"`), `userVerification: "required"`. The user name shown in the passkey manager identifies the letter, for example `Efterhand letter · opens 5 Nov 2030`. Rehearsal passkeys are named `Efterhand demo`. The names come from `src/lib/brand.ts` once it exists (issue 8).
+- RP ID comes from config (`RP_ID`), never from the request host. Production uses `efterhand.com`; local development uses `localhost`. The RP ID is stored in each envelope header so a letter always knows which domain its passkey belongs to.
+- One new passkey per letter, discoverable (`residentKey: "required"`), `userVerification: "required"`. The user name shown in the passkey manager identifies the letter, for example `Efterhand letter · opens 5 Nov 2030`. No passkey is named as a demo. The names come from `src/lib/brand.ts` once it exists (issue 8).
 - PRF input: a random 32-byte `prfSalt` per letter, stored in the header.
 - The server does not verify WebAuthn assertions. The passkey is a key source, not a login. Security comes from the PRF output, which never leaves the browser.
 
@@ -67,7 +66,7 @@ Support depends on browser, OS and passkey provider, and some providers only ret
 
 If the check passes, the backup key is optional. Skipping it requires an explicit confirmation that a lost passkey means the letter can never be opened.
 
-A backup-key-only seal skips the check and stores no passkey wrap. For live demo letters only, the simulated port passes the check in software: its PRF is HMAC-SHA256 over a random, non-extractable key held in memory for one page. Real letters never use it.
+A backup-key-only seal skips the check and stores no passkey wrap.
 
 Sealing from a computer without a capable platform passkey should offer the browser's "use a phone or tablet" option, which can create the passkey on the phone. The sealing screen also explains that a passkey may not be usable on a device from a different ecosystem, and what to do instead (the "use a phone" option, or the backup key).
 
@@ -88,7 +87,7 @@ The header must not reveal what the letter contains or tracks.
 
 1. Browser asks the server to prepare a letter. The server creates a draft with a random 128-bit `letterId` and a `serverSecret`, and returns both.
 2. Browser builds the payload, generates the DEK, encrypts, runs the PRF check, wraps the DEK for each available factor, builds the envelope and computes its hash.
-3. Browser sends the envelope. The server recomputes the hash, checks `opensAt` against the allowed range for real or demo letters, and stores the letter as sealed in one transaction. From then on the row is immutable.
+3. Browser sends the envelope. The server recomputes the hash, checks `opensAt` against the allowed range (at least 3 months after its own clock), and stores the letter as sealed in one transaction. From then on the row is immutable.
 4. Browser discards the DEK, serverSecret and PRF output from memory, then produces the letter card, backup key card and `.ics` file.
 5. Unsealed drafts expire and are deleted after a short time.
 
@@ -99,11 +98,9 @@ The header must not reveal what the letter contains or tracks.
 3. Browser verifies the envelope hash, derives the KEK from the passkey PRF output or the backup key, unwraps the DEK and decrypts. An AES-GCM failure means wrong key or tampering. Say which is likely, but never show partial data.
 4. Recall answers are encrypted with the opening records key and stored before anything else is shown.
 
-## Demo letters
+## Demo letters (being removed)
 
-- Persona letters are sealed by a script with a published demo backup key and an `opensAt` in the past. The persona page opens them with that key. Persona letters have no passkey wrap and never prompt for a passkey.
-- Live demo letters use the real flow, including the PRF check, letter card and `.ics`, with `opensAt = sealedAt + 30 seconds`. The server accepts this only for the demo table.
-- Live demo letters may also be backup-only, or sealed with the simulated port: a random 32-byte secret per page, imported as a non-extractable HMAC-SHA256 key, never stored, logged or sent. A simulated letter always carries the backup wrap too. `/seal` never offers the simulated port.
+The hackathon demos are being removed (issue 38). Until issue 41 lands, the code still has persona letters sealed with a published demo key and 30-second rehearsal letters, some sealed with a software "simulated" passkey, all in their own tables. Do not add to them. No real-letter path may use the demo key, the simulated port or the demo tables, and the server never accepts an `opensAt` less than 3 months after sealing for a real letter.
 
 ## Threat model
 

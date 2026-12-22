@@ -28,7 +28,7 @@ You are one agent in Efterhand's agent team, run by the Kiro Crew Task Runner on
 ## Never
 
 - Never push, open PRs, create releases, or call the GitHub API. The dispatcher does all GitHub work.
-- Never edit `.kiro/**`, `.github/**`, `tools/hooks/**` or `scripts/check.sh`. These are owner-only.
+- Never edit `.kiro/**`, `.github/**`, `tools/hooks/**` or `scripts/check.sh` unless `.github/agents.json` gives that path to your role. Never edit `.github/agents.json`, `.github/workflows/pr-policy.yml` or `.kiro/agents/*.json`: they hold the rules your PR is checked by and the generated agent files, and only the owner changes them.
 - Never add secrets, tokens, real figures, or placeholder numbers presented as real (see `data-integrity.md`).
 - Never add third-party scripts, analytics or CDN assets.
 - Never weaken a test, lint rule, CSP or immutability trigger to make a check pass.

@@ -22,9 +22,10 @@ dist/
 .kiro/
 docs/
 tools/*
-# ...except the two QA modules that src/ tests import. `next build` type-checks
-# every file under tsconfig's include, so these must be in the build context.
-# They import only Node built-ins and each other.
+# ...except the QA modules that src/ tests import, directly or through each
+# other. `next build` type-checks every file under tsconfig's include, so these
+# must be in the build context. They import only Node built-ins, each other,
+# src/ files and packages in package.json (postgres, playwright-core).
 !tools/qa
 tools/qa/*
 !tools/qa/layout-check.mjs
@@ -33,6 +34,7 @@ tools/qa/*
 !tools/qa/journey-check.mjs
 !tools/qa/layout-rules-17.mjs
 !tools/qa/layout-gate.mjs
+!tools/qa/qa-letters.mjs
 scripts/
 # ...except the migration entrypoint, which the runtime image invokes
 # (`node scripts/migrate.mjs`). Un-ignore just that one file.

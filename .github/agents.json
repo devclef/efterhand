@@ -1,5 +1,5 @@
 {
-  "_comment": "Path ownership per role agent, read by the pr-policy check, the dispatcher and tools/project.py in devclef/oompah. Paths no role owns are owner-only: an agent PR that touches them fails the policy check. After a change here or to a prompt, run `python3 tools/project.py agents <this folder>` from an oompah checkout to rewrite .kiro/agents/*.json. docs/agent-loop.md and docs/kiro-writeup.md stay owner-only; the rest of docs/ (README images, design mockups) is platform-dev's. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates.",
+  "_comment": "Path ownership per role agent, read by the pr-policy check, the dispatcher and tools/project.py in devclef/oompah. Paths no role owns are owner-only: an agent PR that touches them fails the policy check. After a change here or to a prompt, run `python3 tools/project.py agents <this folder>` from an oompah checkout to rewrite .kiro/agents/*.json, then `install-agents` on each Crew. platform-dev is given the CI workflows (by name), dependabot.yml, scripts/check.sh, docs/ and the agent prompts, so that work goes through the loop. agents.json itself, pr-policy.yml and the generated .kiro/agents/*.json are never given to a role. package.json and package-lock.json are platform-dev's as well as shared, so a Dependabot npm PR has exactly one owner. Test files under src/ are shared so a ticket that changes behaviour can update the tests it outdates.",
   "shared": [
     "package.json",
     "package-lock.json",
@@ -33,10 +33,21 @@
       "src/test/**",
       "public/**",
       "README.md",
-      "docs/*.png",
-      "docs/design/**",
       "tools/qa/**",
-      "scripts/check-js-budget.mjs"
+      "scripts/check-js-budget.mjs",
+      "package.json",
+      "package-lock.json",
+      "LICENSE",
+      "docs/**",
+      "scripts/check.sh",
+      "scripts/jobs/**",
+      ".github/dependabot.yml",
+      ".github/workflows/build.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/freshness-check.yml",
+      ".github/workflows/journey-check.yml",
+      ".github/workflows/keepalive.yml",
+      ".kiro/agents/prompts/**"
     ],
     "frontend-dev": [
       "src/app/**/*.tsx",

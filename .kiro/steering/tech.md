@@ -20,7 +20,7 @@ Efterhand holds letters people expect to open years from now. Prefer the simples
 | Cards and calendar | QR codes, printable cards and `.ics` generated in the browser | Backup key material must never reach the server. |
 | Container | One Docker image for the app, migrations and the fetch job, at `ghcr.io/devclef/efterhand` | Built and pushed by GitHub Actions. |
 | Deployment | Helm chart in this repo. The user deploys it with Fleet from a separate GitOps repo to their RKE2 cluster (Rancher on Harvester). | Details in `deploy.md`. |
-| Domain | Set by `RP_ID` and `APP_ORIGIN`; the production host is not chosen yet (issue 4) | Passkeys are bound to the domain (RP ID) and need HTTPS. Never write a host name into source. |
+| Domain | Set by `RP_ID` and `APP_ORIGIN`; production is `efterhand.com` | Passkeys are bound to the domain (RP ID) and need HTTPS. Never write a host name into application source; the chart defaults and the README may name it. |
 | Package manager | npm | |
 
 Not built: user accounts and login, email or any other delivery channel, LLM features, spam protection beyond the per-client limits on the letter and openings routes (spec 21), public events as opening triggers, languages other than English.
@@ -32,7 +32,7 @@ Full rules, key hierarchy and threat model are in `crypto.md`, which loads when 
 - The browser encrypts. The server only ever stores ciphertext, the unencrypted header, and the per-letter time-lock `serverSecret`.
 - A letter has a random content key that is wrapped twice: once with a key from the user's passkey (WebAuthn PRF), and once with a backup key. Both wraps also require the `serverSecret`.
 - The server releases the `serverSecret` only when its UTC clock is at or after `opens_at`. The client clock never decides.
-- PRF support must be checked at sealing on the user's actual device. If it passes, the backup key is optional. If it fails, the backup key is required. The author may skip the passkey and seal with the backup key only. In the simulated-passkey mode of `/demo/live`, the check runs against the in-memory simulated port and the backup key is required.
+- PRF support must be checked at sealing on the user's actual device. If it passes, the backup key is optional. If it fails, the backup key is required. The author may skip the passkey and seal with the backup key only.
 - The backup key, PRF output and content key never leave the browser and are never logged.
 - Recall answers are encrypted too, so the operator can't read them.
 
@@ -84,7 +84,7 @@ Opening depends on Efterhand's server releasing the server secret. If the servic
 - Anything that happens after sealing (encrypted recall answers, opening timestamps) goes in separate append-only tables that reference the sealed letter.
 - The sealed envelope (header and ciphertext) is serialised as canonical JSON (RFC 8785) and hashed with SHA-256. The hash is computed in the browser, recomputed and checked by the server at sealing, stored alongside the envelope, and verified again at opening. The AES-GCM authentication tag separately proves the decrypted payload is unaltered.
 - All timestamps are stored in UTC (`timestamptz`).
-- The server enforces the allowed range for `opens_at`: at least 3 months after sealing for real letters. The 30-second lock is accepted only for live demo letters, which live in their own table.
+- The server enforces the allowed range for `opens_at`: at least 3 months after sealing for real letters. No letter opens sooner.
 
 ## Data sources
 
@@ -94,7 +94,7 @@ The daily fetch job fetches every series in the current catalogue. Removing a se
 
 Regions and currencies: **US** in USD, **EU** in EUR (EU-wide averages, wherever a source publishes one). Sweden is not built (see `product.md`).
 
-What exists today: two adapters, `eia` (U.S. EIA weekly retail fuel prices) and `oil-bulletin` (European Commission Weekly Oil Bulletin, EU27 weighted average), and four weekly series in `src/lib/figures/catalogue.ts`: U.S. regular gasoline and diesel in USD per gallon, EU Euro-95 petrol and diesel in EUR per 1,000 litres. There is no BLS, Eurostat or SCB adapter, and no groceries or rent series. New series are an owner decision (issue 4).
+What exists today: two adapters, `eia` (U.S. EIA weekly retail fuel prices) and `oil-bulletin` (European Commission Weekly Oil Bulletin, EU27 weighted average), and four weekly series in `src/lib/figures/catalogue.ts`: U.S. regular gasoline and diesel in USD per gallon, EU Euro-95 petrol and diesel in EUR per 1,000 litres. There is no BLS, Eurostat or SCB adapter, and no groceries or rent series. No new series are planned (issue 4).
 
 A stored series is identified by its exact `source`, `series_id`, `unit` and `region` strings, in the database and inside sealed letters. Never reword them.
 

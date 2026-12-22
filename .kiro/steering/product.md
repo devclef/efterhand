@@ -10,13 +10,12 @@ Efterhand seals what you believe now, in any part of life: goals for the year, a
 
 The code began as Revenant, a hackathon project. That repository is frozen. Efterhand is the product from here on, and its own installation starts with an empty database. Where this repository still says "Revenant" in user-facing text, that is a leftover to remove. A few stored and cryptographic identifiers keep the old name on purpose; see "Frozen identifiers" in `crypto.md`.
 
-## Pending owner decisions
+## Owner decisions (issue 4)
 
-Issue 4 lists what the owner has not decided yet: the production host, the tagline and how much of the ghost and wax-seal look carries over, whether the example letters and the rehearsal stay, and whether Sweden is in scope. Until it is closed:
-
-- Never write a host name into source, tests or copy. The host comes from `RP_ID` and `APP_ORIGIN`.
-- Do not write a new tagline or a new visual direction. A ticket that needs one waits for issue 4.
-- Do not remove the example letters or the rehearsal, and do not add regions.
+- **Host:** `efterhand.com`, with an exact-host RP ID (`RP_ID` equals the host). It appears only as the Helm chart's defaults (issue 27) and in the README (issue 30). Never write a host name into application source, tests or copy: there the host comes from `RP_ID` and `APP_ORIGIN`.
+- **Look:** the ghost, the wax-seal ceremony and the palette stay. The Halloween framing and the hackathon sections go. No new visual direction.
+- **Tagline:** "Memory drifts with time. A sealed letter doesn't." The description is "Seal what you believe now, a goal, a worry, a decision. When it opens, you remember first, then read what you wrote." The eyebrow "The wax seal, resurrected." goes.
+- **Regions and data:** United States and European Union, English only. Sweden is out of scope and no new series are planned; figures stay a small optional extra.
 
 ## The problem
 
@@ -59,10 +58,10 @@ The gap between memory and record is the product. Efterhand does not interpret t
 
 ## Decisions
 
-- **Regions:** United States and European Union. Sweden is not built, and a test (`src/lib/figures/sweden-guard.test.ts`) keeps it out until the owner decides (issue 4).
+- **Regions:** United States and European Union. Sweden is not built, and a test (`src/lib/figures/sweden-guard.test.ts`) keeps it out.
 - **No predictions for now.** Users can't make scored predictions yet. The rules in `neutrality.md` apply if they are added later.
 - **No wages for now.** No wage statistics and no "hours of work". The reveal shows figures then vs now and the change between them. Hours of work may come back later.
-- **Data sources and recall questions are tuned later.** Start with a small set of series that are easy to fetch and cover the persona dates, then refine.
+- **Data sources and recall questions are tuned later.** Start with a small set of series that are easy to fetch, then refine.
 - **Opening date is fixed at sealing.** It opens at 00:00 in the user's timezone at sealing, stored as a UTC `opens_at`. Real letters must open at least 3 months after sealing.
 - **No public events as openings for now.** Later, upcoming elections may be suggested as dates. A suggestion only fills in a plain date; the letter never follows an event if it moves.
 - **Regions and currencies:** US in USD, EU in EUR (EU-wide averages wherever an official source publishes one). No currency conversion.
@@ -70,48 +69,29 @@ The gap between memory and record is the product. Efterhand does not interpret t
 - **Letter content:** plain text only, at most 5,000 characters.
 - **Hosting:** the owner's self-hosted RKE2 cluster, internet-facing with Let's Encrypt HTTPS, deployed by the owner's own Fleet GitOps repo. This repo provides the Helm chart (with Postgres included) and the image on GHCR (see `deploy.md`). Per-client limits on the letter and openings routes keep one visitor from using up the service. Other spam protection is handled later.
 - **Remember step :** the questions the author wrote for their future self (up to three, sealed as written with the author's answer to each), then fixed questions generated from the figures the user tracked, if any ("What do you think a gallon of gas cost then?"). AI-generated questions based on the letter text are a later idea and must still follow `neutrality.md`.
-- **Unlocking:** a passkey using the WebAuthn PRF extension, unlocked with fingerprint, face or device PIN. A backup key card is offered as a second way in and is optional when the passkey works. Skipping it needs an explicit confirmation that a lost passkey means a lost letter. If the user's passkey can't produce a PRF key at sealing, the backup key becomes required. The author may also seal with the backup key only, before any passkey prompt, on `/demo/live` and `/seal`. That letter has no passkey wrap and opens only with its backup key.
+- **Unlocking:** a passkey using the WebAuthn PRF extension, unlocked with fingerprint, face or device PIN. A backup key card is offered as a second way in and is optional when the passkey works. Skipping it needs an explicit confirmation that a lost passkey means a lost letter. If the user's passkey can't produce a PRF key at sealing, the backup key becomes required. The author may also seal with the backup key only, before any passkey prompt, on `/seal`. That letter has no passkey wrap and opens only with its backup key.
 - **Opening on another device:** passkeys may not move between ecosystems (for example from iCloud to an Android phone). The sealing screen explains this in plain words: open on a device that has the passkey, use a computer's "use a phone" option, or use the backup key.
 - **Server time lock:** unchanged. Neither the passkey nor the backup key can open a letter before its opening date.
 - **Letter card:** a QR code that is just a link with the letter's random ID. It contains no key. Before the opening date it shows "still sealed" and a countdown. After, it leads to unlock, recall and reveal.
 - **Backup key card:** a separate download. It is the only place the backup key exists. It also carries the letter link, so after the opening date the card alone opens the letter. The card says to keep it like a house key.
 - **Calendar file:** an `.ics` file with the opening date and the same link, generated at sealing.
-- **Domain:** not chosen yet (issue 4). Passkeys are bound to the host a letter was sealed on. If the site moves to a different host later, letters sealed on the old one can only be opened there or with their backup key. So the host is chosen before real sealing is switched on in production, and it is never written into source.
+- **Domain:** `efterhand.com`. Passkeys are bound to the host a letter was sealed on. If the site moves to a different host later, letters sealed on the old one can only be opened there or with their backup key. Real sealing is on at this host, so it must not change. It is never written into application source.
 - **Dependence on the server:** opening a letter requires the Efterhand server, which holds the time-lock secret. Accepted for now; see `tech.md`.
-- **Real sealing (`/seal`):** this is the product. It is still behind `REAL_SEALING` (off unless set to `on`) while the real-letter path is being finished; the flag goes once it is. It uses the same stepper as `/demo/live` for Write and Press the seal, then ends on a Keep step with the sealed view. Every flow must work for a letter sealed for months or years: no countdown in seconds, no demo wording, no demo passkey name.
+- **Real sealing (`/seal`):** this is the product and the only way to seal a letter. The `REAL_SEALING` flag that gated it is being removed (issues 25, 41, 42); do not add new reads of it. The flow is Write, Press the seal, then a Keep step with the sealed view. Every flow must work for a letter sealed for months or years: no countdown in seconds, no demo wording, no demo passkey name.
 - **Delivery:** no email or post for now. The letter card and calendar file are how the user finds the letter again.
 
-## Example letters and the rehearsal
+## The demos are being removed
 
-Nobody can wait months to see what an opening is like, so there are two ways to try it. Both live at `/demo`, are clearly labelled, and are stored separately from real letters. They were built for hackathon judges, and some code, comments and copy still say "judge" or "demo". Read that as "a first-time visitor". Whether they stay, and under what names, is in issue 4.
+The code was built for hackathon judges and has two demos: example (persona) letters at `/demo` and `/demo/personas/*`, and a 30-second rehearsal at `/demo/live` with a simulated passkey. Efterhand is a production installation, so both go, with the published demo key, the persona sealing script, the demo tables and the `REAL_SEALING` flag (issue 38; the removal tickets are 39, 32, 25, 41 and 42).
 
-### Example letters (personas)
+Until those tickets land the code still contains them. Meanwhile:
 
-Pre-sealed letters from fictional people, each written as of a date in its window and set to open on a fixed date. A visitor gets the opening experience without a passkey: open the letter, remember first, break the seal, see the receipts. The persona page opens straight on the first question.
-
-- Each persona letter is written as of one date and opens on one date, both set in `content/personas/personas.json`.
-- The fuel personas ask only the figure questions. Each question comes with a sample answer, labelled as a sample, that the visitor can keep or change. What the visitor remembers is their own memory of that month.
-- One persona is the exception. Her letter carries her own questions, each with an answer she sealed, and no figures. At opening the visitor reads her fictional recollection of each answer, breaks the seal, and sees each recollection beside her sealed answer, then her letter. The recollections are pre-written content, labelled as fictional on every screen that shows them. No answer of the visitor's is recorded for this persona.
-- Opening dates are shown as plain dates, with no event name.
-- A persona letter's "now" figures are the official records for the week of its opening date.
-- Figures are official everyday metrics, as real historical records for the persona's date, with full provenance. Personas have no personal numbers.
-- No passkey. Each persona letter is sealed with a published demo key, the demo key opens it in the browser, and the seal break in the reveal shows it.
-- The persona letter is shown as an example, written "as of" its window date. It never claims to have been sealed at that date.
-- A persona's letter text, sealed answers, dates, `letter_id` and `envelope_hash` do not change: the sealing script stores exactly what they describe.
-
-### The rehearsal (`/demo/live`)
-
-The visitor writes a short letter, optionally adds figures, and seals it for real with their own passkey (and optionally a backup key). The time lock is 30 seconds instead of months. When the countdown ends, they unlock with the same passkey. A visitor whose computer can't use passkeys may seal with the backup key only, or turn on the simulated passkey. The simulated passkey lives only in that tab, no passkey is saved on the device, and the backup key is required. The in-page unlock uses the simulated passkey; after a reload only the backup key opens the letter.
-
-- The 30-second lock exists only for rehearsal letters, which live in their own table. The server rejects short locks for real letters.
-- The page says plainly that it is a rehearsal of a letter that would normally stay sealed for months.
-- The visitor's passkey is real and will appear in their passkey manager, named so it is obviously a rehearsal. With the simulated passkey nothing is saved, and the page says so.
-- After 30 seconds the "now" figures match "then". That is expected.
-- Nothing that exists only for the rehearsal (the simulated passkey, the 30-second wording, sample answers) may be reachable from `/seal` or from a real letter at `/l/[id]`.
+- Do not add to, fix, relabel or restyle demo code. A ticket either deletes it as it says, or leaves it alone.
+- Nothing new may depend on a demo module, route, table, key or the simulated passkey, and the real path (`/seal`, `/l/[id]`, the real API routes) must never reach one.
+- Code, comments and copy that say "judge" or "demo" describe what is being removed. They are not requirements.
 
 ## Open product questions
 
-- Everything in issue 4.
 - Delivery method for opened letters (email, physical mail, other).
 - Full metric list per region and final recall question wording.
 - Whether to bring back wages and hours of work.

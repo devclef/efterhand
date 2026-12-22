@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BRAND } from "@/lib/brand";
 import { pageMetadata } from "@/lib/page-metadata";
 
 // The layout imports next/font/local and next/headers, which need the Next.js
@@ -33,12 +34,12 @@ describe("root layout metadata", () => {
     return mod.generateMetadata();
   }
 
-  it("uses the title template '%s · Revenant'", async () => {
+  it("uses the brand name as the default title and the title template", async () => {
     process.env[ORIGIN_ENV] = "https://revenant.devclef.se";
     const meta = await loadMetadata();
     expect(meta.title).toEqual({
-      default: "Revenant",
-      template: "%s · Revenant",
+      default: BRAND.name,
+      template: `%s · ${BRAND.name}`,
     });
   });
 
