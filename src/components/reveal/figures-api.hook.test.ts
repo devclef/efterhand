@@ -88,6 +88,8 @@ function okFetch() {
 async function flush() {
   const fetchMock = vi.mocked(globalThis.fetch);
   await Promise.allSettled(fetchMock.mock.results.map((result) => result.value));
+  // One macrotask, so the hook's body read and .then chain can run first.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await vi.waitFor(() => {
     expect(useRerender().status).not.toBe("loading");
   });
