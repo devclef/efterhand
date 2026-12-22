@@ -115,6 +115,16 @@ describe("layout gate baseline holds only layout debt", () => {
     expect(rows.filter((row) => row.check === "UQ1" && /2 visible wax seals/.test(row.detail))).toEqual([]);
   });
 
+  it("has no S20.w row for the end-card heading a real letter does not have", () => {
+    expect(rows.filter((row) => /no end-card heading/.test(row.detail))).toEqual([]);
+  });
+
+  // "Skip to the receipts" focuses the author's questions first. A row there may only be about
+  // where that heading lands, never that some other heading has the focus.
+  it("has no N1 row that looked for focus on the wrong heading", () => {
+    expect(rows.filter((row) => row.check === "N1" && /focused=(false|true\/false)/.test(row.detail))).toEqual([]);
+  });
+
   it("has no seal row under the opening stage name 'fastest path'", () => {
     expect(rows.filter((row) => row.stage === "fastest path" && row.check !== "FP1")).toEqual([]);
   });

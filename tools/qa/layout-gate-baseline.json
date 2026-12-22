@@ -1,6 +1,6 @@
 {
   "format": "revenant-layout-blockers/1",
-  "createdAt": "2026-12-22T19:49:23.007Z",
+  "createdAt": "2026-12-22T23:02:27.687Z",
   "complete": true,
   "note": "Layout debt main has on the real flows: the landing page, /seal and the QA letters on /l/<id> (issue #39). Every row is a measured layout problem in the app, not a walk that could not finish or a rule that misread the page. The gate fails only on blockers not listed here. Remove entries as they are fixed.",
   "run": {
@@ -14,7 +14,7 @@
     "required": []
   },
   "counts": {
-    "blocker": 39
+    "blocker": 38
   },
   "blockers": [
     {
@@ -96,7 +96,7 @@
       "size": "1440x900",
       "persona": "-",
       "stage": "show everything",
-      "detail": "via=\"Skip to the receipts\" focused=false/false top=459.7px (close) then 459.7px (close) barBottom=68.0px viewport=900px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
+      "detail": "via=\"Skip to the receipts\" heading=[data-author-testimony-heading] focused=true/true top=-0.1px (close) then -0.1px (close) barBottom=68.0px viewport=900px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (top above the Top_Bar)"
     },
     {
       "level": "blocker",
@@ -303,7 +303,7 @@
       "size": "390x844",
       "persona": "-",
       "stage": "show everything",
-      "detail": "via=\"Skip to the receipts\" focused=false/false top=799.5px (close) then 799.5px (close) barBottom=56.0px viewport=844px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
+      "detail": "via=\"Skip to the receipts\" heading=[data-author-testimony-heading] focused=true/true top=-0.1px (close) then -0.1px (close) barBottom=56.0px viewport=844px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (top above the Top_Bar)"
     },
     {
       "level": "blocker",
@@ -334,21 +334,12 @@
     },
     {
       "level": "blocker",
-      "check": "S20.c",
-      "name": "column-placement",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "qa-figures receipts calm=off",
-      "detail": "/l/<qa-letter> viewport=1440x900 record=420..700 letter=740..1020 threshold=letter column right of the record column, tops level within 1 px (S20.c column tops 206 px and 595 px differ by more than 1 px)"
-    },
-    {
-      "level": "blocker",
       "check": "S20.w",
       "name": "split-width",
       "size": "1280x800",
       "persona": "-",
       "stage": "qa-figures receipts split width",
-      "detail": "/l/<qa-letter> record=340..620 letter=660..940 no heading viewport=1280x800 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 780 px, inside the letter column from 660 px; S20.w span \"USD per gallon\" ends at 780 px, inside the letter column from 660 px; S20.w no end-card heading ([data-close-line]) to measure)"
+      "detail": "/l/<qa-letter> record=340..620 letter=660..940 no heading viewport=1280x800 threshold=each column at least 420 px, no record element in the letter column, an end-card heading, if any, inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 780 px, inside the letter column from 660 px; S20.w span \"USD per gallon\" ends at 780 px, inside the letter column from 660 px)"
     },
     {
       "level": "blocker",
@@ -357,7 +348,7 @@
       "size": "1440x900",
       "persona": "-",
       "stage": "qa-figures receipts split width",
-      "detail": "/l/<qa-letter> record=420..700 letter=740..1020 no heading viewport=1440x900 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 860 px, inside the letter column from 740 px; S20.w span \"USD per gallon\" ends at 860 px, inside the letter column from 740 px; S20.w no end-card heading ([data-close-line]) to measure)"
+      "detail": "/l/<qa-letter> record=420..700 letter=740..1020 no heading viewport=1440x900 threshold=each column at least 420 px, no record element in the letter column, an end-card heading, if any, inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 860 px, inside the letter column from 740 px; S20.w span \"USD per gallon\" ends at 860 px, inside the letter column from 740 px)"
     },
     {
       "level": "blocker",
@@ -366,7 +357,7 @@
       "size": "1920x1080",
       "persona": "-",
       "stage": "qa-figures receipts split width",
-      "detail": "/l/<qa-letter> record=660..940 letter=980..1260 no heading viewport=1920x1080 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 1100 px, inside the letter column from 980 px; S20.w span \"USD per gallon\" ends at 1100 px, inside the letter column from 980 px; S20.w no end-card heading ([data-close-line]) to measure)"
+      "detail": "/l/<qa-letter> record=660..940 letter=980..1260 no heading viewport=1920x1080 threshold=each column at least 420 px, no record element in the letter column, an end-card heading, if any, inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 1100 px, inside the letter column from 980 px; S20.w span \"USD per gallon\" ends at 1100 px, inside the letter column from 980 px)"
     }
   ]
 }

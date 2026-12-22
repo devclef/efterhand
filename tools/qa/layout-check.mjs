@@ -225,11 +225,11 @@
 //   S20.g figure-accent      no figure text is drawn in --accent.
 //   S20.long long-letter     the letter column has tabindex 0, End scrolls it, and the last
 //                            character comes into view.
-//   S20.w split-width        Maya's receipts at 1280x800, 1440x900 and 1920x1080, scrolled to the end:
+//   S20.w split-width        the QA figures letter's receipts at 1280x800, 1440x900 and 1920x1080, scrolled to the end:
 //                            the record column and the letter column are each at least 420 px wide,
 //                            no element of the record column reaches into the letter column, and the
-//                            end-card heading fits its card (scrollWidth <= clientWidth, box inside
-//                            the card). Runs once, with the first spec 16 size.
+//                            end-card heading, if there is one (a real letter has none), fits its card
+//                            (scrollWidth <= clientWidth, box inside the card). Runs once, with the first spec 16 size.
 //
 // FR1   script-focus-outline  (GitHub issue #577, tools/qa/layout-rules-17.mjs) at 1440x900 and 390x844,
 //                            on every step the walk shoots: a script-focused non-control draws no
@@ -522,10 +522,21 @@ const LANDING_DEMO_LETTER = "/demo/personas/us-maya";
 const OPENING_ROUTE = "/l/<qa-letter>";
 // `via` is how the walk presses the figures button: the mouse, or Tab and Enter, so
 // FV1 reads both cases at every size (the two persona walks did the same).
+// `authorQuestions` says the fixture holds questions the author wrote.
+const FIGURES_HEADING = "[data-figures-heading]";
+const AUTHOR_HEADING = "[data-author-testimony-heading]";
+/**
+ * The heading "Skip to the receipts" focuses from the marks Stage: the author's own questions
+ * come first when the letter has any, else the figures (focusTargetFor in ceremony/stages.ts).
+ * @param {{ authorQuestions: boolean }} letter
+ */
+export function skipFocusHeading({ authorQuestions }) {
+  return authorQuestions ? AUTHOR_HEADING : FIGURES_HEADING;
+}
 const OPENING_WALKS = [
-  { key: "qa-figures", fixture: "figures", prefix: "", figures: true, via: "mouse", answers: () => ["Remembered for the QA walk", "12"] },
-  { key: "qa-figures-keyboard", fixture: "figures", prefix: "qa-figures-keyboard/", figures: true, via: "keyboard", answers: () => ["Remembered for the QA walk", "12"] },
-  { key: "qa-questions", fixture: "questions", prefix: "qa-questions/", figures: false, via: "mouse", answers: () => ["Remembered for the QA walk", "Remembered again"] },
+  { key: "qa-figures", fixture: "figures", prefix: "", figures: true, authorQuestions: true, via: "mouse", answers: () => ["Remembered for the QA walk", "12"] },
+  { key: "qa-figures-keyboard", fixture: "figures", prefix: "qa-figures-keyboard/", figures: true, authorQuestions: true, via: "keyboard", answers: () => ["Remembered for the QA walk", "12"] },
+  { key: "qa-questions", fixture: "questions", prefix: "qa-questions/", figures: false, authorQuestions: true, via: "mouse", answers: () => ["Remembered for the QA walk", "Remembered again"] },
 ];
 // The opening rows (T1.6, T2.1, T2.5, GC1, R1.2, R2.2, R3, R6.1) read the two letters once each.
 const OPENING_ROW_WALKS = OPENING_WALKS.filter((p) => p.key !== "qa-figures-keyboard");
@@ -681,8 +692,8 @@ const G2 = () => {
 // ---------------------------------------------------------------------------
 
 // N1 (R2, R27.2): focus and position of the Figures_Heading.
-const N1_READ = () => {
-  const heading = document.querySelector("[data-figures-heading]");
+const N1_READ = (selector) => {
+  const heading = document.querySelector(selector);
   if (!heading) return { missing: true };
   const bar = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
   return {
@@ -2587,7 +2598,8 @@ async function checkRecallRows15(page, ctx) {
 
 // N1: after the control press, read once at FOCUS_SETTLE_MS (R2.2's limit), then
 // again FOCUS_SETTLE_MS after the close Stage, and compare the heading top.
-async function checkNumbersFocus(page, ctx, via, shotName = null) {
+// `heading` is the selector the press must focus.
+async function checkNumbersFocus(page, ctx, via, { shotName = null, heading = FIGURES_HEADING } = {}) {
   const began = Date.now();
   // The figures shot: the fade-up settles to close about 780 ms after the press,
   // before the first read at about 1,000 ms, so the shot is taken first, as a
@@ -2601,21 +2613,21 @@ async function checkNumbersFocus(page, ctx, via, shotName = null) {
     ctx.rep.add("ok", "shot", `${file} at data-ceremony "${stageNow}", scrollY ${Math.round(await page.evaluate(() => window.scrollY))}`);
   }
   await sleep(Math.max(0, FOCUS_SETTLE_MS - 100 - (Date.now() - began)));
-  const first = await page.evaluate(N1_READ);
+  const first = await page.evaluate(N1_READ, heading);
   if (first.missing) {
-    ctx.rep.add("note", "N1", `not on this build: no [data-figures-heading] (after "${via}")`, "numbers-focus");
+    ctx.rep.add("note", "N1", `not on this build: no ${heading} (after "${via}")`, "numbers-focus");
     return false;
   }
   await waitForStage(page, "close", 12000);
   await sleep(FOCUS_SETTLE_MS);
-  const second = await page.evaluate(N1_READ);
+  const second = await page.evaluate(N1_READ, heading);
   const drift = Math.abs(second.top - first.top);
   const problems = [];
   if (!first.focused || !second.focused) problems.push(`active=${second.focused ? first.active : second.active}`);
   if (first.top < first.barBottom) problems.push("top above the Top_Bar");
   if (first.top >= first.viewportHeight) problems.push("top below the viewport");
   if (drift > FOCUS_DRIFT_MAX_PX) problems.push(`moved ${drift.toFixed(1)}px`);
-  const detail = `via="${via}" focused=${first.focused}/${second.focused} top=${first.top.toFixed(1)}px (${first.stage}) then ${second.top.toFixed(1)}px (${second.stage}) barBottom=${first.barBottom.toFixed(1)}px viewport=${first.viewportHeight}px drift=${drift.toFixed(1)}px threshold=focused, barBottom<=top<viewport, drift<=${FOCUS_DRIFT_MAX_PX}px${problems.length ? ` (${problems.join("; ")})` : ""}`;
+  const detail = `via="${via}" heading=${heading} focused=${first.focused}/${second.focused} top=${first.top.toFixed(1)}px (${first.stage}) then ${second.top.toFixed(1)}px (${second.stage}) barBottom=${first.barBottom.toFixed(1)}px viewport=${first.viewportHeight}px drift=${drift.toFixed(1)}px threshold=focused, barBottom<=top<viewport, drift<=${FOCUS_DRIFT_MAX_PX}px${problems.length ? ` (${problems.join("; ")})` : ""}`;
   ctx.rep.add(problems.length ? "blocker" : "ok", "N1", detail, "numbers-focus");
   return true;
 }
@@ -3610,7 +3622,7 @@ async function openingWalk(page, ctx, p, letter, via) {
       // N1 reads where the press landed the reader, so nothing scrolls before it.
       let headingFound = false;
       await guard(ctx, "N1", async () => {
-        headingFound = await checkNumbersFocus(page, ctx, figures.label, S("figures"));
+        headingFound = await checkNumbersFocus(page, ctx, figures.label, { shotName: S("figures") });
       });
       ctx.hasFiguresHeading = headingFound;
       await guard(ctx, "FV1", () => checkHeadingRing(page, ctx, via));
@@ -3670,7 +3682,7 @@ async function showAll(context, ctx) {
     const showAllControl = page.getByRole("button", { name: SHOW_ALL_LABEL }).or(page.getByRole("link", { name: SHOW_ALL_LABEL })).first();
     const label = (await showAllControl.textContent({ timeout: WAIT_MS }))?.trim() || SHOW_ALL;
     await showAllControl.click({ timeout: WAIT_MS });
-    await guard(ctx, "N1", () => checkNumbersFocus(page, ctx, label));
+    await guard(ctx, "N1", () => checkNumbersFocus(page, ctx, label, { heading: skipFocusHeading(OPENING_WALKS[0]) }));
   } catch (error) {
     ctx.rep.add("note", "N1", `"${SHOW_ALL}" or "Skip to the receipts" walk not finished: ${String(error.message ?? error).split("\n")[0]}`, "numbers-focus");
   } finally {
@@ -5113,11 +5125,14 @@ const S20_SPLIT_MIN_PX = 420;
 /**
  * S20.w: on the persona receipts at 1280 px and wider, each column is at least 420 px wide, no
  * record element reaches into the letter column, and the end-card heading fits its card.
+ * A real letter's end card has no heading (Close() draws nothing for kind "real"), so its run
+ * passes headingRequired: false. A heading that is there is measured either way.
  * Boxes are { left, right } in px; `intrusions` lists record elements whose right edge passes the
  * letter column's left edge, each { label, right }.
  * @param {{ split: boolean, record: { left: number, right: number } | null, letter: { left: number, right: number } | null, intrusions: { label: string, right: number }[], heading: { scrollWidth: number, clientWidth: number, left: number, right: number } | null, card: { left: number, right: number } | null }} args
+ * @param {{ headingRequired?: boolean }} [options]
  */
-export function splitWidthFailures({ split, record, letter, intrusions, heading, card }) {
+export function splitWidthFailures({ split, record, letter, intrusions, heading, card }, { headingRequired = true } = {}) {
   if (!split) return ['S20.w no [data-receipts-layout="split"] on the receipts'];
   if (!record || !letter) return ["S20.w no record or letter column to measure"];
   const out = [];
@@ -5129,7 +5144,7 @@ export function splitWidthFailures({ split, record, letter, intrusions, heading,
     out.push(`S20.w ${i.label} ends at ${Math.round(i.right)} px, inside the letter column from ${Math.round(letter.left)} px`);
   }
   if (!heading || !card) {
-    out.push("S20.w no end-card heading ([data-close-line]) to measure");
+    if (headingRequired) out.push("S20.w no end-card heading ([data-close-line]) to measure");
     return out;
   }
   if (heading.scrollWidth > heading.clientWidth) {
@@ -6833,7 +6848,12 @@ async function s20Readings(page, ctx, r, { reduced, where }) {
   }
   const s = r.s20;
   const at = `${where} viewport=${ctx.size}`;
-  report(ctx, verdictRow("S20.c", "column-placement", placementFailures({ w: ctx.w, record: r.record, letter: r.letter, blocks: r.blocks }), `${at} record=${num(r.record?.left, 0)}..${num(r.record?.right, 0)} letter=${num(r.letter?.left, 0)}..${num(r.letter?.right, 0)}`, ctx.w >= S20_WIDE_PX ? "letter column right of the record column, tops level within 1 px" : "no two blocks side by side in one column"));
+  // The letter column is sticky, so its top is its place in the layout only at scrollY 0. The
+  // reads above were taken where "See the receipts" landed the reader.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(400);
+  const p = (await page.evaluate(RECEIPTS_READ)) ?? r;
+  report(ctx, verdictRow("S20.c", "column-placement", placementFailures({ w: ctx.w, record: p.record, letter: p.letter, blocks: p.blocks }), `${at} record=${num(p.record?.left, 0)}..${num(p.record?.right, 0)} letter=${num(p.letter?.left, 0)}..${num(p.letter?.right, 0)}`, ctx.w >= S20_WIDE_PX ? "letter column right of the record column, tops level within 1 px" : "no two blocks side by side in one column"));
   report(ctx, verdictRow(motionId, motionName, letterMotionFailures({ reduced, calls: s.calls, nodeKept: s.nodeKept, animations: s.animations }), `${at} animate calls=${s.calls ?? "n/a"} animations after move=${s.animations} node kept=${s.nodeKept}`, reduced ? "no animate call and no animation on the letter" : "at most one animate call on the letter; the same letter node 2,000 ms after the move"));
   report(ctx, verdictRow("S20.e", "focus-in-view", focusHeadingFailures({ top: s.headingTop, bottom: s.headingBottom, barBottom: s.barBottom, viewportH: s.viewportH }), `${at} heading=${num(s.headingTop, 0)}..${num(s.headingBottom, 0)} bar bottom=${num(s.barBottom, 0)}`, "Figures_Heading between the Top_Bar and the viewport bottom, 1 s after the move"));
   report(ctx, verdictRow("S20.g", "figure-accent", figureAccentFailures({ accent: s.accent, colours: s.colours }), `${at} figure text colours=${s.colours.length} accent=${s.accent ?? "none"}`, "no figure value, change line, period or label in --accent"));
@@ -6913,7 +6933,7 @@ async function s20SplitRun(browser, base, rep, required) {
         const d = await page.evaluate(S20_SPLIT_READ);
         const cols = d && d.record && d.letter ? `record=${num(d.record.left, 0)}..${num(d.record.right, 0)} letter=${num(d.letter.left, 0)}..${num(d.letter.right, 0)}` : "no columns";
         const head = d && d.heading ? `heading scroll=${d.heading.scrollWidth} client=${d.heading.clientWidth}` : "no heading";
-        report(ctx, verdictRow("S20.w", "split-width", d ? splitWidthFailures(d) : ["S20.w no [data-receipts] to read"], `${OPENING_ROUTE} ${cols} ${head} viewport=${size}`, `each column at least ${S20_SPLIT_MIN_PX} px, no record element in the letter column, the end-card heading inside its card`));
+        report(ctx, verdictRow("S20.w", "split-width", d ? splitWidthFailures(d, { headingRequired: false }) : ["S20.w no [data-receipts] to read"], `${OPENING_ROUTE} ${cols} ${head} viewport=${size}`, `each column at least ${S20_SPLIT_MIN_PX} px, no record element in the letter column, an end-card heading, if any, inside its card`));
       } finally {
         await page.close();
       }
@@ -6965,6 +6985,8 @@ async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
           const r = await s16OpeningReceipts(page, base);
           s16Order(ctx, OPENING_ROUTE, r);
           await checkRf1(page, ctx, "opening qa-figures");
+          // Last: it scrolls the page. This context uses reduced motion (S20.f-reduced).
+          await s20Readings(page, ctx, r, { reduced: true, where: OPENING_ROUTE });
         } finally {
           await page.close();
         }

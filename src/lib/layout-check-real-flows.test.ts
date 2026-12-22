@@ -9,8 +9,10 @@ import {
   KEEP_UQ1_SEALS,
   makeReport,
   SEAL_STAGES,
+  skipFocusHeading,
   stagesAfterBreak,
 } from "../../tools/qa/layout-check.mjs";
+import { focusTargetFor } from "../components/ceremony/stages";
 import { goFailures, readSf1Reading, sfFailures, uqFailures } from "../../tools/qa/layout-rules-17.mjs";
 
 // Issue #39: the layout gate walks the real flows. These cover the no-figures opening walk,
@@ -207,5 +209,16 @@ describe("UQ1 on the Keep step", () => {
 
   it("the Keep walk uses that count", () => {
     expect(body("walkWaitPath")).toContain("uqFailures(await readUq1Reading(page), { wantDemoLabels: 0, wantSeals: KEEP_UQ1_SEALS })");
+  });
+});
+
+describe("N1 on 'Skip to the receipts'", () => {
+  it.each([true, false])("expects the heading the app focuses, with author questions %s", (authorQuestions) => {
+    const target = focusTargetFor("marks", "close", { authorQuestions, figures: true });
+    expect(skipFocusHeading({ authorQuestions })).toBe(`[data-${target.kind}]`);
+  });
+
+  it("is the heading the skip walk passes to the check", () => {
+    expect(body("showAll")).toContain("{ heading: skipFocusHeading(OPENING_WALKS[0]) }");
   });
 });
