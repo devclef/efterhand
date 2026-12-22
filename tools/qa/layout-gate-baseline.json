@@ -1,17 +1,20 @@
 {
   "format": "revenant-layout-blockers/1",
-  "createdAt": "2026-11-23T10:44:33.872Z",
+  "createdAt": "2026-12-22T17:50:57.960Z",
   "complete": true,
-  "note": "Blockers main had when the layout gate landed (issue #590), refreshed when the gate first reached /demo/live with a passkey and GO1 and LC1 were tightened. Desktop (1440x900) persona entries are tracked by the desktop Break the seal and Remember layout issue; 390x844 entries by the deferred phone layout issue. The gate fails only on blockers not listed here. Remove entries as they are fixed.",
+  "note": "Blockers main had on the real flows when the gate moved from the demo and persona walks to /seal and the QA letters on /l/<id> (issue #39). These rows were never measured before, so they are existing layout debt, not regressions. The gate fails only on blockers not listed here. Remove entries as they are fixed.",
   "run": {
     "url": "-",
-    "sizes": ["1440x900", "390x844"],
+    "sizes": [
+      "1440x900",
+      "390x844"
+    ],
     "onlySizes": null,
     "stages": null,
     "required": []
   },
   "counts": {
-    "blocker": 214
+    "blocker": 76
   },
   "blockers": [
     {
@@ -28,97 +31,34 @@
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "LC1 text \"A letter from Maya\" starts 1 px below the step track, want at least 16 px. (Remember)"
+      "detail": "LC1 text \"The seal is intact. Nothing here has cha\" starts 1 px below the step track, want at least 16 px. (Remember)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "1440x900",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "marks",
-      "detail": "GO1 text \"What you remembered is recorded.\" overlaps the Ghost by 34.7 px wide and 20 px tall. (Break the seal, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "1440x900",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 57.2 px wide and 20 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 4 px wide and 20 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"3.79 USD per gallon\" overlaps the Soil strip by 166.3 px wide and 17.1 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"What you remembered is recorded.\" overlaps the Ghost by 34.7 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 57.2 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 4 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"3.79 USD per gallon\" overlaps the Soil strip by 166.3 px wide and 17.1 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "LC1",
-      "name": "column-gap",
-      "size": "1440x900",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "LC1 Seal group starts 153.8 px right of the column [data-card=\"marks\"], want at most 64 px. (Break the seal)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "marks",
       "detail": "LC1 text \"You remembered, just now\" starts -1 px below the step track, want at least 16 px. (Break the seal)"
     },
@@ -127,98 +67,35 @@
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "LC1 text \"A letter from Tomás\" starts 1 px below the step track, want at least 16 px. (Remember)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "LC1 text \"The seal is intact. Nothing here has cha\" starts 1 px below the step track, want at least 16 px. (Remember)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"What you remembered is recorded.\" overlaps the Ghost by 34.7 px wide and 20 px tall. (Break the seal, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 57.2 px wide and 20 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 4 px wide and 20 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"1.62 EUR per litre\" overlaps the Soil strip by 145.9 px wide and 17.1 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"What you remembered is recorded.\" overlaps the Ghost by 34.7 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 57.2 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Ghost by 4 px wide and 20 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"1.62 EUR per litre\" overlaps the Soil strip by 145.9 px wide and 17.1 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "LC1",
-      "name": "column-gap",
-      "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "LC1 Seal group starts 153.8 px right of the column [data-card=\"marks\"], want at most 64 px. (Break the seal)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/marks",
       "detail": "LC1 text \"You remembered, just now\" starts -1 px below the step track, want at least 16 px. (Break the seal)"
     },
     {
@@ -226,9 +103,117 @@
       "check": "FR1",
       "name": "script-focus-outline",
       "size": "1440x900",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/close",
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/close",
       "detail": "Script-focused h2 (tabindex -1) draws an outline: style solid, width 2px, colour rgb(245, 243, 255)."
+    },
+    {
+      "level": "blocker",
+      "check": "LC1",
+      "name": "track-gap",
+      "size": "1440x900",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "LC1 text \"The seal is intact. Nothing here has cha\" starts 1 px below the step track, want at least 16 px. (Remember)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "1440x900",
+      "persona": "qa-questions",
+      "stage": "qa-questions/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "1440x900",
+      "persona": "qa-questions",
+      "stage": "qa-questions/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
+    },
+    {
+      "level": "blocker",
+      "check": "LC1",
+      "name": "track-gap",
+      "size": "1440x900",
+      "persona": "qa-questions",
+      "stage": "qa-questions/marks",
+      "detail": "LC1 text \"You remembered, just now\" starts -1 px below the step track, want at least 16 px. (Break the seal)"
+    },
+    {
+      "level": "blocker",
+      "check": "walk",
+      "name": "-",
+      "size": "1440x900",
+      "persona": "qa-questions",
+      "stage": "qa-questions/seal",
+      "detail": "\"Break the seal\" does not reach the letter stage (data-ceremony is close)"
+    },
+    {
+      "level": "blocker",
+      "check": "N1",
+      "name": "numbers-focus",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "show everything",
+      "detail": "via=\"Skip to the receipts\" focused=false/false top=459.7px (close) then 459.7px (close) barBottom=68.0px viewport=900px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
     },
     {
       "level": "blocker",
@@ -244,1692 +229,414 @@
       "check": "CW1",
       "name": "content-column-width",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "CW1 content column 278 px, want at least 342 px (viewport 390 px minus 48)"
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 16.2 px tall. (recall, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 8.2 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A letter from Maya\" overlaps the Ghost by 37.5 px wide and 19 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 87.9 px wide and 19 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 2.6 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"4\" overlaps the Soil strip by 7.8 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"6\" overlaps the Soil strip by 7.5 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"8\" overlaps the Soil strip by 7.4 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"10\" overlaps the Soil strip by 12.5 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Look closer at the mark\" overlaps the Soil strip by 191.8 px wide and 20 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 16.1 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 8.1 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A letter from Maya\" overlaps the Ghost by 37.5 px wide and 19 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 87.9 px wide and 19 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 2.6 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"4\" overlaps the Soil strip by 7.8 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"6\" overlaps the Soil strip by 7.5 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"8\" overlaps the Soil strip by 7.4 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"10\" overlaps the Soil strip by 12.5 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Look closer at the mark\" overlaps the Soil strip by 191.8 px wide and 20 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 6.3 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 6.3 px tall. (recall, scrolled to the bottom)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "span#recall-q2-unit \"in USD per gallon\" needs 4.5:1 contrast: contrast 1.29:1 is below 4.5:1"
+      "detail": "span#recall-q1-unit \"in USD per gallon\" needs 4.5:1 contrast: contrast 1.29:1 is below 4.5:1"
     },
     {
       "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "label \"No answer\" needs 4.5:1 contrast: contrast 2.09:1 is below 4.5:1"
+      "detail": "span \"USD per gallon\" needs 4.5:1 contrast: contrast 1.15:1 is below 4.5:1"
+    },
+    {
+      "level": "blocker",
+      "check": "CT1",
+      "name": "text-contrast",
+      "size": "390x844",
+      "persona": "qa-figures",
+      "stage": "recall",
+      "detail": "label \"No answer\" needs 4.5:1 contrast: contrast 3.77:1 is below 4.5:1"
     },
     {
       "level": "blocker",
       "check": "CW1",
       "name": "content-column-width",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "CW1 content column 278 px, want at least 342 px (viewport 390 px minus 48)"
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "GO1 text \"revenant\" overlaps the Ghost by 91.1 px wide and 1 px tall. (question 2, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "recall",
-      "detail": "GO1 text \"Maya is fictional. This letter was prepa\" overlaps the Ghost by 126.2 px wide and 14 px tall. (question 2, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 14.9 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 6.9 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A letter from Maya\" overlaps the Ghost by 37.5 px wide and 19 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 87.9 px wide and 19 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 3.8 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A sample answer is filled in. Change it\" overlaps the Soil strip by 182.9 px wide and 2.6 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"3.79\" overlaps the Soil strip by 37.6 px wide and 20 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"USD per gallon\" overlaps the Soil strip by 98.9 px wide and 17 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"4\" overlaps the Soil strip by 7.8 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"6\" overlaps the Soil strip by 7.5 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"8\" overlaps the Soil strip by 7.4 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"10\" overlaps the Soil strip by 12.5 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 14.5 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 14.5 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 14.6 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 6.6 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A letter from Maya\" overlaps the Ghost by 37.5 px wide and 19 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 87.9 px wide and 19 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 4.2 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"A sample answer is filled in. Change it\" overlaps the Soil strip by 182.9 px wide and 2.6 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"3.79\" overlaps the Soil strip by 37.6 px wide and 20 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"USD per gallon\" overlaps the Soil strip by 98.9 px wide and 17 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"4\" overlaps the Soil strip by 7.8 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"6\" overlaps the Soil strip by 7.5 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"8\" overlaps the Soil strip by 7.4 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 text \"10\" overlaps the Soil strip by 12.5 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 7.9 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 7.9 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "marks",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 14.5 px tall. (Break the seal, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "marks",
-      "detail": "GO1 text \"Step 2 of 4: Break the seal\" overlaps the Ghost by 115.5 px wide and 6.5 px tall. (Break the seal, at the start)"
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "CW1",
+      "name": "content-column-width",
       "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 26.2 px wide and 16 px tall. (Break the seal, at the start)"
+      "persona": "qa-figures",
+      "stage": "letter",
+      "detail": "CW1 content column 318 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "W1",
+      "name": "letter-width",
       "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (Break the seal, at the start)"
+      "persona": "qa-figures",
+      "stage": "letter",
+      "detail": "width=274.0px (16.1em, [data-letter-text]) threshold=>=280px"
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "CW1",
+      "name": "content-column-width",
       "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"You remembered, just now\" overlaps the Ghost by 118.5 px wide and 16.3 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 309.8 px wide and 10 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 139.8 px wide and 20 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Soil strip by 116 px wide and 3.4 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Maya's letter\" overlaps the Ghost by 22 px wide and 14.5 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Step 2 of 4: Break the seal\" overlaps the Ghost by 115.5 px wide and 6.5 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 26.2 px wide and 16 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"You remembered, just now\" overlaps the Ghost by 118.5 px wide and 16.3 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 309.8 px wide and 10 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 139.8 px wide and 20 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Soil strip by 116 px wide and 3.4 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 8 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "us-maya",
-      "stage": "marks",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 8 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "CT1",
-      "name": "text-contrast",
-      "size": "390x844",
-      "persona": "us-maya",
+      "persona": "qa-figures",
       "stage": "close",
-      "detail": "span \"demo letter\" needs 4.5:1 contrast: contrast 1.15:1 is below 4.5:1"
+      "detail": "CW1 content column 318 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
       "check": "CW1",
       "name": "content-column-width",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "CW1 content column 278 px, want at least 342 px (viewport 390 px minus 48)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 16.2 px tall. (recall, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 8.2 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A letter from Tomás\" overlaps the Ghost by 45.9 px wide and 19 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 49.1 px wide and 19 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 2.6 px tall. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0.5\" overlaps the Soil strip by 17.7 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1\" overlaps the Soil strip by 4.9 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.5\" overlaps the Soil strip by 15.3 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2.5\" overlaps the Soil strip by 17.7 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"3\" overlaps the Soil strip by 7.4 px wide and 15 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Look closer at the mark\" overlaps the Soil strip by 191.8 px wide and 20 px tall, want at least 8 px clear. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 16.2 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 8.2 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A letter from Tomás\" overlaps the Ghost by 45.9 px wide and 19 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 49.1 px wide and 19 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 2.6 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0.5\" overlaps the Soil strip by 17.7 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1\" overlaps the Soil strip by 4.9 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.5\" overlaps the Soil strip by 15.3 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2.5\" overlaps the Soil strip by 17.7 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"3\" overlaps the Soil strip by 7.4 px wide and 15 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Look closer at the mark\" overlaps the Soil strip by 191.8 px wide and 20 px tall, want at least 8 px clear. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 6.3 px tall. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 6.3 px tall. (recall, scrolled to the bottom)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "p#recall-q2-unit-help \"Published per 1,000 litres, shown per litre.\" needs 4.5:1 contrast: contrast 1.29:1 is below 4.5:1"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "span#recall-q1-unit \"in USD per gallon\" needs 4.5:1 contrast: contrast 1.29:1 is below 4.5:1"
     },
     {
       "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "label \"No answer\" needs 4.5:1 contrast: contrast 2.09:1 is below 4.5:1"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "span \"USD per gallon\" needs 4.5:1 contrast: contrast 1.15:1 is below 4.5:1"
+    },
+    {
+      "level": "blocker",
+      "check": "CT1",
+      "name": "text-contrast",
+      "size": "390x844",
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "label \"No answer\" needs 4.5:1 contrast: contrast 3.77:1 is below 4.5:1"
     },
     {
       "level": "blocker",
       "check": "CW1",
       "name": "content-column-width",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "CW1 content column 278 px, want at least 342 px (viewport 390 px minus 48)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"revenant\" overlaps the Ghost by 91.1 px wide and 16.8 px tall. (question 2, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Tomás is fictional. This letter was prep\" overlaps the Ghost by 126.2 px wide and 14 px tall. (question 2, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 14.7 px tall. (question 2, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
     },
     {
       "level": "blocker",
       "check": "GO1",
       "name": "ghost-overlap",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 6.7 px tall. (question 2, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "CW1",
+      "name": "content-column-width",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (question 2, at the start)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/letter",
+      "detail": "CW1 content column 318 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "W1",
+      "name": "letter-width",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A letter from Tomás\" overlaps the Ghost by 45.9 px wide and 19 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 49.1 px wide and 19 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 4 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A sample answer is filled in. Change it\" overlaps the Soil strip by 182.9 px wide and 2.6 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.62\" overlaps the Soil strip by 37.6 px wide and 20 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"EUR per litre\" overlaps the Soil strip by 81.9 px wide and 17 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0.5\" overlaps the Soil strip by 17.7 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1\" overlaps the Soil strip by 4.9 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.5\" overlaps the Soil strip by 15.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2.5\" overlaps the Soil strip by 17.7 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"3\" overlaps the Soil strip by 7.4 px wide and 0.5 px tall, want at least 8 px clear. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 30.3 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 30.3 px tall. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 14.5 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Step 1 of 4: Remember\" overlaps the Ghost by 85.7 px wide and 6.5 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 25.8 px wide and 16 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A letter from Tomás\" overlaps the Ghost by 45.9 px wide and 19 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"Opens 17 November 2026\" overlaps the Ghost by 49.1 px wide and 19 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"The seal is intact. Nothing here has cha\" overlaps the Ghost by 126.2 px wide and 4.2 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"A sample answer is filled in. Change it\" overlaps the Soil strip by 182.9 px wide and 2.6 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.62\" overlaps the Soil strip by 37.6 px wide and 20 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"EUR per litre\" overlaps the Soil strip by 81.9 px wide and 17 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0\" overlaps the Soil strip by 7.6 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"0.5\" overlaps the Soil strip by 17.7 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1\" overlaps the Soil strip by 4.9 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"1.5\" overlaps the Soil strip by 15.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2\" overlaps the Soil strip by 7.3 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"2.5\" overlaps the Soil strip by 17.7 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 text \"3\" overlaps the Soil strip by 7.4 px wide and 0.5 px tall, want at least 8 px clear. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 8 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/recall",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 8 px tall. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 14.5 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Step 2 of 4: Break the seal\" overlaps the Ghost by 115.5 px wide and 6.5 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 26.2 px wide and 16 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"You remembered, just now\" overlaps the Ghost by 118.5 px wide and 16.3 px tall. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 309.8 px wide and 10 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 139.8 px wide and 20 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Soil strip by 116 px wide and 3.4 px tall, want at least 8 px clear. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Tomás's letter\" overlaps the Ghost by 34.8 px wide and 14.5 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Step 2 of 4: Break the seal\" overlaps the Ghost by 115.5 px wide and 6.5 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Ghost by 26.2 px wide and 16 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Receipts\" overlaps the Ghost by 39.5 px wide and 16 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"You remembered, just now\" overlaps the Ghost by 118.5 px wide and 16.3 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 309.8 px wide and 10 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Press and hold the wax seal to break it,\" overlaps the Soil strip by 139.8 px wide and 20 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "soil-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 text \"Break the seal\" overlaps the Soil strip by 116 px wide and 3.4 px tall, want at least 8 px clear. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 control \"revenant\" overlaps the Ghost by 91.1 px wide and 8 px tall. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/marks",
-      "detail": "GO1 control \"Turn sound on\" overlaps the Ghost by 27.1 px wide and 8 px tall. (Break the seal, scrolled to the bottom)"
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/letter",
+      "detail": "width=274.0px (16.1em, [data-letter-text]) threshold=>=280px"
     },
     {
       "level": "blocker",
       "check": "FR1",
       "name": "script-focus-outline",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/close",
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/close",
       "detail": "Script-focused h2 (tabindex -1) draws an outline: style solid, width 2px, colour rgb(245, 243, 255)."
+    },
+    {
+      "level": "blocker",
+      "check": "CW1",
+      "name": "content-column-width",
+      "size": "390x844",
+      "persona": "qa-figures-keyboard",
+      "stage": "qa-figures-keyboard/close",
+      "detail": "CW1 content column 318 px, want at least 342 px (viewport 390 px minus 48)"
+    },
+    {
+      "level": "blocker",
+      "check": "CW1",
+      "name": "content-column-width",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
     },
     {
       "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
-      "persona": "eu-tomas",
-      "stage": "eu-tomas/close",
-      "detail": "span \"demo letter\" needs 4.5:1 contrast: contrast 1.15:1 is below 4.5:1"
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "label \"I don't remember\" needs 4.5:1 contrast: contrast 3.77:1 is below 4.5:1"
     },
     {
       "level": "blocker",
       "check": "CW1",
       "name": "content-column-width",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/recall",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
+    },
+    {
+      "level": "blocker",
+      "check": "GO1",
+      "name": "ghost-overlap",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/marks",
+      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
+    },
+    {
+      "level": "blocker",
+      "check": "walk",
+      "name": "-",
+      "size": "390x844",
+      "persona": "qa-questions",
+      "stage": "qa-questions/seal",
+      "detail": "\"Break the seal\" does not reach the letter stage (data-ceremony is close)"
+    },
+    {
+      "level": "blocker",
+      "check": "N1",
+      "name": "numbers-focus",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "show everything",
+      "detail": "via=\"Skip to the receipts\" focused=false/false top=799.5px (close) then 799.5px (close) barBottom=56.0px viewport=844px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
       "size": "390x844",
       "persona": "-",
       "stage": "fastest path",
-      "detail": "CW1 content column 294 px, want at least 342 px (viewport 390 px minus 48)"
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
+    },
+    {
+      "level": "blocker",
+      "check": "UQ1",
+      "name": "unique-wax-seal",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
+    },
+    {
+      "level": "blocker",
+      "check": "SF1",
+      "name": "panel-fills-surface",
+      "size": "390x844",
+      "persona": "-",
+      "stage": "fastest path",
+      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
     },
     {
       "level": "blocker",
@@ -1937,8 +644,62 @@
       "name": "content-column-width",
       "size": "390x844",
       "persona": "-",
-      "stage": "live",
+      "stage": "seal",
       "detail": "CW1 content column 310 px, want at least 342 px (viewport 390 px minus 48)"
+    },
+    {
+      "level": "blocker",
+      "check": "PV1",
+      "name": "primary-in-view",
+      "size": "360x640",
+      "persona": "qa-figures",
+      "stage": "qa-figures-recall",
+      "detail": "viewport=360x640 threshold=the primary control inside the viewport (PV1 primary control spans 623px to 667px, outside the 640px viewport)"
+    },
+    {
+      "level": "blocker",
+      "check": "PV1",
+      "name": "primary-in-view",
+      "size": "360x640",
+      "persona": "qa-questions",
+      "stage": "qa-questions-recall",
+      "detail": "viewport=360x640 threshold=the primary control inside the viewport (PV1 primary control spans 623px to 667px, outside the 640px viewport)"
+    },
+    {
+      "level": "blocker",
+      "check": "S20.c",
+      "name": "column-placement",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "qa-figures receipts calm=off",
+      "detail": "/l/<qa-letter> viewport=1440x900 record=420..700 letter=740..1020 threshold=letter column right of the record column, tops level within 1 px (S20.c column tops 206 px and 595 px differ by more than 1 px)"
+    },
+    {
+      "level": "blocker",
+      "check": "S20.w",
+      "name": "split-width",
+      "size": "1280x800",
+      "persona": "-",
+      "stage": "qa-figures receipts split width",
+      "detail": "/l/<qa-letter> record=340..620 letter=660..940 no heading viewport=1280x800 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 780 px, inside the letter column from 660 px; S20.w span \"USD per gallon\" ends at 780 px, inside the letter column from 660 px; S20.w no end-card heading ([data-close-line]) to measure)"
+    },
+    {
+      "level": "blocker",
+      "check": "S20.w",
+      "name": "split-width",
+      "size": "1440x900",
+      "persona": "-",
+      "stage": "qa-figures receipts split width",
+      "detail": "/l/<qa-letter> record=420..700 letter=740..1020 no heading viewport=1440x900 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 860 px, inside the letter column from 740 px; S20.w span \"USD per gallon\" ends at 860 px, inside the letter column from 740 px; S20.w no end-card heading ([data-close-line]) to measure)"
+    },
+    {
+      "level": "blocker",
+      "check": "S20.w",
+      "name": "split-width",
+      "size": "1920x1080",
+      "persona": "-",
+      "stage": "qa-figures receipts split width",
+      "detail": "/l/<qa-letter> record=660..940 letter=980..1260 no heading viewport=1920x1080 threshold=each column at least 420 px, no record element in the letter column, the end-card heading inside its card (S20.w the record column is 280 px, want at least 420 px; S20.w the letter column is 280 px, want at least 420 px; S20.w span \"1,234.57 USD per gallon\" ends at 1100 px, inside the letter column from 980 px; S20.w span \"USD per gallon\" ends at 1100 px, inside the letter column from 980 px; S20.w no end-card heading ([data-close-line]) to measure)"
     }
   ]
 }

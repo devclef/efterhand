@@ -180,8 +180,8 @@
 //   GC1   ghost-column       recall at 360x640 and 390x844: the [data-ghost] box is inside
 //                            the viewport (unclipped) and its centre is within 8 px of the
 //                            viewport centre (tone.md: the ghost is part of the column).
-//   DL1   one-demo-label     /demo and each persona recall: exactly one "Demo" text leaf,
-//                            the Top_Bar chip counted.
+//   DL1   no-demo-label      each QA letter's recall: no "Demo" text leaf, the Top_Bar
+//                            chip counted (spec 15 wanted one on /demo and the personas).
 //   PV1   primary-in-view    recall (Remember) at 360x640, 390x844 and 1440x900: the
 //                            [data-primary-control] button is inside the viewport. Press the
 //                            seal, Wait, Unlock and Break the seal are measured by the Live_Walk
@@ -327,8 +327,8 @@
 // run against a built app in the task that wrote this list. QA confirms them with
 // `npm run layout-check`.
 //
-//   DL1   one-demo-label         labels=2 on /demo, want one
-//         suspected file:        src/components/ceremony/scene/TopBar.tsx and src/app/demo/page.tsx
+//   DL1   no-demo-label          labels=1 on a QA letter's recall, want none
+//         suspected file:        src/components/ceremony/scene/TopBar.tsx
 //   PV1   primary-in-view        at 360x640 the primary control is outside the viewport
 //         suspected file:        src/components/ceremony/recall/RecallPager.tsx
 //
@@ -2445,9 +2445,12 @@ export function gc1Failures({ ghost, w }) {
   return out;
 }
 
-// DL1: exactly one "Demo" label on the page, the Top_Bar chip counted.
-export function dl1Failures({ count }) {
-  return count === 1 ? [] : [`DL1 ${count} "Demo" labels, want one`];
+// DL1: the number of "Demo" labels on the page, the Top_Bar chip counted. Spec 15 wanted
+// one on the demo pages. A real letter (the QA letters on /l/<id>) wants none: product.md
+// allows no demo wording on the real path.
+export function dl1Failures({ count, want = 1 }) {
+  if (count === want) return [];
+  return [`DL1 ${count} "Demo" labels, want ${want === 0 ? "none" : want === 1 ? "one" : want}`];
 }
 
 // PV1: the primary control sits inside the viewport.
@@ -2531,7 +2534,8 @@ async function checkNoDirtBand(page, ctx) {
 }
 
 
-// GC1, PV1 and DL1 on the persona Remember step (recall), reached by checkPersonaRows.
+// GC1, PV1 and DL1 on a QA letter's Remember step (recall), reached by checkOpeningRows.
+// DL1 wants no "Demo" label there, since the QA letters are real letters.
 async function checkRecallRows15(page, ctx) {
   const r = await page.evaluate(SPEC15_READ, { demoLabel: SPEC15_DEMO_LABEL });
   const detail = `viewport=${ctx.size}`;
@@ -2539,7 +2543,7 @@ async function checkRecallRows15(page, ctx) {
     report(ctx, r.ghost ? verdictRow("GC1", "ghost-column", gc1Failures({ ghost: r.ghost, w: ctx.w }), detail, `ghost inside the viewport, centre within ${GC1_CENTRE_TOL_PX} px`) : missingRow("GC1", "ghost-column", "no [data-ghost] on recall"));
   }
   report(ctx, r.button ? verdictRow("PV1", "primary-in-view", pv1Failures({ button: r.button, w: ctx.w, h: ctx.h }), detail, "the primary control inside the viewport") : missingRow("PV1", "primary-in-view", "no [data-primary-control] on recall"));
-  report(ctx, verdictRow("DL1", "one-demo-label", dl1Failures({ count: r.demoLabels }), `labels=${r.demoLabels} ${detail}`, "one Demo label"));
+  report(ctx, verdictRow("DL1", "no-demo-label", dl1Failures({ count: r.demoLabels, want: 0 }), `labels=${r.demoLabels} ${detail}`, "no Demo label"));
 }
 
 // N1: after the control press, read once at FOCUS_SETTLE_MS (R2.2's limit), then

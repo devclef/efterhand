@@ -76,11 +76,15 @@ describe("layout gate baseline GO1 rows", () => {
     }
   });
 
-  it("has GO1 rows that name the current opening date", () => {
-    const named = go1Rows.filter((row) =>
-      row.detail.includes(`Opens ${currentOpening}`),
-    );
-    expect(named.length).toBeGreaterThan(0);
+  // Issue #39: the gate opens fresh QA letters, not the persona letters. A QA
+  // letter's opening date moves with each run, so no GO1 row may name one, and
+  // no row may come from a persona walk.
+  it("has GO1 rows from the QA letters, none naming an opening date or a persona", () => {
+    expect(go1Rows.length).toBeGreaterThan(0);
+    const opens = new RegExp(DATE_IN_OPENS.source);
+    expect(go1Rows.filter((row) => opens.test(row.detail))).toEqual([]);
+    const rows = readJson<{ blockers: { persona: string }[] }>(BASELINE_PATH).blockers;
+    expect(rows.filter((row) => ["us-maya", "eu-tomas", "us-priya"].includes(row.persona))).toEqual([]);
   });
 
   it("holds no GO1 row with any other opening date", () => {
