@@ -4,8 +4,11 @@
 //   1. Start `node .next/standalone/server.js` on a free port (PORT, HOSTNAME 127.0.0.1), with
 //      RP_ID localhost and APP_ORIGIN http://localhost:<port>, so /demo/live can seal with a passkey.
 //   2. Poll GET /api/health until it answers 200.
-//   3. Run the database migrations, then the persona sealing, against DATABASE_URL.
+//   3. Run the database migrations against DATABASE_URL, which must name a throwaway
+//      test or qa database (the QA letter helper's rule, checked before anything runs).
 //   4. Run tools/qa/layout-check.mjs --url <server url> with the args from buildGateArgs.
+//      --seed-letters makes it seal fresh QA letters (tools/qa/qa-letters.mjs) into that
+//      database for the opening walks. No persona letters and no demo key are used.
 //   5. Stop the server in a finally block and return the layout-check exit code.
 //
 // Secrets (DATABASE_URL and the rest) come from the environment only. They are passed
@@ -20,6 +23,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { assertQaDatabaseUrl } from "./qa-letters.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const GATE_SIZES = "1440x900,390x844";
@@ -41,7 +45,7 @@ export const GATE_BASELINE = join(ROOT, "tools", "qa", "layout-gate-baseline.jso
  * @returns {string[]}
  */
 export function buildGateArgs(env, { baseline = existsSync(GATE_BASELINE) ? GATE_BASELINE : null } = {}) {
-  const args = ["--sizes", GATE_SIZES, "--shots", join(tmpdir(), "revenant-layout-gate")];
+  const args = ["--sizes", GATE_SIZES, "--shots", join(tmpdir(), "revenant-layout-gate"), "--seed-letters"];
   if (env.CHROMIUM_PATH) args.push("--chromium", env.CHROMIUM_PATH);
   if (baseline) args.push("--baseline", baseline);
   if (env.LAYOUT_GATE_SAVE) args.push("--save-blockers", env.LAYOUT_GATE_SAVE);
@@ -151,13 +155,16 @@ function stopServer(server) {
 
 /**
  * Runs the gate. Resolves with the exit code of layout-check, or 1 if the
- * setup (server, health, migrations, persona sealing) fails.
+ * setup (database name, server, health, migrations) fails.
  * @param {Record<string, string | undefined>} [env]
  * @returns {Promise<number>}
  */
 export async function main(env = process.env) {
   let server;
   try {
+    // The QA letters go into DATABASE_URL, so it must be a throwaway database.
+    // Checked first, so the gate never starts against any other.
+    assertQaDatabaseUrl(env.DATABASE_URL);
     const port = await freePort();
     // The health probe uses the address the server binds. layout-check opens the
     // pages on localhost, the origin the passkeys are bound to (serverEnv).
@@ -172,15 +179,11 @@ export async function main(env = process.env) {
       console.error(`layout-gate: migrations exited with ${migrateCode}`);
       return 1;
     }
-    const sealCode = await runNode(["dist/seal-personas.mjs"], env);
-    if (sealCode !== 0) {
-      console.error(`layout-gate: persona sealing exited with ${sealCode}`);
-      return 1;
-    }
 
     // `return await` keeps the server running until layout-check has finished.
     return await runNode(["tools/qa/layout-check.mjs", "--url", baseUrl, ...buildGateArgs(env)], env);
   } catch (err) {
+    // The database-name error never holds the URL, so its message is safe to print.
     console.error(`layout-gate: ${err instanceof Error ? err.message : String(err)}`);
     return 1;
   } finally {
