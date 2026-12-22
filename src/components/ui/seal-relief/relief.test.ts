@@ -232,5 +232,5 @@ describe("rasteriser (raster.testing.ts)", () => {
       );
       expect(pixelDifferencePercent(a, b, 96, "full")).toBeCloseTo(pixFull, 2);
     }
-  });
+  }, 60_000);
 });

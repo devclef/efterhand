@@ -32,10 +32,12 @@ const storeRealLetterSpy = vi.fn<
   (args: StoreRealLetterArgs) => Promise<StoreRealLetterResult>
 >();
 
-vi.mock("@/lib/letter-store/real", () => ({
+vi.mock("@/lib/letter-store/real", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/letter-store/real")>()),
   storeRealLetter: (args: StoreRealLetterArgs) => storeRealLetterSpy(args),
 }));
 
+import { SEALED_AT_TOLERANCE_MS } from "@/lib/letter-store/real";
 import { POST } from "./route";
 
 const URL_UNDER_TEST = "http://x/api/letters/seal";
@@ -241,6 +243,25 @@ describe("POST /api/letters/seal: request checks", () => {
     expectNothingStored();
   });
 
+  it("a sealedAt after opensAt gives 400 invalid_envelope without calling the store", async () => {
+    const envelope = realEnvelope(EARLIEST_MS, {
+      sealedAt: new Date(EARLIEST_MS + 1).toISOString(),
+    });
+    const res = await POST(postRequest(await validBody(envelope)));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_envelope" });
+    expectNothingStored();
+  });
+
+  it("a sealedAt equal to opensAt passes the route check", async () => {
+    const envelope = realEnvelope(EARLIEST_MS, {
+      sealedAt: new Date(EARLIEST_MS).toISOString(),
+    });
+    const res = await POST(postRequest(await validBody(envelope)));
+    expect(res.status).toBe(201);
+    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("RP_ID unset gives 503 not_configured", async () => {
     delete process.env.RP_ID;
     const res = await POST(postRequest(await validBody(realEnvelope(EARLIEST_MS))));
@@ -270,6 +291,19 @@ describe("POST /api/letters/seal: store errors and success", () => {
       envelope: expect.objectContaining({ sealedAt: "2000-01-01T00:00:00.000Z" }),
       envelopeHash: body.envelopeHash,
     });
+  });
+
+  it("returns 400 when the store rejects the envelope timestamps", async () => {
+    // A backdated header passes the route's ordering check. The store's
+    // envelope rejection must still reach the client as a 400.
+    storeRealLetterSpy.mockRejectedValueOnce(new LetterStoreError("envelope"));
+    const envelope = realEnvelope(EARLIEST_MS, {
+      sealedAt: new Date(NOW_MS - SEALED_AT_TOLERANCE_MS - 1).toISOString(),
+    });
+    const res = await POST(postRequest(await validBody(envelope)));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_envelope" });
+    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
   });
 
   it.each<[LetterStoreCheck, number, string]>([
