@@ -1739,6 +1739,26 @@ async function stageOf(page) {
   return page.evaluate(() => document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") ?? null);
 }
 
+// The data-ceremony stages "Break the seal" may lead to. A letter with figures shows the letter
+// stage, then the figures. A letter without figures has no figures Stage and may open on the close.
+export function stagesAfterBreak(figures) {
+  return figures ? ["letter"] : ["letter", "close"];
+}
+
+// Waits until data-ceremony is one of names. Returns the stage reached, or null on timeout.
+async function waitForAnyStage(page, names, timeout = WAIT_MS) {
+  try {
+    await page.waitForFunction(
+      (ns) => ns.includes(document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony")),
+      names,
+      { timeout },
+    );
+    return await stageOf(page);
+  } catch {
+    return null;
+  }
+}
+
 async function waitForStage(page, name, timeout = WAIT_MS) {
   try {
     await page.waitForFunction(
@@ -1920,10 +1940,16 @@ async function checkRememberGhost(page, ctx, label) {
   return checkGhostBody(page, ctx);
 }
 
+// The stage names the /seal checks set before their rows, so a row says which seal walk made it
+// (Press the seal with P1, Press the seal for contrast, or Keep) and never carries the stage of the
+// walk that ran before it, such as "fastest path".
+export const SEAL_STAGES = { press: "seal/press", contrast: "seal/contrast", keep: "seal/keep" };
+
 // CT1 and SF1/TT1 on Press the seal. checkPressEnvelope (P1) measures only the sizes in SEAL_MIN_PX, so this
 // walks /seal to the seal step at every CT1 and SF1_TT1 size, with the same text and Next presses.
 // checkCt1, checkCw1 and checkSf1Tt1 each keep their own size gate, so a size runs only the checks it owns.
-async function checkPressContrast(context, ctx) {
+export async function checkPressContrast(context, ctx) {
+  ctx.rep.stage(SEAL_STAGES.contrast);
   if (!CT1_SIZES.includes(ctx.size) && !SF1_TT1_SIZES.includes(ctx.size)) return;
   const page = await newPage(context);
   try {
@@ -1973,6 +1999,13 @@ export async function checkSf1Tt1(page, ctx) {
 // to the sealed step, with reduced motion so the press is one click. It runs only at
 // WAIT_RULE_SIZES. Each failure is a BLOCKER. The row IDs and names keep their Wait wording.
 export const WAIT_RULE_SIZES = ["1440x900", "390x844"];
+
+// UQ1 on Keep: the [data-wax-seal] marks the Keep step of /seal renders. The sealed view
+// ([data-card="live-sealed"]) draws no seal of its own; its one drawn seal is on the letter card.
+// That card's <section> carries data-wax-seal while it shows the seal, and the WaxSeal <svg> inside
+// it carries data-wax-seal too, so one drawn seal is two marks. The backup key card has no seal.
+// Want 2: a third mark is a second seal drawn on the step, and 1 or 0 means the card lost its seal.
+export const KEEP_UQ1_SEALS = 2;
 
 // The sealed-step paths. Each one walks /seal to Keep, then reads WH1 on arrival. The passkey
 // paths use a Chrome DevTools virtual authenticator (CTAP2 with PRF), never Simulated_Mode.
@@ -2145,10 +2178,11 @@ async function walkWaitPath(browser, ctx, path) {
       if (path.card === "offer") await openBackupCard(page);
       await sleep(300);
 
-      // A letter sealed on /seal is real, so its Keep step shows no Demo label.
-      const uq = uqFailures(await readUq1Reading(page), { wantDemoLabels: 0 });
+      // A letter sealed on /seal is real, so its Keep step shows no Demo label. The seal count is
+      // KEEP_UQ1_SEALS: see there for why one drawn seal reads as two marks.
+      const uq = uqFailures(await readUq1Reading(page), { wantDemoLabels: 0, wantSeals: KEEP_UQ1_SEALS });
       for (const f of uq) ctx.rep.add("blocker", "UQ1", f.message, f.check);
-      if (uq.length === 0) ctx.rep.add("ok", "UQ1", `no Demo label and one wax seal on the Keep step at ${ctx.size}`);
+      if (uq.length === 0) ctx.rep.add("ok", "UQ1", `no Demo label and one drawn wax seal (${KEEP_UQ1_SEALS} [data-wax-seal] marks) on the Keep step at ${ctx.size}`);
 
       const ct = await readCt1Failures(page);
       for (const f of ct) ctx.rep.add("blocker", "CT1", `${f.selector} "${f.text}" needs ${f.required}:1 contrast: ${f.reason}`, "text-contrast");
@@ -2165,7 +2199,8 @@ async function walkWaitPath(browser, ctx, path) {
   }
 }
 
-async function checkWaitRules(browser, ctx) {
+export async function checkWaitRules(browser, ctx) {
+  ctx.rep.stage(SEAL_STAGES.keep);
   if (!WAIT_RULE_SIZES.includes(ctx.size)) return;
   for (const path of WAIT_PATHS) await walkWaitPath(browser, ctx, path);
 }
@@ -3508,73 +3543,81 @@ async function openingWalk(page, ctx, p, letter, via) {
     return;
   }
   await breakButton.click();
-  if (!(await waitForStage(page, "letter"))) {
-    ctx.rep.add("blocker", "walk", `"${BREAK_SEAL}" does not reach the letter stage (data-ceremony is ${await stageOf(page)})`);
+  // A letter with figures must reach the letter stage. A letter without figures may go straight
+  // to the close (the receipts with the letter beside them), so close is accepted there too.
+  const afterBreak = stagesAfterBreak(p.figures);
+  const reached = await waitForAnyStage(page, afterBreak);
+  if (!reached) {
+    ctx.rep.add("blocker", "walk", `"${BREAK_SEAL}" does not reach the ${afterBreak.join(" or ")} stage (data-ceremony is ${await stageOf(page)})`);
     return;
   }
-  ctx.rep.stage(S("letter"));
-  await sleep(2300);
-  await shot(page, ctx, S("letter"));
-  await guard(ctx, "F2", () => checkSoil(page, ctx));
-  await guard(ctx, "W1", () => checkLetterWidth(page, ctx));
-  await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
-  // The letter is long by design, so the figures button sits below it and is not held to the 1280x800 rule.
-  const figures = await figuresButton(page);
-  if (figures) await guard(ctx, "BTN", () => checkMainButton(page, ctx, figures));
-  await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-  await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
-  await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "letter"));
-  await guard(ctx, "SI1", () => checkStepFit(page, ctx));
-  await guard(ctx, "GT1", () => checkGhostText(page, ctx));
-  await guard(ctx, "CF1", () => checkCardFit(page, ctx));
-  await checkEveryPage(page, ctx, route, { fonts: true });
-
-  // Figures: [data-advance="figures"], else "See the numbers" or "See the receipts".
-  // A letter without figures has no figures Stage; its button (if any) leads to the close.
-  if (!figures && p.figures) {
-    ctx.rep.add("blocker", "walk", `no ${FIGURES_HOOK} and no "See the numbers" or "See the receipts" button after the letter; the flow cannot be finished`);
-    return;
-  }
-  if (figures) {
-    if (via === "keyboard") {
-      if (!(await tabTo(page, figures.loc))) {
-        ctx.rep.add("note", "FV1", `Tab did not reach "${figures.label}"; pressed with the mouse instead`, "heading-focus-ring");
-        via = "mouse";
-        await figures.loc.click();
-      } else {
-        await page.keyboard.press("Enter");
-      }
-    } else {
-      await figures.loc.click();
-    }
-    await sleep(100);
-    if ((await stageOf(page)) === "letter") {
-      await sleep(400);
-      if ((await stageOf(page)) === "letter") {
-        ctx.rep.add("blocker", "walk", `"${figures.label}" does nothing (still in the letter stage)`);
-        return;
-      }
-    }
+  if (reached === "close") {
+    ctx.rep.add("ok", "walk", `"${BREAK_SEAL}" leads to the close on a letter without figures (no letter stage)`);
   } else {
-    ctx.rep.add("ok", "walk", "no figures button on a letter without figures");
-  }
-  if (p.figures) {
-    ctx.rep.stage(S("figures"));
-    ctx.rep.add("ok", "walk", `figures reached (data-ceremony is ${await stageOf(page)})`);
-    // N1 reads where the press landed the reader, so nothing scrolls before it.
-    let headingFound = false;
-    await guard(ctx, "N1", async () => {
-      headingFound = await checkNumbersFocus(page, ctx, figures.label, S("figures"));
-    });
-    ctx.hasFiguresHeading = headingFound;
-    await guard(ctx, "FV1", () => checkHeadingRing(page, ctx, via));
+    ctx.rep.stage(S("letter"));
+    await sleep(2300);
+    await shot(page, ctx, S("letter"));
     await guard(ctx, "F2", () => checkSoil(page, ctx));
+    await guard(ctx, "W1", () => checkLetterWidth(page, ctx));
+    await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+    // The letter is long by design, so the figures button sits below it and is not held to the 1280x800 rule.
+    const figures = await figuresButton(page);
+    if (figures) await guard(ctx, "BTN", () => checkMainButton(page, ctx, figures));
     await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
     await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
+    await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "letter"));
+    await guard(ctx, "SI1", () => checkStepFit(page, ctx));
+    await guard(ctx, "GT1", () => checkGhostText(page, ctx));
+    await guard(ctx, "CF1", () => checkCardFit(page, ctx));
+    await checkEveryPage(page, ctx, route, { fonts: true });
+
+    // Figures: [data-advance="figures"], else "See the numbers" or "See the receipts".
+    // A letter without figures has no figures Stage; its button (if any) leads to the close.
+    if (!figures && p.figures) {
+      ctx.rep.add("blocker", "walk", `no ${FIGURES_HOOK} and no "See the numbers" or "See the receipts" button after the letter; the flow cannot be finished`);
+      return;
+    }
+    if (figures) {
+      if (via === "keyboard") {
+        if (!(await tabTo(page, figures.loc))) {
+          ctx.rep.add("note", "FV1", `Tab did not reach "${figures.label}"; pressed with the mouse instead`, "heading-focus-ring");
+          via = "mouse";
+          await figures.loc.click();
+        } else {
+          await page.keyboard.press("Enter");
+        }
+      } else {
+        await figures.loc.click();
+      }
+      await sleep(100);
+      if ((await stageOf(page)) === "letter") {
+        await sleep(400);
+        if ((await stageOf(page)) === "letter") {
+          ctx.rep.add("blocker", "walk", `"${figures.label}" does nothing (still in the letter stage)`);
+          return;
+        }
+      }
+    } else {
+      ctx.rep.add("ok", "walk", "no figures button on a letter without figures");
+    }
+    if (p.figures) {
+      ctx.rep.stage(S("figures"));
+      ctx.rep.add("ok", "walk", `figures reached (data-ceremony is ${await stageOf(page)})`);
+      // N1 reads where the press landed the reader, so nothing scrolls before it.
+      let headingFound = false;
+      await guard(ctx, "N1", async () => {
+        headingFound = await checkNumbersFocus(page, ctx, figures.label, S("figures"));
+      });
+      ctx.hasFiguresHeading = headingFound;
+      await guard(ctx, "FV1", () => checkHeadingRing(page, ctx, via));
+      await guard(ctx, "F2", () => checkSoil(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
+    }
   }
 
   // Close.
-  if (await waitForStage(page, "close", 12000)) {
+  if (reached === "close" || (await waitForStage(page, "close", 12000))) {
     ctx.rep.stage(S("close"));
     await sleep(1000);
     // RC1 reads where the figures button left the judge, before anything scrolls.
@@ -3960,7 +4003,8 @@ async function checkLandingHolds(page, ctx) {
 
 // P1: a fresh /seal, the text typed and Next pressed until the seal step, then one
 // short hold on the Press_Envelope that is released before full progress.
-async function checkPressEnvelope(context, ctx) {
+export async function checkPressEnvelope(context, ctx) {
+  ctx.rep.stage(SEAL_STAGES.press);
   if (sealMinPx(ctx.w) === null) return;
   const page = await newPage(context);
   try {

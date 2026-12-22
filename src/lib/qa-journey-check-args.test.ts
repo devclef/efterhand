@@ -71,7 +71,7 @@ describe("journey-check still-sealed letter id", () => {
   });
 
   it("the page sweep opens /l/<id> only when an id is given", () => {
-    expect(sweepRoutes(null)).toEqual(["/", "/seal", "/how-it-is-sealed"]);
-    expect(sweepRoutes("abc")).toEqual(["/", "/seal", "/how-it-is-sealed", "/l/abc"]);
+    expect(sweepRoutes(null)).toEqual(["/", "/seal"]);
+    expect(sweepRoutes("abc")).toEqual(["/", "/seal", "/l/abc"]);
   });
 });

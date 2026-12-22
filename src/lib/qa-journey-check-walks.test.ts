@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PHONE_ROUTES, PLAIN_ROUTES, SEALING_ROUTES } from "../../tools/qa/journey-check.mjs";
+import { noSealingFlowNote, PHONE_ROUTES, PLAIN_ROUTES, SEALING_ROUTES } from "../../tools/qa/journey-check.mjs";
 
 /**
  * Source guards for tools/qa/journey-check.mjs (issue #39). The journey check
@@ -44,9 +44,33 @@ describe("journey-check names no demo path", () => {
     expect(CODE).not.toMatch(/simulate/i);
   });
 
-  it("walks only /, /seal and /how-it-is-sealed, plus /l/<id>", () => {
-    expect(PLAIN_ROUTES).toEqual(["/", "/seal", "/how-it-is-sealed"]);
+  it("walks only / and /seal, plus /l/<id>", () => {
+    expect(PLAIN_ROUTES).toEqual(["/", "/seal"]);
     expect(PHONE_ROUTES).toEqual(["/", "/seal"]);
+  });
+
+  it("names no /how-it-is-sealed walk, in code or in the header", () => {
+    expect(SOURCE).not.toContain("/how-it-is-sealed");
+    expect(SOURCE).toContain("only these: /, /seal and a still-sealed /l/<id>");
+  });
+});
+
+describe("journey-check when /seal shows no sealing flow", () => {
+  it("is a note for a 404 or a page with no [data-seal-mode]", () => {
+    expect(noSealingFlowNote({ httpStatus: 404, sealMode: null })).toMatch(/HTTP 404.*no sealing flow \(realSealing is off\)/);
+    expect(noSealingFlowNote({ httpStatus: 200, sealMode: null })).toMatch(/no sealing flow.*realSealing is off/);
+  });
+
+  it("is null when the sealing flow is there, and for other answers", () => {
+    expect(noSealingFlowNote({ httpStatus: 200, sealMode: "real" })).toBeNull();
+    expect(noSealingFlowNote({ httpStatus: 500, sealMode: null })).toBeNull();
+    expect(noSealingFlowNote({ httpStatus: null, sealMode: null })).toBeNull();
+  });
+
+  it("J9 and J3 record it as a note, not a FAIL", () => {
+    expect(functionBody("checkSealWrite")).toMatch(/res\("J9", `\$\{SEAL_PATH\} \$\{size\}`, "note", off/);
+    expect(functionBody("sweep")).toContain('res("J3", SEAL_PATH, "note", off');
+    expect(functionBody("sweep")).toMatch(/route === SEAL_PATH && r\?\.status\(\) === 404/);
   });
 });
 

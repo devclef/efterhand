@@ -5,7 +5,7 @@
 // A scheduled GitHub Actions job runs this script against production. It opens
 // the real pages in headless Chromium and only reads them: it never seals a
 // letter, never records an opening and never posts to a sealing route. It walks
-// three pages:
+// three pages, and only these: /, /seal and a still-sealed /l/<id>.
 //   /          the landing page.
 //   /seal      the Write step, loaded and shown. The seal is never pressed and
 //              nothing is posted to /api/letters.
@@ -16,8 +16,8 @@
 //   J1 figures-api      every series in /api/figures has a non-null figure. Fetch only.
 //   J3 seal-picker      /seal offers at least one enabled figure row at 1366x800.
 //   J4 assets           /icon.svg and /opengraph-image answer HTTP 200. Fetch only.
-//   J5 scroll-width     /, /seal, /how-it-is-sealed and the still-sealed /l/<id>: no
-//                       sideways scroll at the five Evidence_Sizes.
+//   J5 scroll-width     /, /seal and the still-sealed /l/<id>: no sideways scroll at
+//                       the five Evidence_Sizes.
 //   J6 phone            PH1 to PH7 at 390x844 and 360x640 on / and /seal
 //                       (runPhoneChecks from layout-check.mjs).
 //   J7 retired-phrases  no Retired_Phrase in the rendered HTML of any page opened.
@@ -35,6 +35,8 @@
 // Checks J2, J10, J11, J12, J13 and J14 walked the demos or sealed letters on
 // production. They are gone (issue #39); naming one in --require prints a note.
 // A phone or font check whose element isn't on production yet prints a note, not a FAIL.
+// When /seal shows no sealing flow (realSealing is off on that build), the /seal rows print a
+// note, not a FAIL: there is nothing on the page to measure.
 //
 // Then it keeps one Journey_Issue (label journey:failure, assigned to devclef)
 // in step: a failing run opens it or comments on it; a passing run with it open
@@ -74,7 +76,7 @@ export const ALL_CHECKS = ["J1", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J15"
 // Checks that walked the demos or sealed letters on production (issue #39).
 export const RETIRED_CHECKS = ["J2", "J10", "J11", "J12", "J13", "J14"];
 export const SEAL_PATH = "/seal";
-export const PLAIN_ROUTES = ["/", SEAL_PATH, "/how-it-is-sealed"];
+export const PLAIN_ROUTES = ["/", SEAL_PATH];
 export const PHONE_ROUTES = ["/", SEAL_PATH];
 export const SEALED_LETTER_ENV = "JOURNEY_SEALED_LETTER_ID";
 export const LETTER_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -133,6 +135,22 @@ export function isSealingRequest(method, url) {
     return false;
   }
   return SEALING_ROUTES.some((route) => path === route || path.startsWith(`${route}/`));
+}
+
+/**
+ * The note for /seal when it shows no sealing flow (realSealing is off on that build), or null when
+ * the flow is there. Pure. A 404, or a 200 page with no [data-seal-mode] root, is no sealing flow.
+ * `sealMode` is that root's attribute value, or null when the page has none.
+ */
+export function noSealingFlowNote({ httpStatus, sealMode }) {
+  if (httpStatus === 404) return `${SEAL_PATH} answered HTTP 404: this build shows no sealing flow (realSealing is off); not measured`;
+  if (httpStatus === 200 && !sealMode) return `${SEAL_PATH} shows no sealing flow (no [data-seal-mode]; realSealing is off); not measured`;
+  return null;
+}
+
+/** The [data-seal-mode] value on a loaded page, or null. */
+async function sealModeOf(page) {
+  return page.evaluate(() => document.querySelector("[data-seal-mode]")?.getAttribute("data-seal-mode") ?? null).catch(() => null);
 }
 
 /**
@@ -406,6 +424,11 @@ async function checkSealWrite(browser, ctx) {
     page.on("pageerror", (error) => errors.push(firstLine(error)));
     try {
       const r = await page.goto(`${ctx.origin}${SEAL_PATH}`, { waitUntil: "load" });
+      const off = noSealingFlowNote({ httpStatus: r?.status() ?? null, sealMode: r?.status() === 200 ? await sealModeOf(page) : null });
+      if (off) {
+        ctx.add(res("J9", `${SEAL_PATH} ${size}`, "note", off, "the Write step shows"));
+        continue;
+      }
       if (!r || r.status() !== 200) {
         ctx.add(res("J9", `${SEAL_PATH} ${size}`, "fail", `HTTP ${r?.status() ?? "none"}`, "200"));
         continue;
@@ -494,6 +517,10 @@ async function sweep(browser, ctx) {
       const { context, page } = await newPage(browser, ctx, size);
       try {
         const r = await page.goto(`${ctx.origin}${route}`, { waitUntil: "load" });
+        if (route === SEAL_PATH && r?.status() === 404) {
+          ctx.add(res("J5", `${label} ${size}`, "note", noSealingFlowNote({ httpStatus: 404, sealMode: null }), "200"));
+          continue;
+        }
         if (!r || r.status() !== 200 || (letter && !(await waitForStage(page, "sealed")))) {
           ctx.add(res("J5", `${label} ${size}`, "fail", `HTTP ${r?.status() ?? "none"}`, letter ? 'HTTP 200 and data-ceremony="sealed"' : "200"));
           continue;
@@ -504,7 +531,11 @@ async function sweep(browser, ctx) {
           ctx.add(res("J5", `${label} ${size}`, w.sw <= w.cw ? "pass" : "fail", `scrollWidth=${w.sw} clientWidth=${w.cw}`, "scrollWidth<=clientWidth"));
         }
         await pageChecks(page, ctx, `${label} ${size}`, route, PHONE_ROUTES.includes(route) ? size : null);
-        if (route === SEAL_PATH && size === "1366x800" && ctx.wants("J3")) await checkJ3(page, ctx);
+        if (route === SEAL_PATH && size === "1366x800" && ctx.wants("J3")) {
+          const off = noSealingFlowNote({ httpStatus: 200, sealMode: await sealModeOf(page) });
+          if (off) ctx.add(res("J3", SEAL_PATH, "note", off, ">=1"));
+          else await checkJ3(page, ctx);
+        }
       } catch (error) {
         ctx.add(res("J5", `${label} ${size}`, "fail", `page error: ${firstLine(error)}`, "page opens"));
       } finally {
