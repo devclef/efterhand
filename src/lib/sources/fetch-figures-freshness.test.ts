@@ -10,12 +10,14 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  FIGURES_URL,
   FETCH_FAILURE_MS,
   classifyFreshness,
   main,
   planIssue,
 } from "../../../scripts/fetch-figures-freshness.mjs";
+
+// The endpoint comes from FIGURES_URL in the environment. This is a test value.
+const FIGURES_URL = "https://figures.example.test/api/figures";
 
 const DAY = 24 * 60 * 60 * 1000;
 const RUN_AT = Date.UTC(2026, 10, 5, 12, 0, 0); // 2026-11-05T12:00:00Z
@@ -368,7 +370,12 @@ function figuresOk(list: Series[]) {
   return new Response(JSON.stringify(body(list)), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
-const env = { GITHUB_TOKEN: "test-token-not-real", GITHUB_REPOSITORY: "devclef/Revenant", FRESHNESS_ASSIGNEE: "devclef" };
+const env = {
+  FIGURES_URL,
+  GITHUB_TOKEN: "test-token-not-real",
+  GITHUB_REPOSITORY: "devclef/efterhand",
+  FRESHNESS_ASSIGNEE: "devclef",
+};
 const quiet = { now: () => RUN_AT, log: () => {}, errorLog: () => {} };
 
 describe("main", () => {
@@ -441,5 +448,31 @@ describe("main", () => {
   it("exits 0 on warn", async () => {
     const world = fakeWorld({ figures: figuresOk([series({ figure: null })]) });
     expect(await main({ fetch: world.fetchImpl, env, ...quiet })).toBe(0);
+  });
+
+  it("fails before any request when FIGURES_URL is unset", async () => {
+    const lines: string[] = [];
+    const world = fakeWorld({ figures: figuresOk([series()]) });
+    const code = await main({
+      fetch: world.fetchImpl,
+      env: { ...env, FIGURES_URL: undefined },
+      now: () => RUN_AT,
+      log: () => {},
+      errorLog: (s: string) => lines.push(s),
+    });
+    expect(code).toBe(1);
+    expect(lines.join("\n")).toContain("FIGURES_URL must be set");
+    expect(world.calls.length).toBe(0);
+  });
+
+  it("does not comment again when the newest comment holds the same findings", () => {
+    const warning = classifyFreshness({ ok: true, body: body([series({ figure: null })]) }, RUN_AT);
+    const first = planIssue(warning as never, { number: 9, labels: ["freshness:warning"], lastKey: null }, RUN_ISO);
+    expect(first.action).toBe("comment");
+    // The key is the text after the first blank line of the comment body.
+    const key = (first as { body: string }).body.split("\n\n").slice(1).join("\n\n");
+    expect(planIssue(warning as never, { number: 9, labels: ["freshness:warning"], lastKey: key }, RUN_ISO)).toEqual({
+      action: "none",
+    });
   });
 });

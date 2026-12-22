@@ -14,7 +14,6 @@
 
 import { pathToFileURL } from "node:url";
 
-export const FIGURES_URL = "https://revenant.devclef.se/api/figures";
 export const FETCH_TIMEOUT_MS = 30_000;
 export const FETCH_FAILURE_HOURS = 48;
 export const FETCH_FAILURE_MS = FETCH_FAILURE_HOURS * 60 * 60 * 1000; // 172,800,000
@@ -184,10 +183,32 @@ function findingLines(classification) {
 }
 
 /**
+ * The findings of a run as text, without the run time. Two runs with the same
+ * key describe the same failure state.
+ * @param {ReturnType<typeof classifyFreshness>} classification
+ * @returns {string}
+ */
+function findingsKey(classification) {
+  return findingLines(classification).join("\n");
+}
+
+/**
+ * The findings key of an issue or comment body: the text after its first
+ * blank line, which is where the findings sit in every body this script writes.
+ * @param {string | null | undefined} text
+ * @returns {string | null}
+ */
+function keyOf(text) {
+  if (typeof text !== "string") return null;
+  const at = text.indexOf("\n\n");
+  return at === -1 ? null : text.slice(at + 2);
+}
+
+/**
  * Decides what to do with the one Freshness_Issue. Pure.
  *
  * @param {ReturnType<typeof classifyFreshness>} classification
- * @param {{ number: number, labels: Array<string | { name: string }>, title?: string } | null} openIssue
+ * @param {{ number: number, labels: Array<string | { name: string }>, title?: string, lastKey?: string | null } | null} openIssue
  * @param {string} runAtIso run time, UTC ISO text
  * @returns {{ action: "none" } | { action: "open", title: string, labels: string[], body: string } | { action: "comment", issue: number, body: string, title?: string, labels?: string[], remove?: string[] } | { action: "close", issue: number, body: string }}
  */
@@ -208,10 +229,11 @@ export function planIssue(classification, openIssue, runAtIso) {
     : { title: TITLE_WARNING, label: LABEL_WARNING, other: LABEL_FAILURE };
 
   const heading = status === "fail" ? "Freshness check failed" : "Freshness check warning";
+  const key = findingsKey(classification);
   const body = [
     `${heading}. Run at ${runAtIso}.`,
     "",
-    ...findingLines(classification),
+    key,
   ].join("\n");
 
   if (!openIssue) {
@@ -220,6 +242,9 @@ export function planIssue(classification, openIssue, runAtIso) {
 
   const names = labelNames(openIssue.labels);
   const needsRetitle = !names.includes(target.label) || names.includes(target.other);
+  // One comment per distinct failure state: the same findings as the last
+  // comment on this issue add nothing.
+  if (!needsRetitle && openIssue.lastKey === key) return { action: "none" };
   const plan = { action: "comment", issue: openIssue.number, body };
   if (needsRetitle) {
     plan.title = target.title;
@@ -232,12 +257,13 @@ export function planIssue(classification, openIssue, runAtIso) {
 /**
  * Requests the Figures_API once. No credential is sent.
  * @param {typeof fetch} fetchImpl
+ * @param {string} figuresUrl the endpoint, from FIGURES_URL
  * @returns {Promise<{ ok: true, body: unknown } | { kind: "request_failed", problem: string, status?: number }>}
  */
-export async function requestFigures(fetchImpl) {
+export async function requestFigures(fetchImpl, figuresUrl) {
   let res;
   try {
-    res = await fetchImpl(FIGURES_URL, {
+    res = await fetchImpl(figuresUrl, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       redirect: "error",
@@ -273,9 +299,15 @@ export async function main(deps = {}) {
   const log = deps.log ?? ((s) => console.log(s));
   const errorLog = deps.errorLog ?? ((s) => console.error(s));
 
+  const figuresUrl = env.FIGURES_URL;
+  if (!figuresUrl) {
+    errorLog("freshness check: FIGURES_URL must be set to the figures endpoint");
+    return 1;
+  }
+
   const runAtMs = now();
   const runAtIso = new Date(runAtMs).toISOString();
-  const classification = classifyFreshness(await requestFigures(fetchImpl), runAtMs);
+  const classification = classifyFreshness(await requestFigures(fetchImpl, figuresUrl), runAtMs);
 
   log(`freshness-check ${classification.status} at ${runAtIso}`);
   for (const line of findingLines(classification)) log(line);
@@ -348,7 +380,11 @@ async function manageIssue({ gh, classification, runAtIso, assignee, log }) {
   return classification.status === "fail" ? 1 : 0;
 }
 
-/** Returns the open Freshness_Issue with the lowest number, or null. */
+/**
+ * Returns the open Freshness_Issue with the lowest number, or null. Its
+ * `lastKey` holds the findings of its newest comment (or of its body when it
+ * has none), so planIssue can skip a repeat of the same failure state.
+ */
 async function findOpenIssue(gh) {
   const found = [];
   for (const label of [LABEL_FAILURE, LABEL_WARNING]) {
@@ -357,12 +393,18 @@ async function findOpenIssue(gh) {
     const items = await res.json();
     for (const item of items) {
       if (item.pull_request) continue;
-      found.push({ number: item.number, labels: item.labels, title: item.title });
+      found.push({ number: item.number, labels: item.labels, title: item.title, body: item.body });
     }
   }
   if (found.length === 0) return null;
   found.sort((a, b) => a.number - b.number);
-  return found[0];
+  const top = found[0];
+  const res = await gh("GET", `/issues/${top.number}/comments?per_page=100`);
+  await ensureOk(res);
+  const comments = await res.json();
+  const newest = Array.isArray(comments) && comments.length > 0 ? comments[comments.length - 1] : null;
+  top.lastKey = keyOf(newest ? newest.body : top.body);
+  return top;
 }
 
 function httpError(status) {

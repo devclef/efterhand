@@ -12,7 +12,7 @@ type Sql = postgres.Sql;
 type Tx = postgres.TransactionSql;
 
 import type { FigureRow, FigureStore } from "@/lib/sources/fetch-job";
-import type { FetchSession } from "@/lib/sources/fetch-gate";
+import { FETCH_LOCK_NAME, type FetchSession } from "@/lib/sources/fetch-gate";
 
 /** Inserts one figure row with the eight provenance columns. The `kind` column defaults to official. */
 function insertFigure(tx: Tx, row: FigureRow) {
@@ -118,14 +118,14 @@ export function createPostgresFigureStore(sql: Sql): FigureStore {
  * session advisory lock belongs to the connection that takes it, so the lock and
  * the schema check both use this one connection, and `close` returns it to the
  * pool. Throws when the database cannot be reached; the caller decides whether to
- * retry. The lock key is the literal `hashtext('revenant-fetch-figures')`.
+ * retry. The lock key is `FETCH_LOCK_NAME`, passed to `hashtext()` as a parameter.
  */
 export async function openFetchSession(sql: Sql): Promise<FetchSession> {
   const conn = await sql.reserve();
   return {
     async tryLock(): Promise<boolean> {
       const [row] = await conn<{ locked: boolean }[]>`
-        SELECT pg_try_advisory_lock(hashtext('revenant-fetch-figures')) AS locked`;
+        SELECT pg_try_advisory_lock(hashtext(${FETCH_LOCK_NAME}::text)) AS locked`;
       return row.locked === true;
     },
     async schemaReady(): Promise<boolean> {
@@ -135,7 +135,7 @@ export async function openFetchSession(sql: Sql): Promise<FetchSession> {
       return row.ready === true;
     },
     async unlock(): Promise<void> {
-      await conn`SELECT pg_advisory_unlock(hashtext('revenant-fetch-figures'))`;
+      await conn`SELECT pg_advisory_unlock(hashtext(${FETCH_LOCK_NAME}::text))`;
     },
     async close(): Promise<void> {
       conn.release();
