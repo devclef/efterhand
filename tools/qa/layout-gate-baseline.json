@@ -1,8 +1,8 @@
 {
   "format": "revenant-layout-blockers/1",
-  "createdAt": "2026-12-22T17:50:57.960Z",
+  "createdAt": "2026-12-22T19:49:23.007Z",
   "complete": true,
-  "note": "Blockers main had on the real flows when the gate moved from the demo and persona walks to /seal and the QA letters on /l/<id> (issue #39). These rows were never measured before, so they are existing layout debt, not regressions. The gate fails only on blockers not listed here. Remove entries as they are fixed.",
+  "note": "Layout debt main has on the real flows: the landing page, /seal and the QA letters on /l/<id> (issue #39). Every row is a measured layout problem in the app, not a walk that could not finish or a rule that misread the page. The gate fails only on blockers not listed here. Remove entries as they are fixed.",
   "run": {
     "url": "-",
     "sizes": [
@@ -14,7 +14,7 @@
     "required": []
   },
   "counts": {
-    "blocker": 76
+    "blocker": 39
   },
   "blockers": [
     {
@@ -37,24 +37,6 @@
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-figures",
-      "stage": "marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-figures",
-      "stage": "marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
@@ -70,24 +52,6 @@
       "persona": "qa-figures-keyboard",
       "stage": "qa-figures-keyboard/recall",
       "detail": "LC1 text \"The seal is intact. Nothing here has cha\" starts 1 px below the step track, want at least 16 px. (Remember)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
@@ -118,24 +82,6 @@
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-questions",
-      "stage": "qa-questions/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "1440x900",
-      "persona": "qa-questions",
-      "stage": "qa-questions/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
       "check": "LC1",
       "name": "track-gap",
       "size": "1440x900",
@@ -145,75 +91,12 @@
     },
     {
       "level": "blocker",
-      "check": "walk",
-      "name": "-",
-      "size": "1440x900",
-      "persona": "qa-questions",
-      "stage": "qa-questions/seal",
-      "detail": "\"Break the seal\" does not reach the letter stage (data-ceremony is close)"
-    },
-    {
-      "level": "blocker",
       "check": "N1",
       "name": "numbers-focus",
       "size": "1440x900",
       "persona": "-",
       "stage": "show everything",
       "detail": "via=\"Skip to the receipts\" focused=false/false top=459.7px (close) then 459.7px (close) barBottom=68.0px viewport=900px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "1440x900",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
     },
     {
       "level": "blocker",
@@ -232,24 +115,6 @@
       "persona": "qa-figures",
       "stage": "recall",
       "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
     },
     {
       "level": "blocker",
@@ -286,42 +151,6 @@
       "persona": "qa-figures",
       "stage": "recall",
       "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures",
-      "stage": "marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
@@ -361,24 +190,6 @@
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
@@ -412,42 +223,6 @@
       "persona": "qa-figures-keyboard",
       "stage": "qa-figures-keyboard/recall",
       "detail": "CW1 content column 284 px, want at least 342 px (viewport 390 px minus 48)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-figures-keyboard",
-      "stage": "qa-figures-keyboard/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
     },
     {
       "level": "blocker",
@@ -496,24 +271,6 @@
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (recall, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
       "check": "CT1",
       "name": "text-contrast",
       "size": "390x844",
@@ -532,48 +289,12 @@
     },
     {
       "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
+      "check": "CW1",
+      "name": "content-column-width",
       "size": "390x844",
       "persona": "qa-questions",
-      "stage": "qa-questions/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/recall",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (question 2, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, at the start)"
-    },
-    {
-      "level": "blocker",
-      "check": "GO1",
-      "name": "ghost-overlap",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/marks",
-      "detail": "GO1 no [data-ghost-box] rect to measure. (Break the seal, scrolled to the bottom)"
-    },
-    {
-      "level": "blocker",
-      "check": "walk",
-      "name": "-",
-      "size": "390x844",
-      "persona": "qa-questions",
-      "stage": "qa-questions/seal",
-      "detail": "\"Break the seal\" does not reach the letter stage (data-ceremony is close)"
+      "stage": "qa-questions/close",
+      "detail": "CW1 content column 318 px, want at least 342 px (viewport 390 px minus 48)"
     },
     {
       "level": "blocker",
@@ -583,60 +304,6 @@
       "persona": "-",
       "stage": "show everything",
       "detail": "via=\"Skip to the receipts\" focused=false/false top=799.5px (close) then 799.5px (close) barBottom=56.0px viewport=844px drift=0.0px threshold=focused, barBottom<=top<viewport, drift<=1px (active=h2)"
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
-    },
-    {
-      "level": "blocker",
-      "check": "UQ1",
-      "name": "unique-wax-seal",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "UQ1 2 visible wax seals in the first viewport, want 1."
-    },
-    {
-      "level": "blocker",
-      "check": "SF1",
-      "name": "panel-fills-surface",
-      "size": "390x844",
-      "persona": "-",
-      "stage": "fastest path",
-      "detail": "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure."
     },
     {
       "level": "blocker",

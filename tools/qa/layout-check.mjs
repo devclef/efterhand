@@ -1893,7 +1893,9 @@ const GO1_READ = () => {
 };
 
 // GO1 on the Remember step: reads at the start, scrolls to the bottom and reads again, then puts the
-// scroll back. Every overlap is a BLOCKER. A missing Ghost box fails too (goFailures says so).
+// scroll back. Every overlap is a BLOCKER. The walks run on /l/<id>, where OpeningFlow draws no
+// Ghost for a real letter (it mounts the Ghost only for the removed persona pages), so a page with
+// no [data-ghost-box] gets a note and only its Soil strip is tested; it is not a layout blocker.
 async function checkGo1(page, ctx, label) {
   const startY = await page.evaluate(() => window.scrollY);
   // The Soil strip is read with each text reading: its rect is in viewport coordinates, so the
@@ -1905,12 +1907,14 @@ async function checkGo1(page, ctx, label) {
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), startY);
   let count = 0;
   for (const [where, reading] of readings) {
-    for (const f of goFailures(reading)) {
+    for (const f of goFailures(reading, { ghostRequired: false })) {
       count += 1;
       ctx.rep.add("blocker", "GO1", `${f.message} (${label}, ${where})`, f.check);
     }
   }
-  if (count === 0) ctx.rep.add("ok", "GO1", `no text or control overlaps the Ghost (${label}, at the start and scrolled to the bottom)`);
+  const drawn = readings.some(([, reading]) => reading.ghost !== null);
+  if (!drawn) ctx.rep.add("note", "GO1", `no Ghost drawn on this page, so only the Soil strip is measured (${label})`, "ghost-overlap");
+  if (count === 0) ctx.rep.add("ok", "GO1", `no text or control overlaps ${drawn ? "the Ghost" : "the Soil strip"} (${label}, at the start and scrolled to the bottom)`);
 }
 
 // GO1 on Break the seal (marks stage) at GO1_BREAK_SIZES, including the Soil strip overlap.

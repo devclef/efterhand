@@ -130,6 +130,36 @@ describe("GO1 with no Ghost drawn", () => {
     });
     expect(failures.map((f: { check: string }) => f.check)).toEqual(["ghost-overlap", "soil-clearance"]);
   });
+
+  it("with ghostRequired false, a page that draws no Ghost is not a failure", () => {
+    const failures = goFailures(
+      { ghost: null, text: [{ label: "clear", rect: { left: 10, top: 100, right: 200, bottom: 120 } }], controls: [], soil: SOIL },
+      { ghostRequired: false },
+    );
+    expect(failures).toEqual([]);
+  });
+
+  it("with ghostRequired false, the Soil strip is still tested", () => {
+    const failures = goFailures(
+      { ghost: null, text: [{ label: "on the soil", rect: { left: 10, top: 690, right: 200, bottom: 710 } }], controls: [], soil: SOIL },
+      { ghostRequired: false },
+    );
+    expect(failures.map((f: { check: string }) => f.check)).toEqual(["soil-overlap"]);
+  });
+
+  it("with ghostRequired false, a Ghost rect that is not a measurement still fails", () => {
+    const failures = goFailures(
+      { ghost: { left: Number.NaN, top: 0, right: 10, bottom: 10 }, text: [], controls: [] },
+      { ghostRequired: false },
+    );
+    expect(failures.map((f: { message: string }) => f.message)).toEqual(["GO1 no [data-ghost-box] rect to measure."]);
+  });
+
+  it("the opening walks call goFailures with ghostRequired false and note a missing Ghost", () => {
+    const fn = body("checkGo1");
+    expect(fn).toContain("goFailures(reading, { ghostRequired: false })");
+    expect(fn).toMatch(/ctx\.rep\.add\("note", "GO1", `no Ghost drawn/);
+  });
 });
 
 describe("SF1 on the Keep step", () => {

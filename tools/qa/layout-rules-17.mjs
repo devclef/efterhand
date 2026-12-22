@@ -257,11 +257,14 @@ export function rectOverlap(a, b) {
  * label and the overlap in px. A missing Ghost box or a missing rect fails as "no measurement", so a
  * check never passes silently. A missing Ghost box skips only the Ghost overlap: the Soil strip is
  * still tested against every text line, so a page with no Ghost drawn still gets its Soil reading.
+ * With { ghostRequired: false } a page that draws no Ghost (ghost null) has no Ghost to overlap, so
+ * that is not a failure; the caller reports it as a note. A Ghost rect that is present but not a
+ * measurement still fails.
  */
-export function goFailures(reading) {
+export function goFailures(reading, { ghostRequired = true } = {}) {
   const ghost = reading?.ghost ?? null;
   const hasGhost = isMeasuredRect(ghost);
-  const failures = hasGhost
+  const failures = hasGhost || (!ghostRequired && ghost === null)
     ? []
     : [{ id: "GO1", check: "ghost-overlap", layer: null, message: "GO1 no [data-ghost-box] rect to measure." }];
 
