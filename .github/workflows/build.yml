@@ -59,7 +59,8 @@ jobs:
           cache-to: type=gha,mode=max
 
   # On a version tag, package the Helm chart and push it to GHCR as an OCI
-  # artifact: oci://ghcr.io/devclef/efterhand/charts/revenant.
+  # artifact: oci://ghcr.io/devclef/efterhand/charts/<chart name>. The chart is
+  # found by its Chart.yaml, so renaming its folder (#27) needs no change here.
   chart:
     if: github.event_name == 'push'
     needs: image
@@ -73,6 +74,12 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          helm lint deploy/helm/revenant
-          helm package deploy/helm/revenant -d chart-dist
+          charts=(deploy/helm/*/Chart.yaml)
+          if [ "${#charts[@]}" -ne 1 ] || [ ! -f "${charts[0]}" ]; then
+            echo "Expected exactly one chart under deploy/helm, found: ${charts[*]}" >&2
+            exit 1
+          fi
+          chart=$(dirname "${charts[0]}")
+          helm lint "$chart"
+          helm package "$chart" -d chart-dist
           helm push chart-dist/*.tgz oci://ghcr.io/devclef/efterhand/charts
