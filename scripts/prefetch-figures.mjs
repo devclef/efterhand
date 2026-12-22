@@ -15,7 +15,7 @@ import { build } from "esbuild";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const entry = resolve(root, "scripts/prefetch-figures-main.ts");
-const outFile = resolve(root, "node_modules/.cache/revenant/prefetch-figures.mjs");
+const outFile = resolve(root, "node_modules/.cache/efterhand/prefetch-figures.mjs");
 
 // Bundle the TypeScript entry in memory. `packages: "external"` keeps node_
 // modules dependencies as bare imports (resolved at runtime from the repo's

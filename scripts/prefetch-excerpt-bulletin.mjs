@@ -405,7 +405,7 @@ async function main() {
   const workbook = await fetchBytes(workbookUrl);
 
   // 3. Byte-level slice of the .xlsx.
-  const tmp = mkdtempSync(join(tmpdir(), "revenant-bulletin-"));
+  const tmp = mkdtempSync(join(tmpdir(), "efterhand-bulletin-"));
   const srcXlsx = join(tmp, "full.xlsx");
   const workDir = join(tmp, "unpacked");
   try {
