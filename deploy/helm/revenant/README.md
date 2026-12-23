@@ -53,7 +53,7 @@ kubectl create secret generic revenant \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.7.3 \
+helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.8.0 \
   --set host=revenant.devclef.se \
   --set rpId=revenant.devclef.se \
   --set appOrigin=https://revenant.devclef.se
@@ -99,9 +99,7 @@ helm template t deploy/helm/revenant
 | `nodeSelector` | `{}` | Node selector for scheduling the web pod. |
 | `tolerations` | `[]` | Tolerations for the web pod. |
 | `affinity` | `{}` | Affinity rules for the web pod. |
-| `demo.sealPersonas` | `true` | When true, the migrate init container seals demo persona letters after running migrations (`node scripts/migrate.mjs && node scripts/seal-personas.mjs`). Set to `false` to run migrations only. A non-zero exit from the sealing step fails the init container and blocks web startup. |
-| `realSealing` | `false` | Turns on the real sealing flow. Renders `REAL_SEALING` in the ConfigMap as `"on"` when `true` and `"off"` otherwise. The app reads it on the server only. |
-| `figures.source` | `db` | Where `GET /api/figures` reads figures from: `db` (figures stored by the fetch job) or `file` (bundled demo figures). Written to `FIGURES_SOURCE` in the ConfigMap. Any other value fails the render. |
+| `figures.source` | `db` | Where `GET /api/figures` reads figures from: `db` (figures stored by the fetch job) or `file` (the figure history bundled in the image). Written to `FIGURES_SOURCE` in the ConfigMap. Any other value fails the render. |
 | `fetchFigures.enabled` | `true` | Render the daily figure fetch CronJob (`scripts/fetch-figures.mjs`). Uses the same image, security context and `DATABASE_URL` Secret key as the web pod. |
 | `fetchFigures.schedule` | `"17 6 * * *"` | Cron schedule for the fetch, in `fetchFigures.timeZone`. |
 | `fetchFigures.timeZone` | `"Etc/UTC"` | IANA time zone the schedule is evaluated in. |
@@ -163,17 +161,24 @@ the release revision (for example from `helm history revenant -n <ns>`):
 kubectl -n <ns> logs job/<fullname>-fetch-seed-r<revision>
 ```
 
-## Demo persona letters
+## Migrations
 
-When `demo.sealPersonas` is `true` (the default), the migrate init container runs the persona sealing script immediately after migrations complete. The combined command is:
+The `migrate` init container runs `node scripts/migrate.mjs` and nothing else.
+A non-zero exit fails the init container, so the web container never starts.
 
-```
-node scripts/migrate.mjs && node scripts/seal-personas.mjs
-```
+### Upgrading from 0.7.x
 
-The sealing script reads persona letter sources from `content/personas/` and writes sealed demo letters to the database. Because the two commands are joined with `&&`, a non-zero exit from either step fails the init container and prevents the web container from starting. This ensures the demo personas are always present before the app accepts traffic.
+Chart 0.8.0 removes the `demo` block (`demo.sealPersonas`) and `realSealing`.
+Old values such as `demo.sealPersonas: true` or `realSealing: true` in a GitOps
+repo are ignored: they render nothing, and the ConfigMap no longer has
+`REAL_SEALING`. You can delete them from your values.
 
-Set `demo.sealPersonas: false` to skip persona sealing — for example in a production deployment where real letters are the only content, or during a migration-only rollout.
+The init container no longer runs `scripts/seal-personas.mjs`. It only applies
+migrations, including `0004_drop_demo_letters.sql` (issue 41), which drops the
+demo tables. Nothing runs after it that needs those tables, so the init
+container succeeds once that migration has applied. That migration refuses to
+run, and changes nothing, while any `openings` row still references a demo
+letter; the init container then fails and the old pod keeps serving.
 
 ## Release / GitOps overrides
 

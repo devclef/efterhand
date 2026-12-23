@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/seal-personas.mjs','console.error(\\'Persona sealing was removed from Efterhand. This script seals nothing.\\');\\nprocess.exit(0);\\n')\" && node scripts/fetch-figures.build.mjs",
+    "build": "next build && node scripts/fetch-figures.build.mjs",
     "start": "next start",
     "lint": "eslint . --ignore-pattern \"dist/**\"",
     "typecheck": "tsc --noEmit",
@@ -20,8 +20,7 @@
     "layout-gate": "node tools/qa/layout-gate.mjs",
     "prefetch": "node scripts/prefetch-figures.mjs",
     "fetch-figures": "node dist/fetch-figures.mjs",
-    "freshness-check": "node scripts/fetch-figures-freshness.mjs",
-    "live-walk": "WALK=1 vitest run src/test/integration/press-test.test.ts"
+    "freshness-check": "node scripts/fetch-figures-freshness.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

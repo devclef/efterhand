@@ -38,13 +38,17 @@ tools/qa/*
 scripts/
 # ...except the migration entrypoint, which the runtime image invokes
 # (`node scripts/migrate.mjs`). Un-ignore just that one file.
-# The seal-personas and fetch-figures sources are also needed by
-# `npm run build` in the builder stage (their *.build.mjs bundlers run there),
-# and fetch-figures-freshness.mjs is imported by a test that `next build`
-# type-checks, so these script sources must be in the build context.
+# The fetch-figures sources are also needed by `npm run build` in the builder
+# stage (its *.build.mjs bundler runs there), and fetch-figures-freshness.mjs is
+# imported by a test that `next build` type-checks, so these script sources
+# must be in the build context.
 !scripts/migrate.mjs
-!scripts/seal-personas*
 !scripts/fetch-figures*
+# Persona sealing was removed (issues 41 and 42): keep its scripts out.
+scripts/seal-personas*
+# content/personas/ stays in the context for now. src/lib/personas/*.ts and
+# several tests still import its JSON, and `next build` type-checks them, so
+# leaving it out would break the image build. Exclude it once those go.
 deploy/
 
 # Test coverage

@@ -63,11 +63,8 @@ COPY --from=builder --chown=1001:1001 /app/public ./public
 # so drizzle.config.ts (which pulls in the drizzle-kit devDependency) is not
 # needed at runtime. `postgres` and `drizzle-orm` have no hard runtime
 # dependencies of their own, so copying just these two from the fully-installed
-# deps stage is enough and keeps the image small. The compiled seal-personas
-# entrypoint is copied alongside it for the demo persona sealing step, which
-# shares the same postgres and drizzle-orm packages.
+# deps stage is enough and keeps the image small.
 COPY --from=builder --chown=1001:1001 /app/scripts/migrate.mjs ./scripts/migrate.mjs
-COPY --from=builder --chown=1001:1001 /app/dist/seal-personas.mjs ./scripts/seal-personas.mjs
 # The daily Fetch_Job (CronJob: `node scripts/fetch-figures.mjs`). The build writes
 # a self-contained bundle to dist/fetch-figures.mjs; it needs no node_modules.
 COPY --from=builder --chown=1001:1001 /app/dist/fetch-figures.mjs ./scripts/fetch-figures.mjs

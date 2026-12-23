@@ -108,23 +108,14 @@ describe("ConfigMap", () => {
   });
 });
 
-describe("ConfigMap REAL_SEALING", () => {
-  // Stands in for `helm template` with realSealing set to a given value by
-  // replacing the one conditional that produces the REAL_SEALING line.
-  function renderRealSealing(realSealing: boolean): string {
-    const conditional = /\{\{ if \.Values\.realSealing \}\}"on"\{\{ else \}\}"off"\{\{ end \}\}/;
-    if (!conditional.test(configmap)) {
-      throw new Error("REAL_SEALING conditional missing in configmap.yaml");
-    }
-    return configmap.replace(conditional, realSealing ? '"on"' : '"off"');
-  }
-
-  it("renders REAL_SEALING as off when realSealing is false", () => {
-    expect(renderRealSealing(false)).toMatch(/^\s*REAL_SEALING: "off"\s*$/m);
+describe("no REAL_SEALING flag (issue 42)", () => {
+  it("the ConfigMap renders no REAL_SEALING", () => {
+    expect(configmap).not.toMatch(/REAL_SEALING|realSealing/);
   });
 
-  it("renders REAL_SEALING as on when realSealing is true", () => {
-    expect(renderRealSealing(true)).toMatch(/^\s*REAL_SEALING: "on"\s*$/m);
+  it("values.yaml has no realSealing or demo block", () => {
+    expect(values).not.toMatch(/^realSealing:/m);
+    expect(values).not.toMatch(/^demo:/m);
   });
 });
 
