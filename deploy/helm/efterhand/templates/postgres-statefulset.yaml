@@ -21,17 +21,17 @@ kind: StatefulSet
 metadata:
   name: {{ .Values.postgres.service.name }}
   labels:
-    {{- include "revenant.postgres.labels" . | nindent 4 }}
+    {{- include "efterhand.postgres.labels" . | nindent 4 }}
 spec:
   serviceName: {{ .Values.postgres.service.name }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "revenant.postgres.selectorLabels" . | nindent 6 }}
+      {{- include "efterhand.postgres.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "revenant.postgres.labels" . | nindent 8 }}
+        {{- include "efterhand.postgres.labels" . | nindent 8 }}
     spec:
       securityContext:
         runAsNonRoot: true
@@ -79,7 +79,7 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "revenant.postgres.labels" . | nindent 10 }}
+          {{- include "efterhand.postgres.labels" . | nindent 10 }}
         annotations:
           # Keep the PVC (and its PV) on `helm uninstall`. Letters are immutable
           # and irreplaceable — never let a chart removal reclaim this volume.

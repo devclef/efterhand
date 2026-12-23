@@ -12,7 +12,7 @@ kind: Service
 metadata:
   name: {{ .Values.postgres.service.name }}
   labels:
-    {{- include "revenant.postgres.labels" . | nindent 4 }}
+    {{- include "efterhand.postgres.labels" . | nindent 4 }}
 spec:
   type: ClusterIP
   clusterIP: None
@@ -22,5 +22,5 @@ spec:
       targetPort: postgres
       protocol: TCP
   selector:
-    {{- include "revenant.postgres.selectorLabels" . | nindent 4 }}
+    {{- include "efterhand.postgres.selectorLabels" . | nindent 4 }}
 {{- end }}

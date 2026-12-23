@@ -1,6 +1,6 @@
-# Revenant Helm chart
+# Efterhand Helm chart
 
-Deploys Revenant — seal a letter to your future self, opened with the receipts —
+Deploys Efterhand — seal a letter to your future self, opened with the receipts —
 to a Kubernetes cluster. One container image serves the web app, runs the
 database migrations (as an init container of the web pod) and runs the daily
 fetch job. A PostgreSQL StatefulSet is bundled by default; sealed letters live
@@ -14,7 +14,7 @@ chart `version`. See `.kiro/steering/deploy.md`.
 ## Secrets
 
 The chart renders **no `Secret`**. Every sensitive value is read from an
-existing Kubernetes Secret named by `existingSecret` (default `revenant`), which
+existing Kubernetes Secret named by `existingSecret` (default `efterhand`), which
 you create out of band before installing. It must hold at least:
 
 | Key | Meaning |
@@ -49,14 +49,14 @@ reads `DATABASE_URL` from the Secret as usual.
 Create the Secret first, then install:
 
 ```bash
-kubectl create secret generic revenant \
+kubectl create secret generic efterhand \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.8.0 \
-  --set host=revenant.devclef.se \
-  --set rpId=revenant.devclef.se \
-  --set appOrigin=https://revenant.devclef.se
+helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.9.0 \
+  --set host=efterhand.com \
+  --set rpId=efterhand.com \
+  --set appOrigin=https://efterhand.com
 ```
 
 Passkeys are bound to `rpId`, so `host`, `rpId` and the host of `appOrigin` must
@@ -65,27 +65,29 @@ all match and the site must be served over HTTPS.
 Validate the chart without installing:
 
 ```bash
-helm lint deploy/helm/revenant
-helm template t deploy/helm/revenant
+helm lint deploy/helm/efterhand
+helm template t deploy/helm/efterhand
 ```
 
 ## Values
 
 | Value | Default | Meaning |
 |---|---|---|
+| `nameOverride` | `""` | Replaces the chart name (`efterhand`) in resource names and in the `app.kubernetes.io/name` labels, including the Postgres StatefulSet selector. See [Upgrading from a revenant release](#upgrading-from-a-revenant-release). |
+| `fullnameOverride` | `""` | Replaces the full resource name (`<release>-efterhand`). Does not change the selector labels. |
 | `replicaCount` | `1` | Web Deployment replicas. Keep at 1 in the MVP: migrations run in an init container of the web pod, so more than one replica would run them concurrently. |
 | `image.repository` | `ghcr.io/devclef/efterhand` | Container image repository. One image serves web, migrations and the fetch job. |
 | `image.tag` | `""` | Image tag. Empty falls back to the chart `appVersion`. Use a full git SHA or a `v*` version in production; never rely on `latest`. |
 | `image.pullPolicy` | `IfNotPresent` | Image pull policy. Use `Always` only with the moving `dev` tag. |
 | `service.type` | `ClusterIP` | Service type. The app is reached through the Ingress. |
 | `service.port` | `3000` | Service port. The web container listens on 3000 (Next.js standalone). |
-| `host` | `revenant.devclef.se` | Public hostname served by the Ingress. MUST equal `rpId`. |
-| `rpId` | `revenant.devclef.se` | WebAuthn Relying Party ID. Passkeys are bound to this domain; must match `host` and the registrable domain of `appOrigin`. |
-| `appOrigin` | `https://revenant.devclef.se` | Full origin (scheme + host) the app runs on. Must be https and match `host`. |
+| `host` | `efterhand.com` | Public hostname served by the Ingress. MUST equal `rpId`. |
+| `rpId` | `efterhand.com` | WebAuthn Relying Party ID. Passkeys are bound to this domain; must match `host` and the registrable domain of `appOrigin`. |
+| `appOrigin` | `https://efterhand.com` | Full origin (scheme + host) the app runs on. Must be https and match `host`. |
 | `ingress.enabled` | `true` | Create an Ingress for the web Service. |
 | `ingress.className` | `""` | IngressController class name. Empty uses the cluster's default class. |
 | `ingress.clusterIssuer` | `letsencrypt-prod` | cert-manager ClusterIssuer that issues the TLS certificate for `host`. |
-| `existingSecret` | `revenant` | Name of an existing Secret holding all sensitive values (see [Secrets](#secrets)). The chart never renders secret values. |
+| `existingSecret` | `efterhand` | Name of an existing Secret holding all sensitive values (see [Secrets](#secrets)). The chart never renders secret values. |
 | `postgres.enabled` | `true` | Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here. |
 | `postgres.image` | `postgres:17-alpine` | Postgres image, pinned to a major version. Also provides `pg_isready` for the wait-for-postgres init container. |
 | `postgres.service.name` | `postgres` | In-cluster Service name the app connects through. Never exposed via Ingress. |
@@ -136,7 +138,7 @@ figure fetch needs to keep running until then to keep "now" figures current.
 
 **Source API keys:** none are needed today. If a source ever requires one (for
 example `BLS_API_KEY` or `EIA_API_KEY`), add the key to the existing Secret, for
-example `kubectl create secret generic revenant --from-literal=BLS_API_KEY='...'`
+example `kubectl create secret generic efterhand --from-literal=BLS_API_KEY='...'`
 (or add it to the Secret you already manage). Then add an `env` entry with
 `secretKeyRef` to the `fetch-figures` container in
 `templates/cronjob-fetch-figures.yaml`, and bump the chart `version`. Never put
@@ -155,7 +157,7 @@ the schema is still missing after that, the Job fails. The scheduled CronJob
 still runs daily.
 
 To read the seed log, replace `<ns>` with your namespace and `<revision>` with
-the release revision (for example from `helm history revenant -n <ns>`):
+the release revision (for example from `helm history efterhand -n <ns>`):
 
 ```bash
 kubectl -n <ns> logs job/<fullname>-fetch-seed-r<revision>
@@ -180,6 +182,30 @@ container succeeds once that migration has applied. That migration refuses to
 run, and changes nothing, while any `openings` row still references a demo
 letter; the init container then fails and the old pod keeps serving.
 
+### Upgrading from a revenant release
+
+Chart 0.9.0 renames the chart from `revenant` to `efterhand`. The full name of
+each resource becomes `<release>-efterhand`, unless the release name already
+contains `efterhand`, in which case it is the release name alone.
+
+The Postgres StatefulSet's selector labels come from the chart name, and a
+StatefulSet selector is immutable. An in-place upgrade of a release installed
+from the `revenant` chart therefore fails unless you do one of these first:
+
+- Set `nameOverride: revenant` to keep the old labels, and `fullnameOverride`
+  if you also want to keep the old resource names.
+- Or delete the StatefulSet without deleting its pod or volume, so the upgrade
+  can create it with the new labels:
+
+  ```bash
+  kubectl -n <ns> delete statefulset postgres --cascade=orphan
+  ```
+
+The volume claim `data-postgres-0` keeps its name either way, because it comes
+from the StatefulSet name (`postgres.service.name`) and the claim template, not
+from the chart name. The data on it, and the sealed letters, survive the
+upgrade.
+
 ## Release / GitOps overrides
 
 The MVP is deployed with Fleet from a separate GitOps repository (see
@@ -202,10 +228,14 @@ overrides:
 After this change is merged, the owner tags `v0.2.1`. That tag publishes the
 image `ghcr.io/devclef/efterhand:0.2.1`, which a GitOps repo then references via
 `image.tag`. The same tag also packages this chart and pushes it to
-`oci://ghcr.io/devclef/efterhand/charts/revenant` at the `version` in `Chart.yaml`.
-To install from a checkout instead, use `deploy/helm/revenant` as the chart.
+`oci://ghcr.io/devclef/efterhand/charts/efterhand` at the `version` in `Chart.yaml`.
+To install from a checkout instead, use `deploy/helm/efterhand` as the chart.
 
 ## Chart version
 
 Bump `version` in `Chart.yaml` on every change to the chart. `appVersion`
 matches the app version in `package.json`.
+
+| Version | Change |
+|---|---|
+| `0.9.0` | Chart renamed from `revenant` to `efterhand` and moved to `deploy/helm/efterhand`. Defaults for `host`, `rpId`, `appOrigin` and `existingSecret` point at `efterhand`. The render fails when `host` and `rpId` differ. `nameOverride` and `fullnameOverride` are documented. |

@@ -20,9 +20,9 @@ inside the Job; the next scheduled run tries again.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ include "revenant.fullname" . }}-fetch-figures
+  name: {{ include "efterhand.fullname" . }}-fetch-figures
   labels:
-    {{- include "revenant.labels" . | nindent 4 }}
+    {{- include "efterhand.labels" . | nindent 4 }}
 spec:
   schedule: {{ .Values.fetchFigures.schedule | quote }}
   timeZone: {{ .Values.fetchFigures.timeZone | quote }}
@@ -41,14 +41,14 @@ spec:
       template:
         metadata:
           labels:
-            {{- include "revenant.selectorLabels" . | nindent 12 }}
+            {{- include "efterhand.selectorLabels" . | nindent 12 }}
         spec:
           restartPolicy: Never
           securityContext:
             {{- toYaml .Values.podSecurityContext | nindent 12 }}
           containers:
             - name: fetch-figures
-              image: {{ include "revenant.image" . }}
+              image: {{ include "efterhand.image" . }}
               imagePullPolicy: {{ .Values.image.pullPolicy }}
               command:
                 - node
@@ -62,7 +62,7 @@ spec:
               # Non-secret config (FIGURES_SOURCE, RP_ID, APP_ORIGIN) from the ConfigMap.
               envFrom:
                 - configMapRef:
-                    name: {{ include "revenant.fullname" . }}-config
+                    name: {{ include "efterhand.fullname" . }}-config
               securityContext:
                 {{- toYaml .Values.securityContext | nindent 16 }}
               resources:

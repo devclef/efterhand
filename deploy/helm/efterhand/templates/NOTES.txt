@@ -49,6 +49,6 @@ If `fetchFigures.seedOnDeploy` is true (the default), this release also runs the
 figure fetch once, as a Job named `<fullname>-fetch-seed-r<revision>`. Read its
 log with:
 
-       kubectl -n {{ .Release.Namespace }} logs job/{{ include "revenant.fullname" . }}-fetch-seed-r{{ .Release.Revision }}
+       kubectl -n {{ .Release.Namespace }} logs job/{{ include "efterhand.fullname" . }}-fetch-seed-r{{ .Release.Revision }}
 
 When both are in place, open https://{{ .Values.host }} and seal a letter.

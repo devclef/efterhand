@@ -1,0 +1,8 @@
+apiVersion: v2
+name: efterhand
+description: Efterhand — seal a letter to your future self, opened with the receipts. Deploys the Next.js app (web, migrations and the daily fetch job share one image) with a bundled PostgreSQL.
+type: application
+# Chart version. Bump this on every change to the chart (see deploy.md and tech.md).
+version: 0.9.0
+# Matches the app version in package.json.
+appVersion: "0.2.1"
