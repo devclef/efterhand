@@ -32,7 +32,7 @@
 //                       [data-landing-seal]. Fetch only.
 //   NOPOST              the browser aborted no non-GET request to /api/letters or
 //                       /api/openings. Always on: a walk that tries to seal fails here.
-// Checks J2, J10, J11, J12, J13 and J14 walked the demos or sealed letters on
+// Checks J2, J10, J11, J12 and J13 walked the demos or sealed letters on
 // production. They are gone (issue #39); naming one in --require prints a note.
 // A phone or font check whose element isn't on production yet prints a note, not a FAIL.
 // When /seal shows no sealing flow (realSealing is off on that build), the /seal rows print a
@@ -52,7 +52,8 @@
 //   node tools/qa/journey-check.mjs --url "$PRODUCTION_URL" \
 //     --chromium /usr/bin/google-chrome --sealed-letter <id>
 // Options:
-//   --url <origin>          Required. Production origin.
+//   --url <origin>          Required. The origin to check. There is no default
+//                           and no environment fallback.
 //   --chromium <path>       Browser binary. Default $CHROMIUM_PATH, then /usr/bin/chromium.
 //   --require <ids>         Checks to run. Default all of ALL_CHECKS.
 //   --sealed-letter <id>    An existing still-sealed letter for J15 and J5. Default
@@ -74,7 +75,7 @@ import { runFontCheck, runPhoneChecks } from "./layout-check.mjs";
 
 export const ALL_CHECKS = ["J1", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J15", "Q1.2"];
 // Checks that walked the demos or sealed letters on production (issue #39).
-export const RETIRED_CHECKS = ["J2", "J10", "J11", "J12", "J13", "J14"];
+export const RETIRED_CHECKS = ["J2", "J10", "J11", "J12", "J13"];
 export const SEAL_PATH = "/seal";
 export const PLAIN_ROUTES = ["/", SEAL_PATH];
 export const PHONE_ROUTES = ["/", SEAL_PATH];
@@ -92,6 +93,7 @@ export const TITLE = "Journey check: failure";
 export const ASSIGNEE = "devclef";
 // The routes a walk may never post to: preparing or sealing a letter, or recording an opening.
 export const SEALING_ROUTES = ["/api/letters", "/api/openings"];
+export const USAGE = "Usage: node tools/qa/journey-check.mjs --url <origin> [--chromium <path>] [--require <ids>] [--sealed-letter <id>] [--no-issue] [--reduced-motion] [--no-js-shot]";
 const PAGE_TIMEOUT_MS = 30_000;
 const STAGE_TIMEOUT_MS = 20_000;
 
@@ -275,7 +277,14 @@ export function parseArgs(argv) {
     else if (arg === "--no-js-shot") opts.noJsShot = true;
     else throw new Error(`unknown option ${arg}`);
   }
-  if (!opts.url) throw new Error("--url is required");
+  if (!opts.url) throw new Error(`--url is required. ${USAGE}`);
+  let parsed;
+  try {
+    parsed = new URL(opts.url);
+  } catch {
+    throw new Error(`--url must be an http or https origin. ${USAGE}`);
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error(`--url must be an http or https origin. ${USAGE}`);
   return opts;
 }
 

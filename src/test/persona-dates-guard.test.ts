@@ -51,9 +51,8 @@ export const SKIP_DIRS = [
 /**
  * Files that may hold a Persona_Dates Date_Form. The Persona_List and the three
  * letters and their copy-test records are the places a date is allowed to live.
- * The two further entries are named in design.md ("Date_Guard", per-file
- * actions): the layout-check baseline is regenerated from the rendered page, and
- * the spec 12 evidence record keeps a dated note as written.
+ * The further entry is named in design.md ("Date_Guard", per-file actions): the
+ * layout-check baseline is regenerated from the rendered page.
  */
 export const EXEMPT_FILES = [
   "content/personas/personas.json",
@@ -64,7 +63,6 @@ export const EXEMPT_FILES = [
   "content/personas/letters/eu-copy-test.md",
   "content/personas/letters/us-priya-copy-test.md",
   "tools/qa/layout-gate-baseline.json",
-  "tools/qa/patches/spec-12-tasks.evidence.md",
 ];
 
 /** The five ways one Persona_Dates value can be written. */
