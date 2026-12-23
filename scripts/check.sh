@@ -47,7 +47,7 @@ if [[ -f package.json ]]; then
     node scripts/check-js-budget.mjs
   fi
   # Spec 17: the layout rules that blocked real screens. Needs Chromium and a
-  # database with the personas sealed, so it runs in CI or with LAYOUT_CHECK=1
+  # database with migrations run and figures fetched, so it runs in CI or with LAYOUT_CHECK=1
   # and is skipped on a bare laptop. Skipped until the gate script exists.
   if [[ -f tools/qa/layout-gate.mjs ]]; then
     if [[ -n "${CI:-}" || "${LAYOUT_CHECK:-}" == 1 ]]; then
