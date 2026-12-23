@@ -16,7 +16,7 @@ const CHART = fileURLToPath(
 );
 
 function render(sets: string[] = []): string {
-  const args = ["template", "revenant", CHART];
+  const args = ["template", "efterhand", CHART];
   for (const value of sets) args.push("--set", value);
   return execFileSync("helm", args, { encoding: "utf8" });
 }

@@ -25,10 +25,10 @@ const CHART = fileURLToPath(
   new URL("../../deploy/helm/efterhand", import.meta.url),
 );
 
-// Release name "revenant" and the default revision (1) give the Job name
-// revenant-fetch-seed-r1.
+// Release name "efterhand" and the default revision (1) give the Job name
+// efterhand-fetch-seed-r1.
 function render(setValues: string[] = []): string {
-  const args = ["template", "revenant", CHART];
+  const args = ["template", "efterhand", CHART];
   for (const value of setValues) args.push("--set", value);
   return execFileSync("helm", args, { encoding: "utf8" });
 }
@@ -60,7 +60,7 @@ describe.skipIf(!HELM_AVAILABLE)(
     });
 
     it("names the Job <fullname>-fetch-seed-r<revision>", () => {
-      expect(seed).toMatch(/^ {2}name: revenant-fetch-seed-r1$/m);
+      expect(seed).toMatch(/^ {2}name: efterhand-fetch-seed-r1$/m);
     });
 
     it("is a plain Job with no Helm hook annotation", () => {

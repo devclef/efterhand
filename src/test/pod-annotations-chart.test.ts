@@ -29,7 +29,7 @@ const CHART = fileURLToPath(
 const KEY = "example.com/watch";
 
 function render(setStrings: string[] = []): string {
-  const args = ["template", "revenant", CHART];
+  const args = ["template", "efterhand", CHART];
   for (const value of setStrings) args.push("--set-string", value);
   return execFileSync("helm", args, { encoding: "utf8" });
 }
