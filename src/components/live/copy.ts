@@ -171,8 +171,13 @@ export const LIVE_COPY = {
   },
   /** Joins the two units of the time left, for example "3 months and 4 days". */
   remainingPair: "{first} and {second}",
+  /** The time left before the opening time. `{remaining}` is the text of `formatRemaining`. */
+  opensIn: "Opens in {remaining}",
   linkLabel: "Your letter link",
   copyLink: "Copy link",
+  /** The status under the Copy link button after a press. */
+  linkCopied: "Link copied.",
+  linkCopyFailed: "The link was not copied. Select the link above and copy it by hand.",
   goToLetter: "Go to your letter",
   keepLink: "Keep this link. This page does not keep your key, so it cannot show the key again after you close it.",
   keyReminder:

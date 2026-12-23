@@ -10,9 +10,6 @@ export const MAX_LETTER_CODE_POINTS = 5000;
 /** Most figures a letter may carry (R13.2). */
 export const MAX_FIGURES = 6;
 
-/** How often the sealed view checks whether the opening time has passed, in milliseconds. */
-export const OPENING_CHECK_MS = 1000;
-
 /** How often the time left is written again while more than a minute is left, in milliseconds. */
 export const REMAINING_UPDATE_MS = 60_000;
 

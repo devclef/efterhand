@@ -1,18 +1,23 @@
 // Static-markup tests for SealedView (spec 08, R24.10). Rendered with
 // renderToStaticMarkup and createElement, as the other live static-markup tests
 // do. A fixed `nowMs` decides which side of the opening time a render is on.
-// Before it, the view shows the still-sealed statement and the opening date, and
-// never a count of seconds. From it on, it also shows the done line, the link
-// built from APP_ORIGIN and a relative "Go to your letter" link. It must carry
-// no letter text and no figure value.
+// Before it, the view shows the still-sealed statement, the opening date and the
+// time left in its two largest units. From it on, it shows the done line and a
+// relative "Go to your letter" link. The link built from APP_ORIGIN, its Copy
+// control and the keep-the-link note show on both sides. It must carry no letter
+// text and no figure value.
+//
+// These tests have no DOM, so the update timer and the clipboard call are tested
+// through the helpers the view uses.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { formatLocalDateTime } from "./format";
-import { SealedView, type SealedState, type SealedViewProps } from "./SealedView";
+import { startRemainingTimer } from "./remaining-timer";
+import { copyText, SealedView, type SealedState, type SealedViewProps } from "./SealedView";
 
 const APP_ORIGIN = "https://revenant.devclef.se";
 const LETTER_ID = "abc123letterid00";
@@ -48,6 +53,13 @@ function renderHtml(overrides: Partial<SealedViewProps> = {}): string {
   );
 }
 
+/** The text of the opening status line, which must be a role="status" element. */
+function statusLine(html: string, value: "ticking" | "done"): string | undefined {
+  const line = html.match(new RegExp(`<p[^>]*data-live-countdown="${value}"[^>]*>([^<]*)`));
+  expect(line?.[0]).toContain('role="status"');
+  return line?.[1];
+}
+
 /** Visible text: tags stripped and the HTML entities decoded. */
 function renderText(overrides: Partial<SealedViewProps> = {}): string {
   return renderHtml(overrides)
@@ -74,41 +86,73 @@ describe("SealedView — before the opening time", () => {
     const secondsLeft = (Date.parse(OPENS_AT) - NOW_MS) / 1_000;
     const txt = renderText();
     expect(txt).not.toMatch(/\bseconds?\b/i);
-    expect(txt).not.toMatch(/remaining/i);
     expect(txt).not.toContain(String(secondsLeft));
     expect(txt).not.toContain(secondsLeft.toLocaleString("en-US"));
   });
 
-  it("carries the opening date on the one status line, marked ticking", () => {
-    const html = renderHtml();
-    expect(html.match(/role="status"/g)).toHaveLength(1);
-    const line = html.match(/<p[^>]*data-live-countdown="ticking"[^>]*>([^<]*)/);
-    expect(line?.[0]).toContain('role="status"');
-    expect(line?.[1]).toBe(
-      LIVE_COPY.opensAt.replace("{time}", formatLocalDateTime(OPENS_AT)),
+  // Months are counted in the local zone, so these times are local ones: the
+  // result is then the same in every zone, whatever its clock changes.
+  const timeLeftAtNoon = (opensAt: Date) =>
+    statusLine(
+      renderHtml({
+        state: sealed({ opensAt: opensAt.toISOString() }),
+        nowMs: () => new Date(2026, 10, 2, 12).getTime(),
+      }),
+      "ticking",
     );
+
+  it("shows only the time left, in months, on the status line, marked ticking", () => {
+    expect(timeLeftAtNoon(new Date(2027, 5, 2, 12))).toBe("Opens in 7 months");
+    expect(statusLine(renderHtml(), "ticking")).toMatch(/^Opens in \d months\b/);
   });
 
-  it("does not show the done line, the link, the copy control or Go to your letter", () => {
+  it("shows months and days when the opening is not a whole number of months away", () => {
+    expect(timeLeftAtNoon(new Date(2027, 1, 6, 12))).toBe("Opens in 3 months and 4 days");
+  });
+
+  it("counts seconds only in the last minute", () => {
+    const at = (msLeft: number) =>
+      statusLine(renderHtml({ nowMs: () => atOpening() - msLeft }), "ticking");
+    expect(at(61_000)).toBe("Opens in 1 minute");
+    expect(at(59_000)).toBe("Opens in 59 seconds");
+    expect(at(1)).toBe("Opens in 1 second");
+  });
+
+  it("corrects the time left by the server offset", () => {
+    const html = renderHtml({
+      state: sealed({ offsetMs: 30_000 }),
+      nowMs: () => atOpening() - 75_000,
+    });
+    expect(statusLine(html, "ticking")).toBe("Opens in 45 seconds");
+  });
+
+  it("shows the link, the Copy control and the keep-link note at once", () => {
     const html = renderHtml();
+    expect(html).toMatch(/<span[^>]*data-live-link[^>]*>([^<]*)/);
     for (const text of [
-      LIVE_COPY.countdownDone,
+      `${APP_ORIGIN}/l/${LETTER_ID}`,
       LIVE_COPY.linkLabel,
       LIVE_COPY.copyLink,
-      LIVE_COPY.goToLetter,
       LIVE_COPY.keepLink,
     ]) {
-      expect(html).not.toContain(text);
+      expect(html).toContain(text);
     }
-    expect(html).not.toContain("data-live-link");
-    expect(html).not.toContain("data-live-goto");
-    expect(html).not.toContain(`href="/l/${LETTER_ID}"`);
   });
 
-  it("keeps the link hidden one millisecond before the opening time", () => {
-    expect(renderHtml({ nowMs: () => atOpening() - 1 })).not.toContain(
-      "data-live-goto",
-    );
+  it("does not show the done line or Go to your letter, even one millisecond before", () => {
+    for (const html of [renderHtml(), renderHtml({ nowMs: () => atOpening() - 1 })]) {
+      expect(html).not.toContain(LIVE_COPY.countdownDone);
+      expect(html).not.toContain(LIVE_COPY.goToLetter);
+      expect(html).not.toContain("data-live-goto");
+      expect(html).not.toContain(`href="/l/${LETTER_ID}"`);
+    }
+  });
+
+  it("shows no time left when the opening time is not a date", () => {
+    const html = renderHtml({ state: sealed({ opensAt: "not a date" }) });
+    expect(statusLine(html, "ticking")).toBe("");
+    expect(html).not.toContain("NaN");
+    expect(html).not.toContain("data-live-goto");
   });
 
   it("gives the heading the step-heading marker and makes it focusable", () => {
@@ -123,8 +167,7 @@ describe("SealedView — from the opening time on", () => {
 
   it("shows the done line, marked done, and keeps the opening date", () => {
     const html = opened();
-    expect(html).toMatch(/<p[^>]*data-live-countdown="done"[^>]*>/);
-    expect(html).toContain(LIVE_COPY.countdownDone);
+    expect(statusLine(html, "done")).toBe(LIVE_COPY.countdownDone);
     expect(html).toContain(formatLocalDateTime(OPENS_AT));
   });
 
@@ -152,6 +195,124 @@ describe("SealedView — from the opening time on", () => {
     expect(anchor).toContain(`href="/l/${LETTER_ID}"`);
     expect(html).not.toContain(`href="${APP_ORIGIN}/l/${LETTER_ID}"`);
     expect(html).not.toContain("aria-disabled");
+  });
+});
+
+describe("SealedView — Copy feedback", () => {
+  const LINK = `${APP_ORIGIN}/l/${LETTER_ID}`;
+
+  it("mounts an empty status of its own on both sides of the opening time", () => {
+    for (const html of [renderHtml(), renderHtml({ nowMs: atOpening })]) {
+      const line = html.match(/<p[^>]*data-live-copy-status[^>]*>([^<]*)<\/p>/);
+      expect(line?.[0]).toContain('role="status"');
+      expect(line?.[1]).toBe("");
+      expect(html.match(/role="status"/g)).toHaveLength(2);
+    }
+  });
+
+  it("tells the reader to select the link and copy it by hand after a failure", () => {
+    expect(LIVE_COPY.linkCopyFailed).toMatch(/not copied.*select the link.*copy it by hand/i);
+  });
+
+  it("copies the text and returns true", async () => {
+    const writeText = vi.fn(async () => undefined);
+    expect(await copyText({ writeText }, LINK)).toBe(true);
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(LINK);
+  });
+
+  it("returns false when the write is rejected", async () => {
+    const writeText = () => Promise.reject(new Error("denied"));
+    expect(await copyText({ writeText }, LINK)).toBe(false);
+  });
+
+  it("returns false when the write throws", async () => {
+    const writeText = () => {
+      throw new Error("blocked");
+    };
+    expect(await copyText({ writeText }, LINK)).toBe(false);
+  });
+
+  it("returns false when the browser has no clipboard", async () => {
+    expect(await copyText(undefined, LINK)).toBe(false);
+  });
+});
+
+describe("startRemainingTimer", () => {
+  const OPENS_MS = Date.parse(OPENS_AT);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Starts the timer `msLeft` before the opening time and counts its updates. */
+  function start(msLeft: number) {
+    vi.setSystemTime(OPENS_MS - msLeft);
+    const onUpdate = vi.fn();
+    const stop = startRemainingTimer(() => OPENS_MS - Date.now(), onUpdate);
+    return { onUpdate, stop };
+  }
+
+  it("updates at once, then once a minute", () => {
+    const { onUpdate, stop } = start(60 * 60_000);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(59_999);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it("updates each second in the last minute and stops at the opening time", () => {
+    const { onUpdate } = start(3_000);
+    vi.advanceTimersByTime(2_999);
+    expect(onUpdate).toHaveBeenCalledTimes(3);
+    vi.advanceTimersByTime(1);
+    expect(onUpdate).toHaveBeenCalledTimes(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("reads the clock again at each step, so a clock that jumped ahead ends it", () => {
+    const { onUpdate } = start(60 * 60_000);
+    vi.setSystemTime(OPENS_MS + 1);
+    vi.advanceTimersByTime(60_000);
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("never stops on a reading from before the opening time", () => {
+    // Every clock read takes a millisecond, so the opening time can fall
+    // between the timer's read and the update's own.
+    for (const msLeft of [1, 2, 3, 4]) {
+      let now = OPENS_MS - msLeft;
+      let shown = 0;
+      startRemainingTimer(
+        () => OPENS_MS - now++,
+        () => {
+          shown = now++;
+        },
+      );
+      vi.advanceTimersByTime(60_000);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(shown).toBeGreaterThanOrEqual(OPENS_MS);
+    }
+  });
+
+  it("clears its timer when stopped", () => {
+    const { onUpdate, stop } = start(10_000);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(20_000);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts no timer after the opening time or without a valid one", () => {
+    start(0);
+    start(-1);
+    startRemainingTimer(() => Number.NaN, vi.fn());
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
