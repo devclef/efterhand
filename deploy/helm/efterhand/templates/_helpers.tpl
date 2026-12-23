@@ -77,6 +77,70 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
+Stable labels for the web workload: the selector labels plus part-of and
+component. No helm.sh/chart and no version, so they never change between
+chart or app releases. Use them on pod templates and anything immutable.
+*/}}
+{{- define "efterhand.stableLabels" -}}
+{{ include "efterhand.selectorLabels" . }}
+app.kubernetes.io/part-of: {{ include "efterhand.name" . }}
+app.kubernetes.io/component: web
+{{- end }}
+
+{{/*
+Stable labels for the bundled Postgres workload. Same rule as
+efterhand.stableLabels: no chart or version label. The StatefulSet's
+volumeClaimTemplates are immutable, so a label there that changes with every
+release would make every upgrade fail.
+*/}}
+{{- define "efterhand.postgres.stableLabels" -}}
+{{ include "efterhand.postgres.selectorLabels" . }}
+app.kubernetes.io/part-of: {{ include "efterhand.name" . }}
+app.kubernetes.io/component: database
+{{- end }}
+
+{{/*
+Resolve the Postgres image reference from postgres.image.repository and
+postgres.image.tag. A plain string (the pre-0.10.0 form of postgres.image) is
+still accepted and used as the whole reference.
+*/}}
+{{- define "efterhand.postgres.image" -}}
+{{- $image := .Values.postgres.image -}}
+{{- if kindIs "string" $image -}}
+{{- $image -}}
+{{- else -}}
+{{- printf "%s:%s" $image.repository (toString $image.tag) -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Pull policy for the Postgres image. Falls back to IfNotPresent when
+postgres.image is a plain string.
+*/}}
+{{- define "efterhand.postgres.imagePullPolicy" -}}
+{{- $image := .Values.postgres.image -}}
+{{- if kindIs "string" $image -}}
+IfNotPresent
+{{- else -}}
+{{- $image.pullPolicy | default "IfNotPresent" -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Fail the render when a Postgres PVC retention policy field is not Retain or
+Delete, the only values Kubernetes accepts.
+*/}}
+{{- define "efterhand.postgres.validateRetention" -}}
+{{- $policy := .Values.postgres.persistentVolumeClaimRetentionPolicy -}}
+{{- range $field := list "whenDeleted" "whenScaled" }}
+{{- $value := toString (index $policy $field) }}
+{{- if not (has $value (list "Retain" "Delete")) }}
+{{- fail (printf "postgres.persistentVolumeClaimRetentionPolicy.%s must be Retain or Delete, got %q" $field $value) }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
 Fail the render when `host` and `rpId` differ. Passkeys are bound to `rpId`,
 so the Ingress host must be the same name or no passkey can be used.
 */}}

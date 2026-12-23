@@ -37,9 +37,31 @@ start. See [Install](#install) for the `kubectl create secret` command.
 ## PostgreSQL
 
 When `postgres.enabled` is `true` (the default), the chart deploys a bundled
-PostgreSQL as a single-replica StatefulSet. Its PersistentVolumeClaim carries
-`helm.sh/resource-policy: keep`, so the volume — and the sealed letters on it —
-survives a `helm uninstall`. Postgres is reached only in-cluster through the
+PostgreSQL as a single-replica StatefulSet. Sealed letters live on its data
+volume claim, `data-<postgres.service.name>-0`.
+
+What keeps the data, and what does not:
+
+- **Kept:** deleting the StatefulSet, `helm uninstall`, deleting a Fleet
+  bundle, or scaling the StatefulSet down. Helm does not own the claim, and the
+  StatefulSet's `persistentVolumeClaimRetentionPolicy` (`Retain` for both
+  `whenDeleted` and `whenScaled` by default) keeps it. A later install with the
+  same release and `postgres.service.name` reuses the claim and its data.
+- **Lost:** deleting the namespace deletes the claim with it. Deleting the
+  claim, by hand or through the namespace, also deletes the volume when its
+  storage class has `reclaimPolicy: Delete`, which is the default for most
+  classes. Setting a retention policy field to `Delete` deletes the claim with
+  the StatefulSet.
+
+To protect against those, use a storage class with `reclaimPolicy: Retain` (or
+patch the bound PersistentVolume to `Retain`) and keep backups. The chart has no
+backup job.
+
+The Postgres container gets only `POSTGRES_PASSWORD` from the existing Secret,
+through `secretKeyRef`. It runs as uid and gid 999 with no privilege
+escalation, all capabilities dropped and the `RuntimeDefault` seccomp profile.
+
+Postgres is reached only in-cluster through the
 `postgres.service.name` Service and is never exposed via the Ingress. Set
 `postgres.enabled: false` to use an external database instead; the app then
 reads `DATABASE_URL` from the Secret as usual.
@@ -53,7 +75,7 @@ kubectl create secret generic efterhand \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.9.0 \
+helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.10.0 \
   --set host=efterhand.com \
   --set rpId=efterhand.com \
   --set appOrigin=https://efterhand.com
@@ -89,7 +111,11 @@ helm template t deploy/helm/efterhand
 | `ingress.clusterIssuer` | `letsencrypt-prod` | cert-manager ClusterIssuer that issues the TLS certificate for `host`. |
 | `existingSecret` | `efterhand` | Name of an existing Secret holding all sensitive values (see [Secrets](#secrets)). The chart never renders secret values. |
 | `postgres.enabled` | `true` | Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here. |
-| `postgres.image` | `postgres:17-alpine` | Postgres image, pinned to a major version. Also provides `pg_isready` for the wait-for-postgres init container. |
+| `postgres.image.repository` | `postgres` | Postgres image repository. Also used by the wait-for-postgres init container for `pg_isready`. A plain string `postgres.image` (the pre-0.10.0 form) is still accepted as the whole reference. |
+| `postgres.image.tag` | `17-alpine` | Postgres image tag, pinned to a major version. |
+| `postgres.image.pullPolicy` | `IfNotPresent` | Pull policy for the Postgres image and the wait-for-postgres init container. Separate from `image.pullPolicy`. |
+| `postgres.persistentVolumeClaimRetentionPolicy.whenDeleted` | `Retain` | `Retain` keeps the data claim when the StatefulSet is deleted (including by `helm uninstall`); `Delete` removes it. Any other value fails the render. |
+| `postgres.persistentVolumeClaimRetentionPolicy.whenScaled` | `Retain` | `Retain` keeps the data claim when the StatefulSet is scaled down; `Delete` removes it. Any other value fails the render. |
 | `postgres.service.name` | `postgres` | In-cluster Service name the app connects through. Never exposed via Ingress. |
 | `postgres.service.port` | `5432` | Postgres Service port. |
 | `postgres.storage.size` | `5Gi` | PersistentVolumeClaim size for Postgres data. |
@@ -182,6 +208,24 @@ container succeeds once that migration has applied. That migration refuses to
 run, and changes nothing, while any `openings` row still references a demo
 letter; the init container then fails and the old pod keeps serving.
 
+### Upgrading to 0.10.0
+
+Chart 0.10.0 removes `helm.sh/chart` and `app.kubernetes.io/version` from the
+Postgres volume claim template. A StatefulSet's claim template is immutable, so
+this one upgrade fails unless you first delete the StatefulSet without deleting
+its pod or volume:
+
+```bash
+kubectl -n <ns> delete statefulset postgres --cascade=orphan
+```
+
+The upgrade then creates the StatefulSet again and it adopts the running pod
+and the claim `data-postgres-0` with its data. Later upgrades need no such step,
+because the claim template no longer changes between versions.
+
+If your values set `postgres.image` to a string, it keeps working. To set a pull
+policy, change it to `postgres.image.repository`, `.tag` and `.pullPolicy`.
+
 ### Upgrading from a revenant release
 
 Chart 0.9.0 renames the chart from `revenant` to `efterhand`. The full name of
@@ -239,3 +283,4 @@ matches the app version in `package.json`.
 | Version | Change |
 |---|---|
 | `0.9.0` | Chart renamed from `revenant` to `efterhand` and moved to `deploy/helm/efterhand`. Defaults for `host`, `rpId`, `appOrigin` and `existingSecret` point at `efterhand`. The render fails when `host` and `rpId` differ. `nameOverride` and `fullnameOverride` are documented. |
+| `0.10.0` | Postgres pod and volume claim templates use stable labels with no chart or version label. The useless `helm.sh/resource-policy: keep` annotation is gone; `postgres.persistentVolumeClaimRetentionPolicy` (default `Retain`) keeps the claim. The Postgres container has its own security context and `postgres.image.pullPolicy`; `postgres.image` is split into `repository`, `tag` and `pullPolicy`. See [Upgrading to 0.10.0](#upgrading-to-0100). |

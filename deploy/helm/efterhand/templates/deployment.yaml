@@ -38,8 +38,8 @@ spec:
         # Service. Only runs when postgres.enabled is true; with an external
         # database there is no in-cluster Service to wait on.
         - name: wait-for-postgres
-          image: {{ .Values.postgres.image | quote }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: {{ include "efterhand.postgres.image" . | quote }}
+          imagePullPolicy: {{ include "efterhand.postgres.imagePullPolicy" . }}
           command:
             - sh
             - -c

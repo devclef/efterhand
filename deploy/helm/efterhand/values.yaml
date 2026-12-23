@@ -68,9 +68,28 @@ existingSecret: efterhand
 postgres:
   # -- Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here.
   enabled: true
-  # -- Postgres image, pinned to a major version. Also provides `pg_isready`
-  # for the wait-for-postgres init container.
-  image: postgres:17-alpine
+  # Postgres image, pinned to a major version. Also used by the
+  # wait-for-postgres init container for `pg_isready`. A plain string here
+  # (the pre-0.10.0 form, e.g. `image: postgres:17-alpine`) is still accepted
+  # as the whole reference, with pullPolicy IfNotPresent.
+  image:
+    # -- Postgres image repository.
+    repository: postgres
+    # -- Postgres image tag, pinned to a major version.
+    tag: 17-alpine
+    # -- Pull policy for the Postgres image, separate from `image.pullPolicy`
+    # so the app's moving `dev` tag never forces Postgres to Always.
+    pullPolicy: IfNotPresent
+  # What happens to the data volume claim when the StatefulSet is deleted
+  # (which `helm uninstall` and deleting a Fleet bundle do) or scaled down.
+  # Retain keeps the claim and the sealed letters on it. Only Retain or Delete
+  # is accepted. Neither protects the data from a deleted namespace, or from a
+  # storage class with reclaimPolicy Delete once the claim itself is deleted.
+  persistentVolumeClaimRetentionPolicy:
+    # -- Keep (Retain) or delete (Delete) the claim when the StatefulSet is deleted.
+    whenDeleted: Retain
+    # -- Keep (Retain) or delete (Delete) the claim when the StatefulSet is scaled down.
+    whenScaled: Retain
   service:
     # -- In-cluster Service name the app connects through. Never exposed via
     # Ingress.
