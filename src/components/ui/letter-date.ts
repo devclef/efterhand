@@ -18,6 +18,12 @@
 import { formatPeriod } from "@/lib/figures/format-change";
 
 /**
+ * The one locale every UI date, time and count is written in. No other file
+ * under `src/components` names a locale; call the formatters here instead.
+ */
+export const UI_DATE_LOCALE = "en-GB";
+
+/**
  * The zone a letter's dates are shown in. `utc` for personas; a fixed offset
  * derived from a Real_Letter's `opens_at`; or an IANA zone for a Live_Letter
  * (the browser's own zone at sealing).
@@ -46,7 +52,7 @@ function formatWith(formatter: Intl.DateTimeFormat, date: Date): string {
 }
 
 /** The UTC formatter, reused for every `utc` zone and for `formatCalendarDate`. */
-const UTC_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+const UTC_FORMATTER = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
   ...DATE_PART_OPTIONS,
   timeZone: "UTC",
 });
@@ -64,7 +70,7 @@ export function formatLetterDate(instant: string, zone: LetterZone): string {
   }
 
   if (zone.kind === "iana") {
-    const formatter = new Intl.DateTimeFormat("en-GB", {
+    const formatter = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
       ...DATE_PART_OPTIONS,
       timeZone: zone.timeZone,
     });
@@ -91,7 +97,7 @@ export function formatCalendarDate(date: string): string {
 }
 
 /** The UTC month-and-year formatter, reused by `formatCalendarMonth`. */
-const UTC_MONTH_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+const UTC_MONTH_FORMATTER = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
   month: "long",
   year: "numeric",
   timeZone: "UTC",
@@ -119,7 +125,7 @@ export function formatCalendarMonth(date: string): string {
  */
 export function formatWeekdayDate(instant: Date, timeZone: string): string {
   if (Number.isNaN(instant.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -137,7 +143,7 @@ export function formatWeekdayDate(instant: Date, timeZone: string): string {
  */
 export function calendarDayIn(instant: Date, timeZone: string): string {
   if (Number.isNaN(instant.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
     year: "numeric",
     month: "numeric",
     day: "numeric",
@@ -147,6 +153,18 @@ export function calendarDayIn(instant: Date, timeZone: string): string {
     parts.find((part) => part.type === type)?.value ?? "";
   const pad = (value: string): string => value.padStart(2, "0");
   return `${by("year")}-${pad(by("month"))}-${pad(by("day"))}`;
+}
+
+/**
+ * The calendar day of the instant `nowMs` in the IANA zone `timeZone`, as
+ * `YYYY-MM-DD` (issue 24). This is the author's sealing day for the
+ * self-reported period rule, read in the same zone as the opening date. Built
+ * from `formatToParts` with a numeric year, month and day, never from
+ * `toISOString`, so a late evening west of UTC stays on its own day. Returns ""
+ * for an invalid instant.
+ */
+export function localDayKey(nowMs: number, timeZone: string): string {
+  return calendarDayIn(new Date(nowMs), timeZone);
 }
 
 /**
@@ -220,7 +238,7 @@ export function letterZoneFor(
  */
 function isLocalMidnight(ms: number, timeZone: string): boolean {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", {
+    const parts = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
       timeZone,
       hour: "2-digit",
       minute: "2-digit",
@@ -241,7 +259,7 @@ const INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:
 const PERIOD_RE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
 /** The UTC short-date formatter, reused by `formatShortDate`. */
-const UTC_SHORT_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+const UTC_SHORT_FORMATTER = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -274,4 +292,76 @@ export function formatShortDate(value: string): string {
   // other text back unchanged.
   if (PERIOD_RE.test(value)) return formatPeriod(value, "");
   return "";
+}
+
+/** Read one part from `formatToParts` output, or "" when it is absent. */
+function partOf(
+  parts: Intl.DateTimeFormatPart[],
+  type: Intl.DateTimeFormatPartTypes,
+): string {
+  return parts.find((part) => part.type === type)?.value ?? "";
+}
+
+/**
+ * An instant as its long-form calendar date in `timeZone`, e.g.
+ * "30 October 2026". Returns "" for an invalid instant.
+ */
+export function formatLongDate(instant: Date, timeZone: string): string {
+  if (Number.isNaN(instant.getTime())) return "";
+  const formatter = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
+    ...DATE_PART_OPTIONS,
+    timeZone,
+  });
+  return formatWith(formatter, instant);
+}
+
+/**
+ * An instant as its short calendar date in `timeZone`, e.g. "26 Oct 2026".
+ * Returns "" for an invalid instant.
+ */
+export function formatShortDateIn(instant: Date, timeZone: string): string {
+  if (Number.isNaN(instant.getTime())) return "";
+  const parts = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).formatToParts(instant);
+  return `${partOf(parts, "day")} ${partOf(parts, "month")} ${partOf(parts, "year")}`;
+}
+
+/**
+ * An instant as its month and year in `timeZone`, e.g. "October 2026".
+ * Returns "" for an invalid instant.
+ */
+export function formatMonthYear(instant: Date, timeZone: string): string {
+  if (Number.isNaN(instant.getTime())) return "";
+  const parts = new Intl.DateTimeFormat(UI_DATE_LOCALE, {
+    month: "long",
+    year: "numeric",
+    timeZone,
+  }).formatToParts(instant);
+  return `${partOf(parts, "month")} ${partOf(parts, "year")}`;
+}
+
+/**
+ * An instant's time of day and short zone name in `timeZone`, e.g.
+ * "12:00 CET". Times only, never a date. Returns "" for an invalid instant.
+ */
+export function formatTime(instant: Date, timeZone: string): string {
+  if (Number.isNaN(instant.getTime())) return "";
+  return new Intl.DateTimeFormat(UI_DATE_LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+    timeZone,
+  }).format(instant);
+}
+
+/**
+ * A whole count with thousands grouped by a comma, e.g. "1,234" (the letter
+ * count on the Letter_Sheet).
+ */
+export function formatCount(count: number): string {
+  return new Intl.NumberFormat(UI_DATE_LOCALE).format(count);
 }
