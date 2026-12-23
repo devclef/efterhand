@@ -1,8 +1,8 @@
 // The Fetch_Job's adapters (spec 08-judge-polish, task 16; design.md "The daily
 // figure fetch", "Adapters"). One SeriesAdapter per Catalogue metric, built on the
 // same functions runPrefetch uses (`fetchEiaSeries`, `fetchBulletin`) and the same
-// reference URLs (`SOURCE_URL`), so a figure carries the same provenance whichever
-// entry point fetched it.
+// series wiring and reference URLs (`series-registry.ts`), so a figure carries the
+// same provenance whichever entry point fetched it.
 //
 // The two EU series come from one Weekly Oil Bulletin download. Each download is
 // made once per createFetchAdapters() call, which is once per run, and both
@@ -16,8 +16,8 @@
 import { fetchEiaSeries, type EiaResult } from "./eia";
 import type { SeriesAdapter } from "./fetch-job";
 import { fetchBulletin, type BulletinResult } from "./oil-bulletin";
-import { BULLETIN_SERIES, EIA_SERIES, SOURCE_URL } from "./prefetch";
 import type { FreshSeries } from "./refresh";
+import { BULLETIN_SERIES, EIA_SERIES, SOURCE_URL } from "./series-registry";
 import type { AdapterDeps } from "./types";
 
 /**
