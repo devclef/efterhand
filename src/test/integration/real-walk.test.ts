@@ -1,7 +1,7 @@
 /**
  * Real walk (spec 19). Skipped unless WALK=1.
  *
- * Serves the local build with RP_ID=localhost against a
+ * Serves the local build with REAL_SEALING=on and RP_ID=localhost against a
  * throwaway Postgres container, then drives the real sealing flow in headless
  * Chromium with a virtual passkey. The walk goes Write, then Press the seal, then
  * Keep. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
@@ -219,6 +219,8 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
       {
         env: {
           ...databaseCommandEnv(db.databaseUrl),
+          // /seal always shows, but the prepare and seal routes still need this flag.
+          REAL_SEALING: "on",
           RP_ID: "localhost",
           APP_ORIGIN: BASE_URL,
         },
