@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.12.0 || ^24.0.0"
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "dev": "next dev",
@@ -35,16 +35,15 @@
   },
   "devDependencies": {
     "@e965/xlsx": "0.20.3",
-    "@eslint/eslintrc": "3.3.7",
-    "@eslint/js": "9.39.5",
+    "@eslint/js": "10.0.1",
     "drizzle-kit": "0.31.11",
     "esbuild": "0.28.2",
     "fast-check": "4.10.2",
     "@types/node": "26.6.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
-    "eslint-config-next": "15.5.28",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.4.5",
     "playwright-core": "1.64.0-alpha-1790635538000",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
