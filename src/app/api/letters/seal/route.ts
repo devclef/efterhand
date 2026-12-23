@@ -35,6 +35,7 @@ import {
   invalidBody,
   json,
 } from "@/lib/letter-store/http";
+import { firstIssueField } from "@/lib/letter-store/request-errors";
 import { SEAL_BODY_MAX_CHARS } from "@/lib/letter-store/body-limit";
 import {
   LIMITED_RESPONSE,
@@ -171,15 +172,4 @@ export async function POST(request: Request): Promise<Response> {
     // Any other failure is dropped and answered with the fixed 500 body.
     return json(500, INTERNAL);
   }
-}
-
-/**
- * The name of the first failing field in a Zod error, for `invalid_body`. No
- * submitted value is read, so nothing is echoed back.
- */
-function firstIssueField(error: z.ZodError): string {
-  const head = error.issues[0]?.path[0];
-  return typeof head === "string" || typeof head === "number"
-    ? String(head)
-    : "body";
 }

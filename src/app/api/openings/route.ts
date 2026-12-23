@@ -35,6 +35,7 @@ import {
   TOO_LARGE,
   invalidBody,
 } from "@/lib/letter-store/http";
+import { firstIssueField } from "@/lib/letter-store/request-errors";
 import { decodeBase64url, isLetterId } from "@/lib/seal-format";
 import {
   LIMITED_RESPONSE,
@@ -219,18 +220,4 @@ function decodesToExactly(s: string, n: number): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * The name of the first failing field in a Zod error, for the `invalid_body`
- * response. Uses the first issue's path head (e.g. `nonce`), falling back to
- * `body` when the issue has no path (a top-level type or unknown-key error). No
- * submitted value is read, so nothing can be echoed back (R8.3).
- */
-function firstIssueField(error: z.ZodError): string {
-  const first = error.issues[0];
-  const head = first?.path[0];
-  return typeof head === "string" || typeof head === "number"
-    ? String(head)
-    : "body";
 }

@@ -23,6 +23,7 @@
 // nothing from src/lib/db. The functions are internal to src/lib/crypto and
 // are not re-exported from index.ts.
 
+import { concatBytes, toArrayBufferView } from "./bytes";
 import type { BackupKeyBytes } from "./errors";
 
 /** Info strings, fixed per crypto.md. Never change the meaning of one. */
@@ -36,37 +37,6 @@ const DEK_BYTES = 32;
 const PRF_OUTPUT_BYTES = 32;
 
 const utf8 = new TextEncoder();
-
-/**
- * Copy bytes into a fresh `ArrayBuffer`-backed `Uint8Array`. WebCrypto's
- * typings require a `BufferSource` whose buffer is an `ArrayBuffer` (not a
- * possibly-shared `ArrayBufferLike`), so copying guarantees the right backing
- * store regardless of where the input came from.
- */
-function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(bytes.length);
-  out.set(bytes);
-  return out;
-}
-
-/**
- * Concatenate byte arrays into one fresh `ArrayBuffer`-backed Uint8Array. Used
- * to build HKDF input keying material (`ikm = a ‖ b`). The inputs are not
- * mutated.
- */
-function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-  let total = 0;
-  for (const p of parts) {
-    total += p.length;
-  }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const p of parts) {
-    out.set(p, offset);
-    offset += p.length;
-  }
-  return out;
-}
 
 /**
  * Derive a non-extractable AES-256-GCM key from input keying material via
