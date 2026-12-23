@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { formatRemaining } from "@/components/live/format";
+import { startRemainingTimer } from "@/components/live/remaining-timer";
 import paper from "@/components/ui/paper.module.css";
 import {
   browserTimeZone,
@@ -21,10 +23,14 @@ import styles from "./reveal.module.css";
  * displayed date comes from the one letter-date module in the browser's own zone,
  * the zone the letter was sealed in.
  *
- * The countdown is a DISPLAY-ONLY convenience driven by the browser clock. The
- * client clock never decides whether the letter may open (crypto.md: "The
- * client clock never decides"). When the browser clock reaches `opensAt`, the
- * countdown stops at zero and a "Try again" control appears; pressing it
+ * The time left is written in its two largest units, such as "3 months and
+ * 4 days", in the same words as the Keep step of the Seal_Page. It is written
+ * again at most once a minute, and each second only in the last minute.
+ *
+ * It is a DISPLAY-ONLY convenience driven by the browser clock. The client
+ * clock never decides whether the letter may open (crypto.md: "The client clock
+ * never decides"). When the browser clock reaches `opensAt`, the updates stop
+ * and a "Try again" control takes the line's place; pressing it
  * dispatches `START`, which asks the server again. The server, holding the
  * time-lock secret, is the only authority on whether the letter opens.
  *
@@ -33,23 +39,40 @@ import styles from "./reveal.module.css";
  */
 
 /**
- * Whole seconds between `now` and `opensAt`, clamped at zero, rounded up so the
- * countdown never shows zero before the instant. Same rule as `remainingSeconds`
- * in `live/clock.ts` (display only).
+ * The time-left line, for example "It opens in 3 months and 4 days." Pure, so
+ * the wording is testable without a clock. Returns "" once the opening time has
+ * passed, and for an opening time that is not a date.
  */
-function remainingSecondsFrom(opensAtMs: number, nowMs: number): number {
-  return Math.max(0, Math.ceil((opensAtMs - nowMs) / 1000));
+export function stillSealedRemainingText(opensAtMs: number, nowMs: number): string {
+  const remaining = formatRemaining(nowMs, opensAtMs);
+  return remaining === ""
+    ? ""
+    : REVEAL_COPY.sealedRemaining.replace("{remaining}", remaining);
 }
 
 /**
- * The countdown line: minutes and seconds left. Pure,
- * so the formatting is testable without a clock.
+ * Runs the display-only countdown on the browser clock. Calls `onNow` with the
+ * current time at once and at every update, and `onZero` once when the opening
+ * time is reached. `onZero` is never called when the countdown starts at or
+ * after the opening time. Returns a function that stops it.
  */
-export function preciseRemainingText(opensAtMs: number, nowMs: number): string {
-  const total = remainingSecondsFrom(opensAtMs, nowMs);
-  return REVEAL_COPY.sealedRemainingSeconds
-    .replace("{minutes}", String(Math.floor(total / 60)))
-    .replace("{seconds}", String(total % 60));
+export function startCountdown(
+  opensAtMs: number,
+  onNow: (nowMs: number) => void,
+  onZero: () => void,
+): () => void {
+  let zeroDue = opensAtMs > Date.now();
+  return startRemainingTimer(
+    () => opensAtMs - Date.now(),
+    () => {
+      const now = Date.now();
+      onNow(now);
+      if (zeroDue && now >= opensAtMs) {
+        zeroDue = false;
+        onZero();
+      }
+    },
+  );
 }
 
 export type StillSealedProps = {
@@ -77,29 +100,15 @@ export function StillSealed({
   }, [onZero]);
 
   // Display-only countdown. Seeded to `opensAt` so the first server-rendered
-  // frame shows a stable value, then ticked from the browser clock on the
+  // frame shows a stable value, then updated from the browser clock on the
   // client. The clock here only drives what the reader sees; it never gates
   // opening.
   const [nowMs, setNowMs] = useState(opensAtMs);
 
-  useEffect(() => {
-    // Whether the countdown was above zero when this view mounted. Only then
-    // may `onZero` fire, and only once.
-    const startedAbove = Date.now() < opensAtMs;
-    let zeroSent = false;
-    const tick = () => {
-      const now = Date.now();
-      setNowMs(now);
-      if (startedAbove && !zeroSent && now >= opensAtMs) {
-        zeroSent = true;
-        clearInterval(timer);
-        onZeroRef.current?.();
-      }
-    };
-    const timer = setInterval(tick, 1000);
-    tick();
-    return () => clearInterval(timer);
-  }, [opensAtMs]);
+  useEffect(
+    () => startCountdown(opensAtMs, setNowMs, () => onZeroRef.current?.()),
+    [opensAtMs],
+  );
 
   const atZero = nowMs >= opensAtMs;
 
@@ -107,7 +116,7 @@ export function StillSealed({
   const zone: LetterZone = letterZoneFor("live", opensAt, browserTimeZone());
   const dateText = formatLetterDate(opensAt, zone);
   const bodyText = REVEAL_COPY.sealedBody.replace("{date}", dateText);
-  const remainingText = preciseRemainingText(opensAtMs, nowMs);
+  const remainingText = stillSealedRemainingText(opensAtMs, nowMs);
 
   return (
     <section className={`${paper.paper} ${styles.sealed}`} data-paper="">
