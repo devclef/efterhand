@@ -7,7 +7,7 @@
 // never revealed to a request that could not have been well-formed:
 //
 //   1. Content-Length > 100,000            -> 413 {"error":"too_large"}
-//   2. body text length > 100,000          -> 413 {"error":"too_large"}
+//   2. body bytes > 100,000 (streamed)    -> 413 {"error":"too_large"}
 //   3. body is not JSON                     -> 400 invalid_body field="body"
 //   4. body fails the Zod shape/field rules -> 400 invalid_body field=<path>
 //   5. ciphertext decodes to > 65,536 bytes -> 413 {"error":"too_large"}
@@ -118,6 +118,29 @@ function insertResult(
   };
 }
 
+/**
+ * A chunked stream body of `chunkCount` chunks of 10,000 bytes, far over the
+ * 100,000-byte cap, that records how many chunks were pulled.
+ */
+function oversizedStream(chunkCount = 1_000) {
+  const state = { pulled: 0, cancelled: false };
+  const chunk = new TextEncoder().encode("x".repeat(10_000));
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (state.pulled < chunkCount) {
+        controller.enqueue(chunk);
+        state.pulled += 1;
+      } else {
+        controller.close();
+      }
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  return { stream, state };
+}
+
 async function bodyOf(res: Response): Promise<unknown> {
   return res.json();
 }
@@ -209,13 +232,49 @@ describe("413 — too large, checked before anything else", () => {
     expect(insertOpeningSpy).not.toHaveBeenCalled();
   });
 
-  it("returns 413 when the body text exceeds 100,000 characters", async () => {
+  it("returns 413 when the body exceeds 100,000 bytes", async () => {
     // Oversized body text regardless of the (unset/short) Content-Length.
     const huge = "x".repeat(100_001);
     const res = await POST(postJson(huge));
     expect(res.status).toBe(413);
     expect(await bodyOf(res)).toEqual({ error: "too_large" });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(findLetterSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no Content-Length", {}],
+    ["a false small Content-Length", { "Content-Length": "10" }],
+  ])("an oversized chunked stream body with %s gives 413 without reading it whole", async (_label, headers: Record<string, string>) => {
+    const { stream, state } = oversizedStream();
+    const res = await POST(
+      new Request("http://x/api/openings", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    // The 11th 10,000-byte chunk passes the cap; the rest is never pulled.
+    expect(state.cancelled).toBe(true);
+    expect(state.pulled).toBeLessThan(20);
+    expect(findLetterSpy).not.toHaveBeenCalled();
+  });
+
+  it("a body under 100,000 characters but over 100,000 bytes gives 413", async () => {
+    // 50,001 two-byte characters: about 50,000 characters but over 100,000
+    // bytes, so only a byte cap refuses it.
+    const res = await POST(
+      new Request("http://x/api/openings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pad: "é".repeat(50_001) }),
+      }),
+    );
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
     expect(findLetterSpy).not.toHaveBeenCalled();
   });
 

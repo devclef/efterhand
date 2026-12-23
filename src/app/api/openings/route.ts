@@ -10,8 +10,8 @@
 // Checks run STRICTLY in the design order, so a large or malformed request is
 // rejected before any database work, and the existence of a letter is never
 // revealed to a request that could not have been well-formed anyway:
-//   1. too large (Content-Length or body text over 100,000 chars) -> 413
-//   2. body is not JSON                                            -> 400
+//   1. too large (body over 100,000 bytes)                        -> 413
+//   2. body is not UTF-8 or not JSON                               -> 400
 //   3. body fails the Zod shape/field constraints                 -> 400
 //   4. ciphertext decodes to more than 65,536 bytes               -> 413
 //   5. letterId malformed or unknown                              -> 404
@@ -19,6 +19,9 @@
 //   7. insert succeeds                                            -> 201
 // Client_Limit runs first and counts every attempt; the byte and per-letter
 // budgets are taken as soon as their input is known. Any refusal -> 429 busy.
+// Check 1 counts the bytes as the body streams in and stops reading once it
+// passes the cap, whatever `Content-Length` says. A declared length over the
+// cap is refused before reading, as a fast path only.
 // Any unexpected throw becomes a fixed 500 with the error dropped (R8.6).
 //
 // Every response — success and error — carries `Cache-Control: no-store` via
@@ -38,6 +41,11 @@ import {
   invalidBody,
 } from "@/lib/letter-store/http";
 import { firstIssueField } from "@/lib/letter-store/request-errors";
+import {
+  OPENINGS_BODY_MAX_BYTES,
+  declaresTooLarge,
+  readBodyCapped,
+} from "@/lib/letter-store/body-limit";
 import { decodeBase64url, isLetterId } from "@/lib/seal-format";
 import {
   LIMITED_RESPONSE,
@@ -53,12 +61,6 @@ import {
 // request: never statically cached, always run on the Node.js runtime.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-// The maximum accepted request size, applied to both the declared
-// `Content-Length` and the decoded body text length (R-size). A sealed recall
-// record is small; this is a defensive upper bound that rejects abuse before
-// any JSON parse or database work.
-const MAX_BODY_CHARS = 100_000;
 
 // The maximum accepted ciphertext size in bytes. 65,536 is accepted; one more
 // byte is rejected. This mirrors the `openings_ciphertext_len` CHECK so an
@@ -86,7 +88,7 @@ const bodySchema = z.object({
 /**
  * Record an encrypted recall-answer record for a letter.
  *
- * @param request The incoming request. Its body is read as text, size-checked,
+ * @param request The incoming request. Its body is read under a byte cap,
  *   then parsed as JSON and validated.
  * @returns A JSON response per the design Routes table.
  */
@@ -102,18 +104,20 @@ export async function POST(request: Request): Promise<Response> {
       return limited();
     }
 
-    // (1) Size: reject before reading or parsing anything larger than the
-    // bound, using the declared Content-Length first (cheap) and the actual
-    // body text length second (authoritative).
-    const declaredLength = Number(request.headers.get("content-length"));
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_CHARS) {
+    // (1) Size in bytes: reject before parsing anything larger than the bound.
+    // A sealed recall record is small; the cap rejects abuse before any JSON
+    // parse or database work. The declared Content-Length is a fast path; the
+    // streamed byte count is the authoritative check.
+    if (declaresTooLarge(request, OPENINGS_BODY_MAX_BYTES)) {
       return json(413, TOO_LARGE);
     }
-
-    const bodyText = await request.text();
-    if (bodyText.length > MAX_BODY_CHARS) {
-      return json(413, TOO_LARGE);
+    const body = await readBodyCapped(request, OPENINGS_BODY_MAX_BYTES);
+    if (!body.ok) {
+      return body.error === "too_large"
+        ? json(413, TOO_LARGE)
+        : json(400, invalidBody("body"));
     }
+    const bodyText = body.text;
 
     // (2) JSON: a body that is not valid JSON is a bad request.
     let parsed: unknown;

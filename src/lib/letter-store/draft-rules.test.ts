@@ -8,7 +8,6 @@ import {
   PREPARE_LOCK_KEY,
   draftIsFresh,
 } from "./draft-rules";
-import { SEAL_LOCK_KEY } from "./seal-lock";
 
 const base = new Date("2026-11-01T12:00:00.000Z").getTime();
 const at = (ms: number) => new Date(base + ms);
@@ -23,10 +22,8 @@ describe("draft rule constants", () => {
     expect(PREPARE_ID_ATTEMPTS).toBe(3);
   });
 
-  it("uses a prepare lock key that differs from the seal lock key", () => {
+  it("keeps the prepare lock key", () => {
     expect(PREPARE_LOCK_KEY).toBe(70601);
-    expect(SEAL_LOCK_KEY).toBe(70602);
-    expect(PREPARE_LOCK_KEY).not.toBe(SEAL_LOCK_KEY);
   });
 });
 

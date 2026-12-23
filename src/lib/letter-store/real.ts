@@ -11,7 +11,7 @@
 // `letter_drafts` and `letters` tables.
 //
 // Import boundary: this module imports `@/lib/db/client`, `@/lib/db/schema/letters`,
-// `@/lib/seal-format` and the letter-store `errors`, `seal-lock` and
+// `@/lib/seal-format` and the letter-store `errors`, `drafts` and
 // `draft-rules` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
 // No `console.*`: driver errors are replaced with value-free errors.
@@ -33,7 +33,7 @@ import {
   meetsRealLock,
   parseEnvelope,
 } from "@/lib/seal-format";
-import { SEAL_LOCK_KEY } from "@/lib/letter-store/seal-lock";
+import { sweepExpiredDrafts } from "@/lib/letter-store/drafts";
 import { draftIsFresh } from "@/lib/letter-store/draft-rules";
 import {
   LetterStoreError,
@@ -84,8 +84,9 @@ export interface RealLetterRow {
  *
  * The envelope is parsed and its hash re-checked first, before any database
  * access. Then one transaction runs, in this order:
- *   1. Take `pg_advisory_xact_lock(SEAL_LOCK_KEY)`.
- *   2. Read `clock_timestamp()` once. That is the server time `now`.
+ *   1. Read `clock_timestamp()` once. That is the server time `now`.
+ *   2. Sweep expired drafts with `sweepExpiredDrafts`, leaving this letter's
+ *      draft alone. Drafts other seals hold are skipped, not waited on.
  *   3. The header `sealedAt` must be within `SEALED_AT_TOLERANCE_MS` of `now`
  *      and not later than `opensAt`, else `envelope`.
  *   4. Lock the draft row in `letter_drafts` (`SELECT ... FOR UPDATE`). No row,
@@ -95,6 +96,11 @@ export interface RealLetterRow {
  *   6. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
  *   7. Insert into `letters` with `sealed_at = now` and the draft's
  *      `server_secret`, then delete the draft.
+ *
+ * There is no global lock. The row lock in step 4 is the per-letter lock: two
+ * seals of the same letter queue on it, and the second finds no draft. Seals
+ * of different letters run side by side. The `letters` primary key still
+ * catches a duplicate.
  *
  * Any throw rolls the whole transaction back, so the draft stays in place. A
  * unique-key violation on insert maps to `duplicate_id`. Any other driver error
@@ -124,12 +130,12 @@ export async function storeRealLetter(
   let sealedAt = new Date(0);
   try {
     await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${SEAL_LOCK_KEY})`);
-
       const [clock] = await tx.execute<{ t: Date }>(
         sql`SELECT clock_timestamp() AS t`,
       );
       const now = new Date(clock.t);
+
+      await sweepExpiredDrafts(tx, now, id);
 
       const sealedAtMs = new Date(header.sealedAt).getTime();
       if (
