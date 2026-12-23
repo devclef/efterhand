@@ -7,7 +7,7 @@
  *
  * Every request:
  * - uses only the fixed relative URL for its route, so the browser talks only
- *   to Revenant's own origin and never to anything a letter might name;
+ *   to the app's own origin and never to anything a letter might name;
  * - sends `cache: "no-store"` (a released secret or letter status must never be
  *   cached), `credentials: "same-origin"` and `referrerPolicy: "no-referrer"`
  *   (R7.4, R14.4), carrying no cookies cross-origin and leaking no referrer;

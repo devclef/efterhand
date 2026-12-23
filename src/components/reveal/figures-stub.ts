@@ -13,7 +13,7 @@ import { loadFigures, type FiguresState } from "./figures-api";
 import type { FiguresResponseV1 } from "@/lib/figures/now";
 import type { LoadedFigures } from "@/lib/figures/types";
 
-/** The `revenant-figures-v1` body for every series in `loaded`. */
+/** The figures response body for every series in `loaded`. */
 export function figuresResponseFrom(loaded: LoadedFigures): FiguresResponseV1 {
   const series = [...loaded.series.values()].map((entry) => ({
     metric: { ...entry.metric },

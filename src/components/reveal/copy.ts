@@ -399,7 +399,7 @@ export const REVEAL_COPY = {
   nowRequestFailed: "No newer figure could be reached for this series.",
 
   /**
-   * The series is no longer in Revenant's catalogue or published, so the figure
+   * The series is no longer in the app's catalogue or published, so the figure
    * is missing from the figures response. Only this string may say "no longer
    * published" (issue #250, A3.1).
    */

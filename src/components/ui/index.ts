@@ -1,5 +1,5 @@
 /**
- * Shared presentational primitives for Revenant's pages. All are pure server
+ * Shared presentational primitives for the app's pages. All are pure server
  * components styled from globals.css tokens and co-located CSS modules — no
  * client-side JS, no third-party scripts, fonts or images.
  */
