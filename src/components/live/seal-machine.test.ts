@@ -2,7 +2,7 @@
 // (design.md, Correctness Properties; R15.1, R15.5, R15.10).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   INITIAL_SEAL_STATE,
@@ -67,8 +67,8 @@ const eventArb: fc.Arbitrary<SealEvent> = fc.oneof(
 
 // Feature: 06-lock-and-unlock, Property 15: The Seal_Page never prompts after prepare and seals only once
 describe("Property 15: the Seal_Page never prompts after prepare and seals only once", () => {
-  it("holds for any event sequence starting at write", () => {
-    fc.assert(
+  it("holds for any event sequence starting at write", async () => {
+    await fc.assert(
       fc.property(fc.array(eventArb, { maxLength: 60 }), (events) => {
         let state: SealState = INITIAL_SEAL_STATE;
         let enteredPreparing = 0;

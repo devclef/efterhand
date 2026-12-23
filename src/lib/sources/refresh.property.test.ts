@@ -20,7 +20,7 @@
 // (serialising the parse of a serialisation returns identical bytes, and
 // permuting the input never changes the output).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { CATALOGUE } from "@/lib/figures";
@@ -204,8 +204,8 @@ function hasBackfill(
 
 // Feature: 04-real-figures, Property 6: A refresh never changes what is already committed and refuses backfills
 describe("Property 6: a refresh never rewrites committed figures and refuses backfills", () => {
-  it("every existing figure survives unchanged on ok:true, and any backfill forces ok:false with no figures", () => {
-    fc.assert(
+  it("every existing figure survives unchanged on ok:true, and any backfill forces ok:false with no figures", async () => {
+    await fc.assert(
       fc.property(existingArb, freshArb, (existing, fresh) => {
         const result = mergeRefresh(existing, fresh);
         const expectBackfill = hasBackfill(existing, fresh);
@@ -262,8 +262,8 @@ function serialisedOrder(text: string): [string, string][] {
 
 // Feature: 04-real-figures, Property 7: Serialisation is deterministic, ordered and stable
 describe("Property 7: serialiseFigureFile is deterministic, ordered and stable", () => {
-  it("produces identical, catalogue-then-period-ordered bytes regardless of input order, and round-trips through parse", () => {
-    fc.assert(
+  it("produces identical, catalogue-then-period-ordered bytes regardless of input order, and round-trips through parse", async () => {
+    await fc.assert(
       fc.property(existingArb, (figures) => {
         const text = serialiseFigureFile(figures);
 

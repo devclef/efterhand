@@ -25,7 +25,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { ChangeLine } from "./ChangeLine";
 import { answerText } from "@/components/ceremony/recall/answer-text";
@@ -162,8 +162,8 @@ function normalise(
 
 // Feature: 03-persona-demo, Property 20: A rise and a fall render the same markup
 describe("Property 20: a rise and a fall render the same markup (R11.8, R16.4)", () => {
-  it("renders structurally identical markup except for magnitude, direction word and sign", () => {
-    fc.assert(
+  it("renders structurally identical markup except for magnitude, direction word and sign", async () => {
+    await fc.assert(
       fc.property(
         // The then value (non-zero so a percent is defined for both directions)
         // and the size of the move. Two or three fraction digits, bounded
@@ -375,8 +375,8 @@ function renderEntry(
 
 // Feature: 05-reveal-ceremony, Property 11: The line's range comes from then and now only
 describe("Property 11: the line's range comes from then and now only (R12.2)", () => {
-  it("gives every Mark the same range, padding and then and now positions", () => {
-    fc.assert(
+  it("gives every Mark the same range, padding and then and now positions", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           thenScaled: fc.integer({ min: 0, max: 9999999 }),
@@ -419,8 +419,8 @@ describe("Property 11: the line's range comes from then and now only (R12.2)", (
 
 // Feature: 05-reveal-ceremony, Property 12: A Mark outside the range sits at an edge that looks the same on both sides
 describe("Property 12: a Mark outside the range sits at an edge that looks the same on both sides (R12.3)", () => {
-  it("puts both out-of-range Marks on an edge, with identical markup otherwise", () => {
-    fc.assert(
+  it("puts both out-of-range Marks on an edge, with identical markup otherwise", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           thenScaled: fc.integer({ min: 1000, max: 9999999 }),
@@ -456,8 +456,8 @@ describe("Property 12: a Mark outside the range sits at an edge that looks the s
 });
 
 describe("Property 20 (whole entry): a rise and its mirror fall render the same entry (R10.2-R10.4)", () => {
-  it("renders the whole comparable entry with only allowed styles, mirrored positions and identical skeletons", () => {
-    fc.assert(
+  it("renders the whole comparable entry with only allowed styles, mirrored positions and identical skeletons", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           thenScaled: fc.integer({ min: 1000, max: 9999999 }),
@@ -685,8 +685,8 @@ describe("Property 15: the static render is the final state (R9.1, R9.7, R9.8, R
     vi.unstubAllGlobals();
   });
 
-  it("shows every label, stamp face, source and change line, with or without a record", () => {
-    fc.assert(
+  it("shows every label, stamp face, source and change line, with or without a record", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           thenScaled: fc.integer({ min: 1000, max: 9999999 }),
@@ -746,8 +746,8 @@ describe("Property 15: the static render is the final state (R9.1, R9.7, R9.8, R
 });
 
 describe("Property 17: figures stay in payload order (R9.3, R12.1)", () => {
-  it("keeps the payload's order whatever the values and Marks are", () => {
-    fc.assert(
+  it("keeps the payload's order whatever the values and Marks are", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           thenScaled: fc.integer({ min: 1000, max: 9999999 }),
@@ -784,8 +784,8 @@ describe("Property 17: figures stay in payload order (R9.3, R12.1)", () => {
 });
 
 describe("Property 18: not-comparable and unavailable entries draw no line (R9.6)", () => {
-  it("draws no Number_Line and no Mark, and keeps the FigureLine markup of each figure", () => {
-    fc.assert(
+  it("draws no Number_Line and no Mark, and keeps the FigureLine markup of each figure", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           markK: fc.integer({ min: 0, max: 200000 }),

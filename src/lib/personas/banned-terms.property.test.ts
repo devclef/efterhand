@@ -12,7 +12,7 @@
 // `fc.assert(fc.property)` with { numRuns: 100 }, no network and no I/O.
 // findBannedTerms is pure.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -123,8 +123,8 @@ function newlinesIn(text: string): number {
 
 // Feature: 18-persona-dates, Property 6: Banned terms match by their rule
 describe("Property 6: banned terms match by their rule", () => {
-  it("finds every entry at a word start, as written, with its line", () => {
-    fc.assert(
+  it("finds every entry at a word start, as written, with its line", async () => {
+    await fc.assert(
       fc.property(
         prefixArb,
         termArb,
@@ -153,8 +153,8 @@ describe("Property 6: banned terms match by their rule", () => {
     );
   });
 
-  it("does not match poll or polls when a letter or digit follows", () => {
-    fc.assert(
+  it("does not match poll or polls when a letter or digit follows", async () => {
+    await fc.assert(
       fc.property(
         prefixArb,
         fc.constantFrom("poll", "polls"),
@@ -172,8 +172,8 @@ describe("Property 6: banned terms match by their rule", () => {
     );
   });
 
-  it("does not match a term that starts inside another word", () => {
-    fc.assert(
+  it("does not match a term that starts inside another word", async () => {
+    await fc.assert(
       fc.property(
         termArb,
         variantArb,

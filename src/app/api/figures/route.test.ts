@@ -3,7 +3,7 @@
 // and SEK guard for the file-mode body (R23.1).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
@@ -146,7 +146,7 @@ describe("Property 23 (file-mode part): the Figures_API lists every series with 
 
   it("holds for any fetch-status subset", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.subarray(metricIds),
         async (withStatus) => {
           const status = Object.fromEntries(

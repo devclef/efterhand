@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   canGoBack,
@@ -33,8 +33,8 @@ const stepArb = fc.constantFrom(...ALL_STEPS);
 
 // Feature: 19-real-sealing-stepper, Property 4: Step lookups read only the mode's list
 describe("Property 4: step lookups read only the mode's list", () => {
-  it("gives each position in the mode's list its own index and name, with 3 steps in real and 6 in demo", () => {
-    fc.assert(
+  it("gives each position in the mode's list its own index and name, with 3 steps in real and 6 in demo", async () => {
+    await fc.assert(
       fc.property(modeArb, (mode) => {
         const steps = stepsFor(mode);
         const names = stepNamesFor(mode);
@@ -50,8 +50,8 @@ describe("Property 4: step lookups read only the mode's list", () => {
     );
   });
 
-  it("offers Back in real mode only on seal while not sealed", () => {
-    fc.assert(
+  it("offers Back in real mode only on seal while not sealed", async () => {
+    await fc.assert(
       fc.property(stepArb, (step) => {
         expect(canGoBack(step, false, "real")).toBe(step === "seal");
       }),
@@ -59,8 +59,8 @@ describe("Property 4: step lookups read only the mode's list", () => {
     );
   });
 
-  it("returns -1 and an empty name for a step outside the mode's list", () => {
-    fc.assert(
+  it("returns -1 and an empty name for a step outside the mode's list", async () => {
+    await fc.assert(
       fc.property(modeArb, stepArb, (mode, step) => {
         fc.pre(!stepsFor(mode).includes(step));
         expect(stepIndex(step, mode)).toBe(-1);

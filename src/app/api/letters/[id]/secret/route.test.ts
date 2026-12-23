@@ -19,7 +19,7 @@
 // `findLetter` is mocked, so no database is touched. `isLetterId`,
 // `isOpenable`, `encodeBase64url` and the `http` helpers are the real modules.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LetterRow } from "@/lib/letter-store/queries";
 import { encodeBase64url } from "@/lib/seal-format";
@@ -269,7 +269,7 @@ const nonLetterId = fc
 describe("Property 16 — the server clock decides GET /api/letters/[id]/secret", () => {
   it("returns 200 {serverSecret} iff dbNow>=opensAt, else 403 {opensAt}, ignoring any client time", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         timeMs,
         timeMs,
         fc.boolean(),
@@ -328,7 +328,7 @@ describe("Property 17 — 404s are indistinguishable on GET /api/letters/[id]/se
     const canonicalBody = await canonical.clone().text();
 
     await fc.assert(
-      fc.asyncProperty(nonLetterId, async (id) => {
+      fc.property(nonLetterId, async (id) => {
         findLetterSpy.mockClear();
         const res = await GET(new Request("http://x/l/secret"), ctx(id));
         expect(res.status).toBe(404);

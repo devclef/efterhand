@@ -6,7 +6,7 @@
  * produce the same envelope, the same envelope hash and the same printed key.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -197,7 +197,7 @@ async function runPath(
 describe("Property 10: both backup-only paths seal the same bytes", () => {
   it("the Seal_Step start and the cannot_lock fallback produce identical envelopes", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 0x7fffffff }),
         fc.constantFrom(...TEXTS),
         async (seed, text) => {

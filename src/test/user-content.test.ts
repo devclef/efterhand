@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { textOutsideUserContent } from "./user-content";
 
@@ -75,8 +75,8 @@ function expectedOutside(nodes: TreeNode[], insideUserContent = false): string[]
 
 describe("textOutsideUserContent", () => {
   // Feature: 10-own-questions, Property 1: Rendered checks see only Our_Copy
-  it("property: returns exactly the text outside every data-user-content element, in order", () => {
-    fc.assert(
+  it("property: returns exactly the text outside every data-user-content element, in order", async () => {
+    await fc.assert(
       fc.property(fc.array(nodeArb(3), { maxLength: 4 }), (roots) => {
         const html = roots.map(render).join("");
         expect(textOutsideUserContent(html)).toEqual(expectedOutside(roots));

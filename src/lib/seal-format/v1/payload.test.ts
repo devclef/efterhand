@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { canonicalize } from "../canonical-json";
 import { parsePayload } from "../registry";
 import { payloadV1Schema, type PayloadV1 } from "./payload";
@@ -203,8 +203,8 @@ const validPayloadArb: fc.Arbitrary<PayloadV1> = fc
 
 // Feature: 02-sealed-letters, Property 1: Payload round trip
 describe("Property 1: valid payloads round-trip through canonicalize + parsePayload", () => {
-  it("parsePayload(JSON.parse(canonicalize(p))) deep-equals p", () => {
-    fc.assert(
+  it("parsePayload(JSON.parse(canonicalize(p))) deep-equals p", async () => {
+    await fc.assert(
       fc.property(validPayloadArb, (p) => {
         const round = parsePayload(JSON.parse(canonicalize(p)));
         expect(round.ok).toBe(true);
@@ -216,8 +216,8 @@ describe("Property 1: valid payloads round-trip through canonicalize + parsePayl
     );
   });
 
-  it("preserves figure value strings and written_as_of exactly", () => {
-    fc.assert(
+  it("preserves figure value strings and written_as_of exactly", async () => {
+    await fc.assert(
       fc.property(validPayloadArb, (p) => {
         const round = parsePayload(JSON.parse(canonicalize(p)));
         expect(round.ok).toBe(true);
@@ -581,8 +581,8 @@ const mutations: ReadonlyArray<readonly [string, Mutation]> = [
 // Feature: 02-sealed-letters, Property 2: Invalid payloads are rejected with a field path
 describe("Property 2: a single mutation to a valid payload is rejected with a field path", () => {
   for (const [label, mutate] of mutations) {
-    it(`rejects: ${label}`, () => {
-      fc.assert(
+    it(`rejects: ${label}`, async () => {
+      await fc.assert(
         fc.property(validPayloadArb, (p) => {
           const mutated = mutate(p);
           // The mutation did not apply to this payload (e.g. no figures to

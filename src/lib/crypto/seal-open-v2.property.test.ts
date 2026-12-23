@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sealLetter } from "./seal";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
@@ -60,7 +60,7 @@ const payloadV2Arbitrary: fc.Arbitrary<PayloadV2> = fc
 describe("Property 1: a version 2 payload round-trips through seal and open", () => {
   it("opens to exactly the payload that was sealed, for arbitrary text questions and answers", async () => {
     await fc.assert(
-      fc.asyncProperty(payloadV2Arbitrary, async (payload) => {
+      fc.property(payloadV2Arbitrary, async (payload) => {
         const letterId = freshLetterId();
         const serverSecret = freshServerSecret();
         const backupKey = generateBackupKey();

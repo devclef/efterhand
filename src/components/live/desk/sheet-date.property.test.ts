@@ -8,7 +8,7 @@
 //
 // Validates: Requirements W4.2, W12.2.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -81,8 +81,8 @@ function expectedSheet(day: string): string {
 
 // Feature: 14-write-desk, Property 6: The date formatters name the calendar day of the instant
 describe("sheet date formatters (Property 6, spec 14 W4.2, W12.2)", () => {
-  it("names the calendar day of the instant in the zone, for any instant from 2000 to 2100", () => {
-    fc.assert(
+  it("names the calendar day of the instant in the zone, for any instant from 2000 to 2100", async () => {
+    await fc.assert(
       fc.property(instantArb, zoneArb, (instant, zone) => {
         const day = localCalendarDay(instant, zone);
 
@@ -96,8 +96,8 @@ describe("sheet date formatters (Property 6, spec 14 W4.2, W12.2)", () => {
     );
   });
 
-  it("gives the same dated text for the day as for the sheet's day part", () => {
-    fc.assert(
+  it("gives the same dated text for the day as for the sheet's day part", async () => {
+    await fc.assert(
       fc.property(instantArb, zoneArb, (instant, zone) => {
         const day = localCalendarDay(instant, zone);
         const sheet = formatSheetDate(instant, zone);

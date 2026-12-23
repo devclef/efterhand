@@ -5,7 +5,7 @@
 // fast-check runs each property at least 100 times. No DOM, no network.
 
 import { describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { INITIAL_SEAL_STATE, sealReducer } from "../seal-machine";
 import type { SealEvent, SealState } from "../seal-machine";
@@ -78,8 +78,8 @@ const sealEventArb: fc.Arbitrary<SealEvent> = fc.oneof(
 // Feature: 13-the-seal, Property 7: The seal machine accepts each press only in its source state and allows at most two prompts
 describe("Property 7: the seal machine accepts each press only in its source state and allows at most two prompts", () => {
   // Feature: 13-the-seal, Property 7: The seal machine accepts each press only in its source state and allows at most two prompts
-  it("ignores CREATE_PRESS outside write and CONFIRM_PRESS outside created, and enters creating or confirming at most twice between returns to write", () => {
-    fc.assert(
+  it("ignores CREATE_PRESS outside write and CONFIRM_PRESS outside created, and enters creating or confirming at most twice between returns to write", async () => {
+    await fc.assert(
       fc.property(fc.array(sealEventArb, { maxLength: 60 }), (events) => {
         let state: SealState = INITIAL_SEAL_STATE;
         let entriesSinceWrite = 0;
@@ -184,8 +184,8 @@ function draftWriteProblems(draft: WriteDraft) {
 // Feature: 13-the-seal, Property 8: The press is enabled only when the backup choice is made and the input is valid
 describe("Property 8: the press is enabled only when the backup choice is made and the input is valid", () => {
   // Feature: 13-the-seal, Property 8: The press is enabled only when the backup choice is made and the input is valid
-  it("canPress is true if and only if a backup choice is set and validateWrite reports no write problem", () => {
-    fc.assert(
+  it("canPress is true if and only if a backup choice is set and validateWrite reports no write problem", async () => {
+    await fc.assert(
       fc.property(draftArb, (draft) => {
         const expected =
           draft.backupChoice !== null && draftWriteProblems(draft).length === 0;
@@ -195,8 +195,8 @@ describe("Property 8: the press is enabled only when the backup choice is made a
     );
   });
 
-  it("any backup choice sets warningTicked and backupCardTicked as the reducer defines them", () => {
-    fc.assert(
+  it("any backup choice sets warningTicked and backupCardTicked as the reducer defines them", async () => {
+    await fc.assert(
       fc.property(draftArb, backupChoiceArb, (draft, choice) => {
         const next = reduceWriteDraft(draft, {
           type: "BACKUP_CHOICE_CHANGED",
@@ -242,7 +242,7 @@ describe("Property 8: the press is enabled only when the backup choice is made a
 // ---------------------------------------------------------------------------
 
 describe("P5.2: no timer starts the prompt", () => {
-  it("down, tick and cancel alone never call onCreatePress or onConfirmPress", () => {
+  it("down, tick and cancel alone never call onCreatePress or onConfirmPress", async () => {
     const onCreatePress = vi.fn();
     const onConfirmPress = vi.fn();
     const config: PressConfig = {
@@ -257,7 +257,7 @@ describe("P5.2: no timer starts the prompt", () => {
       () => undefined,
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

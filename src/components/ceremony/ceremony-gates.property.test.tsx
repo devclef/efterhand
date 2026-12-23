@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { RecallRecordV2, Draft } from "@/lib/recall";
 import type { PayloadV1 } from "@/lib/seal-format";
@@ -276,8 +276,8 @@ describe("Property 19: every gesture has a plain control (R11.1, R11.4)", () => 
     }
   });
 
-  it("renders the Break the seal button at stage 1, the hold control's plain equivalent", () => {
-    fc.assert(
+  it("renders the Break the seal button at stage 1, the hold control's plain equivalent", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<FlowState>(
           { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 },
@@ -291,8 +291,8 @@ describe("Property 19: every gesture has a plain control (R11.1, R11.4)", () => 
     );
   });
 
-  it("renders the Look closer button wherever the recall scale can be edited", () => {
-    fc.assert(
+  it("renders the Look closer button wherever the recall scale can be edited", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<FlowState>(
           { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] },
@@ -316,8 +316,8 @@ describe("Property 19: every gesture has a plain control (R11.1, R11.4)", () => 
 
 // Feature: 05-reveal-ceremony, Property 19: Every gesture has a plain control
 describe("Property 19: every running sequence has a visible Skip (R6.3)", () => {
-  it("shows exactly one Skip while a sequence runs and none while none does", () => {
-    fc.assert(
+  it("shows exactly one Skip while a sequence runs and none while none does", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...FLOW_STATES),
         fc.constantFrom(...MODES),
@@ -365,8 +365,8 @@ describe("Property 20: Calm_Mode starts no animation (R11.2, R11.3)", () => {
     expect(planSealBreak({ calm: false }).steps).toHaveLength(4);
   });
 
-  it("settles the figures in calm: stage 3 is close, never figures", () => {
-    fc.assert(
+  it("settles the figures in calm: stage 3 is close, never figures", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<FlowState>({
           tag: "reveal",
@@ -388,8 +388,8 @@ describe("Property 20: Calm_Mode starts no animation (R11.2, R11.3)", () => {
     );
   });
 
-  it("shows the letter text in calm at stage 2, unchanged", () => {
-    fc.assert(
+  it("shows the letter text in calm at stage 2, unchanged", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<FlowState>({
           tag: "reveal",
@@ -456,8 +456,8 @@ describe("Property 21: the same render on the server and the client (R17.3, R8.4
     vi.unstubAllGlobals();
   });
 
-  it("renders identical markup when Math.random and Date.now differ between renders", () => {
-    fc.assert(
+  it("renders identical markup when Math.random and Date.now differ between renders", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...FLOW_STATES),
         fc.constantFrom(...MODES),

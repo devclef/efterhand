@@ -6,7 +6,7 @@
 //
 // Validates: Requirements W5.3.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -30,8 +30,8 @@ const viewportArb = fc.double({
 
 // Feature: 14-write-desk, Property 5: The letter field height stays between its floor and its cap
 describe("deskLetterHeightPx (Property 5, spec 14 W5.3)", () => {
-  it("is at least the floor and at most max(floor, phone cap), and equals the content between them", () => {
-    fc.assert(
+  it("is at least the floor and at most max(floor, phone cap), and equals the content between them", async () => {
+    await fc.assert(
       fc.property(contentArb, viewportArb, (content, viewport) => {
         const cap = Math.max(DESK_LETTER_MIN_PX, letterFieldMaxPx(viewport));
         const height = deskLetterHeightPx(content, viewport);

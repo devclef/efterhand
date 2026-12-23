@@ -15,7 +15,7 @@
 // with { numRuns: 100 }, no network and no I/O. checkLetterText is pure.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { checkLetterText } from "./letter-checks";
 import {
@@ -89,8 +89,8 @@ const KEY = "us-maya";
 
 // Feature: 03-persona-demo, Property 14: Letter text checks catch digits, currency and political terms
 describe("Property 14: checkLetterText passes clean text", () => {
-  it("accepts clean generated text within 1-5,000 code points", () => {
-    fc.assert(
+  it("accepts clean generated text within 1-5,000 code points", async () => {
+    await fc.assert(
       fc.property(cleanTextArb, (text) => {
         expect(checkLetterText(KEY, text, NO_PRICES)).toEqual([]);
       }),
@@ -144,8 +144,8 @@ function mismatch(found: readonly string[], prices: readonly string[]): string {
 
 // Feature: 10-own-questions, Property 21: A persona letter holds exactly its prices
 describe("Property 21: a letter holds exactly its prices", () => {
-  it("passes when each expected price appears once as a phrase", () => {
-    fc.assert(
+  it("passes when each expected price appears once as a phrase", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         pricesArb,
@@ -159,8 +159,8 @@ describe("Property 21: a letter holds exactly its prices", () => {
     );
   });
 
-  it("fails when one expected price loses its phrase", () => {
-    fc.assert(
+  it("fails when one expected price loses its phrase", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         pricesArb,
@@ -182,8 +182,8 @@ describe("Property 21: a letter holds exactly its prices", () => {
     );
   });
 
-  it("fails when one expected price is stated twice", () => {
-    fc.assert(
+  it("fails when one expected price is stated twice", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         pricesArb,
@@ -205,8 +205,8 @@ describe("Property 21: a letter holds exactly its prices", () => {
     );
   });
 
-  it("fails on any digit outside the phrases", () => {
-    fc.assert(
+  it("fails on any digit outside the phrases", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         pricesArb,
@@ -227,8 +227,8 @@ describe("Property 21: a letter holds exactly its prices", () => {
     );
   });
 
-  it("fails on any currency symbol outside the phrases", () => {
-    fc.assert(
+  it("fails on any currency symbol outside the phrases", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         pricesArb,
@@ -272,8 +272,8 @@ describe("Property 14: inserting a currency word fails and names the key", () =>
     );
   });
 
-  it("any whole currency word at any position is caught", () => {
-    fc.assert(
+  it("any whole currency word at any position is caught", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         fc.constantFrom(...Object.values(CURRENCY_WORD_EXAMPLES)),
@@ -310,8 +310,8 @@ function recase(term: string, mask: readonly boolean[]): string {
 const SUFFIX_LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
 describe("Property 14: inserting an election/party term fails and names it", () => {
-  it("any term, random case, optional suffix, at a word start is caught", () => {
-    fc.assert(
+  it("any term, random case, optional suffix, at a word start is caught", async () => {
+    await fc.assert(
       fc.property(
         cleanTextArb,
         fc.constantFrom(...ELECTION_PARTY_TERMS),
@@ -380,8 +380,8 @@ describe("Property 14: inserting an election/party term fails and names it", () 
 // term with no separator, then a trailing space.
 
 describe("Property 14: a term in the middle of a word does not fail", () => {
-  it("prefixing a term with letters prevents the word-start match", () => {
-    fc.assert(
+  it("prefixing a term with letters prevents the word-start match", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...ELECTION_PARTY_TERMS),
         // 1-6 lowercase letters glued before the term, so the term starts
@@ -448,9 +448,9 @@ describe("Property 7: clean text matches no banned term", () => {
     }
   });
 
-  it("text of clean and negative words matches no banned term and passes checkLetterText", () => {
+  it("text of clean and negative words matches no banned term and passes checkLetterText", async () => {
     const vocabulary = [...CLEAN_WORDS, ...NEGATIVE_WORDS];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc
           .array(fc.constantFrom(...vocabulary), { minLength: 3, maxLength: 40 })

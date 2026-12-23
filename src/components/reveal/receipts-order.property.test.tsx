@@ -11,7 +11,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { MotionProvider } from "@/components/ceremony/motion";
 import { SkipProvider } from "@/components/ceremony/skip";
@@ -226,8 +226,8 @@ const directionArb = fc.constantFrom<Direction>(...DIRECTIONS);
 
 // Feature: 16-remember-first, Property 8: The receipts order does not depend on direction
 describe("Property 8: the receipts order does not depend on direction", () => {
-  it("renders the same block order for every direction, for any figure set", () => {
-    fc.assert(
+  it("renders the same block order for every direction, for any figure set", async () => {
+    await fc.assert(
       fc.property(pickedArb, (picked) => {
         useFiguresSpy.mockClear();
         for (const direction of DIRECTIONS) {
@@ -241,8 +241,8 @@ describe("Property 8: the receipts order does not depend on direction", () => {
     );
   });
 
-  it("never wraps the letter in a disclosure, for any direction", () => {
-    fc.assert(
+  it("never wraps the letter in a disclosure, for any direction", async () => {
+    await fc.assert(
       fc.property(pickedArb, directionArb, (picked, direction) => {
         const markup = renderStage3(picked, direction);
         expect(markup).not.toContain("data-letter-disclosure");

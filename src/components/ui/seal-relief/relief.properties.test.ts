@@ -120,8 +120,8 @@ function waxOutlinePoints(): Pt[] {
 
 // Feature: 13-the-seal, Property 1: Relief is deterministic and total
 describe("Property 1: relief is deterministic and total", () => {
-  it("the same fingerprint gives deeply equal reliefs and identical strings", () => {
-    fc.assert(
+  it("the same fingerprint gives deeply equal reliefs and identical strings", async () => {
+    await fc.assert(
       fc.property(hash64, (h) => {
         const a = sealRelief(h);
         const b = sealRelief(h);
@@ -137,7 +137,7 @@ describe("Property 1: relief is deterministic and total", () => {
     );
   });
 
-  it("any input that is not exactly 64 lowercase hex characters gives BLANK_RELIEF and does not throw", () => {
+  it("any input that is not exactly 64 lowercase hex characters gives BLANK_RELIEF and does not throw", async () => {
     const notHash = fc.oneof(
       fc.string(),
       fc.integer(),
@@ -148,7 +148,7 @@ describe("Property 1: relief is deterministic and total", () => {
       hash64.map((h) => h.toUpperCase()),
       hash64.map((h) => `${h.slice(0, 63)}g`),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(notHash, (value) => {
         fc.pre(!isFingerprintHex(value));
         expect(sealRelief(value)).toEqual(BLANK_RELIEF);
@@ -160,8 +160,8 @@ describe("Property 1: relief is deterministic and total", () => {
 
 // Feature: 13-the-seal, Property 2: A one-digit change moves a feature, on all 64 digits
 describe("Property 2: a one-digit change moves a feature, on all 64 digits", () => {
-  it("any single hex digit change moves a feature, and the right feature for its position", () => {
-    fc.assert(
+  it("any single hex digit change moves a feature, and the right feature for its position", async () => {
+    await fc.assert(
       fc.property(
         hash64,
         fc.integer({ min: 0, max: 63 }),
@@ -197,8 +197,8 @@ describe("Property 2: a one-digit change moves a feature, on all 64 digits", () 
 
 // Feature: 13-the-seal, Property 3: Relief stays inside the wax and keeps its fixed kind
 describe("Property 3: relief stays inside the wax and keeps its fixed kind", () => {
-  it("has 32 ticks, 32 dots, all fine vertices inside 43.5, no <text>, <image> or <use>", () => {
-    fc.assert(
+  it("has 32 ticks, 32 dots, all fine vertices inside 43.5, no <text>, <image> or <use>", async () => {
+    await fc.assert(
       fc.property(hash64, (h) => {
         const r = relief(h);
         const ticks = r.marks.filter((m) => m.kind === "tick");
@@ -243,7 +243,7 @@ describe("Property 3: relief stays inside the wax and keeps its fixed kind", () 
 
 // Feature: 13-the-seal, Property 12: The Coarse_Layer keeps its fixed structure and ranges
 describe("Property 12: the Coarse_Layer keeps its fixed structure and ranges", () => {
-  it("notch count, ring count, feature count, shapes, clearances and the wax edge", () => {
+  it("notch count, ring count, feature count, shapes, clearances and the wax edge", async () => {
     const waxMin = Math.min(
       ...waxOutlinePoints().map((p) => dist(p, [50, 50])),
     );
@@ -252,7 +252,7 @@ describe("Property 12: the Coarse_Layer keeps its fixed structure and ranges", (
     expect(waxMin).toBeGreaterThanOrEqual(45.79);
     expect(COARSE_MAX_RADIUS).toBeLessThan(waxMin);
 
-    fc.assert(
+    await fc.assert(
       fc.property(hash64, (h) => {
         const { coarse } = relief(h);
         if (!coarse) throw new Error("expected coarse layer");
@@ -318,8 +318,8 @@ describe("Property 12: the Coarse_Layer keeps its fixed structure and ranges", (
 
 // Feature: 13-the-seal, Property 13: The two layers read disjoint digits
 describe("Property 13: the two layers read disjoint digits", () => {
-  it("changing a coarse digit leaves the fine layer unchanged, and changing a fine digit leaves the coarse layer unchanged", () => {
-    fc.assert(
+  it("changing a coarse digit leaves the fine layer unchanged, and changing a fine digit leaves the coarse layer unchanged", async () => {
+    await fc.assert(
       fc.property(
         hash64,
         fc.integer({ min: 0, max: 63 }),
@@ -342,8 +342,8 @@ describe("Property 13: the two layers read disjoint digits", () => {
     );
   });
 
-  it("ticks 0 to 3 and dots 0 to 3 are identical for every fingerprint", () => {
-    fc.assert(
+  it("ticks 0 to 3 and dots 0 to 3 are identical for every fingerprint", async () => {
+    await fc.assert(
       fc.property(hash64, hash64, (h1, h2) => {
         const a = relief(h1);
         const b = relief(h2);
@@ -359,7 +359,7 @@ describe("Property 13: the two layers read disjoint digits", () => {
 
 // Feature: 13-the-seal, Property 14: Coarse and fine mapping is one-to-one on the fine digits
 describe("Property 14: coarse and fine mapping is one-to-one on the fine digits", () => {
-  it("every fine digit has its own mark: changing position p alone moves exactly the mark for p", () => {
+  it("every fine digit has its own mark: changing position p alone moves exactly the mark for p", async () => {
     const seen = new Set<number>();
     for (let p = 8; p <= 63; p++) {
       const idx = markIndexOfDigit(p);
@@ -368,7 +368,7 @@ describe("Property 14: coarse and fine mapping is one-to-one on the fine digits"
     }
     expect(seen.size).toBe(56);
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         hash64,
         fc.integer({ min: 8, max: 63 }),

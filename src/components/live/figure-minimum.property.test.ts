@@ -7,7 +7,7 @@
 // is the rule as written in the spec, not the code under test.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { MAX_FIGURES } from "./constants";
 import { hasSomethingToTestify, validateWrite, type WriteMode } from "./form";
@@ -31,8 +31,8 @@ function oracleHasSomething(questions: readonly string[], figures: number): bool
 
 // Feature: 10-own-questions, Property 6: The figure minimum follows the mode and the questions
 describe("Property 6: a letter needs something to testify about", () => {
-  it("hasSomethingToTestify matches the spec rule for any question set and figure count", () => {
-    fc.assert(
+  it("hasSomethingToTestify matches the spec rule for any question set and figure count", async () => {
+    await fc.assert(
       fc.property(
         questionsArb,
         fc.integer({ min: 0, max: MAX_FIGURES + 1 }),
@@ -45,8 +45,8 @@ describe("Property 6: a letter needs something to testify about", () => {
     );
   });
 
-  it("validateWrite reports nothing_to_testify exactly when nothing is testable, in both modes", () => {
-    fc.assert(
+  it("validateWrite reports nothing_to_testify exactly when nothing is testable, in both modes", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("demo" as const, "real" as const),
         questionsArb,
@@ -80,9 +80,9 @@ describe("Property 6: a letter needs something to testify about", () => {
 
   // Self-reported rows (spec 08 later-tasks, R26) are not figures from the
   // picker. They never count toward what the letter can testify about.
-  it("self-reported rows never change whether something can be testified", () => {
+  it("self-reported rows never change whether something can be testified", async () => {
     const sealingDay = "2026-11-09";
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom("demo" as const, "real" as const),
         questionsArb,

@@ -3,7 +3,7 @@
 // (design.md, Correctness Properties; R15.5, R16.2, R16.4).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { LOCK_DURATION_MS } from "@/lib/seal-format/live-constants";
 
@@ -16,8 +16,8 @@ const isMillisecondZ = (value: string): boolean =>
 
 // Feature: 06-lock-and-unlock, Property 14: Seal times follow the offset formula
 describe("Property 14: seal times follow the offset formula", () => {
-  it("sets sealedAt = clock reading + (serverNow - arrival) and opensAt = sealedAt + 30 s", () => {
-    fc.assert(
+  it("sets sealedAt = clock reading + (serverNow - arrival) and opensAt = sealedAt + 30 s", async () => {
+    await fc.assert(
       fc.property(
         fc.integer(MS_RANGE),
         fc.integer(MS_RANGE),
@@ -55,8 +55,8 @@ describe("Property 14: seal times follow the offset formula", () => {
 
 // Feature: 06-lock-and-unlock, Property 16: The countdown never rises and ends at zero
 describe("Property 16: the countdown never rises and ends at zero", () => {
-  it("is a non-increasing sequence of non-negative integers, and 0 once the corrected clock reaches opensAt", () => {
-    fc.assert(
+  it("is a non-increasing sequence of non-negative integers, and 0 once the corrected clock reaches opensAt", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 4_102_444_800_000 }),
         fc.integer({ min: -86_400_000, max: 86_400_000 }),

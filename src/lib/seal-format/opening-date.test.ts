@@ -2,7 +2,7 @@
 // Property 26, R24.2, R24.3, R24.4, R24.5, R30.5).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   REAL_LOCK_MONTHS,
@@ -158,8 +158,8 @@ describe("module exports", () => {
 
 // Feature: 08-judge-polish, Property 5: Opening dates are local midnight and at least 3 calendar months away
 describe("Property 5: opening dates are local midnight and at least 3 calendar months away", () => {
-  it("holds for every zone, sealing instant and picked date from the earliest date on", () => {
-    fc.assert(
+  it("holds for every zone, sealing instant and picked date from the earliest date on", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...ZONES),
         fc.integer({ min: MIN_2026, max: MAX_2040 }),
@@ -198,8 +198,8 @@ describe("Property 5: opening dates are local midnight and at least 3 calendar m
 
 // Feature: 08-judge-polish, Property 26: The server's real lock boundary
 describe("Property 26: the server's real lock boundary", () => {
-  it("is true from addCalendarMonthsUtc(serverNow, 3) on, and false before it", () => {
-    fc.assert(
+  it("is true from addCalendarMonthsUtc(serverNow, 3) on, and false before it", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: MIN_2026, max: MAX_2040 }),
         fc.integer({ min: 1, max: 10 * DAY_MS }),

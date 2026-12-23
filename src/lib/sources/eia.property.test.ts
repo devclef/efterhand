@@ -20,7 +20,7 @@
 // (data-integrity.md). The parse is pure, so no fetch guard is needed: these
 // tests never build a Fetcher or touch the network.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { cellToDecimal, type Cell } from "./decimal-rule";
@@ -219,8 +219,8 @@ function sortGaps(gaps: readonly SourceGap[]): SourceGap[] {
 
 describe("Property 3: EIA readback — an undamaged workbook parses to its in-window numeric rows", () => {
   // Feature: 04-real-figures, Property 3: EIA readback returns exactly the published in-window cells
-  it("returns exactly the in-window points ascending, each with cellToDecimal's output, over .xls and .xlsx", () => {
-    fc.assert(
+  it("returns exactly the in-window points ascending, each with cellToDecimal's output, over .xls and .xlsx", async () => {
+    await fc.assert(
       fc.property(rowsArb, (rows) => {
         const expected = expectedParse(rows);
         for (const format of FORMATS) {
@@ -245,8 +245,8 @@ describe("Property 3: EIA readback — an undamaged workbook parses to its in-wi
   });
 
   // Feature: 04-real-figures, Property 3: EIA readback returns exactly the published in-window cells
-  it("throws series_mismatch when B2 differs and unit_mismatch when B3 differs", () => {
-    fc.assert(
+  it("throws series_mismatch when B2 differs and unit_mismatch when B3 differs", async () => {
+    await fc.assert(
       fc.property(rowsArb, (rows) => {
         for (const format of FORMATS) {
           // A different B2 series ID: series_mismatch.
@@ -279,7 +279,7 @@ describe("Property 3: EIA readback — an undamaged workbook parses to its in-wi
 
 describe("Property 4: EIA half — emptying or texting in-window value cells only moves those periods to gaps", () => {
   // Feature: 04-real-figures, Property 4: Gaps are reported and never filled
-  it("damaged periods become matching gaps and every surviving point is unchanged (no borrowing)", () => {
+  it("damaged periods become matching gaps and every surviving point is unchanged (no borrowing)", async () => {
     // Generate an all-numeric set of rows, then a damage plan that empties or
     // texts a subset of the IN-WINDOW rows. The surviving points must be byte
     // for byte what the undamaged workbook produced.
@@ -301,7 +301,7 @@ describe("Property 4: EIA half — emptying or texting in-window value cells onl
       maxLength: 25,
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         numericRowsArb,
         damageArb,

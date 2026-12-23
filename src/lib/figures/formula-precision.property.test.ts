@@ -13,7 +13,7 @@
 // work from decimal.ts, so no test value passes through a binary float.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 
@@ -109,8 +109,8 @@ function absolute(d: Decimal): Decimal {
 
 // Feature: 16-remember-first, Property 5: Formula inputs keep the published decimals
 describe("Property 5: formulaInput keeps the stored value at full precision", () => {
-  it("keeps the published decimals and every stored digit", () => {
-    fc.assert(
+  it("keeps the published decimals and every stored digit", async () => {
+    await fc.assert(
       fc.property(publishedValueArb, ({ text, decimals }) => {
         const input = formulaInput(text);
 
@@ -131,8 +131,8 @@ describe("Property 5: formulaInput keeps the stored value at full precision", ()
     );
   });
 
-  it("keeps any canonical decimal value at its stored scale", () => {
-    fc.assert(
+  it("keeps any canonical decimal value at its stored scale", async () => {
+    await fc.assert(
       fc.property(valueArb, (text) => {
         const input = formulaInput(text);
         const dot = text.indexOf(".");
@@ -146,8 +146,8 @@ describe("Property 5: formulaInput keeps the stored value at full precision", ()
 
 // Feature: 16-remember-first, Property 6: Display precision never changes a result
 describe("Property 6: display rounding never changes the change calculation", () => {
-  it("computes the same difference and direction whatever the display decimals", () => {
-    fc.assert(
+  it("computes the same difference and direction whatever the display decimals", async () => {
+    await fc.assert(
       fc.property(
         valueArb,
         valueArb,

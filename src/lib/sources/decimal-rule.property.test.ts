@@ -6,7 +6,7 @@
 // invariants below hold across the whole typed-value space (R5.2, R5.3, R5.4,
 // R5.6, data-integrity.md "full published precision … round only for display").
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { cellToDecimal, type Cell } from "./decimal-rule";
@@ -24,8 +24,8 @@ const MIN_ABS = 1e-6;
 const MAX_ABS = 1e21;
 
 describe("Property 1: the Decimal_Rule is exact and idempotent on typed values", () => {
-  it("for an in-range finite double, returns a plain decimal of <=40 chars that round-trips (unless the noise guard fired)", () => {
-    fc.assert(
+  it("for an in-range finite double, returns a plain decimal of <=40 chars that round-trips (unless the noise guard fired)", async () => {
+    await fc.assert(
       fc.property(
         // Any finite double in the accepted magnitude band, either sign.
         fc
@@ -74,8 +74,8 @@ describe("Property 1: the Decimal_Rule is exact and idempotent on typed values",
     );
   });
 
-  it("is idempotent on a clean decimal literal: cellToDecimal({t:'n', v:Number(D), w:D}) === D", () => {
-    fc.assert(
+  it("is idempotent on a clean decimal literal: cellToDecimal({t:'n', v:Number(D), w:D}) === D", async () => {
+    await fc.assert(
       fc.property(decimalLiteralArb(), (d) => {
         const cell: Cell = { t: "n", v: Number(d), w: d };
         expect(cellToDecimal(cell)).toBe(d);
@@ -84,8 +84,8 @@ describe("Property 1: the Decimal_Rule is exact and idempotent on typed values",
     );
   });
 
-  it("prefers the display text D for a double within 1-3 representable steps of Number(D)", () => {
-    fc.assert(
+  it("prefers the display text D for a double within 1-3 representable steps of Number(D)", async () => {
+    await fc.assert(
       fc.property(
         decimalLiteralArb(),
         fc.integer({ min: 1, max: 3 }),
@@ -111,8 +111,8 @@ describe("Property 1: the Decimal_Rule is exact and idempotent on typed values",
     );
   });
 
-  it("throws for an exponent-form value, NaN, Infinity, or a non-numeric cell", () => {
-    fc.assert(
+  it("throws for an exponent-form value, NaN, Infinity, or a non-numeric cell", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           // Too small: a non-zero magnitude whose String() form is an exponent

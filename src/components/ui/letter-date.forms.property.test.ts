@@ -4,7 +4,7 @@
 // persona date. Those forms must come from the same formatters the reveal
 // uses, so the guard never checks a shape no screen shows.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   formatCalendarDate,
@@ -34,8 +34,8 @@ const calendarDate = fc
   .map((value) => value.toISOString().slice(0, 10));
 
 describe("Property 13: Date_Forms come from the UI formatters", () => {
-  it("builds the five forms from the formatters for any real calendar date", () => {
-    fc.assert(
+  it("builds the five forms from the formatters for any real calendar date", async () => {
+    await fc.assert(
       fc.property(calendarDate, (date) => {
         const [iso, instant, day, short, month] = dateFormsOf(date);
         expect(iso).toBe(date);
@@ -51,8 +51,8 @@ describe("Property 13: Date_Forms come from the UI formatters", () => {
     );
   });
 
-  it("finds every weekday-date output for the date among its forms at UTC", () => {
-    fc.assert(
+  it("finds every weekday-date output for the date among its forms at UTC", async () => {
+    await fc.assert(
       fc.property(calendarDate, (date) => {
         const forms = dateFormsOf(date);
         const weekdayDate = formatWeekdayDate(new Date(`${date}T00:00:00.000Z`), "UTC");

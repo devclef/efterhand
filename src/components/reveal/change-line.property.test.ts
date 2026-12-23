@@ -11,7 +11,7 @@
 // Validates requirement 12.4.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { computeChange, formatChange, type ChangeResult } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
@@ -97,8 +97,8 @@ function resultOf(
 }
 
 describe("Property 6: the change line follows the figures", () => {
-  it("shows the difference with the larger value's decimals and the percentage with one", () => {
-    fc.assert(
+  it("shows the difference with the larger value's decimals and the percentage with one", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenValue, nowValue) => {
         const thenText = textOf(unitsOf(thenValue), thenValue.scale);
         const nowText = textOf(unitsOf(nowValue), nowValue.scale);

@@ -5,7 +5,7 @@
 // periods, so the checks do not rest on a handful of worked examples.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 
@@ -73,16 +73,16 @@ const figureArb: fc.Arbitrary<FigureV1> = fc
 
 // Feature: 12-submission-polish, Property 3: Same_Figure is exact, symmetric and reflexive
 describe("isSameFigure properties", () => {
-  it("is reflexive: a figure is the same figure as itself", () => {
-    fc.assert(
+  it("is reflexive: a figure is the same figure as itself", async () => {
+    await fc.assert(
       fc.property(figureArb, (figure) => {
         expect(isSameFigure(figure, figure)).toBe(true);
       }),
     );
   });
 
-  it("is symmetric: isSameFigure(a, b) equals isSameFigure(b, a)", () => {
-    fc.assert(
+  it("is symmetric: isSameFigure(a, b) equals isSameFigure(b, a)", async () => {
+    await fc.assert(
       fc.property(figureArb, figureArb, (a, b) => {
         expect(isSameFigure(a, b)).toBe(isSameFigure(b, a));
       }),

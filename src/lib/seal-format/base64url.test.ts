@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { decodeBase64url, encodeBase64url, isLetterId } from "./base64url";
 
 const bytes = (...xs: number[]): Uint8Array => Uint8Array.from(xs);
@@ -112,8 +112,8 @@ describe("isLetterId", () => {
 
 // Feature: 02-sealed-letters, Property 4: base64url is a bijection
 describe("Property 4: base64url is a bijection", () => {
-  it("decodeBase64url(encodeBase64url(b)) === b for any bytes", () => {
-    fc.assert(
+  it("decodeBase64url(encodeBase64url(b)) === b for any bytes", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ minLength: 0, maxLength: 64 }), (b) => {
         expect(decodeBase64url(encodeBase64url(b))).toEqual(b);
       }),
@@ -121,10 +121,10 @@ describe("Property 4: base64url is a bijection", () => {
     );
   });
 
-  it("encodeBase64url(decodeBase64url(s)) === s for any decodable s", () => {
+  it("encodeBase64url(decodeBase64url(s)) === s for any decodable s", async () => {
     // Generate decodable strings by encoding arbitrary bytes: every canonical
     // encoding must re-encode to itself.
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uint8Array({ minLength: 0, maxLength: 64 }), (b) => {
         const s = encodeBase64url(b);
         expect(encodeBase64url(decodeBase64url(s))).toBe(s);
@@ -133,8 +133,8 @@ describe("Property 4: base64url is a bijection", () => {
     );
   });
 
-  it("isLetterId(s) holds exactly when s decodes to 16 bytes", () => {
-    fc.assert(
+  it("isLetterId(s) holds exactly when s decodes to 16 bytes", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ minLength: 0, maxLength: 32 }), (b) => {
         const s = encodeBase64url(b);
         expect(isLetterId(s)).toBe(b.length === 16);

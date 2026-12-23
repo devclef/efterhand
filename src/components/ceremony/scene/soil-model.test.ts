@@ -5,7 +5,7 @@
 // dust at or under DUST_MAX_PARTICLES, and keep every soil shape inside the
 // EDGE_BAND_PX band above the soil top.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DUST_MAX_PARTICLES, CLOD_COUNT, EDGE_BAND_PX } from "../constants";
@@ -26,16 +26,16 @@ afterEach(() => {
 
 // Feature: 07-judge-journey, Property 11: The Soil_Canvas draws the same thing from the seed (fast-check)
 describe("buildSoilModel", () => {
-  it("gives the same model for the same geometry", () => {
-    fc.assert(
+  it("gives the same model for the same geometry", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         expect(buildSoilModel(g)).toStrictEqual(buildSoilModel({ ...g }));
       }),
     );
   });
 
-  it("keeps dust at or under DUST_MAX_PARTICLES", () => {
-    fc.assert(
+  it("keeps dust at or under DUST_MAX_PARTICLES", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         const model = buildSoilModel(g);
         expect(model.dust.length).toBeLessThanOrEqual(DUST_MAX_PARTICLES);
@@ -44,8 +44,8 @@ describe("buildSoilModel", () => {
     );
   });
 
-  it("keeps every soil shape's top within EDGE_BAND_PX above the soil top", () => {
-    fc.assert(
+  it("keeps every soil shape's top within EDGE_BAND_PX above the soil top", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         const model = buildSoilModel(g);
         const floor = g.y0 - EDGE_BAND_PX;
@@ -59,8 +59,8 @@ describe("buildSoilModel", () => {
     );
   });
 
-  it("keeps front clumps inside the 14 px band and back clumps at y0 - 3 or lower", () => {
-    fc.assert(
+  it("keeps front clumps inside the 14 px band and back clumps at y0 - 3 or lower", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         const model = buildSoilModel(g);
         for (const clump of model.frontClumps) {
@@ -73,8 +73,8 @@ describe("buildSoilModel", () => {
     );
   });
 
-  it("gives CLOD_COUNT clods, and dust dots with a height share in [0, 1) and alpha in range", () => {
-    fc.assert(
+  it("gives CLOD_COUNT clods, and dust dots with a height share in [0, 1) and alpha in range", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         const model = buildSoilModel(g);
         expect(model.clods).toHaveLength(CLOD_COUNT);
@@ -88,8 +88,8 @@ describe("buildSoilModel", () => {
     );
   });
 
-  it("keeps every strength and shade in [0, 1]", () => {
-    fc.assert(
+  it("keeps every strength and shade in [0, 1]", async () => {
+    await fc.assert(
       fc.property(geometry, (g) => {
         const model = buildSoilModel(g);
         for (const pebble of model.pebbles) {

@@ -11,7 +11,7 @@ import type { FigureV1 } from "@/lib/seal-format";
 import type { PickableSeries } from "./catalogue-list";
 import { LIVE_COPY } from "./copy";
 import { FigurePicker, type FigureDetail } from "./FigurePicker";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 /** Escapes the apostrophe the way renderToStaticMarkup writes it. */
 function escapeHtml(text: string): string {
@@ -265,8 +265,8 @@ function decimalOf(thousandths: number): string {
 
 // Feature: 12-submission-polish, Property 8: The picker shows the Receipt_Card's number and changes no stored value
 describe("FigurePicker property: picker value matches the Receipt_Card", () => {
-  it("shows the same value and unit as the Receipt_Card for any published value", () => {
-    fc.assert(
+  it("shows the same value and unit as the Receipt_Card for any published value", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 999_999_999_999 }),
         fc.constantFrom(...RECEIPT_UNITS),
@@ -329,8 +329,8 @@ describe("FigurePicker property: picker value matches the Receipt_Card", () => {
 
 // Feature: 12-submission-polish, Property 8: The picker shows the Receipt_Card's number and changes no stored value
 describe("FigurePicker property: no stored value changes", () => {
-  it("leaves the FigureDetail exactly as given after rendering", () => {
-    fc.assert(
+  it("leaves the FigureDetail exactly as given after rendering", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 999_999_999_999 }),
         fc.constantFrom(...RECEIPT_UNITS),

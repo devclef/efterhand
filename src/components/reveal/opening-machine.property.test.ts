@@ -37,7 +37,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { RecallRecordV2, Draft } from "@/lib/recall";
 import type { PayloadV1 } from "@/lib/seal-format";
@@ -231,8 +231,8 @@ const sequenceArb = fc.array(eventArb, { minLength: 1, maxLength: 40 });
 
 // Feature: 03-persona-demo, Property 17: Nothing is revealed before the answers are stored
 describe("Property 17: reducer never reveals before answers are stored", () => {
-  it("holds every reveal-gating clause after each step of a random sequence", () => {
-    fc.assert(
+  it("holds every reveal-gating clause after each step of a random sequence", async () => {
+    await fc.assert(
       fc.property(sequenceArb, (events) => {
         let state: FlowState = INITIAL_STATE;
 
@@ -498,11 +498,11 @@ describe("Property 17: views never render letter content before the reveal", () 
     vi.unstubAllGlobals();
   });
 
-  it("renders the letter text only in a reveal at stage >= 2 (R9.1)", () => {
+  it("renders the letter text only in a reveal at stage >= 2 (R9.1)", async () => {
     // The letter body belongs to reveal stage 2 (SealedLetter): it appears in a
     // reveal at stage 2 or 3 and nowhere else. fast-check drives the same render
     // repeatedly to pin the invariant with numRuns 100, as Property 17 requires.
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RENDER_CASES),
         ({ state, revealsLetter }) => {
@@ -521,7 +521,7 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders the marks Stage at reveal stage 1: unbroken seal and \"Break the seal\" (SealBreak)", () => {
+  it("renders the marks Stage at reveal stage 1: unbroken seal and \"Break the seal\" (SealBreak)", async () => {
     // Stage 1 is the `marks` Stage. It shows the seal-break control and never
     // the old stage-1 \"Read the letter\" button (stage1Next was removed). The
     // seal-break control belongs to stage 1 only: once the seal has broken and
@@ -533,7 +533,7 @@ describe("Property 17: views never render letter content before the reveal", () 
       (c) =>
         c.state.tag === "reveal" && (c.state.stage === 2 || c.state.stage === 3),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...stage1), ({ state }) => {
         const html = render(state);
         expect(html).toContain(CEREMONY_COPY.sealButton);
@@ -545,7 +545,7 @@ describe("Property 17: views never render letter content before the reveal", () 
       }),
       { numRuns: 100 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...afterBreak), ({ state }) => {
         const html = render(state);
         // The Step_Indicator lists "Break the seal" as a step name (spec 09
@@ -562,11 +562,11 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders recall question text only in recall/submitting/submit_failed/reveal", () => {
+  it("renders recall question text only in recall/submitting/submit_failed/reveal", async () => {
     // Spec 07 R11.1: the Recall_Pager shows one question at a time, the first in
     // payload order. Reveal still lists every question (RememberedAnswers).
     const RECALL_TAGS = ["recall", "submitting", "submit_failed"];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RENDER_CASES),
         ({ state }) => {
@@ -595,11 +595,11 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders no sealed payload string in any payload-free error state", () => {
+  it("renders no sealed payload string in any payload-free error state", async () => {
     const errorCases = RENDER_CASES.filter((c) =>
       PAYLOAD_FREE_TAGS.has(c.state.tag),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...errorCases), ({ state }) => {
         const html = render(state);
         // The letter body must never leak from a payload-free error state.
@@ -624,13 +624,13 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders the sealed figure strings only in the reveal's figure stage (stage 3, R9.1)", () => {
+  it("renders the sealed figure strings only in the reveal's figure stage (stage 3, R9.1)", async () => {
     // The figure value, source, series and url belong to reveal stage 3
     // (FiguresThenNow): they appear only in a reveal at stage 3 and nowhere
     // earlier. The raw period "2024-07" is never shown even at stage 3, because
     // FigureLine reformats it with formatPeriod; the formatted form is asserted at
     // stage 3 and the raw form is asserted absent everywhere.
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RENDER_CASES),
         ({ state, revealsFigures }) => {
@@ -714,10 +714,10 @@ describe("Property 2: no split seal, open flap or Mark before its Stage", () => 
     vi.unstubAllGlobals();
   });
 
-  it("draws no split seal and no open flap before reveal stage 2", () => {
+  it("draws no split seal and no open flap before reveal stage 2", async () => {
     const early = RENDER_CASES.filter((c) => isBeforeStage2(c.state));
     expect(early.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...early), ({ state }) => {
         const html = render(state);
         expect(
@@ -737,12 +737,12 @@ describe("Property 2: no split seal, open flap or Mark before its Stage", () => 
     );
   });
 
-  it("draws no Mark in any state before the recall Stage", () => {
+  it("draws no Mark in any state before the recall Stage", async () => {
     const preRecall = RENDER_CASES.filter((c) =>
       PRE_RECALL_TAGS.has(c.state.tag),
     );
     expect(preRecall.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...preRecall), ({ state }) => {
         const html = render(state);
         expect(

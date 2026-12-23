@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sealLetter } from "./seal";
 import { openLetter } from "./open";
 import {
@@ -204,7 +204,7 @@ describe("Property 11: wrong backup key or wrong server secret -> wrong_key", ()
 
   it("a different server secret yields wrong_key with no payload", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.constant(null), async () => {
+      fc.property(fc.constant(null), async () => {
         const letterId = freshLetterId();
         const serverSecret = freshServerSecret();
         const backupKey = generateBackupKey();
@@ -241,7 +241,7 @@ describe("Property 11: wrong backup key or wrong server secret -> wrong_key", ()
 describe("Property 12: a single-byte change is always detected", () => {
   it("with the ORIGINAL hash -> verification_failed and zero subtle.decrypt calls", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         // Which base64url field of the envelope to perturb.
         fc.constantFrom(
           "letterId",
@@ -302,7 +302,7 @@ describe("Property 12: a single-byte change is always detected", () => {
 
   it("with a RECOMPUTED hash -> wrong_key/tampered/invalid_input, never ok", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.constantFrom(
           "letterId",
           "payloadNonce",
@@ -366,7 +366,7 @@ describe("Property 12: a single-byte change is always detected", () => {
 describe("Property 13: opening records round trip, bound to the letter", () => {
   it("encrypt then decrypt returns the same value", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.jsonValue(),
         async (value) => {
           const letterId = freshLetterId();
@@ -425,7 +425,7 @@ describe("Property 13: opening records round trip, bound to the letter", () => {
 describe("Property 14: bad input lengths reject before derivation", () => {
   it("a wrong-length server secret -> invalid_input/serverSecret, zero deriveKey/deriveBits", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: 64 }).filter((n) => n !== 32),
         async (len) => {
           // Build a real envelope so parsing is not what fails.
@@ -473,7 +473,7 @@ describe("Property 14: bad input lengths reject before derivation", () => {
 describe("Property 15: no secret leaks in output or error messages", () => {
   it("no DEK/backupKey/serverSecret/letter-text appears anywhere observable", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string({ minLength: 4, maxLength: 120 }).filter((s) => s.trim().length > 0),
         async (letterText) => {
           const captured: string[] = [];
@@ -828,7 +828,7 @@ describe("openLetter rejects an envelope with an unknown formatVersion", () => {
 describe("Property 2: a format version 1 letter still opens with the same payload", () => {
   it("round-trips any letter text to the payload that was sealed", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string({ minLength: 1, maxLength: 120 }).filter((s) => s.trim().length > 0),
         async (letterText) => {
           const letterId = freshLetterId();

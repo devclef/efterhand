@@ -6,7 +6,7 @@
 // filled and another is empty. They do not read form.ts.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SELF_REPORTED_MAX } from "./constants";
 import { buildLivePayload } from "./build-payload";
@@ -101,8 +101,8 @@ function writeInput(selfReported: readonly SelfReportedRow[]) {
 
 // Feature: 12-submission-polish, Property 6: A blank own-number row changes nothing, and a partly filled one blocks
 describe("Property 6: a blank own-number row changes nothing", () => {
-  it("is recognised as blank exactly when the oracle says so", () => {
-    fc.assert(
+  it("is recognised as blank exactly when the oracle says so", async () => {
+    await fc.assert(
       fc.property(blankRowArb, partlyFilledRowArb, (blank, partial) => {
         expect(oracleBlank(blank)).toBe(true);
         expect(oracleBlank(partial)).toBe(false);
@@ -112,8 +112,8 @@ describe("Property 6: a blank own-number row changes nothing", () => {
     );
   });
 
-  it("does not change the validation result, wherever the blank rows sit", () => {
-    fc.assert(
+  it("does not change the validation result, wherever the blank rows sit", async () => {
+    await fc.assert(
       fc.property(
         blankRowsArb,
         fc.integer({ min: 0, max: 10 }),
@@ -133,8 +133,8 @@ describe("Property 6: a blank own-number row changes nothing", () => {
     );
   });
 
-  it("does not change the payload, wherever the blank rows sit", () => {
-    fc.assert(
+  it("does not change the payload, wherever the blank rows sit", async () => {
+    await fc.assert(
       fc.property(
         blankRowsArb,
         fc.integer({ min: 0, max: 10 }),
@@ -167,8 +167,8 @@ describe("Property 6: a blank own-number row changes nothing", () => {
     );
   });
 
-  it("builds the same payload when only blank rows are present", () => {
-    fc.assert(
+  it("builds the same payload when only blank rows are present", async () => {
+    await fc.assert(
       fc.property(blankRowsArb, (blanks) => {
         const base = {
           text: "A letter.",
@@ -192,8 +192,8 @@ describe("Property 6: a blank own-number row changes nothing", () => {
 
 // Feature: 12-submission-polish, Property 6: A blank own-number row changes nothing, and a partly filled one blocks
 describe("Property 6: a partly filled row blocks sealing", () => {
-  it("blocks sealing for any partly filled row", () => {
-    fc.assert(
+  it("blocks sealing for any partly filled row", async () => {
+    await fc.assert(
       fc.property(partlyFilledRowArb, (row) => {
         expect(oraclePartlyFilled(row)).toBe(true);
         const problems = validateWrite(writeInput([row]));
@@ -203,8 +203,8 @@ describe("Property 6: a partly filled row blocks sealing", () => {
     );
   });
 
-  it("names exactly the empty fields", () => {
-    fc.assert(
+  it("names exactly the empty fields", async () => {
+    await fc.assert(
       fc.property(partlyFilledRowArb, (row) => {
         const expected = FIELDS.filter((field) => row[field].trim() === "");
         expect(missingSelfReportedFields(row)).toEqual(expected);
@@ -213,8 +213,8 @@ describe("Property 6: a partly filled row blocks sealing", () => {
     );
   });
 
-  it("still blocks when a partly filled row sits beside blank rows", () => {
-    fc.assert(
+  it("still blocks when a partly filled row sits beside blank rows", async () => {
+    await fc.assert(
       fc.property(blankRowsArb, partlyFilledRowArb, (blanks, row) => {
         const problems = validateWrite(writeInput([...blanks, row]));
         expect(problems).toContain("self_reported_invalid");

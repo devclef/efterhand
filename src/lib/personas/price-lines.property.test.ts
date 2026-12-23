@@ -9,7 +9,7 @@
 // `fc.assert(fc.property)` with { numRuns: 100 }, no network and no I/O.
 // weekOfMonthWords is pure.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { weekOfMonthWords } from "./price-lines";
@@ -47,8 +47,8 @@ const dayArb = fc.integer({
 
 // Feature: 18-persona-dates, Property 8: Week-of-month words follow the day ranges
 describe("Property 8: week-of-month words follow the day ranges", () => {
-  it("names the month and the week ordinal of any real date", () => {
-    fc.assert(
+  it("names the month and the week ordinal of any real date", async () => {
+    await fc.assert(
       fc.property(dayArb, (ms) => {
         const date = new Date(ms);
         const iso = date.toISOString().slice(0, 10);

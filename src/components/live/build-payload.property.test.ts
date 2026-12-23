@@ -6,7 +6,7 @@
 // missing "then" is a series with no period on or before that day.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { checkRecallSubject } from "@/lib/recall";
 import type { FigureV1, MetricDefinitionV1 } from "@/lib/seal-format";
@@ -100,8 +100,8 @@ function oracleThen(
 
 // Feature: 06-lock-and-unlock, Property 12: The payload builder copies the then figures and nothing else
 describe("Property 12: buildLivePayload copies the then figures and nothing else", () => {
-  it("builds a valid payload, or names the first series with no then figure", () => {
-    fc.assert(
+  it("builds a valid payload, or names the first series with no then figure", async () => {
+    await fc.assert(
       fc.property(
         selectionArb,
         figuresArb,

@@ -7,7 +7,7 @@
 // least 100 times.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { REAL_COPY } from "../copy";
 import { PRESS_COPY } from "../press/copy";
@@ -39,8 +39,8 @@ const DEMO_WORD = /demo/i;
 
 // Feature: 19-real-sealing-stepper, Property 6: Real seal-step lines change only where specified and never name the demo
 describe("pressStatusLine real inputs (spec 19, Property 6)", () => {
-  it("differs from the Demo_Mode line only for a write state with a choice and an unset date", () => {
-    fc.assert(
+  it("differs from the Demo_Mode line only for a write state with a choice and an unset date", async () => {
+    await fc.assert(
       fc.property(
         tagArb,
         choiceArb,
@@ -69,8 +69,8 @@ describe("pressStatusLine real inputs (spec 19, Property 6)", () => {
     );
   });
 
-  it("never names the demo on a real line", () => {
-    fc.assert(
+  it("never names the demo on a real line", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, motionArb, (tag, backupChoice, motion) => {
         const real = pressStatusLine({
           tag,
@@ -87,8 +87,8 @@ describe("pressStatusLine real inputs (spec 19, Property 6)", () => {
 
 // Feature: 19-real-sealing-stepper, Property 6: Real seal-step lines change only where specified and never name the demo
 describe("sealStepsView real inputs (spec 19, Property 6)", () => {
-  it("changes only the two first-press hints, never the states or the second hint", () => {
-    fc.assert(
+  it("changes only the two first-press hints, never the states or the second hint", async () => {
+    await fc.assert(
       fc.property(
         tagArb,
         choiceArb,
@@ -114,8 +114,8 @@ describe("sealStepsView real inputs (spec 19, Property 6)", () => {
     );
   });
 
-  it("never names the demo on a real hint", () => {
-    fc.assert(
+  it("never names the demo on a real hint", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, (tag, backupChoice) => {
         const view = sealStepsView({ tag, backupChoice, real: true });
         for (const hint of [view.one.hint, view.two.hint]) {

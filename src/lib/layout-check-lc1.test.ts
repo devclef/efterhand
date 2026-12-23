@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   goFailures,
   GO1_SOIL_CLEAR_PX,
@@ -66,8 +66,8 @@ describe("LC1 Seal group sits near the figures column", () => {
     expect(failures[0].message).toContain("[data-seal-group] rect to measure");
   });
 
-  it("fails exactly when the gap exceeds 64 px (property)", () => {
-    fc.assert(
+  it("fails exactly when the gap exceeds 64 px (property)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -300, max: 500 }), (gap) => {
         const failures = lcFailures({ figures: FIGURES, sealGroup: sealAt(gap, 200) });
         const gapFailed = failures.some((f) => f.check === "column-gap");
@@ -136,8 +136,8 @@ describe("GO1 Soil clearance", () => {
     expect(failures.map((f) => f.check)).toEqual(["soil-overlap"]);
   });
 
-  it("measures the gap on either axis (property)", () => {
-    fc.assert(
+  it("measures the gap on either axis (property)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 40 }), (dx, dy) => {
         const a: Rect = { left: 0, top: 0, right: 10, bottom: 10 };
         const b: Rect = { left: 10 + dx, top: 10 + dy, right: 30 + dx, bottom: 30 + dy };
@@ -194,8 +194,8 @@ describe("LC1 step track gap", () => {
     expect(failures[0].message).toContain("no [data-step-track] rect to measure");
   });
 
-  it("fails exactly when the gap is under 16 px (property)", () => {
-    fc.assert(
+  it("fails exactly when the gap is under 16 px (property)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -30, max: 80 }), (gap) => {
         const failed = lcTrackFailures({ track: TRACK, below: below(TRACK.bottom + gap) }).length > 0;
         expect(failed).toBe(gap < LC1_TRACK_CLEAR_PX);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { CW1_INSET_PX, CW1_SIZES, cwFailures } from "../../tools/qa/layout-rules-17.mjs";
 
 // Feature: 17-screen-layout-fixes, Property 1: Bug Condition - Screens render without the seven layout defects
@@ -35,8 +35,8 @@ describe("CW1 minimum content width", () => {
     expect(cwFailures(undefined)).toHaveLength(1);
   });
 
-  it("fails exactly when the column is under viewport minus 48, for viewports 360 to 899", () => {
-    fc.assert(
+  it("fails exactly when the column is under viewport minus 48, for viewports 360 to 899", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 360, max: 899 }),
         fc.double({ min: 0, max: 1000, noNaN: true, noDefaultInfinity: true }),

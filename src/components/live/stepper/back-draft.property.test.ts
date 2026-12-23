@@ -9,7 +9,7 @@
 // empty, Back never moves the visitor back, and no draft event changes anything.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   CLEARED_WRITE_DRAFT,
@@ -52,8 +52,8 @@ const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
 
 // Feature: 09-demo-polish, Property 11: Back keeps the draft, and nothing goes back after the seal
 describe("Property 11: Back keeps the draft; nothing goes back after the seal", () => {
-  it("the draft matches the oracle before the seal, and is empty with no way back after it", () => {
-    fc.assert(
+  it("the draft matches the oracle before the seal, and is empty with no way back after it", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 40 }), (actions) => {
         let state = initialStepperState();
         let oracle: WriteDraft = INITIAL_WRITE_DRAFT;

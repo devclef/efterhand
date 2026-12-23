@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   contrastRatio,
   ctFailures,
@@ -248,8 +248,8 @@ describe("property: CT1 agrees with the WCAG formula", () => {
   const size = fc.double({ min: 8, max: 40, noNaN: true });
   const weight = fc.constantFrom(400, 500, 600, 699, 700, 800);
 
-  it("agrees with the reference formula and the large-text switch", () => {
-    fc.assert(
+  it("agrees with the reference formula and the large-text switch", async () => {
+    await fc.assert(
       fc.property(colour, colour, size, weight, (ink, bg, fontSize, fontWeight) => {
         const expected = refRatio(ink, bg);
         const required = refRequired(fontSize, fontWeight);

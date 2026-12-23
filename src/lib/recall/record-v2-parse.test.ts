@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { decryptOpeningRecord, encryptOpeningRecord } from "@/lib/crypto";
 import { recallRecordV1Schema, type RecallRecordV1 } from "./record";
 import { recallRecordV2Schema, type RecallRecordV2 } from "./record-v2";
@@ -78,7 +78,7 @@ describe("Property 12: a Recall_Record_V2 survives encryption and parsing", () =
 
   it("encrypt, decrypt and parse return a value deeply equal to the original", async () => {
     await fc.assert(
-      fc.asyncProperty(v2RecordArb, async (record) => {
+      fc.property(v2RecordArb, async (record) => {
         expect(recallRecordV2Schema.safeParse(record).success).toBe(true);
 
         const box = await encryptOpeningRecord(openingKey, letterId, record);
@@ -110,8 +110,8 @@ const v1RecordArb: fc.Arbitrary<RecallRecordV1> = fc
 
 // Feature: 10-own-questions, Property 13: Version 1 records parse as before
 describe("Property 13: a version 1 record parses exactly as the v1 schema does", () => {
-  it("succeeds exactly when recallRecordV1Schema does, and returns the same value", () => {
-    fc.assert(
+  it("succeeds exactly when recallRecordV1Schema does, and returns the same value", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           v1RecordArb,

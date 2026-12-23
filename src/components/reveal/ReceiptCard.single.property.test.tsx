@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { ReceiptCard, type ReceiptCardProps } from "./ReceiptCard";
 import { REVEAL_COPY } from "./copy";
@@ -70,8 +70,8 @@ function countOccurrences(haystack: string, needle: string): number {
 const FORBIDDEN = ["0.000", "0.0%", "unchanged", "rose", "fell"] as const;
 
 describe("ReceiptCard single, Property 5: the Single_Figure_View shows the figure once and prints no change", () => {
-  it("shows the nothing-to-compare line once and the figure once, with no change words or label pair", () => {
-    fc.assert(
+  it("shows the nothing-to-compare line once and the figure once, with no change words or label pair", async () => {
+    await fc.assert(
       fc.property(
         valueArb,
         answerArb,

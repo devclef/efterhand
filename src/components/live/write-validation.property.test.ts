@@ -9,7 +9,7 @@
 // letter has more than 5000 code points.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { MAX_FIGURES, MAX_LETTER_CODE_POINTS } from "./constants";
 import { validateWrite, type WriteProblem } from "./form";
@@ -52,8 +52,8 @@ const questionsArb: fc.Arbitrary<string[]> = fc.array(
 
 // Feature: 06-lock-and-unlock, Property 13: Write validation matches the rules
 describe("Property 13: validateWrite matches the write rules", () => {
-  it("reports each problem exactly when its rule holds, in the fixed order", () => {
-    fc.assert(
+  it("reports each problem exactly when its rule holds, in the fixed order", async () => {
+    await fc.assert(
       fc.property(
         letterArb,
         metricIdsArb,

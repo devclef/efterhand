@@ -15,7 +15,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { LIVE_COPY } from "../copy";
 
@@ -64,8 +64,8 @@ describe("Property 10: the Live_Stepper has six steps and one current step", () 
     expect(LIVE_STEP_NAMES).toHaveLength(6);
   });
 
-  it("shows six items with exactly one current item, at the state's step", () => {
-    fc.assert(
+  it("shows six items with exactly one current item, at the state's step", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 30 }), (actions) => {
         let state = initialStepperState();
         for (const action of actions) state = reduceStepper(state, action);
@@ -92,8 +92,8 @@ describe("Property 10: the Live_Stepper has six steps and one current step", () 
     );
   });
 
-  it("offers Back only from the seal step, and only before the seal is stored", () => {
-    fc.assert(
+  it("offers Back only from the seal step, and only before the seal is stored", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 30 }), (actions) => {
         let state = initialStepperState();
         for (const action of actions) {
@@ -107,8 +107,8 @@ describe("Property 10: the Live_Stepper has six steps and one current step", () 
     );
   });
 
-  it("keeps the typed text across every Next and Back before the seal", () => {
-    fc.assert(
+  it("keeps the typed text across every Next and Back before the seal", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ maxLength: 12 }),
         fc.array(fc.constantFrom("NEXT", "BACK"), { maxLength: 20 }),

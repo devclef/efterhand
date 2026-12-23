@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 
 import { Envelope } from "@/components/ceremony/envelope/Envelope";
@@ -58,9 +58,9 @@ describe("WaxSeal — the Blank_Signet is one markup for every persona key (Prop
     }
   });
 
-  it("property: the seal markup is identical across any persona key", () => {
+  it("property: the seal markup is identical across any persona key", async () => {
     const baseline = renderSeal();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...PERSONA_KEYS), (key) => {
         // The key is a persona's identity and must not reach the seal.
         const html = renderSeal();

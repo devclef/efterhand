@@ -9,7 +9,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { RecallRecordV2 } from "@/lib/recall";
@@ -110,8 +110,8 @@ function scenario(rows: readonly Row[]): {
 }
 
 describe("Property 17: The Sample_Label marks only Kept_Samples", () => {
-  it("RememberedAnswers shows the label next to exactly the kept numbers", () => {
-    fc.assert(
+  it("RememberedAnswers shows the label next to exactly the kept numbers", async () => {
+    await fc.assert(
       fc.property(fc.array(ANSWER, { maxLength: 6 }), (rows) => {
         const { opened, record, keptNumbers } = scenario(rows);
         const markup = renderToStaticMarkup(
@@ -122,7 +122,7 @@ describe("Property 17: The Sample_Label marks only Kept_Samples", () => {
     );
   });
 
-  it("ReceiptCard shows the label only when its answer is a Kept_Sample", () => {
+  it("ReceiptCard shows the label only when its answer is a Kept_Sample", async () => {
     const card = (sample: boolean) =>
       renderToStaticMarkup(
         createElement(ReceiptCard, {
@@ -142,7 +142,7 @@ describe("Property 17: The Sample_Label marks only Kept_Samples", () => {
           source: { source: "U.S. EIA", seriesId: "EMM_EPMR_PTE_NUS_DPG" },
         }),
       );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.boolean(), (sample) => {
         expect(labelCount(card(sample))).toBe(sample ? 1 : 0);
       }),

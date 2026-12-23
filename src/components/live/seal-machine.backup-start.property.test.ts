@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { sealReducer, type FallbackOrigin, type SealState } from "./seal-machine";
@@ -16,8 +16,8 @@ const passkeyArb = fc.boolean();
 
 // Feature: 20-easier-sealing-and-receipts, Property 7: Backup-only start and decline follow the origin
 describe("Property 7: backup-only start and decline follow the origin", () => {
-  it("a Seal_Step start from write always enters fallback_key with no passkey", () => {
-    fc.assert(
+  it("a Seal_Step start from write always enters fallback_key with no passkey", async () => {
+    await fc.assert(
       fc.property(fc.constant(null), () => {
         expect(sealReducer({ tag: "write" }, { type: "SEAL_STEP_BACKUP_START" })).toEqual({
           tag: "fallback_key",
@@ -28,8 +28,8 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
     );
   });
 
-  it("a cannot_lock start keeps passkeyCreated and marks origin cannot_lock", () => {
-    fc.assert(
+  it("a cannot_lock start keeps passkeyCreated and marks origin cannot_lock", async () => {
+    await fc.assert(
       fc.property(passkeyArb, (passkeyCreated) => {
         const next = sealReducer(
           { tag: "cannot_lock", passkeyCreated },
@@ -40,8 +40,8 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
     );
   });
 
-  it("declining returns to the form for seal_step and to cannot_lock for cannot_lock", () => {
-    fc.assert(
+  it("declining returns to the form for seal_step and to cannot_lock for cannot_lock", async () => {
+    await fc.assert(
       fc.property(originArb, passkeyArb, (origin, passkeyCreated) => {
         const state: SealState = { tag: "fallback_key", origin, passkeyCreated };
         const next = sealReducer(state, { type: "FALLBACK_DECLINE" });
@@ -54,8 +54,8 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
     );
   });
 
-  it("a Seal_Step decline never reaches cannot_lock, whatever the passkey flag", () => {
-    fc.assert(
+  it("a Seal_Step decline never reaches cannot_lock, whatever the passkey flag", async () => {
+    await fc.assert(
       fc.property(passkeyArb, (passkeyCreated) => {
         const next = sealReducer(
           { tag: "fallback_key", origin: "seal_step", passkeyCreated },
@@ -66,7 +66,7 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
     );
   });
 
-  it("SEAL_STEP_BACKUP_START is ignored in every state except write", () => {
+  it("SEAL_STEP_BACKUP_START is ignored in every state except write", async () => {
     const otherStates: SealState[] = [
       { tag: "creating" },
       { tag: "created" },
@@ -79,7 +79,7 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
       { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: true },
       { tag: "fallback_key", origin: "seal_step", passkeyCreated: false },
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...otherStates), (state) => {
         expect(sealReducer(state, { type: "SEAL_STEP_BACKUP_START" })).toBe(state);
       }),

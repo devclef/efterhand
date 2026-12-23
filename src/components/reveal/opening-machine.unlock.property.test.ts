@@ -13,7 +13,7 @@
 // Validates R17.3, R17.8, R17.14.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { Opened, FlowState, FlowEvent, KeyNotice, UnlockInfo } from "./opening-machine";
 import { INITIAL_STATE, reduce } from "./opening-machine";
@@ -192,8 +192,8 @@ function walk(
 // --- the property ------------------------------------------------------------
 
 describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, R17.14)", () => {
-  it("reveal is reached only from submitting by POST_OK, after every step of every sequence", () => {
-    fc.assert(
+  it("reveal is reached only from submitting by POST_OK, after every step of every sequence", async () => {
+    await fc.assert(
       fc.property(startStateArb, sequenceArb, (start, events) => {
         for (const { prev, event, next } of walk(start, events)) {
           if (next.tag === "reveal" && prev.tag !== "reveal") {
@@ -206,8 +206,8 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("recall is reached only from verifying or unlocking by OPENED (spec 10 C1.2)", () => {
-    fc.assert(
+  it("recall is reached only from verifying or unlocking by OPENED (spec 10 C1.2)", async () => {
+    await fc.assert(
       fc.property(startStateArb, sequenceArb, (start, events) => {
         for (const { prev, event, next } of walk(start, events)) {
           if (next.tag === "recall" && prev.tag !== "recall") {
@@ -220,8 +220,8 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("awaiting_key, unlocking and every error state never hold an opened letter", () => {
-    fc.assert(
+  it("awaiting_key, unlocking and every error state never hold an opened letter", async () => {
+    await fc.assert(
       fc.property(startStateArb, sequenceArb, (start, events) => {
         for (const { next } of walk(start, events)) {
           if (NO_OPENED_TAGS.has(next.tag)) {
@@ -233,8 +233,8 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("KEY_REJECTED from unlocking always returns to awaiting_key with the matching notice", () => {
-    fc.assert(
+  it("KEY_REJECTED from unlocking always returns to awaiting_key with the matching notice", async () => {
+    await fc.assert(
       fc.property(
         startStateArb,
         sequenceArb,
@@ -260,8 +260,8 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("awaiting_key and unlocking are entered only through the added transitions", () => {
-    fc.assert(
+  it("awaiting_key and unlocking are entered only through the added transitions", async () => {
+    await fc.assert(
       fc.property(startStateArb, sequenceArb, (start, events) => {
         for (const { prev, event, next } of walk(start, events)) {
           if (next.tag === "awaiting_key" && prev.tag !== "awaiting_key") {
@@ -282,7 +282,7 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("the new events change nothing outside their own transitions", () => {
+  it("the new events change nothing outside their own transitions", async () => {
     const newEventArb = fc.oneof(
       unlockArb.map((unlock) => ({ type: "NEEDS_KEY", unlock }) as FlowEvent),
       keyNoticeArb.map((notice) => ({ type: "KEY_NOTICE", notice }) as FlowEvent),
@@ -291,7 +291,7 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
         (factor) => ({ type: "KEY_REJECTED", factor }) as FlowEvent,
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(startStateArb, newEventArb, (state, event) => {
         const isAdded =
           (state.tag === "openable" && event.type === "NEEDS_KEY") ||

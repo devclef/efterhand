@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { goFailures, rectOverlap } from "../../tools/qa/layout-rules-17.mjs";
 
 type Rect = { left: number; top: number; right: number; bottom: number };
@@ -128,8 +128,8 @@ const rectArb = fc
 
 // Feature: 17-screen-layout-fixes, Property 1: Bug Condition - Screens render without the seven layout defects
 describe("GO1 property: failure exactly when the rects intersect", () => {
-  it("goFailures fails if and only if the text rect and Ghost rect strictly intersect", () => {
-    fc.assert(
+  it("goFailures fails if and only if the text rect and Ghost rect strictly intersect", async () => {
+    await fc.assert(
       fc.property(rectArb, rectArb, (ghost, text) => {
         const intersects =
           Math.min(ghost.right, text.right) > Math.max(ghost.left, text.left) &&

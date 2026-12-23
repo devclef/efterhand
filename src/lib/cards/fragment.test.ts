@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { formatBackupKey, generateBackupKey } from "@/lib/crypto/backup-key";
 import { readKeyFragment, stripFragment } from "./fragment";
 
@@ -29,8 +29,8 @@ describe("readKeyFragment", () => {
     expect(readKeyFragment(fragmentFor(card))).toBe(key);
   });
 
-  it("round-trips any backup key through the fragment unchanged (Property 22)", () => {
-    fc.assert(
+  it("round-trips any backup key through the fragment unchanged (Property 22)", async () => {
+    await fc.assert(
       fc.property(validKeyText, (key) => {
         expect(readKeyFragment(`#k=${key}`)).toBe(key);
       }),
@@ -65,8 +65,8 @@ describe("readKeyFragment", () => {
 });
 
 describe("stripFragment", () => {
-  it("keeps the pathname and search and drops the fragment", () => {
-    fc.assert(
+  it("keeps the pathname and search and drops the fragment", async () => {
+    await fc.assert(
       fc.property(pathname, search, validKeyText, (path, query, key) => {
         const calls: Array<[unknown, string, string | URL | null | undefined]> = [];
         const win = {

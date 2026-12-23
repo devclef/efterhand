@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildRecallRecordV2, type BoundQuestion } from "./record-v2";
 import { recallRecordV2SchemaFor } from "./record-v2";
 import type { Draft } from "./record";
@@ -126,8 +126,8 @@ const draftArb: fc.Arbitrary<Draft | undefined> = fc.option(
 ) as fc.Arbitrary<Draft | undefined>;
 
 describe("buildRecallRecordV2 — Property 11", () => {
-  it("returns exactly the outcome the written rules give, and never mutates the drafts", () => {
-    fc.assert(
+  it("returns exactly the outcome the written rules give, and never mutates the drafts", async () => {
+    await fc.assert(
       fc.property(
         questionsArb,
         fc.array(draftArb, { minLength: 7, maxLength: 7 }),

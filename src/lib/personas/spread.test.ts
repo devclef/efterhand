@@ -5,7 +5,7 @@
 // fractions (candidate over Then_Value, cross-multiplied), a different route
 // from the classifier's common-scale integers. Both must agree on every input.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -61,8 +61,8 @@ const positiveIntArb = fc.bigInt({
 
 // Feature: 10-own-questions, Property 14: The Spread_Rule classifier is exact
 describe("classifyCandidate (Property 14)", () => {
-  it("matches the rational reference for any candidate and positive Then_Value", () => {
-    fc.assert(
+  it("matches the rational reference for any candidate and positive Then_Value", async () => {
+    await fc.assert(
       fc.property(
         intArb,
         scaleArb,

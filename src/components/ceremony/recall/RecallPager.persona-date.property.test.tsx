@@ -13,7 +13,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { RecallPager } from "./RecallPager";
 import { RecallReader } from "./RecallReader";
@@ -109,8 +109,8 @@ function renderPager(
 }
 
 describe("Property 11: a persona Remember screen names its written-as-of date once", () => {
-  it("names the persona date exactly once on every question (figure and author)", () => {
-    fc.assert(
+  it("names the persona date exactly once on every question (figure and author)", async () => {
+    await fc.assert(
       fc.property(dateArb, kindsArb, fc.nat(), (writtenAsOf, kinds, pick) => {
         const index = pick % kinds.length;
         const html = renderPager(kinds, index, { writtenAsOf });
@@ -121,8 +121,8 @@ describe("Property 11: a persona Remember screen names its written-as-of date on
     );
   });
 
-  it("puts the date in the 'As of' line for an author question and in the counter for a figure", () => {
-    fc.assert(
+  it("puts the date in the 'As of' line for an author question and in the counter for a figure", async () => {
+    await fc.assert(
       fc.property(dateArb, (writtenAsOf) => {
         const expected = formatCalendarDate(writtenAsOf);
         const asked = renderPager(["text"], 0, { writtenAsOf });
@@ -138,8 +138,8 @@ describe("Property 11: a persona Remember screen names its written-as-of date on
     );
   });
 
-  it("does not repeat the persona date in the Remember intro on the first question", () => {
-    fc.assert(
+  it("does not repeat the persona date in the Remember intro on the first question", async () => {
+    await fc.assert(
       fc.property(dateArb, kindsArb, (writtenAsOf, kinds) => {
         const html = renderPager(kinds, 0, { writtenAsOf });
         expect(html).toContain(REVEAL_COPY.recallIntro);
@@ -149,7 +149,7 @@ describe("Property 11: a persona Remember screen names its written-as-of date on
     );
   });
 
-  it("Priya's reading walk names the date once on every question", () => {
+  it("Priya's reading walk names the date once on every question", async () => {
     const testimony: TestimonyEntry[] = [
       {
         question: "What were you looking forward to most?",
@@ -158,7 +158,7 @@ describe("Property 11: a persona Remember screen names its written-as-of date on
       { question: "What were you worried about?", answer: "The extra shift." },
       { question: "What did you plan next?", answer: "A short course." },
     ];
-    fc.assert(
+    await fc.assert(
       fc.property(dateArb, fc.nat(), (writtenAsOf, pick) => {
         const index = pick % testimony.length;
         const html = renderToStaticMarkup(
@@ -178,8 +178,8 @@ describe("Property 11: a persona Remember screen names its written-as-of date on
     );
   });
 
-  it("leaves the live screen's sealing-day line alone: the sealing day appears once", () => {
-    fc.assert(
+  it("leaves the live screen's sealing-day line alone: the sealing day appears once", async () => {
+    await fc.assert(
       fc.property(dateArb, kindsArb, fc.nat(), (day, kinds, pick) => {
         const index = pick % kinds.length;
         const html = renderPager(kinds, index, {

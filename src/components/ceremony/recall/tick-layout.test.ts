@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { FALLBACK_RANGE, UNIT_RANGE_TABLE, type ScaleRange } from "./unit-ranges";
 import {
   TICK_CHAR_PX,
@@ -83,8 +83,8 @@ describe("Property 14: tick labels never overlap", () => {
     FALLBACK_RANGE,
   ];
 
-  it("kept boxes keep the gap, stay inside the track and include the ends", () => {
-    fc.assert(
+  it("kept boxes keep the gap, stay inside the track and include the ends", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RANGES),
         fc.integer({ min: TRACK_MIN_PX, max: 1200 }),
@@ -113,8 +113,8 @@ describe("Property 14: tick labels never overlap", () => {
   });
 
   // Feature: 09-demo-polish, Property 6: Ticks are evenly spaced and never collide
-  it("Property 6: drawn ticks are every k-th tick with k dividing n - 1, and never collide", () => {
-    fc.assert(
+  it("Property 6: drawn ticks are every k-th tick with k dividing n - 1, and never collide", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RANGES),
         fc.integer({ min: TRACK_MIN_PX, max: 1200 }),

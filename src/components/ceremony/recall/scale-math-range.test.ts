@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { FALLBACK_RANGE, UNIT_RANGE_TABLE, type ScaleRange } from "./unit-ranges";
 import {
   linearStepFor,
@@ -51,8 +51,8 @@ describe("valueAtIn — examples", () => {
     expect(valueAtIn(4, usd)).toBe(10);
   });
 
-  it("the Fallback_Range gives the same values as valueAt", () => {
-    fc.assert(
+  it("the Fallback_Range gives the same values as valueAt", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (x) => {
         expect(valueAtIn(x, FALLBACK_RANGE)).toBe(valueAt(x));
       }),
@@ -98,8 +98,8 @@ describe("toPlainDecimalIn — examples", () => {
 // Validates: Requirements 7.6, 7.7
 // Feature: 08-judge-polish, Property 3: Every scale value is a valid Recall_Record number, and off-range answers sit at the nearer edge
 describe("Property 3: scale values are valid record numbers", () => {
-  it("toPlainDecimalIn(valueAtIn(x)) matches the record pattern for every range", () => {
-    fc.assert(
+  it("toPlainDecimalIn(valueAtIn(x)) matches the record pattern for every range", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RANGES),
         fc.double({ min: 0, max: 1, noNaN: true }),
@@ -116,8 +116,8 @@ describe("Property 3: scale values are valid record numbers", () => {
     );
   });
 
-  it("positionOfIn is 0 below the minimum and 1 above the maximum", () => {
-    fc.assert(
+  it("positionOfIn is 0 below the minimum and 1 above the maximum", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...RANGES),
         fc.double({ noNaN: true, noDefaultInfinity: false }),

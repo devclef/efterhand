@@ -21,7 +21,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { MotionProvider, resolveMode, useMotion, type MotionMode } from "./motion";
 import { planSealBreak } from "./seal/SealBreak";
@@ -35,8 +35,8 @@ const NUM_RUNS = { numRuns: 100 };
 const modeArb = fc.constantFrom<MotionMode>("full", "light", "calm");
 
 describe("Property 22: Calm starts no motion and requests no chunk", () => {
-  it("resolves to calm whenever reduced motion or the Calm control is on", () => {
-    fc.assert(
+  it("resolves to calm whenever reduced motion or the Calm control is on", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.boolean(), fc.boolean(), (reducedMotion, calmControl, lowPower) => {
         const mode = resolveMode({ reducedMotion, calmControl, lowPower });
         if (reducedMotion || calmControl) {
@@ -59,8 +59,8 @@ describe("Property 22: Calm starts no motion and requests no chunk", () => {
     expect(ready).toBe(false);
   });
 
-  it("lets the Soil_Canvas loader load only in full motion once the device is resolved", () => {
-    fc.assert(
+  it("lets the Soil_Canvas loader load only in full motion once the device is resolved", async () => {
+    await fc.assert(
       fc.property(modeArb, fc.boolean(), (mode, ready) => {
         expect(soilCanvasMayLoad({ mode, ready })).toBe(mode === "full" && ready);
       }),
@@ -70,7 +70,7 @@ describe("Property 22: Calm starts no motion and requests no chunk", () => {
 
   it("never calls the Soil_Canvas load in light or calm, so no chunk is requested", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.constantFrom<MotionMode>("light", "calm"), async (mode) => {
+      fc.property(fc.constantFrom<MotionMode>("light", "calm"), async (mode) => {
         const load = vi.fn(async () => ({ mountSoilCanvas: vi.fn(() => null) }));
         const handle = await startSoilCanvas({
           mode,
@@ -85,8 +85,8 @@ describe("Property 22: Calm starts no motion and requests no chunk", () => {
     );
   });
 
-  it("plans an empty Seal_Break and an empty figures fade-up in calm", () => {
-    fc.assert(
+  it("plans an empty Seal_Break and an empty figures fade-up in calm", async () => {
+    await fc.assert(
       fc.property(fc.nat({ max: 12 }), (count) => {
         expect(planSealBreak({ calm: true }).steps).toHaveLength(0);
         const plan = planFiguresFadeUp(count, "calm");
@@ -98,13 +98,13 @@ describe("Property 22: Calm starts no motion and requests no chunk", () => {
     );
   });
 
-  it("finds no Emergence rise among animations that are not the rise", () => {
+  it("finds no Emergence rise among animations that are not the rise", async () => {
     const otherName = fc.string().filter((name) => !isRiseName(name));
     const animation = fc.record({
       animationName: otherName,
       playState: fc.constantFrom("running", "paused", "idle"),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(animation, { maxLength: 8 }), (animations) => {
         expect(findRise(animations as unknown as Animation[])).toBeUndefined();
       }),
@@ -114,7 +114,7 @@ describe("Property 22: Calm starts no motion and requests no chunk", () => {
 
   it("loads no sound module on a calm break or a toggle-off while sound is off", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 6 }), async (breaks) => {
+      fc.property(fc.integer({ min: 1, max: 6 }), async (breaks) => {
         const load = vi.fn(async (): Promise<SoundModule> => ({
           play: vi.fn(() => true),
           vibrate: vi.fn(() => true),

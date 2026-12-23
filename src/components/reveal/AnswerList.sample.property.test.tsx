@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { AnswerList, type AnswerListItem } from "./AnswerList";
 import { REVEAL_COPY } from "./copy";
@@ -35,8 +35,8 @@ const SAMPLE_CORE = REVEAL_COPY.sampleLabel.replace(/^[^A-Za-z]+/, "");
 
 // Feature: 10-own-questions, Property 17: The Sample_Label marks only Kept_Samples
 describe("Property 17: the Sample_Label marks only Kept_Samples in the Answer_List", () => {
-  it("shows 'sample answer' exactly once per sample:true number answer, and nowhere else", () => {
-    fc.assert(
+  it("shows 'sample answer' exactly once per sample:true number answer, and nowhere else", async () => {
+    await fc.assert(
       fc.property(fc.array(numberItem, { maxLength: 6 }), (numbers) => {
         const html = render(numbers);
         const kept = numbers.filter((n) => n.sample === true).length;

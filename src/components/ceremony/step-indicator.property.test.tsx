@@ -2,7 +2,7 @@
 // Rewritten for spec 15 task 6: the persona page now draws the shared StepTrack.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { CEREMONY_COPY } from "./copy";
@@ -38,8 +38,8 @@ function currentIndex(step: number | null): number {
 
 // Feature: 09-demo-polish, Property 10: The Step_Indicator follows the Stage
 describe("Property 10: the Step_Indicator follows the Stage", () => {
-  it("shows the C2.2 step for every Stage on the path, and never goes back", () => {
-    fc.assert(
+  it("shows the C2.2 step for every Stage on the path, and never goes back", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: PATH.length - 1 }), {
           minLength: 1,

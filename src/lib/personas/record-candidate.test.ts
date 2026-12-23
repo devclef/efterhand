@@ -3,7 +3,7 @@
 // for the P1 letter price lines. The P1 half of the property (the
 // Letter_Price_Line) is checked with expectedPrices, which P1 adds later.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { DEMO_FIGURES } from "@/lib/figures/demo";
@@ -69,7 +69,7 @@ describe("recordCandidate (Property 23)", () => {
     expect(displayRescaleForUnit("USD per gallon")).toBeNull();
   });
 
-  it("is always two decimals and classifies as near against the shown Then_Value", () => {
+  it("is always two decimals and classifies as near against the shown Then_Value", async () => {
     // Values of at least 0.1 in the field's unit, in the two units the Testify field shows.
     const decimalArb = fc
       .tuple(
@@ -91,7 +91,7 @@ describe("recordCandidate (Property 23)", () => {
       { unit: "EUR per 1,000 litres", region: "EU27, weighted average" },
     ];
 
-    fc.assert(
+    await fc.assert(
       fc.property(decimalArb, fc.constantFrom(...units), (shown, u) => {
         // For a rescaled unit the sealed value is the shown value times 1000,
         // written by moving the decimal point three places right.

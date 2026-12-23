@@ -9,7 +9,7 @@
 //
 // Feature: 02-sealed-letters, Property 16: The server clock decides the letter and secret responses
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { isOpenable } from "./clock";
@@ -44,8 +44,8 @@ describe("isOpenable", () => {
   });
 
   // Feature: 02-sealed-letters, Property 16: The server clock decides the letter and secret responses
-  it("is reflexively true: isOpenable(t, t) === true for several t", () => {
-    fc.assert(
+  it("is reflexively true: isOpenable(t, t) === true for several t", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8640000000000000, max: 8640000000000000 }),
         (ms) => {

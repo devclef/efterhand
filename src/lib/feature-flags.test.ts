@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The real `server-only` package throws unless bundled for a server runtime.
@@ -24,8 +24,8 @@ describe("realSealingOn", () => {
 
   // Property 27: real sealing is off unless the setting is exactly "on".
   // Feature: 08-judge-polish, Property 27: Real sealing is off unless the setting is exactly on
-  it("is on only when the trimmed setting is exactly \"on\" (Property 27)", () => {
-    fc.assert(
+  it("is on only when the trimmed setting is exactly \"on\" (Property 27)", async () => {
+    await fc.assert(
       fc.property(fc.string(), (value) => {
         process.env.REAL_SEALING = value;
         expect(realSealingOn()).toBe(value.trim() === "on");

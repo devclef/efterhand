@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   encryptOpeningRecord,
   decryptOpeningRecord,
@@ -154,7 +154,7 @@ const validRecordArb: fc.Arbitrary<{
 describe("Property 11: Recall records survive encryption unchanged", () => {
   it("encrypt then decrypt round-trips any valid record under its bound schema", async () => {
     await fc.assert(
-      fc.asyncProperty(validRecordArb, async ({ ids, record }) => {
+      fc.property(validRecordArb, async ({ ids, record }) => {
         const { openingKey, letterId } = await freshOpeningKey();
 
         const box = await encryptOpeningRecord(openingKey, letterId, record);

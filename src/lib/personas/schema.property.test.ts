@@ -12,7 +12,7 @@
 // metrics.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { z } from "zod";
 
 import { parsePersonaList } from "./schema";
@@ -277,8 +277,8 @@ const mutationArb = fc.integer({ min: 0, max: mutations.length - 1 });
 
 // Feature: 03-persona-demo, Property 13: Persona_List validation names the persona and the field
 describe("Property 13: Persona_List validation names the persona and the field", () => {
-  it("the unmutated generated list always passes", () => {
-    fc.assert(
+  it("the unmutated generated list always passes", async () => {
+    await fc.assert(
       fc.property(listArb, (list) => {
         expect(() => parsePersonaList(structuredClone(list))).not.toThrow();
       }),
@@ -286,8 +286,8 @@ describe("Property 13: Persona_List validation names the persona and the field",
     );
   });
 
-  it("any single R1.5 mutation fails and names the persona and field", () => {
-    fc.assert(
+  it("any single R1.5 mutation fails and names the persona and field", async () => {
+    await fc.assert(
       fc.property(listArb, mutationArb, (list, mutationIndex) => {
         const { list: mutated, personaIndex, fieldFragment } = mutations[
           mutationIndex

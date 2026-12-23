@@ -8,7 +8,7 @@
 // Validates C1.12, C6.6.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   focusTargetFor,
@@ -59,8 +59,8 @@ function expected(
 
 // Feature: 10-own-questions, Property 8: Focus follows the entry and the letter's shape
 describe("Property 8: focus follows the entry and the letter's shape", () => {
-  it("matches the design focus table for every prev, next and shape", () => {
-    fc.assert(
+  it("matches the design focus table for every prev, next and shape", async () => {
+    await fc.assert(
       fc.property(
         fc.option(fc.constantFrom(...STAGES), { nil: null }),
         fc.constantFrom(...STAGES),
