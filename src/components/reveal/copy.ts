@@ -83,29 +83,41 @@ export const REVEAL_COPY = {
   /** The retry control shown in reachable error states. */
   retry: "Try again",
 
-  /** The sealed hash did not match (verification_failed). */
+  /**
+   * The sealed hash did not match (verification_failed). openLetter stops there,
+   * before it uses the key. A reload fetches the letter again.
+   */
   verificationFailed:
-    "This letter failed verification. Its contents may have changed since sealing, so they can't be trusted. Nothing from it is shown. Go back to the home page.",
+    "This letter failed its check before any key was used. Its contents may have changed since sealing, so nothing from it is shown. Reload the page to check it again. If it fails again, it can't be opened here.",
 
-  /** The key did not open the letter (wrong_key). */
+  /**
+   * The key did not open the letter (wrong_key). The hash check has already
+   * passed by then, so the key is the likely cause.
+   */
   wrongKey:
-    "The key did not open this letter. Nothing from it is shown. Go back to the home page.",
+    "The key did not open this letter, and nothing from it is shown. This is most likely the wrong key, not a changed letter. Reload the page, then try your passkey again or use your backup key.",
 
-  /** The decrypted contents did not match their seal (tampered). */
+  /**
+   * The key unwrapped the letter, but the contents failed authentication
+   * (tampered). Another key can't help, so the copy never suggests one.
+   */
   tampered:
-    "The sealed contents did not match their seal, so nothing from them is shown. Go back to the home page.",
+    "The key was accepted, but the sealed contents did not match their seal. They may have changed since sealing, so nothing from them is shown. Reload the page and try once more with the same key. If this message returns, the letter can't be opened here.",
 
   /** The letter is in a format this version can't read (unsupported_format). */
   unsupportedFormat:
-    "This letter was sealed in a format this version of Revenant can't read. Try again after the next update, or go back to the home page.",
+    "This letter is in a format this version of Efterhand can't read, so nothing from it is shown. Reload the page and try again, or come back after an update.",
 
-  /** The letter opened but its contents are malformed (invalid_payload). */
+  /**
+   * The envelope or the decrypted contents are malformed (invalid_payload). The
+   * letter may not have been opened yet, so the copy does not say it was.
+   */
   invalidPayload:
-    "This letter opened, but its contents are not in the expected form. Nothing from it is shown. Go back to the home page.",
+    "This letter is not in the form Efterhand expects, so nothing from it is shown. Reload the page and try again. If this message returns, come back after an update.",
 
-  /** The letter's record is incomplete (invalid_input). */
+  /** Something the opening needs is missing or the wrong length (invalid_input). */
   invalidInput:
-    "This letter's record is incomplete, so it can't be opened. Go back to the home page.",
+    "Something needed to open this letter is missing or incomplete, so it was not opened. Reload the page and try again. If this message returns, come back later.",
 
   // --- Recall step ---
 
