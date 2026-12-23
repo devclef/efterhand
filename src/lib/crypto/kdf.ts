@@ -25,10 +25,19 @@
 
 import type { BackupKeyBytes } from "./errors";
 
-/** Info strings, fixed per crypto.md. Never change the meaning of one. */
-const INFO_KEK_BACKUP = "revenant-kek-backup-v1";
-const INFO_OPENING = "revenant-opening-v1";
-const INFO_KEK_PASSKEY = "revenant-kek-passkey-v1";
+/**
+ * Info strings, fixed per crypto.md. Never change the meaning of one.
+ *
+ * These three are frozen legacy identifiers (crypto.md, "Frozen
+ * identifiers"). They are part of sealed formats 1 and 2: every letter sealed
+ * so far derives its keys with these exact bytes. Changing one makes those
+ * letters undecryptable, so a new label needs a new `format_version`.
+ * Exported only so frozen-labels.test.ts can check the bytes; they are not
+ * re-exported from index.ts.
+ */
+export const INFO_KEK_BACKUP = "revenant-kek-backup-v1";
+export const INFO_OPENING = "revenant-opening-v1";
+export const INFO_KEK_PASSKEY = "revenant-kek-passkey-v1";
 
 const LETTER_ID_BYTES = 16;
 const SERVER_SECRET_BYTES = 32;
