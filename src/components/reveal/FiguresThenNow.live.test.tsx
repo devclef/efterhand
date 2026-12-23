@@ -6,7 +6,7 @@ import { FiguresThenNow } from "./FiguresThenNow";
 import { REVEAL_COPY } from "./copy";
 import { samePeriodLine } from "./same-period";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
-import { figuresStateFrom } from "./figures-stub";
+import { figuresStateFrom } from "./figures-stub.test-data";
 
 // Every Now_Figure comes from a stubbed GET /api/figures built from DEMO_FIGURES.
 const FIGURES = await figuresStateFrom(DEMO_FIGURES);

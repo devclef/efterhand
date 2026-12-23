@@ -14,7 +14,7 @@ import { CATALOGUE, type LoadedFigures } from "@/lib/figures";
 
 import { buildLivePayload } from "./build-payload";
 import { RECALL_SUBJECTS } from "./recall-subjects";
-import { catalogueMetric, fixtureMetric, makeFigures, type SeriesInput } from "./test-figures";
+import { catalogueMetric, fixtureMetric, makeFigures, type SeriesInput } from "./test-figures.test-data";
 
 const DAY_MS = 86_400_000;
 const FIRST_MONDAY_MS = Date.UTC(1970, 0, 5);

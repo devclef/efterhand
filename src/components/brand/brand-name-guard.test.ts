@@ -29,7 +29,7 @@ type Exception = { readonly file: string; readonly text: string };
 const EXCEPTIONS: readonly Exception[] = [
   // A frozen identifier: the figures response format (.kiro/steering/crypto.md).
   {
-    file: "src/components/reveal/figures-stub.ts",
+    file: "src/components/reveal/figures-stub.test-data.ts",
     text: '"revenant-figures-v1"',
   },
   // The old repository's address. Issue #31 removes it.

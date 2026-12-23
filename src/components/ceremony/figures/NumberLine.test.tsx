@@ -12,7 +12,7 @@ import * as fc from "fast-check";
 
 import { CEREMONY_COPY } from "../copy";
 import { answerText } from "../recall/answer-text";
-import { maskLineLabels } from "../../reveal/line-label-mask";
+import { maskLineLabels } from "../../reveal/line-label-mask.test-data";
 import { POSITION_PROPERTIES } from "../constants";
 import { NumberLine, type NumberLineProps } from "./NumberLine";
 import styles from "./figures.module.css";

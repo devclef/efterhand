@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Opened, FlowState } from "../reveal/opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 import type { RecallRecordV2, Draft } from "@/lib/recall";
-import { focusableUnderHidden } from "./focusable-under-hidden";
+import { focusableUnderHidden } from "./focusable-under-hidden.test-data";
 import { stageFor, DEFAULT_LOCAL_VIEW, type Stage } from "./stages";
 import type { SealController } from "./seal/useSealBreak";
 

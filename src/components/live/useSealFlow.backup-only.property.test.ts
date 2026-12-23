@@ -13,7 +13,7 @@ import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import {
   INITIAL_WRITE_DRAFT,
   reduceWriteDraft,

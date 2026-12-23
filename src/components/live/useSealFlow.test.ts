@@ -17,7 +17,7 @@ import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
 import { sealReducer } from "./seal-machine";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import { encodeBase64url } from "@/lib/seal-format";
 
 // A pass-through spy on the reducer. The hook keeps its state private, so the

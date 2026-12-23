@@ -11,7 +11,7 @@ import * as fc from "fast-check";
 import { SELF_REPORTED_MAX } from "./constants";
 import { buildLivePayload } from "./build-payload";
 import { missingSelfReportedFields, validateWrite } from "./form";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import type { SelfReportedRow } from "./write-draft";
 
 const SEALING_DAY = "2026-11-09";

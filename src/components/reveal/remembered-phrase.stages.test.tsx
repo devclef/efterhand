@@ -19,7 +19,7 @@ import type {
   MetricDefinitionV1,
   PayloadV1,
 } from "@/lib/seal-format";
-import { figuresResponseFrom } from "./figures-stub";
+import { figuresResponseFrom } from "./figures-stub.test-data";
 
 vi.mock("./figures-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./figures-api")>()),

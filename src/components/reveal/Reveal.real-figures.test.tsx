@@ -7,7 +7,7 @@ import { REVEAL_COPY } from "./copy";
 import type { Opened } from "./opening-machine";
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
-import { figuresStateFrom } from "./figures-stub";
+import { figuresStateFrom } from "./figures-stub.test-data";
 
 // Every Now_Figure comes from a stubbed GET /api/figures built from DEMO_FIGURES.
 const REAL_FIGURES = await figuresStateFrom(DEMO_FIGURES);

@@ -24,7 +24,7 @@ import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import { BRAND } from "@/lib/brand";
 import { encodeBase64url } from "@/lib/seal-format";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import {
   pressConfirm,
   pressCreate,

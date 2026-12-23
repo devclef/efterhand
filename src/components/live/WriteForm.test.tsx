@@ -14,7 +14,7 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import {
   figuresResponseFrom,
   stubFiguresFetch,
-} from "@/components/reveal/figures-stub";
+} from "@/components/reveal/figures-stub.test-data";
 
 import { listPickableSeries } from "./catalogue-list";
 import { validateWrite } from "./form";
