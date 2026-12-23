@@ -1,4 +1,4 @@
-// Integration tests for the sealed-letter schema and the persona store, run
+// Integration tests for the sealed-letter schema, run
 // against a real Postgres via `describeDb`. The suite skips locally unless
 // `DATABASE_URL` names a database containing `test`, and fails (never skips) in
 // CI; see ./setup.
@@ -15,8 +15,9 @@
 //     num_nonnulls(letter_id, demo_letter_id) = 1; opened_at defaults to now();
 //     the two FK indexes exist; and the BEFORE UPDATE OR DELETE row triggers and
 //     BEFORE TRUNCATE statement triggers raise on all three tables.
-//   - R5: storePersonaLetter end to end — a valid insert, a duplicate id, and a
-//     wrong secret / hash / envelope each throwing the matching check.
+//
+// The store for demo_letters was removed (issue 41). Until the migration that
+// drops that table lands, these tests insert its rows with raw SQL.
 
 import { randomBytes } from "node:crypto";
 
@@ -25,10 +26,6 @@ import postgres from "postgres";
 import type { Sql } from "postgres";
 
 import { encodeBase64url, envelopeHash } from "@/lib/seal-format";
-import {
-  LetterStoreError,
-  storePersonaLetter,
-} from "@/lib/letter-store/store";
 import { describeDb } from "./setup";
 
 // Per-file 60s timeout: real Postgres round-trips and the one-time migration in
@@ -102,23 +99,22 @@ function freshSecret(): Uint8Array {
   return new Uint8Array(randomBytes(32));
 }
 
-/** Store a valid persona letter and return its id and envelope. */
-async function storeValidPersona(): Promise<{ id: string; envelope: Envelope }> {
-  const envelope = makeEnvelope();
-  const hash = await envelopeHash(envelope);
-  await storePersonaLetter({
-    envelope,
-    envelopeHash: hash,
-    serverSecret: freshSecret(),
-  });
-  return { id: envelope.letterId, envelope };
-}
-
 describeDb("sealed-letter schema (integration)", () => {
   // A dedicated raw client so the tests can issue the exact DDL/DML they need
   // (invalid inserts, trigger-tripping UPDATE/DELETE/TRUNCATE) that the store
   // API does not expose. Opened once and closed in afterAll.
   let sql: Sql;
+
+  /** Insert a valid demo_letters row with raw SQL and return its id and envelope. */
+  async function storeValidPersona(): Promise<{ id: string; envelope: Envelope }> {
+    const envelope = makeEnvelope();
+    const hash = await envelopeHash(envelope);
+    await sql`
+      INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
+      VALUES (${envelope.letterId}, ${JSON.stringify(envelope)}, ${hash}, ${new Date(envelope.sealedAt)}, ${new Date(envelope.opensAt)}, ${Buffer.from(freshSecret())}, ${"persona"})
+    `;
+    return { id: envelope.letterId, envelope };
+  }
 
   beforeAll(() => {
     // `describeDb` has already asserted DATABASE_URL names a test database.
@@ -432,84 +428,5 @@ describeDb("sealed-letter schema (integration)", () => {
     await expect(sql`TRUNCATE openings`).rejects.toThrow(
       /sealed records are immutable/,
     );
-  });
-
-  // --- R5 storePersonaLetter end to end --------------------------------------
-
-  it("stores a valid persona letter as kind='persona'", async () => {
-    const { id } = await storeValidPersona();
-    const rows = await sql<{ kind: string }[]>`
-      SELECT kind FROM demo_letters WHERE id = ${id}
-    `;
-    expect(rows).toHaveLength(1);
-    expect(rows[0].kind).toBe("persona");
-  });
-
-  it("throws duplicate_id when the same letter ID is stored twice", async () => {
-    const { envelope } = await storeValidPersona();
-    const hash = await envelopeHash(envelope);
-
-    let thrown: unknown;
-    try {
-      await storePersonaLetter({
-        envelope,
-        envelopeHash: hash,
-        serverSecret: freshSecret(),
-      });
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(LetterStoreError);
-    expect((thrown as LetterStoreError).check).toBe("duplicate_id");
-  });
-
-  it("throws server_secret for a secret that is not 32 bytes", async () => {
-    const envelope = makeEnvelope();
-    const hash = await envelopeHash(envelope);
-
-    let thrown: unknown;
-    try {
-      await storePersonaLetter({
-        envelope,
-        envelopeHash: hash,
-        serverSecret: new Uint8Array(31),
-      });
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(LetterStoreError);
-    expect((thrown as LetterStoreError).check).toBe("server_secret");
-  });
-
-  it("throws hash_mismatch for a hash that does not match the envelope", async () => {
-    const envelope = makeEnvelope();
-
-    let thrown: unknown;
-    try {
-      await storePersonaLetter({
-        envelope,
-        envelopeHash: "0".repeat(64),
-        serverSecret: freshSecret(),
-      });
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(LetterStoreError);
-    expect((thrown as LetterStoreError).check).toBe("hash_mismatch");
-  });
-
-  it("throws envelope for an envelope that does not parse", async () => {
-    let thrown: unknown;
-    try {
-      await storePersonaLetter({
-        envelope: { formatVersion: 1, letterId: "bad" },
-        envelopeHash: "0".repeat(64),
-        serverSecret: freshSecret(),
-      });
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(LetterStoreError);
-    expect((thrown as LetterStoreError).check).toBe("envelope");
   });
 });

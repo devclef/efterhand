@@ -10,7 +10,6 @@
 // The request body is never read. This route never logs: the server secret must
 // not reach a response or a log.
 
-import { letterDrafts } from "@/lib/db/schema/letters";
 import { readRpId } from "@/lib/letter-store/config";
 import { createDraft } from "@/lib/letter-store/drafts";
 import {
@@ -52,7 +51,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const draft = await createDraft(undefined, letterDrafts);
+    const draft = await createDraft();
     // Only a successful draft counts against the limit.
     if (key !== null) limiter.record(PREPARE_BUCKET, key, Date.now());
     return json(201, {

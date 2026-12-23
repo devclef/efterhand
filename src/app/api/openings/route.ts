@@ -42,7 +42,6 @@ import {
   OPENINGS_CLIENT_BYTES_BUCKET,
   OPENINGS_LETTER_BUCKET,
   OPENINGS_LETTER_BYTES_BUCKET,
-  OPENINGS_PERSONA_BYTES_BUCKET,
   clientKey,
   openingsLimiter,
   type Bucket,
@@ -157,22 +156,20 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // Budgets: the byte buckets for the client and the letter, and the record
-    // bucket for live and real letters. The cost of a byte bucket is the
-    // ciphertext byte count. Nothing is recorded yet.
+    // bucket for the letter. The cost of a byte bucket is the ciphertext byte
+    // count. Nothing is recorded yet.
     const bytes = ciphertextBytes.length;
-    const letterBytesBucket: Bucket =
-      row.kind === "persona"
-        ? OPENINGS_PERSONA_BYTES_BUCKET
-        : OPENINGS_LETTER_BYTES_BUCKET;
     const checked: Array<{ bucket: Bucket; key: string; units: number }> = [];
     if (key !== null) {
       checked.push({ bucket: OPENINGS_CLIENT_BUCKET, key, units: 1 });
       checked.push({ bucket: OPENINGS_CLIENT_BYTES_BUCKET, key, units: bytes });
     }
-    checked.push({ bucket: letterBytesBucket, key: row.id, units: bytes });
-    if (row.kind !== "persona") {
-      checked.push({ bucket: OPENINGS_LETTER_BUCKET, key: row.id, units: 1 });
-    }
+    checked.push({
+      bucket: OPENINGS_LETTER_BYTES_BUCKET,
+      key: row.id,
+      units: bytes,
+    });
+    checked.push({ bucket: OPENINGS_LETTER_BUCKET, key: row.id, units: 1 });
     for (const { bucket, key: bucketKey, units } of checked) {
       if (!openingsLimiter.allows(bucket, bucketKey, now, units)) {
         return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
@@ -184,7 +181,6 @@ export async function POST(request: Request): Promise<Response> {
     const nonceBytes = decodeBase64url(nonce);
     const { openingId, openedAt } = await insertOpening({
       letterId: row.id,
-      demo: row.demo,
       ciphertext: Buffer.from(ciphertextBytes),
       nonce: Buffer.from(nonceBytes),
     });

@@ -80,9 +80,6 @@ export const INVALID_ENVELOPE = Object.freeze({ error: "invalid_envelope" } as c
 /** Fixed error body: the submitted envelope hash does not match the envelope (400). */
 export const HASH_MISMATCH = Object.freeze({ error: "hash_mismatch" } as const);
 
-/** Fixed error body: the envelope's lock does not fit the server clock (422). */
-export const LOCK_OUT_OF_RANGE = Object.freeze({ error: "lock_out_of_range" } as const);
-
 /** The real-letter `opens_at` is earlier than three calendar months after sealing (422). */
 export const OPENS_AT_TOO_EARLY = Object.freeze({
   error: "opens_at_too_early",

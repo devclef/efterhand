@@ -14,7 +14,6 @@ const CHECKS: readonly LetterStoreCheck[] = [
   "duplicate_id",
   "draft_not_found",
   "busy",
-  "lock_out_of_range",
   "opens_at_too_early",
 ];
 

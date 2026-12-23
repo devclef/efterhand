@@ -1,4 +1,4 @@
-// Server-only draft store for Live_Letters.
+// Server-only draft store for sealed letters.
 //
 // `createDraft` issues the letter ID and the 32-byte time-lock `serverSecret`
 // that the Seal_Route later uses. The draft row is written in one transaction
@@ -19,12 +19,7 @@ if (typeof window !== "undefined") {
 
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import {
-  demoLetterDrafts,
-  demoLetters,
-  letterDrafts,
-  letters,
-} from "@/lib/db/schema/letters";
+import { letterDrafts, letters } from "@/lib/db/schema/letters";
 import { encodeBase64url } from "@/lib/seal-format/base64url";
 import {
   DRAFT_CAP,
@@ -44,34 +39,28 @@ export interface Draft {
   serverNow: Date;
 }
 
-/** A draft table: `demo_letter_drafts` for Live_Letters, `letter_drafts` for real letters. */
-export type DraftTable = typeof demoLetterDrafts | typeof letterDrafts;
-
 /** The default source of random bytes: the Web Crypto CSPRNG. */
 function defaultRandomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
 }
 
 /**
- * Create a draft for a Live_Letter or a real letter.
+ * Create a draft for a letter in `letter_drafts`.
  *
  * In one transaction:
  * 1. Take the advisory lock `PREPARE_LOCK_KEY`.
  * 2. Read `clock_timestamp()` once; this is the server time `T`.
- * 3. Delete drafts in `table` created before `T - DRAFT_LIFETIME_MS`.
- * 4. Count the remaining drafts in `table`. More than `DRAFT_CAP` rejects with `busy`.
+ * 3. Delete drafts created before `T - DRAFT_LIFETIME_MS`.
+ * 4. Count the remaining drafts. More than `DRAFT_CAP` rejects with `busy`.
  * 5. Pick an ID up to `PREPARE_ID_ATTEMPTS` times, skipping any ID already used
- *    by a demo draft, a real draft, a demo letter or a real letter.
- * 6. Insert the draft into `table` with `created_at = T`.
+ *    by a draft or a sealed letter.
+ * 6. Insert the draft with `created_at = T`.
  *
  * @param randomBytes Source of random bytes, injectable for tests. It is called
  *   with 16 for an ID and 32 for the server secret.
- * @param table The draft table to write to. Defaults to `demo_letter_drafts`, so
- *   existing Live_Letter callers are unchanged. Real letters pass `letter_drafts`.
  */
 export async function createDraft(
   randomBytes: (n: number) => Uint8Array = defaultRandomBytes,
-  table: DraftTable = demoLetterDrafts,
 ): Promise<Draft> {
   const db = getDb();
   try {
@@ -84,12 +73,12 @@ export async function createDraft(
       const now = new Date(clock.t);
 
       await tx.execute(sql`
-        DELETE FROM ${table}
-        WHERE ${table.createdAt} < ${new Date(now.getTime() - DRAFT_LIFETIME_MS).toISOString()}
+        DELETE FROM ${letterDrafts}
+        WHERE ${letterDrafts.createdAt} < ${new Date(now.getTime() - DRAFT_LIFETIME_MS).toISOString()}
       `);
 
       const [counted] = await tx.execute<{ n: number }>(
-        sql`SELECT count(*)::int AS n FROM ${table}`,
+        sql`SELECT count(*)::int AS n FROM ${letterDrafts}`,
       );
       if (counted.n > DRAFT_CAP) {
         throw new LetterStoreError("busy");
@@ -100,9 +89,7 @@ export async function createDraft(
         const candidate = encodeBase64url(randomBytes(16));
         const taken = await tx.execute(sql`
           SELECT 1 AS present
-          WHERE EXISTS (SELECT 1 FROM ${demoLetterDrafts} WHERE ${demoLetterDrafts.id} = ${candidate})
-             OR EXISTS (SELECT 1 FROM ${letterDrafts} WHERE ${letterDrafts.id} = ${candidate})
-             OR EXISTS (SELECT 1 FROM ${demoLetters} WHERE ${demoLetters.id} = ${candidate})
+          WHERE EXISTS (SELECT 1 FROM ${letterDrafts} WHERE ${letterDrafts.id} = ${candidate})
              OR EXISTS (SELECT 1 FROM ${letters} WHERE ${letters.id} = ${candidate})
         `);
         if (taken.length === 0) {
@@ -116,7 +103,7 @@ export async function createDraft(
 
       const serverSecret = randomBytes(32);
       await tx.execute(sql`
-        INSERT INTO ${table} (id, server_secret, created_at)
+        INSERT INTO ${letterDrafts} (id, server_secret, created_at)
         VALUES (${id}, ${Buffer.from(serverSecret)}, ${now.toISOString()})
       `);
 

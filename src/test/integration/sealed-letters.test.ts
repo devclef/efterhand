@@ -4,7 +4,7 @@
 // Unlike the browser-only crypto unit tests and the schema/store integration
 // test, this suite exercises the WHOLE round trip against a real Postgres: it
 // seals a v1 payload in the test (as the browser would), stores it through
-// `storePersonaLetter`, reads it back through the exported route handlers,
+// a direct insert into `letters`, reads it back through the exported route handlers,
 // releases the server secret, verifies the envelope hash, decrypts, and asserts
 // the decrypted payload deep-equals the original. It then records recall
 // answers, and proves the immutability triggers and the letters 3-month lock
@@ -31,8 +31,8 @@ import {
   generateBackupKey,
 } from "@/lib/crypto";
 import type { SealResult, BackupKeyBytes } from "@/lib/crypto";
-import { storePersonaLetter } from "@/lib/letter-store/store";
 import {
+  canonicalize,
   envelopeHash,
   encodeBase64url,
   decodeBase64url,
@@ -68,7 +68,7 @@ function freshServerSecret(): Uint8Array {
  * `format_version`/field shape `payloadV1Schema` requires. The letter text is
  * well under 5,000 characters. The values here are obvious test fixtures, not
  * real figures — this payload is only ever sealed inside a test, never stored
- * as a demo or real letter (data-integrity.md).
+ * outside a test database (data-integrity.md).
  */
 function buildPayload(): PayloadV1 {
   return {
@@ -134,9 +134,8 @@ interface SealedLetter {
  * Generates a test backup key, a random 16-byte letter ID and a random 32-byte
  * server secret, computes a `sealedAt` and the given `opensAt` as
  * millisecond-precision ISO `Z` strings, and seals a {@link buildPayload}
- * payload. `sealedAt` is fixed well before any demo opening date so a past
- * `opensAt` is consistent; the letters 3-month lock is enforced by the DB only
- * for real letters, not for the persona store this suite uses.
+ * payload. `sealedAt` is fixed in 2023, more than three months before every
+ * opening date this suite uses, so the letters 3-month lock CHECK holds.
  */
 async function sealOne({ opensAt }: { opensAt: string }): Promise<SealedLetter> {
   const backupKey = generateBackupKey();
@@ -180,6 +179,27 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     await sql.end({ timeout: 5 });
   });
 
+  /**
+   * Store a sealed letter in `letters` with a direct parameterised insert of its
+   * canonical envelope, hash, instants and server secret, as the seal route
+   * would. The route itself is not used because it sets `sealed_at` from the
+   * server clock and requires a draft.
+   */
+  async function storeLetter(sealed: SealedLetter): Promise<void> {
+    const { envelope, envelopeHash: hash } = sealed.sealResult;
+    await sql`
+      INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
+      VALUES (
+        ${sealed.letterId},
+        ${canonicalize(envelope)},
+        ${hash},
+        ${envelope.sealedAt},
+        ${envelope.opensAt},
+        ${Buffer.from(sealed.serverSecret)}
+      )
+    `;
+  }
+
   // Placeholder so the suite is discoverable while the real tests (steps 2-6)
   // are added. It also pins every imported symbol and helper as used, so the
   // file lints and type-checks on its own.
@@ -196,7 +216,6 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     expect(typeof openLetter).toBe("function");
     expect(typeof encryptOpeningRecord).toBe("function");
     expect(typeof decryptOpeningRecord).toBe("function");
-    expect(typeof storePersonaLetter).toBe("function");
 
     // Fixtures produce well-formed values.
     const id = freshLetterId();
@@ -222,17 +241,11 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
   it("seals, stores, reads back and reveals an openable letter", async () => {
     // Seal a fresh letter with a PAST opening instant. `sealedAt` inside
     // `sealOne` is fixed in 2023, far enough before this 2024 opening that a
-    // real letter's 3-month lock would also hold; the persona store accepts a
-    // past `opensAt` either way, since persona letters carry historical dates.
+    // the letters 3-month lock holds.
     const sealed = await sealOne({ opensAt: "2024-11-05T00:00:00.000Z" });
 
-    // Store it as a persona (demo) letter. The store re-derives and checks the
-    // hash, so passing the sealed hash through proves it round-trips.
-    await storePersonaLetter({
-      envelope: sealed.sealResult.envelope,
-      envelopeHash: sealed.sealResult.envelopeHash,
-      serverSecret: sealed.serverSecret,
-    });
+    // Store it in `letters`.
+    await storeLetter(sealed);
 
     // Read the letter back through the exported route GET handler. Because the
     // opening instant is in the past, the row is openable and the route hands
@@ -244,13 +257,12 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     expect(letterRes.status).toBe(200);
     const letterBody = (await letterRes.json()) as {
       status: string;
-      demo: boolean;
       opensAt: string;
       envelope: unknown;
       envelopeHash: string;
     };
     expect(letterBody.status).toBe("openable");
-    expect(letterBody.demo).toBe(true);
+    expect(letterBody).not.toHaveProperty("demo");
     // The envelope the route returns is the stored canonical JSON parsed back
     // to its values, so it deep-equals the sealed envelope exactly.
     expect(letterBody.envelope).toEqual(sealed.sealResult.envelope);
@@ -293,19 +305,14 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
   // --- Step 3: a sealed letter whose opening instant is in the FUTURE hides
   // everything — no envelope, no hash, no secret, and it records nothing. ----
   it("hides everything while a future-dated letter is still sealed", async () => {
-    // Seal and store a SECOND persona letter opening far in the future, so the
+    // Seal and store a SECOND letter opening far in the future, so the
     // database clock cannot be at or after it during this test. `sealedAt`
-    // (2023, inside `sealOne`) stays before this opening instant, so the seal
-    // is consistent; the persona store accepts any opening instant.
+    // (2023, inside `sealOne`) stays before this opening instant.
     const sealed = await sealOne({ opensAt: "2099-01-01T00:00:00.000Z" });
-    await storePersonaLetter({
-      envelope: sealed.sealResult.envelope,
-      envelopeHash: sealed.sealResult.envelopeHash,
-      serverSecret: sealed.serverSecret,
-    });
+    await storeLetter(sealed);
 
     // (a) The letter route returns 200 but reveals ONLY the sealed status, the
-    // opening instant and the demo flag — never the envelope or its hash, so a
+    // opening instant — never the envelope or its hash, so a
     // scan before `opens_at` learns nothing about the contents.
     const letterRes = await getLetter(
       new Request(`https://revenant.test/api/letters/${sealed.letterId}`),
@@ -316,7 +323,6 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     expect(letterBody).toEqual({
       status: "sealed",
       opensAt: "2099-01-01T00:00:00.000Z",
-      demo: true,
     });
     // Belt-and-braces: the sealed body carries no envelope material at all.
     expect(letterBody).not.toHaveProperty("envelope");
@@ -351,12 +357,12 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     );
     expect(openingRes.status).toBe(403);
 
-    // The letter is a persona (demo) letter, so any opening row would reference
-    // it by `demo_letter_id`. The raw client confirms none was recorded.
+    // Any opening row would reference the letter by `letter_id`. The raw
+    // client confirms none was recorded.
     const [{ count }] = await sql<{ count: number }[]>`
       SELECT COUNT(*)::int AS count
       FROM openings
-      WHERE demo_letter_id = ${sealed.letterId}
+      WHERE letter_id = ${sealed.letterId}
     `;
     expect(count).toBe(0);
   });
@@ -370,11 +376,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     // Seal and store a FRESH openable letter so this test depends on no earlier
     // one. A past opening instant makes it openable immediately.
     const sealed = await sealOne({ opensAt: "2024-11-05T00:00:00.000Z" });
-    await storePersonaLetter({
-      envelope: sealed.sealResult.envelope,
-      envelopeHash: sealed.sealResult.envelopeHash,
-      serverSecret: sealed.serverSecret,
-    });
+    await storeLetter(sealed);
 
     // Open it to obtain the per-letter opening key, exactly as the reveal flow
     // does: read the stored envelope/hash back, release the secret, open.
@@ -416,7 +418,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     );
     expect(openingRes.status).toBe(201);
 
-    // Exactly one opening row now references this (demo) letter. The raw client
+    // Exactly one opening row now references this letter. The raw client
     // reads it back; the ciphertext and nonce are stored as bytea, so re-encode
     // the returned bytes as base64url to feed the decrypt step.
     const rows = await sql<
@@ -424,7 +426,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     >`
       SELECT ciphertext, nonce
       FROM openings
-      WHERE demo_letter_id = ${sealed.letterId}
+      WHERE letter_id = ${sealed.letterId}
     `;
     expect(rows).toHaveLength(1);
     const stored = {
@@ -447,55 +449,31 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
   // `revenant_forbid_change` BEFORE UPDATE OR DELETE trigger that raises, so no
   // application code can alter or remove a sealed row (data-integrity.md:
   // "Enforce this at the database level, not just in app logic"). This proves it
-  // directly with the raw client on one row of each table — `letters`,
-  // `demo_letters` and `openings` — and shows each row is byte-for-byte
-  // unchanged after both a rejected UPDATE and a rejected DELETE. -------------
-  it("rejects UPDATE and DELETE on letters, demo_letters and openings rows", async () => {
-    // A real `letters` row, inserted directly with a parameterised INSERT (the
-    // store writes `demo_letters`, never `letters`). The envelope, hash and
-    // 32-byte secret come from a real seal so every row CHECK is satisfied;
-    // `opens_at` is set exactly 3 months + 1 day after `sealed_at` so the
-    // letters 3-month lock CHECK holds. Fresh random ID → independent row.
-    const realSealed = await sealOne({ opensAt: "2024-11-05T00:00:00.000Z" });
-    const realSealedAt = "2024-01-01T00:00:00.000Z";
-    const realOpensAt = "2024-04-02T00:00:00.000Z"; // 3 months + 1 day later
-    await sql`
-      INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
-      VALUES (
-        ${realSealed.letterId},
-        ${JSON.stringify(realSealed.sealResult.envelope)},
-        ${realSealed.sealResult.envelopeHash},
-        ${realSealedAt},
-        ${realOpensAt},
-        ${Buffer.from(realSealed.serverSecret)}
-      )
-    `;
-
-    // A `demo_letters` row via the store, openable (past opening instant) so the
+  // directly with the raw client on one row of each table, `letters` and
+  // `openings`, and shows each row is byte-for-byte unchanged after both a
+  // rejected UPDATE and a rejected DELETE. ------------------------------------
+  it("rejects UPDATE and DELETE on letters and openings rows", async () => {
+    // A `letters` row from a real seal, openable (past opening instant) so the
     // opening row below can be recorded through the POST route.
-    const demoSealed = await sealOne({ opensAt: "2024-11-05T00:00:00.000Z" });
-    await storePersonaLetter({
-      envelope: demoSealed.sealResult.envelope,
-      envelopeHash: demoSealed.sealResult.envelopeHash,
-      serverSecret: demoSealed.serverSecret,
-    });
+    const realSealed = await sealOne({ opensAt: "2024-11-05T00:00:00.000Z" });
+    await storeLetter(realSealed);
 
-    // An `openings` row, recorded through the POST route for the demo letter —
-    // the only write path for openings. Open the demo letter to get its opening
-    // key, encrypt an answer bound to its ID bytes, and POST it.
+    // An `openings` row, recorded through the POST route, the only write path
+    // for openings. Open the letter to get its opening key, encrypt an answer
+    // bound to its ID bytes, and POST it.
     const opened = await openLetter({
-      envelope: demoSealed.sealResult.envelope,
-      envelopeHash: demoSealed.sealResult.envelopeHash,
-      serverSecret: demoSealed.serverSecret,
-      backupKey: demoSealed.backupKey,
+      envelope: realSealed.sealResult.envelope,
+      envelopeHash: realSealed.sealResult.envelopeHash,
+      serverSecret: realSealed.serverSecret,
+      backupKey: realSealed.backupKey,
     });
     expect(opened.ok).toBe(true);
     if (!opened.ok) {
-      throw new Error("expected the demo letter to open");
+      throw new Error("expected the letter to open");
     }
     const record = await encryptOpeningRecord(
       opened.openingKey,
-      demoSealed.letterIdBytes,
+      realSealed.letterIdBytes,
       { "q-fuel": { answer_type: "number", value: "2.89" } },
     );
     const openingRes = await postOpening(
@@ -503,7 +481,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          letterId: demoSealed.letterId,
+          letterId: realSealed.letterId,
           ciphertext: record.ciphertext,
           nonce: record.nonce,
         }),
@@ -511,7 +489,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     );
     expect(openingRes.status).toBe(201);
 
-    // The three rows now exist, each identified by a stable predicate the raw
+    // The two rows now exist, each identified by a stable predicate the raw
     // client can re-read after each failed write.
     type Row = Record<string, unknown>;
 
@@ -553,33 +531,19 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
         sql`DELETE FROM letters WHERE id = ${realSealed.letterId}`,
     });
 
-    // demo_letters: same pattern against the stored persona row.
-    await proveImmutable({
-      readOne: () =>
-        sql`SELECT * FROM demo_letters WHERE id = ${demoSealed.letterId}`,
-      attemptUpdate: () =>
-        sql`
-          UPDATE demo_letters
-          SET envelope_hash = ${demoSealed.sealResult.envelopeHash}
-          WHERE id = ${demoSealed.letterId}
-        `,
-      attemptDelete: () =>
-        sql`DELETE FROM demo_letters WHERE id = ${demoSealed.letterId}`,
-    });
-
-    // openings: identify the single row by its demo letter, then prove it too
+    // openings: identify the single row by its letter, then prove it too
     // is immutable. The UPDATE re-sets the nonce to its own value.
     await proveImmutable({
       readOne: () =>
-        sql`SELECT * FROM openings WHERE demo_letter_id = ${demoSealed.letterId}`,
+        sql`SELECT * FROM openings WHERE letter_id = ${realSealed.letterId}`,
       attemptUpdate: () =>
         sql`
           UPDATE openings
           SET nonce = nonce
-          WHERE demo_letter_id = ${demoSealed.letterId}
+          WHERE letter_id = ${realSealed.letterId}
         `,
       attemptDelete: () =>
-        sql`DELETE FROM openings WHERE demo_letter_id = ${demoSealed.letterId}`,
+        sql`DELETE FROM openings WHERE letter_id = ${realSealed.letterId}`,
     });
   });
 
@@ -589,8 +553,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
   // months after it was sealed (product.md / tech.md: "at least 3 months after
   // sealing for real letters"). This proves R-lock at the database level,
   // independent of any app code, with DIRECT parameterised inserts into
-  // `letters` — the store only ever writes `demo_letters`, which carries no such
-  // CHECK. Both rows use fresh random IDs and a minimal but valid envelope,
+  // `letters`. Both rows use fresh random IDs and a minimal but valid envelope,
   // 64-hex hash and 32-byte secret so only the lock decides the outcome. -----
   it("enforces the letters 3-month lock CHECK on direct inserts", async () => {
     // A minimal row that satisfies every OTHER letters CHECK: a valid 22-char

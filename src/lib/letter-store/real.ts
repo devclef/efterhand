@@ -8,7 +8,7 @@
 // clock and not later than `opensAt`.
 //
 // `findRealDraft` and `findRealLetter` are the read side. They touch only the
-// `letter_drafts` and `letters` tables; demo rows are never read or written here.
+// `letter_drafts` and `letters` tables.
 //
 // Import boundary: this module imports `@/lib/db/client`, `@/lib/db/schema/letters`,
 // `@/lib/seal-format` and the letter-store `errors`, `seal-lock` and
@@ -26,7 +26,7 @@ if (typeof window !== "undefined") {
 
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { demoLetters, letterDrafts, letters } from "@/lib/db/schema/letters";
+import { letterDrafts, letters } from "@/lib/db/schema/letters";
 import {
   canonicalize,
   envelopeHash,
@@ -90,7 +90,7 @@ export interface RealLetterRow {
  *      and not later than `opensAt`, else `envelope`.
  *   4. Lock the draft row in `letter_drafts` (`SELECT ... FOR UPDATE`). No row,
  *      or a draft that is not fresh, throws `draft_not_found`.
- *   5. The ID must be absent from `letters` and `demo_letters`, else
+ *   5. The ID must be absent from `letters`, else
  *      `duplicate_id`.
  *   6. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
  *   7. Insert into `letters` with `sealed_at = now` and the draft's
@@ -156,7 +156,6 @@ export async function storeRealLetter(
       const taken = await tx.execute(sql`
         SELECT 1 AS present
         WHERE EXISTS (SELECT 1 FROM ${letters} WHERE ${letters.id} = ${id})
-           OR EXISTS (SELECT 1 FROM ${demoLetters} WHERE ${demoLetters.id} = ${id})
       `);
       if (taken.length > 0) {
         throw new LetterStoreError("duplicate_id");

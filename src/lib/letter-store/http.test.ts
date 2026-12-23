@@ -20,7 +20,6 @@ import {
   INVALID_ENVELOPE,
   invalidBody,
   json,
-  LOCK_OUT_OF_RANGE,
   NOT_CONFIGURED,
   NOT_FOUND,
   TOO_LARGE,
@@ -88,10 +87,6 @@ describe("fixed error bodies serialise to the exact expected JSON", () => {
     expect(JSON.stringify(HASH_MISMATCH)).toBe('{"error":"hash_mismatch"}');
   });
 
-  it("LOCK_OUT_OF_RANGE", () => {
-    expect(JSON.stringify(LOCK_OUT_OF_RANGE)).toBe('{"error":"lock_out_of_range"}');
-  });
-
   it("invalidBody carries the field name", () => {
     expect(JSON.stringify(invalidBody("answers"))).toBe(
       '{"error":"invalid_body","field":"answers"}',
@@ -117,7 +112,6 @@ describe("fixed error bodies are frozen (byte-identical on reuse)", () => {
     expect(Object.isFrozen(NOT_CONFIGURED)).toBe(true);
     expect(Object.isFrozen(INVALID_ENVELOPE)).toBe(true);
     expect(Object.isFrozen(HASH_MISMATCH)).toBe(true);
-    expect(Object.isFrozen(LOCK_OUT_OF_RANGE)).toBe(true);
   });
 });
 

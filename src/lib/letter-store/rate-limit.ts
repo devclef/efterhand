@@ -1,6 +1,6 @@
 // Server-only Client_Limit for the prepare and seal routes (spec 21, Part B).
 //
-// Counts live in the memory of the one app process. Nothing is stored in the
+// Counts are kept in the memory of the one app process. Nothing is stored in the
 // database, so the limiter needs no schema change and resets on restart.
 //
 // A Client_Key is the address the nearest proxy wrote. It is used only to count
@@ -100,19 +100,10 @@ const TEN_MINUTES = 10 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
 const ONE_DAY = 24 * ONE_HOUR;
 
-/** Prepare for demo and real letters together: 20 per 10 minutes. */
+/** Prepare: 20 per 10 minutes. */
 export const PREPARE_BUCKET: Bucket = {
   name: "prepare",
   windows: [{ limit: 20, windowMs: TEN_MINUTES }],
-};
-
-/** Demo seal: 10 per 10 minutes and 50 per 24 hours. */
-export const DEMO_SEAL_BUCKET: Bucket = {
-  name: "demoSeal",
-  windows: [
-    { limit: 10, windowMs: TEN_MINUTES },
-    { limit: 50, windowMs: ONE_DAY },
-  ],
 };
 
 /** Real seal: 5 per hour and 10 per 24 hours. */
@@ -167,16 +158,7 @@ export const OPENINGS_CLIENT_BYTES_BUCKET: Bucket = {
 };
 
 /**
- * Openings ciphertext bytes on one persona letter: 8 MiB per 24 hours. Keyed by
- * the letter ID. Cost is the ciphertext byte count of the record.
- */
-export const OPENINGS_PERSONA_BYTES_BUCKET: Bucket = {
-  name: "openingsPersonaBytes",
-  windows: [{ limit: 8 * MIB, windowMs: ONE_DAY }],
-};
-
-/**
- * Openings on one live or real letter: 10 records per hour. Keyed by the letter
+ * Openings on one letter: 10 records per hour. Keyed by the letter
  * ID. Cost is one unit per record.
  */
 export const OPENINGS_LETTER_BUCKET: Bucket = {
@@ -185,7 +167,7 @@ export const OPENINGS_LETTER_BUCKET: Bucket = {
 };
 
 /**
- * Openings ciphertext bytes on one live or real letter: 1 MiB per 24 hours.
+ * Openings ciphertext bytes on one letter: 1 MiB per 24 hours.
  * Keyed by the letter ID. Cost is the ciphertext byte count of the record.
  */
 export const OPENINGS_LETTER_BYTES_BUCKET: Bucket = {

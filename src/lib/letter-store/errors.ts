@@ -22,7 +22,6 @@ if (typeof window !== "undefined") {
  *   - `duplicate_id`: the letter ID already exists.
  *   - `draft_not_found`: no fresh draft exists for the letter ID.
  *   - `busy`: a cap is reached (for example the draft cap in `createDraft`).
- *   - `lock_out_of_range`: used only by the demo store, which issue 41 removes.
  *   - `opens_at_too_early`: `opens_at` is less than three calendar months after the server clock (`storeRealLetter`).
  */
 export type LetterStoreCheck =
@@ -32,7 +31,6 @@ export type LetterStoreCheck =
   | "duplicate_id"
   | "draft_not_found"
   | "busy"
-  | "lock_out_of_range"
   | "opens_at_too_early";
 
 /**
@@ -46,8 +44,6 @@ const MESSAGES: Record<LetterStoreCheck, string> = {
   duplicate_id: "A letter with this ID already exists.",
   draft_not_found: "No fresh draft exists for this letter.",
   busy: "The service is busy. Try again in a moment.",
-  lock_out_of_range:
-    "The lock must open 30 seconds after sealing, within the allowed window.",
   opens_at_too_early:
     "The opening date must be at least three calendar months after sealing.",
 };

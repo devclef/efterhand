@@ -5,7 +5,6 @@
 // 500 mappings, and the 201 shape.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { letterDrafts } from "@/lib/db/schema/letters";
 import { LetterStoreError } from "@/lib/letter-store/errors";
 import type { Draft } from "@/lib/letter-store/drafts";
 import { encodeBase64url } from "@/lib/seal-format";
@@ -71,11 +70,11 @@ describe("POST /api/letters/prepare", () => {
     expect(createDraftSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("creates the draft in letter_drafts and returns 201 with the draft shape", async () => {
+  it("creates the draft and returns 201 with the draft shape", async () => {
     const res = await POST(new Request(URL_UNDER_TEST, { method: "POST" }));
     expect(res.status).toBe(201);
     expect(createDraftSpy).toHaveBeenCalledTimes(1);
-    expect(createDraftSpy.mock.calls[0][1]).toBe(letterDrafts);
+    expect(createDraftSpy.mock.calls[0]).toEqual([]);
     const body = await res.json();
     expect(body).toEqual({
       letterId: draftFixture().letterId,

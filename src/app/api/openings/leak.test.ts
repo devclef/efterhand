@@ -95,8 +95,6 @@ function openableRow(): LetterRow {
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2024-11-05T00:00:00.000Z"),
     serverSecret: Buffer.from(SERVER_SECRET_BYTES),
-    demo: false,
-    kind: "real",
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
   };
 }

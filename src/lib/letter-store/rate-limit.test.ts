@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  DEMO_SEAL_BUCKET,
   LIMITED_RESPONSE,
   OPENINGS_CLIENT_BUCKET,
   OPENINGS_CLIENT_BYTES_BUCKET,
   OPENINGS_LETTER_BUCKET,
   OPENINGS_LETTER_BYTES_BUCKET,
-  OPENINGS_PERSONA_BYTES_BUCKET,
   PREPARE_BUCKET,
   REAL_SEAL_BUCKET,
   clientKey,
@@ -150,21 +148,6 @@ describe("prepared buckets", () => {
     expect(attempt(l, PREPARE_BUCKET, "k", 10 * MIN)).toBe(true);
   });
 
-  it("demo seal enforces 10 per 10 minutes", () => {
-    const l = createLimiter();
-    for (let i = 0; i < 10; i++)
-      expect(attempt(l, DEMO_SEAL_BUCKET, "k", i)).toBe(true);
-    expect(attempt(l, DEMO_SEAL_BUCKET, "k", 11)).toBe(false);
-  });
-
-  it("demo seal enforces 50 per 24 hours", () => {
-    const l = createLimiter();
-    for (let i = 0; i < 50; i++) {
-      expect(attempt(l, DEMO_SEAL_BUCKET, "k", i * 20 * MIN)).toBe(true);
-    }
-    expect(attempt(l, DEMO_SEAL_BUCKET, "k", 17 * HOUR)).toBe(false);
-  });
-
   it("real seal enforces 5 per hour", () => {
     const l = createLimiter();
     for (let i = 0; i < 5; i++)
@@ -274,18 +257,6 @@ describe("openings buckets", () => {
       attempt(l, OPENINGS_LETTER_BUCKET, "letter-a", i);
     expect(attempt(l, OPENINGS_LETTER_BUCKET, "letter-a", 11)).toBe(false);
     expect(attempt(l, OPENINGS_LETTER_BUCKET, "letter-b", 11)).toBe(true);
-  });
-
-  it("persona bytes bucket is 8 MiB per 24 hours and counts ciphertext bytes", () => {
-    const l = createLimiter();
-    const b = OPENINGS_PERSONA_BYTES_BUCKET;
-    expect(l.allows(b, "letter-a", 0, 8 * MIB)).toBe(true);
-    expect(l.allows(b, "letter-a", 0, 8 * MIB + 1)).toBe(false);
-    l.record(b, "letter-a", 0, 8 * MIB - 100);
-    expect(l.allows(b, "letter-a", 1, 101)).toBe(false);
-    expect(l.allows(b, "letter-a", 1, 100)).toBe(true);
-    expect(l.allows(b, "letter-a", DAY - 1, 101)).toBe(false);
-    expect(l.allows(b, "letter-a", DAY, 8 * MIB)).toBe(true);
   });
 
   it("letter bytes bucket is 1 MiB per 24 hours per letter", () => {
