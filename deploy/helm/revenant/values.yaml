@@ -119,6 +119,11 @@ fetchFigures:
   # times out fails the Job; the scheduled CronJob still runs daily.
   seedWaitForSchemaSeconds: 600
 
+# -- Annotations set on the web pod only (the Deployment's pod template).
+# They are not added to the Deployment itself, the Postgres StatefulSet, the
+# fetch CronJob or the seed Job. Empty renders no annotations key.
+podAnnotations: {}
+
 # -- Pod-level security context. Runs the whole pod as a non-root user.
 podSecurityContext:
   runAsNonRoot: true

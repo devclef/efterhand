@@ -53,7 +53,7 @@ kubectl create secret generic revenant \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.7.2 \
+helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.7.3 \
   --set host=revenant.devclef.se \
   --set rpId=revenant.devclef.se \
   --set appOrigin=https://revenant.devclef.se
@@ -92,6 +92,7 @@ helm template t deploy/helm/revenant
 | `postgres.service.port` | `5432` | Postgres Service port. |
 | `postgres.storage.size` | `5Gi` | PersistentVolumeClaim size for Postgres data. |
 | `postgres.storage.className` | `""` | StorageClass for the PVC. Empty uses the cluster default. |
+| `podAnnotations` | `{}` | Annotations on the web pod only. Not set on the Deployment, the Postgres StatefulSet, the fetch CronJob or the seed Job. |
 | `podSecurityContext` | `runAsNonRoot: true`, `runAsUser/Group/fsGroup: 1001` | Pod-level security context. Runs the whole pod as a non-root user. |
 | `securityContext` | non-root, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, all capabilities dropped | Container-level security context for the web app. |
 | `resources` | `{}` | CPU/memory requests and limits for the web container. Set per environment. |
