@@ -39,7 +39,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { PERSONAS, type Persona } from "@/lib/personas";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
@@ -401,8 +401,8 @@ function withPriceLines(
 
 describe("buildPersonaPayload", () => {
   // Feature: 03-persona-demo, Property 15: Persona payloads hold the "then" figures untouched
-  it("Property 15: builds a valid, deterministic payload from the then figures, or fails the first missing metric", () => {
-    fc.assert(
+  it("Property 15: builds a valid, deterministic payload from the then figures, or fails the first missing metric", async () => {
+    await fc.assert(
       fc.property(
         figuresArb.chain((figures) =>
           fc.record({
@@ -495,8 +495,8 @@ describe("buildPersonaPayload", () => {
   });
 
   // Feature: 03-persona-demo, Property 15: Persona payloads hold the "then" figures untouched (missing-figure branch)
-  it("Property 15: a metric with no then figure fails the FIRST such metric with { ok: false, metricId }", () => {
-    fc.assert(
+  it("Property 15: a metric with no then figure fails the FIRST such metric with { ok: false, metricId }", async () => {
+    await fc.assert(
       fc.property(
         figuresArb.chain((figures) =>
           fc.record({
@@ -674,7 +674,7 @@ describe("sealPersonas (insert-only fake store, real crypto)", () => {
   // Feature: 03-persona-demo, Property 16: Sealing is idempotent and never rewrites a row
   it("Property 16: reaches every outcome, never changes a row, is idempotent, and leaks nothing", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         figuresArb.chain((figures) =>
           fc.record({
             figures: fc.constant(figures),
@@ -813,7 +813,7 @@ describe("sealPersonas (insert-only fake store, real crypto)", () => {
   // Feature: 03-persona-demo, Property 16: Sealing is idempotent and never rewrites a row (stored_letter_differs branch)
   it("Property 16: a demo row whose payload differs fails stored_letter_differs, and the row is not changed", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         figuresArb.chain((figures) =>
           fc.record({
             figures: fc.constant(figures),

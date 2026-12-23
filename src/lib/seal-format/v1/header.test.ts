@@ -10,7 +10,7 @@
 // fast-check numRuns 100.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { encodeBase64url } from "../base64url";
 import { parseEnvelope } from "../registry";
 import {
@@ -125,8 +125,8 @@ const validHeaderArb: fc.Arbitrary<EnvelopeV1> = fc
 // Sanity: the generator only ever emits headers the schema accepts, so a
 // failing mutation test means the mutation, not the baseline.
 describe("validHeaderArb baseline", () => {
-  it("every generated header parses", () => {
-    fc.assert(
+  it("every generated header parses", async () => {
+    await fc.assert(
       fc.property(validHeaderArb, (h) => {
         const r = parseEnvelope(h);
         expect(r.ok).toBe(true);
@@ -481,8 +481,8 @@ const mutations: ReadonlyArray<MutationEntry> = [
 
 describe("Property 3: a single mutation to a valid v1 header is rejected, naming the failed rule", () => {
   for (const [label, mutate, fieldMayBeEmpty] of mutations) {
-    it(`rejects: ${label}`, () => {
-      fc.assert(
+    it(`rejects: ${label}`, async () => {
+      await fc.assert(
         fc.property(validHeaderArb, (h) => {
           const mutated = mutate(h);
           // Skip runs where the mutation does not apply (e.g. a passkey-only
@@ -538,8 +538,8 @@ describe("Property 3: a single mutation to a valid v1 header is rejected, naming
 // --- Unknown-but-positive-integer version -> unsupported_format --------------
 
 describe("Property 3: any positive integer version not in the registry is unsupported_format", () => {
-  it("unknown positive integer formatVersion yields unsupported_format", () => {
-    fc.assert(
+  it("unknown positive integer formatVersion yields unsupported_format", async () => {
+    await fc.assert(
       fc.property(
         validHeaderArb,
         fc.integer({ min: 3, max: 1_000_000 }),
@@ -560,8 +560,8 @@ describe("Property 3: any positive integer version not in the registry is unsupp
 // --- headerWithoutCiphertext -------------------------------------------------
 
 describe("headerWithoutCiphertext drops only payloadCiphertext", () => {
-  it("removes payloadCiphertext and keeps every other field unchanged", () => {
-    fc.assert(
+  it("removes payloadCiphertext and keeps every other field unchanged", async () => {
+    await fc.assert(
       fc.property(validHeaderArb, (h) => {
         const stripped = headerWithoutCiphertext(h) as Record<string, unknown>;
 
@@ -584,8 +584,8 @@ describe("headerWithoutCiphertext drops only payloadCiphertext", () => {
     );
   });
 
-  it("the stripped object plus the ciphertext re-parses as the same header", () => {
-    fc.assert(
+  it("the stripped object plus the ciphertext re-parses as the same header", async () => {
+    await fc.assert(
       fc.property(validHeaderArb, (h) => {
         const stripped = headerWithoutCiphertext(h);
         const rebuilt = {

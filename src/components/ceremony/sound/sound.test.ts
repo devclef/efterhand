@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -117,7 +117,7 @@ describe("sound plan depends only on the cue (equal plans, Property 24)", () => 
     const directions = fc.constantFrom<"rise" | "fall">("rise", "fall");
     const distances = fc.double({ min: 0, max: 1, noNaN: true });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         directions,
         distances,
@@ -136,7 +136,7 @@ describe("sound plan depends only on the cue (equal plans, Property 24)", () => 
   it("the figure-move plan is one fixed plan, whatever the movement", async () => {
     const sound = await loadSound();
     const reference = sound.soundPlan(sound.movementCue("rise", 0));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom<"rise" | "fall">("rise", "fall"),
         fc.double({ min: 0, max: 1, noNaN: true }),

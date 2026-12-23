@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   formatBackupKey,
   generateBackupKey,
@@ -65,8 +65,8 @@ describe("generateBackupKey / formatBackupKey", () => {
 // normalisation (case, hyphen/space handling, I/L->1, O->0) does not change the
 // parsed bytes.
 describe("Property 7: round trip and normalisation", () => {
-  it("parseBackupKey(formatBackupKey(bytes)) === bytes", () => {
-    fc.assert(
+  it("parseBackupKey(formatBackupKey(bytes)) === bytes", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ minLength: 16, maxLength: 16 }), (bytes) => {
         const card = formatBackupKey(bytes);
         const parsed = parseBackupKey(card);
@@ -79,8 +79,8 @@ describe("Property 7: round trip and normalisation", () => {
     );
   });
 
-  it("random case, stripped/extra hyphens and spaces all parse to the same bytes", () => {
-    fc.assert(
+  it("random case, stripped/extra hyphens and spaces all parse to the same bytes", async () => {
+    await fc.assert(
       fc.property(
         fc.uint8Array({ minLength: 16, maxLength: 16 }),
         // A per-character coin flip picks lower/upper case; booleans decide
@@ -119,8 +119,8 @@ describe("Property 7: round trip and normalisation", () => {
     );
   });
 
-  it("I/L map to 1 and O maps to 0 without changing the parsed bytes", () => {
-    fc.assert(
+  it("I/L map to 1 and O maps to 0 without changing the parsed bytes", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ minLength: 16, maxLength: 16 }), (bytes) => {
         const raw = rawChars(formatBackupKey(bytes));
         const canonical = parseBackupKey(raw);
@@ -153,8 +153,8 @@ describe("Property 7: round trip and normalisation", () => {
 // substitution, an adjacent swap of two distinct characters, a wrong length and
 // an out-of-alphabet character. Every corruption returns mistyped_key.
 describe("Property 8: checksum and length detection", () => {
-  it("rejects a single-character substitution", () => {
-    fc.assert(
+  it("rejects a single-character substitution", async () => {
+    await fc.assert(
       fc.property(
         fc.uint8Array({ minLength: 16, maxLength: 16 }),
         fc.nat({ max: 26 }),
@@ -180,8 +180,8 @@ describe("Property 8: checksum and length detection", () => {
     );
   });
 
-  it("rejects an adjacent swap of two distinct characters", () => {
-    fc.assert(
+  it("rejects an adjacent swap of two distinct characters", async () => {
+    await fc.assert(
       fc.property(
         fc.uint8Array({ minLength: 16, maxLength: 16 }),
         fc.nat({ max: 25 }),
@@ -203,8 +203,8 @@ describe("Property 8: checksum and length detection", () => {
     );
   });
 
-  it("rejects a wrong-length key", () => {
-    fc.assert(
+  it("rejects a wrong-length key", async () => {
+    await fc.assert(
       fc.property(
         fc.uint8Array({ minLength: 16, maxLength: 16 }),
         fc.boolean(),
@@ -221,8 +221,8 @@ describe("Property 8: checksum and length detection", () => {
     );
   });
 
-  it("rejects an out-of-alphabet character", () => {
-    fc.assert(
+  it("rejects an out-of-alphabet character", async () => {
+    await fc.assert(
       fc.property(
         fc.uint8Array({ minLength: 16, maxLength: 16 }),
         fc.nat({ max: 26 }),

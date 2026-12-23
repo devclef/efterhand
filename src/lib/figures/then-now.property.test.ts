@@ -8,7 +8,7 @@
 // Properties 1-2 (seal round trip) live in seal-roundtrip.property.test.ts.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1, MetricDefinitionV1 } from "@/lib/seal-format";
 
@@ -145,8 +145,8 @@ function metricIds(data: LoadedFigures): string[] {
 
 describe("thenAndNow properties", () => {
   // Feature: 02-demo-figures, Property 5: "Then" is the latest figure at or before the date
-  it("Property 5: then is the latest figure with period end <= date, else none_at_or_before_date", () => {
-    fc.assert(
+  it("Property 5: then is the latest figure with period end <= date, else none_at_or_before_date", async () => {
+    await fc.assert(
       fc.property(fileArb, mondayArb, (file, date) => {
         const data = load(file);
         for (const metricId of metricIds(data)) {
@@ -184,8 +184,8 @@ describe("thenAndNow properties", () => {
   });
 
   // Feature: 02-demo-figures, Property 6: "Now" is the latest figure overall
-  it("Property 6: now is always found and is the series maximum period end, whatever the date", () => {
-    fc.assert(
+  it("Property 6: now is always found and is the series maximum period end, whatever the date", async () => {
+    await fc.assert(
       fc.property(fileArb, mondayArb, (file, date) => {
         const data = load(file);
         for (const metricId of metricIds(data)) {
@@ -213,8 +213,8 @@ describe("thenAndNow properties", () => {
   });
 
   // Feature: 02-demo-figures, Property 7: Returned figures are the loaded objects
-  it("Property 7: every returned figure is === a loaded element, with the right metric and value", () => {
-    fc.assert(
+  it("Property 7: every returned figure is === a loaded element, with the right metric and value", async () => {
+    await fc.assert(
       fc.property(fileArb, mondayArb, (file, date) => {
         const data = load(file);
         for (const metricId of metricIds(data)) {
@@ -240,7 +240,7 @@ describe("thenAndNow properties", () => {
   });
 
   // Feature: 02-demo-figures, Property 8: File order never changes a result
-  it("Property 8: shuffling the figures array never changes then/now period or value", () => {
+  it("Property 8: shuffling the figures array never changes then/now period or value", async () => {
     // Generate a file together with a full-length shuffle of its figures, so a
     // single property compares the two loads. shuffledSubarray with min/max
     // equal to the length yields a permutation of the same elements.
@@ -253,7 +253,7 @@ describe("thenAndNow properties", () => {
         .map((shuffled) => ({ file, shuffled })),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fileAndShuffleArb, mondayArb, ({ file, shuffled }, date) => {
         const data = load(file);
         const shuffledData = load({ ...file, figures: shuffled });
@@ -278,8 +278,8 @@ describe("thenAndNow properties", () => {
   });
 
   // Feature: 02-demo-figures, Property 9: Gaps are reported, not filled
-  it("Property 9: unknown => unknown_series, empty => no_figures, early date => then none/now found", () => {
-    fc.assert(
+  it("Property 9: unknown => unknown_series, empty => no_figures, early date => then none/now found", async () => {
+    await fc.assert(
       fc.property(fileArb, (file) => {
         const data = load(file);
 

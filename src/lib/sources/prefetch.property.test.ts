@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { FigureV1 } from "@/lib/seal-format";
@@ -187,8 +187,8 @@ function expectPrefetchError(
 // Feature: 18-persona-dates, Property 1: Weekly gaps are found exactly
 // **Validates: Requirements 2.2**
 describe("Property 1: Weekly gaps are found exactly", () => {
-  it("reports exactly the neighbouring pairs not 7 days apart, and nothing for a gap-free run", () => {
-    fc.assert(
+  it("reports exactly the neighbouring pairs not 7 days apart, and nothing for a gap-free run", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.integer({ min: 0, max: 60 }), { maxLength: 30 }),
         fc.array(fc.integer({ min: 0, max: 60 }), { maxLength: 6 }),
@@ -224,8 +224,8 @@ describe("Property 1: Weekly gaps are found exactly", () => {
     );
   });
 
-  it("reports nothing for a gap-free run of Mondays", () => {
-    fc.assert(
+  it("reports nothing for a gap-free run of Mondays", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 60 }), (count) => {
         const figures = Array.from({ length: count }, (_, w) =>
           figure(GASOLINE, weekPeriod(w)),
@@ -242,8 +242,8 @@ describe("Property 1: Weekly gaps are found exactly", () => {
 // Feature: 18-persona-dates, Property 2: Coverage is met exactly when a period falls in the window
 // **Validates: Requirements 2.1, 2.3**
 describe("Property 2: Coverage is met exactly when a period falls in the window", () => {
-  it("reports a miss, with the latest period or null, iff no period lies in [from, to]", () => {
-    fc.assert(
+  it("reports a miss, with the latest period or null, iff no period lies in [from, to]", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 20 }),
         fc.array(fc.integer({ min: 0, max: 400 }), { maxLength: 10 }),
@@ -312,7 +312,7 @@ describe("Property 3: The Prefetch_Script writes nothing unless every check pass
 
   it("returns text only when no finding is reported, otherwise throws the first failing kind with its findings", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.boolean(),
         fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
         async (failGasoline, covered) => {
@@ -377,7 +377,7 @@ describe("Property 4: The refetch only appends", () => {
     const baselineByKey = new Map(baselineFigures.map((f) => [keyOf(f), f]));
 
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(fc.nat({ max: 40 }), { minLength: 4, maxLength: 4 }),
         fc.nat(),
         async (drops, tamperAt) => {
@@ -461,8 +461,8 @@ describe("Property 5: Provenance mismatches are found", () => {
     "series_id",
   ];
 
-  it("reports the series, period and field iff the added figure differs from its series", () => {
-    fc.assert(
+  it("reports the series, period and field iff the added figure differs from its series", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
         fc.boolean(),

@@ -9,7 +9,7 @@
 // screens are driven through the flow reducer, which must not change either.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SELF_REPORTED_FIELDS } from "../form";
 import { sealReducer, INITIAL_SEAL_STATE } from "../seal-machine";
@@ -78,8 +78,8 @@ const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
 
 // Feature: 10-own-questions, Property 5: The Write draft survives every way back
 describe("Property 5: the question rows survive every way back", () => {
-  it("the rows and the self-reported rows match the oracle after every action, for both modes", () => {
-    fc.assert(
+  it("the rows and the self-reported rows match the oracle after every action, for both modes", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("demo" as const, "real" as const),
         fc.array(actionArb, { maxLength: 40 }),

@@ -4,7 +4,7 @@
 // requirements S6.6, S6.7, Q2.6). fast-check runs each property at least 100 times.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { LIVE_COPY, REAL_COPY } from "../copy";
 import { PRESS_COPY } from "../press/copy";
@@ -49,8 +49,8 @@ const motionArb = fc.constantFrom(...MOTIONS);
 
 // Feature: 14-write-desk, Property 2: The Press_Status_Line is never empty and follows its table
 describe("pressStatusLine (spec 14, Property 2)", () => {
-  it("is never empty and follows the S6.7 table for every input", () => {
-    fc.assert(
+  it("is never empty and follows the S6.7 table for every input", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, motionArb, (tag, backupChoice, motion) => {
         const status = pressStatusLine({ tag, backupChoice, motion });
         expect(status.text.trim().length).toBeGreaterThan(0);
@@ -59,8 +59,8 @@ describe("pressStatusLine (spec 14, Property 2)", () => {
     );
   });
 
-  it("uses the accent tone exactly when the tag is write and a choice is made", () => {
-    fc.assert(
+  it("uses the accent tone exactly when the tag is write and a choice is made", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, motionArb, (tag, backupChoice, motion) => {
         const { tone } = pressStatusLine({ tag, backupChoice, motion });
         expect(tone === "accent").toBe(tag === "write" && backupChoice !== null);
@@ -68,8 +68,8 @@ describe("pressStatusLine (spec 14, Property 2)", () => {
     );
   });
 
-  it("never shows the created-state line that the Seal step must not repeat", () => {
-    fc.assert(
+  it("never shows the created-state line that the Seal step must not repeat", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, motionArb, (tag, backupChoice, motion) => {
         expect(pressStatusLine({ tag, backupChoice, motion }).text).not.toBe(LIVE_COPY.stepCreated);
       }),
@@ -78,10 +78,10 @@ describe("pressStatusLine (spec 14, Property 2)", () => {
 });
 
 describe("envelopeCaption (spec 14, S6.2)", () => {
-  it("names the count, singular for one and bare for none", () => {
+  it("names the count, singular for one and bare for none", async () => {
     expect(envelopeCaption(0)).toBe("To me, on opening day");
     expect(envelopeCaption(1)).toBe("To me, on opening day · 1 question on top");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 2, max: 50 }), (n) => {
         expect(envelopeCaption(n)).toBe(`To me, on opening day · ${n} questions on top`);
       }),
@@ -93,8 +93,8 @@ describe("envelopeCaption (spec 14, S6.2)", () => {
 // The write line says to fix the fields only when a choice is made, the date
 // is not missing, and a field has a problem. Otherwise the table is unchanged.
 describe("pressStatusLine fieldProblem (spec 20, Property 4)", () => {
-  it("shows the fix-fields line exactly when a choice is made, no date is missing and a field has a problem", () => {
-    fc.assert(
+  it("shows the fix-fields line exactly when a choice is made, no date is missing and a field has a problem", async () => {
+    await fc.assert(
       fc.property(
         choiceArb,
         motionArb,
@@ -126,9 +126,9 @@ describe("pressStatusLine fieldProblem (spec 20, Property 4)", () => {
     );
   });
 
-  it("leaves every state other than write unchanged by fieldProblem", () => {
+  it("leaves every state other than write unchanged by fieldProblem", async () => {
     const nonWrite = TAGS.filter((tag) => tag !== "write");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...nonWrite),
         choiceArb,
@@ -142,8 +142,8 @@ describe("pressStatusLine fieldProblem (spec 20, Property 4)", () => {
     );
   });
 
-  it("never returns an empty line when fieldProblem is set", () => {
-    fc.assert(
+  it("never returns an empty line when fieldProblem is set", async () => {
+    await fc.assert(
       fc.property(tagArb, choiceArb, motionArb, fc.boolean(), (tag, backupChoice, motion, fieldProblem) => {
         expect(
           pressStatusLine({ tag, backupChoice, motion, fieldProblem }).text.trim().length,
@@ -160,8 +160,8 @@ describe("pressStatusLine fieldProblem (spec 20, Property 4)", () => {
 // other states are unchanged. Written out here, so the test does not reuse the
 // code under test.
 describe("pressStatusLine simulated flag (spec 20, Property 4)", () => {
-  it("follows the Simulated_Mode table for every Seal_State, choice, motion and flag", () => {
-    fc.assert(
+  it("follows the Simulated_Mode table for every Seal_State, choice, motion and flag", async () => {
+    await fc.assert(
       fc.property(
         tagArb,
         choiceArb,

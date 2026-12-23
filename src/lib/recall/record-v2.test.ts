@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   recallRecordV2Schema,
   recallRecordV2SchemaFor,
@@ -207,8 +207,8 @@ const validRecordArb: fc.Arbitrary<unknown> = fc
   }));
 
 describe("recallRecordV2Schema — Property 10", () => {
-  it("accepts exactly the values the written rules accept (random and mutated)", () => {
-    fc.assert(
+  it("accepts exactly the values the written rules accept (random and mutated)", async () => {
+    await fc.assert(
       fc.property(recordArb, (value) => {
         expect(recallRecordV2Schema.safeParse(value).success).toBe(
           oracleAccepts(value),
@@ -218,8 +218,8 @@ describe("recallRecordV2Schema — Property 10", () => {
     );
   });
 
-  it("accepts every record built to the rules", () => {
-    fc.assert(
+  it("accepts every record built to the rules", async () => {
+    await fc.assert(
       fc.property(validRecordArb, (value) => {
         expect(oracleAccepts(value)).toBe(true);
         expect(recallRecordV2Schema.safeParse(value).success).toBe(true);
@@ -385,7 +385,7 @@ describe("recallRecordV2SchemaFor — the bound schema (C3.5)", () => {
     );
   });
 
-  it("property: the bound schema accepts exactly one allowed-kind answer per question", () => {
+  it("property: the bound schema accepts exactly one allowed-kind answer per question", async () => {
     // Each question gets one of: a kind its answer_type allows, "no answer",
     // the other kind (wrong), or nothing (skip). An unknown-ID answer may be
     // added. The schema must accept only when every question has an allowed
@@ -397,7 +397,7 @@ describe("recallRecordV2SchemaFor — the bound schema (C3.5)", () => {
       "skip",
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.constantFrom("a1", "a2", "q1", "q2", "q3", "q4"), {
           maxLength: 4,

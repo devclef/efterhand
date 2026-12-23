@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { computeChange, formatChange } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
@@ -57,8 +57,8 @@ function render(thenValue: string, nowValue: string): string {
 const visibleText = (html: string): string => html.replace(/<[^>]*>/g, "");
 
 describe("Property 3: the change line carries no sign", () => {
-  it("prints no + or minus sign for any pair, rise, fall or unchanged", () => {
-    fc.assert(
+  it("prints no + or minus sign for any pair, rise, fall or unchanged", async () => {
+    await fc.assert(
       fc.property(unitsArb, unitsArb, (a, b) => {
         const text = visibleText(render(textOf(a), textOf(b)));
         expect(text).not.toMatch(/[+\u2212]/);
@@ -67,8 +67,8 @@ describe("Property 3: the change line carries no sign", () => {
     );
   });
 
-  it("uses the same element and class for a rise and the matching fall", () => {
-    fc.assert(
+  it("uses the same element and class for a rise and the matching fall", async () => {
+    await fc.assert(
       fc.property(unitsArb, unitsArb, (a, b) => {
         fc.pre(a < b);
         const rise = render(textOf(a), textOf(b));

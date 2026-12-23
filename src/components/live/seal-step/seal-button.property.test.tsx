@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SealButton } from "./SealButton";
 import { sealButtonLabel } from "./seal-button";
@@ -31,8 +31,8 @@ const lineIdArb = fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/);
 
 // Feature: 20-easier-sealing-and-receipts, Property 3: The Seal_Button and the wax agree, and the label follows the Seal_State
 describe("Property 3: the Seal_Button is a native button with aria-disabled and no pointer handlers", () => {
-  it("renders a type=button with the label, the status-line reference and aria-disabled for any input", () => {
-    fc.assert(
+  it("renders a type=button with the label, the status-line reference and aria-disabled for any input", async () => {
+    await fc.assert(
       fc.property(
         labelArb,
         fc.boolean(),
@@ -60,8 +60,8 @@ describe("Property 3: the Seal_Button is a native button with aria-disabled and 
     );
   });
 
-  it("never renders the disabled attribute, so a blocked press stays focusable", () => {
-    fc.assert(
+  it("never renders the disabled attribute, so a blocked press stays focusable", async () => {
+    await fc.assert(
       fc.property(
         labelArb,
         fc.boolean(),
@@ -82,8 +82,8 @@ describe("Property 3: the Seal_Button is a native button with aria-disabled and 
     );
   });
 
-  it("keeps the pointer handlers off the element, for any input", () => {
-    fc.assert(
+  it("keeps the pointer handlers off the element, for any input", async () => {
+    await fc.assert(
       fc.property(
         labelArb,
         fc.boolean(),
@@ -113,8 +113,8 @@ describe("Property 3: the Seal_Button is a native button with aria-disabled and 
 // in write and creating.
 // Feature: 20-easier-sealing-and-receipts, Property 3: The Seal_Button and the wax agree, and the label follows the Seal_State
 describe("Property 3: the Seal_Button label follows the Seal_State and the simulated flag", () => {
-  it("gives the passkey label with simulated false and no flag, and the simulated label in write and creating when true", () => {
-    fc.assert(
+  it("gives the passkey label with simulated false and no flag, and the simulated label in write and creating when true", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...TAGS), fc.boolean(), (tag, simulated) => {
         const label = sealButtonLabel(tag, simulated);
         expect(label.length).toBeGreaterThan(0);
@@ -133,8 +133,8 @@ describe("Property 3: the Seal_Button label follows the Seal_State and the simul
     );
   });
 
-  it("keeps the Seal_Button label in created, confirming, preparing and sealing with simulated true", () => {
-    fc.assert(
+  it("keeps the Seal_Button label in created, confirming, preparing and sealing with simulated true", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<PressStatusTag>("created", "confirming", "preparing", "sealing"),
         (tag) => {
@@ -145,8 +145,8 @@ describe("Property 3: the Seal_Button label follows the Seal_State and the simul
     );
   });
 
-  it("gives the same Press_Status_Line with simulated false as with no flag", () => {
-    fc.assert(
+  it("gives the same Press_Status_Line with simulated false as with no flag", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...TAGS),
         fc.constantFrom<"card" | "skip" | null>("card", "skip", null),

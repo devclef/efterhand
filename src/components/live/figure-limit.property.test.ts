@@ -5,7 +5,7 @@
 // state N.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { MAX_FIGURES } from "./constants";
 import { LIVE_COPY } from "./copy";
@@ -27,8 +27,8 @@ function togglesArb(offered: number): fc.Arbitrary<string[]> {
 
 // Feature: 08-judge-polish, Property 29: The figure picker never offers more than it says
 describe("Property 29: the figure picker never offers more than it says", () => {
-  it("states N = min(MAX_FIGURES, offered) and never selects more than N", () => {
-    fc.assert(
+  it("states N = min(MAX_FIGURES, offered) and never selects more than N", async () => {
+    await fc.assert(
       fc.property(
         offeredArb.chain((offered) =>
           fc.tuple(fc.constant(offered), togglesArb(offered)),

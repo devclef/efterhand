@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SealedLetter, SealedLetterCaption } from "./SealedLetter";
 import { REVEAL_COPY } from "./copy";
@@ -257,8 +257,8 @@ describe("Property 11: the sealed-for-demo line takes only the seal date (R10.4,
     );
   }
 
-  it("shows the line with the seal date, or no line, for any arbitrary string as sealedAt", () => {
-    fc.assert(
+  it("shows the line with the seal date, or no line, for any arbitrary string as sealedAt", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 40 }), (sealedAt) => {
         const html = renderCaption(sealedAt, OPENED.header.opensAt);
         const sealedDate = formatLetterDate(sealedAt, { kind: "utc" });
@@ -274,7 +274,7 @@ describe("Property 11: the sealed-for-demo line takes only the seal date (R10.4,
     );
   });
 
-  it("takes the seal date, never the opening or written-as-of date, for any valid ISO instant", () => {
+  it("takes the seal date, never the opening or written-as-of date, for any valid ISO instant", async () => {
     const instantArb = fc
       .date({
         min: new Date("1900-01-01T00:00:00.000Z"),
@@ -282,7 +282,7 @@ describe("Property 11: the sealed-for-demo line takes only the seal date (R10.4,
         noInvalidDate: true,
       })
       .map((d) => d.toISOString());
-    fc.assert(
+    await fc.assert(
       fc.property(instantArb, instantArb, (sealedAt, opensAt) => {
         const html = renderCaption(sealedAt, opensAt);
         const sealedDate = formatLetterDate(sealedAt, { kind: "utc" });
@@ -299,8 +299,8 @@ describe("Property 11: the sealed-for-demo line takes only the seal date (R10.4,
 });
 
 describe("SealedLetter has no letter fold (spec 10, D)", () => {
-  it("renders no disclosure for any props", () => {
-    fc.assert(
+  it("renders no disclosure for any props", async () => {
+    await fc.assert(
       fc.property(
         fc.option(fc.constantFrom("persona" as const, "live" as const), { nil: undefined }),
         fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   checkField,
   draftTextFor,
@@ -83,8 +83,8 @@ function valuesOf(s: FieldState) {
 }
 
 describe("Property 9: the number message waits for a check", () => {
-  it("shows exactly when the last check found the text unreadable and no edit since then changed that", () => {
-    fc.assert(
+  it("shows exactly when the last check found the text unreadable and no edit since then changed that", async () => {
+    await fc.assert(
       fc.property(sequenceArb, (events) => {
         let s = initialField({ text: "", noAnswer: false });
         // Model: whether the message should show after each event.
@@ -142,9 +142,9 @@ describe("Property 9: the number message waits for a check", () => {
     expect(unreadableShown(s)).toBe(false);
   });
 
-  it("removing every check event leaves the draft text, advance and resolved value unchanged", () => {
+  it("removing every check event leaves the draft text, advance and resolved value unchanged", async () => {
     // 11.6: check events only change what the message shows.
-    fc.assert(
+    await fc.assert(
       fc.property(sequenceArb, (events) => {
         let full = initialField({ text: "", noAnswer: false });
         let bare = initialField({ text: "", noAnswer: false });

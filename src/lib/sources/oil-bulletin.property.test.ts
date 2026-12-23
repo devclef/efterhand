@@ -25,7 +25,7 @@
 // data must be clearly fake and must never reach production or a demo presented
 // as real"). No network is touched; this drives the pure parser only.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
 
@@ -270,8 +270,8 @@ function expectKind(run: () => unknown, kind: string): SourceError {
 // ---------------------------------------------------------------------------
 
 describe("Property 5: the Bulletin columns are found by header key, wherever they are", () => {
-  it("returns the same series for any column placement and reports the actual letters", () => {
-    fc.assert(
+  it("returns the same series for any column placement and reports the actual letters", async () => {
+    await fc.assert(
       fc.property(rowsArb, placementArb, placementArb, (rows, placeA, placeB) => {
         const allNumbers = (): ValueKind => "number";
         const bytesA = buildBulletin(rows, placeA, () => allNumbers());
@@ -304,8 +304,8 @@ describe("Property 5: the Bulletin columns are found by header key, wherever the
     );
   });
 
-  it("throws header_missing when a key is absent from every column", () => {
-    fc.assert(
+  it("throws header_missing when a key is absent from every column", async () => {
+    await fc.assert(
       fc.property(rowsArb, placementArb, fc.constantFrom(EURO95, DIESEL), (rows, place, omit) => {
         const bytes = buildBulletin(rows, place, () => "number", { omitKey: omit });
         expectKind(() => parseBulletinWorkbook(bytes), "header_missing");
@@ -314,8 +314,8 @@ describe("Property 5: the Bulletin columns are found by header key, wherever the
     );
   });
 
-  it("throws header_duplicated when a key appears in a second column", () => {
-    fc.assert(
+  it("throws header_duplicated when a key appears in a second column", async () => {
+    await fc.assert(
       fc.property(rowsArb, placementArb, fc.constantFrom(EURO95, DIESEL), (rows, place, dup) => {
         const bytes = buildBulletin(rows, place, () => "number", {
           duplicateKey: dup,
@@ -326,8 +326,8 @@ describe("Property 5: the Bulletin columns are found by header key, wherever the
     );
   });
 
-  it("throws unit_mismatch when a unit label is not '1000 l'", () => {
-    fc.assert(
+  it("throws unit_mismatch when a unit label is not '1000 l'", async () => {
+    await fc.assert(
       fc.property(rowsArb, placementArb, fc.constantFrom(EURO95, DIESEL), (rows, place, bad) => {
         const bytes = buildBulletin(rows, place, () => "number", {
           badUnitKey: bad,
@@ -339,8 +339,8 @@ describe("Property 5: the Bulletin columns are found by header key, wherever the
     );
   });
 
-  it("throws duplicate_date when two rows carry the same date", () => {
-    fc.assert(
+  it("throws duplicate_date when two rows carry the same date", async () => {
+    await fc.assert(
       fc.property(
         placementArb,
         fc.integer({ min: MIN_SERIAL, max: MAX_SERIAL }),
@@ -365,8 +365,8 @@ describe("Property 5: the Bulletin columns are found by header key, wherever the
 });
 
 describe("Property 4 (Bulletin half): gaps are reported and never filled", () => {
-  it("every damaged cell becomes a gap with the matching reason; undamaged points are unchanged", () => {
-    fc.assert(
+  it("every damaged cell becomes a gap with the matching reason; undamaged points are unchanged", async () => {
+    await fc.assert(
       fc.property(
         rowsArb,
         placementArb,

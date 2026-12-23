@@ -1,7 +1,7 @@
 // Tests for the fixture predicates (spec 02-demo-figures).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { FIXTURE_PREFIX, isFixtureFigure, isFixtureMetric } from "./fixture";
 
@@ -112,8 +112,8 @@ const fieldArb = fc.oneof(
 
 // Feature: 02-demo-figures, Property 3: Fixture predicates match their definition exactly
 describe("Property 3: Fixture predicates match their definition exactly", () => {
-  it("isFixtureFigure equals source.startsWith('FIXTURE') || series_id.startsWith('FIXTURE')", () => {
-    fc.assert(
+  it("isFixtureFigure equals source.startsWith('FIXTURE') || series_id.startsWith('FIXTURE')", async () => {
+    await fc.assert(
       fc.property(fieldArb, fieldArb, (source, series_id) => {
         const expected =
           source.startsWith("FIXTURE") || series_id.startsWith("FIXTURE");
@@ -123,8 +123,8 @@ describe("Property 3: Fixture predicates match their definition exactly", () => 
     );
   });
 
-  it("isFixtureMetric equals source.startsWith('FIXTURE') || series_id.startsWith('FIXTURE')", () => {
-    fc.assert(
+  it("isFixtureMetric equals source.startsWith('FIXTURE') || series_id.startsWith('FIXTURE')", async () => {
+    await fc.assert(
       fc.property(fieldArb, fieldArb, (source, series_id) => {
         const expected =
           source.startsWith("FIXTURE") || series_id.startsWith("FIXTURE");

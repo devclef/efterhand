@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { LetterBlock, type LetterBlockProps } from "./LetterBlock";
@@ -57,8 +57,8 @@ const propsArb = fc.record({
 
 // Feature: 20-easier-sealing-and-receipts, Property 6: The letter components never fold
 describe("Property 6: the letter is never folded", () => {
-  it("renders no disclosure for any props", () => {
-    fc.assert(
+  it("renders no disclosure for any props", async () => {
+    await fc.assert(
       fc.property(propsArb, (p) => {
         const props = {
           opened: openedWith(p.letterText, p.writtenAsOf),

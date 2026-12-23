@@ -5,7 +5,7 @@
 // placeLineLabels is pure, so the same input must always give the same boxes.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   LINE_LABEL_GAP_PX,
@@ -68,8 +68,8 @@ function assertNoOverlapAndOnLine(input: LineLabelInput): void {
 
 // Feature: 14-write-desk, Property 15: Number_Line labels never collide
 describe("Property 15: three labels, the third being No answer (R6.1, R6.2)", () => {
-  it("never overlaps two labels in one row and keeps each label on the line", () => {
-    fc.assert(
+  it("never overlaps two labels in one row and keeps each label on the line", async () => {
+    await fc.assert(
       fc.property(threeLabelArb, (input) => {
         assertNoOverlapAndOnLine(input);
       }),
@@ -77,8 +77,8 @@ describe("Property 15: three labels, the third being No answer (R6.1, R6.2)", ()
     );
   });
 
-  it("is pure: the same input always gives the same boxes", () => {
-    fc.assert(
+  it("is pure: the same input always gives the same boxes", async () => {
+    await fc.assert(
       fc.property(threeLabelArb, (input) => {
         const first = placeLineLabels(input);
         const second = placeLineLabels({
@@ -92,8 +92,8 @@ describe("Property 15: three labels, the third being No answer (R6.1, R6.2)", ()
     );
   });
 
-  it("keeps the No answer label (third) on a valid row", () => {
-    fc.assert(
+  it("keeps the No answer label (third) on a valid row", async () => {
+    await fc.assert(
       fc.property(threeLabelArb, (input) => {
         const boxes = placeLineLabels(input);
         expect([0, 1, 2]).toContain(boxes[2].row);
@@ -105,8 +105,8 @@ describe("Property 15: three labels, the third being No answer (R6.1, R6.2)", ()
 
 // Feature: 14-write-desk, Property 15: Number_Line labels never collide
 describe("Property 15: coincident points (R6.1, R6.2)", () => {
-  it("handles every point at one spot without overlap or leaving the line", () => {
-    fc.assert(
+  it("handles every point at one spot without overlap or leaving the line", async () => {
+    await fc.assert(
       fc.property(coincidentArb, (input) => {
         assertNoOverlapAndOnLine(input);
       }),
@@ -114,8 +114,8 @@ describe("Property 15: coincident points (R6.1, R6.2)", () => {
     );
   });
 
-  it("gives three coincident points three distinct rows", () => {
-    fc.assert(
+  it("gives three coincident points three distinct rows", async () => {
+    await fc.assert(
       fc.property(
         position,
         fc.tuple(width, width, width),

@@ -9,7 +9,7 @@
 // under test.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   groupPickable,
@@ -46,8 +46,8 @@ const indexed = (list: readonly PickableSeries[]) =>
 
 // Feature: 12-submission-polish, Property 11: Every pickable figure is in exactly one region group, in a fixed order
 describe("Property 11: every pickable figure is in exactly one region group, in a fixed order", () => {
-  it("places each series with a heading in exactly one group, and no other", () => {
-    fc.assert(
+  it("places each series with a heading in exactly one group, and no other", async () => {
+    await fc.assert(
       fc.property(fc.array(seriesArb, { maxLength: 20 }), (list) => {
         const groups = groupPickable(list);
 
@@ -79,8 +79,8 @@ describe("Property 11: every pickable figure is in exactly one region group, in 
     );
   });
 
-  it("returns groups in the fixed order us then eu, with no empty group", () => {
-    fc.assert(
+  it("returns groups in the fixed order us then eu, with no empty group", async () => {
+    await fc.assert(
       fc.property(fc.array(seriesArb, { maxLength: 20 }), (list) => {
         const groups = groupPickable(list);
         const names = groups.map((g) => g.group);
@@ -98,8 +98,8 @@ describe("Property 11: every pickable figure is in exactly one region group, in 
     );
   });
 
-  it("keeps the input (Catalogue) order within each group", () => {
-    fc.assert(
+  it("keeps the input (Catalogue) order within each group", async () => {
+    await fc.assert(
       fc.property(fc.array(seriesArb, { maxLength: 20 }), (list) => {
         const order = new Map(indexed(list).map(({ s, i }) => [s, i]));
         const groups = groupPickable(list);
@@ -114,8 +114,8 @@ describe("Property 11: every pickable figure is in exactly one region group, in 
     );
   });
 
-  it("depends on no value, change or direction, only on region", () => {
-    fc.assert(
+  it("depends on no value, change or direction, only on region", async () => {
+    await fc.assert(
       fc.property(fc.array(seriesArb, { maxLength: 20 }), (list) => {
         // Changing only the display fields (which can carry any number or
         // movement text) must not change which group a series lands in.

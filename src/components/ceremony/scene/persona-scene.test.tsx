@@ -6,7 +6,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { Envelope, type EnvelopePersona } from "../envelope/Envelope";
@@ -81,8 +81,8 @@ describe("Persona scene — Ghost and Soil strip render (Property 20)", () => {
 
 // Feature: 07-judge-journey, Property 19: Server and client render the same markup (fast-check, extends spec 05 Property 21)
 describe("Envelope — server and client markup match (Property 19)", () => {
-  it("renders byte-identical markup on repeated renders for any persona", () => {
-    fc.assert(
+  it("renders byte-identical markup on repeated renders for any persona", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 16 }),
         fc.constantFrom("narrow" as const, "wide" as const, "responsive" as const),

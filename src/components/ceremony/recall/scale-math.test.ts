@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildRecallRecord, type Draft } from "@/lib/recall/record";
 import {
   SCALE_MAX_VALUE,
@@ -204,8 +204,8 @@ const trackPosition = fc.double({ min: 0, max: 1, noNaN: true });
 
 // Feature: 05-reveal-ceremony, Property 7: The Recall_Scale only produces values the record accepts
 describe("Recall_Scale math — properties", () => {
-  it("every track value writes a plain decimal within 40 characters", () => {
-    fc.assert(
+  it("every track value writes a plain decimal within 40 characters", async () => {
+    await fc.assert(
       fc.property(trackValue, (value) => {
         const text = toPlainDecimal(value);
         expect(text).toMatch(NUMBER_PATTERN);
@@ -215,8 +215,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("every track position maps to a value on the track", () => {
-    fc.assert(
+  it("every track position maps to a value on the track", async () => {
+    await fc.assert(
       fc.property(trackPosition, (x) => {
         const value = valueAt(x);
         expect(value).toBeGreaterThanOrEqual(SCALE_MIN_VALUE);
@@ -227,8 +227,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("valueAt and positionOf round-trip within the 3-sig-fig rounding", () => {
-    fc.assert(
+  it("valueAt and positionOf round-trip within the 3-sig-fig rounding", async () => {
+    await fc.assert(
       fc.property(trackPosition, (x) => {
         const back = positionOf(valueAt(x));
         // 3 sig figs is at most 0.5% in value, or about 0.0002 of the track.
@@ -238,8 +238,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("the decimal string parses back to the value it was written from", () => {
-    fc.assert(
+  it("the decimal string parses back to the value it was written from", async () => {
+    await fc.assert(
       fc.property(trackValue, (value) => {
         const text = toPlainDecimal(value);
         const parsed = Number(text);
@@ -250,8 +250,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("positionOf is monotonic in the value", () => {
-    fc.assert(
+  it("positionOf is monotonic in the value", async () => {
+    await fc.assert(
       fc.property(trackValue, trackValue, (a, b) => {
         const lo = Math.min(a, b);
         const hi = Math.max(a, b);
@@ -261,8 +261,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("a fine step keeps the value on the track and in plain form", () => {
-    fc.assert(
+  it("a fine step keeps the value on the track and in plain form", async () => {
+    await fc.assert(
       fc.property(
         trackValue,
         fc.constantFrom(1 as const, -1 as const),
@@ -277,8 +277,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("every zoom window stays on the track and keeps the marker inside it", () => {
-    fc.assert(
+  it("every zoom window stays on the track and keeps the marker inside it", async () => {
+    await fc.assert(
       fc.property(
         trackValue,
         fc.constantFrom(0 as const, 1 as const, 2 as const),
@@ -298,8 +298,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("a value in a linear window writes a plain decimal and stays in the window", () => {
-    fc.assert(
+  it("a value in a linear window writes a plain decimal and stays in the window", async () => {
+    await fc.assert(
       fc.property(trackPosition, fc.constantFrom(1 as const, 2 as const), (x, level) => {
         const window = zoomWindow(level, 3.47);
         const value = valueInWindow(x, window);
@@ -313,8 +313,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("every scale-written value is accepted by buildRecallRecord, unchanged", () => {
-    fc.assert(
+  it("every scale-written value is accepted by buildRecallRecord, unchanged", async () => {
+    await fc.assert(
       fc.property(trackPosition, (x) => {
         const text = toPlainDecimal(valueAt(x));
         const result = recordFor(text);
@@ -329,8 +329,8 @@ describe("Recall_Scale math — properties", () => {
     );
   });
 
-  it("every stepped value is accepted by buildRecallRecord", () => {
-    fc.assert(
+  it("every stepped value is accepted by buildRecallRecord", async () => {
+    await fc.assert(
       fc.property(
         trackValue,
         fc.constantFrom(1 as const, -1 as const),

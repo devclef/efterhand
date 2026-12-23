@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { formatFingerprint, parseFingerprint } from "./fingerprint";
 
 // A 64-character lowercase hex string, the shape of a SHA-256 envelope hash.
@@ -14,8 +14,8 @@ const hashArb = fc
 describe("parseFingerprint(formatFingerprint(h)) round trip", () => {
   // Property 4: for every valid hash, parsing the formatted fingerprint gives
   // back the original hash.
-  it("returns the original hash for many random hashes", () => {
-    fc.assert(
+  it("returns the original hash for many random hashes", async () => {
+    await fc.assert(
       fc.property(hashArb, (h) => {
         const formatted = formatFingerprint(h);
         expect(formatted).not.toBeNull();

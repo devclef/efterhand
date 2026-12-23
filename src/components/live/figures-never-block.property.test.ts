@@ -13,7 +13,7 @@
 // the component and have no pure function to check.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { figuresResponseFrom } from "@/components/reveal/figures-stub";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
@@ -62,8 +62,8 @@ const questionsArb = fc.array(
 
 // Feature: 11-any-letter, Property 5: Sealing never depends on figures
 describe("Property 5: sealing never depends on figures (X2.1, X2.4, X2.5, X2.6, X2.9)", () => {
-  it("the figures request state never changes the write rule; a question alone is enough", () => {
-    fc.assert(
+  it("the figures request state never changes the write rule; a question alone is enough", async () => {
+    await fc.assert(
       fc.property(
         letterArb,
         questionsArb,
@@ -85,8 +85,8 @@ describe("Property 5: sealing never depends on figures (X2.1, X2.4, X2.5, X2.6, 
     );
   });
 
-  it("gives the seal no official figure unless the response is ready", () => {
-    fc.assert(
+  it("gives the seal no official figure unless the response is ready", async () => {
+    await fc.assert(
       fc.property(stateArb, (state) => {
         const sealFigures = sealFiguresFrom(state);
         if (state.status !== "ready") {
@@ -100,8 +100,8 @@ describe("Property 5: sealing never depends on figures (X2.1, X2.4, X2.5, X2.6, 
     );
   });
 
-  it("builds a letter with 0 official figures for every state that is not ready", () => {
-    fc.assert(
+  it("builds a letter with 0 official figures for every state that is not ready", async () => {
+    await fc.assert(
       fc.property(stateArb, letterArb, questionArb, (state, text, question) => {
         // The state must give no figures before the payload is built from none.
         const sealFigures = sealFiguresFrom(state);

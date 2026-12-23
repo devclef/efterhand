@@ -8,7 +8,7 @@
 // binary-float approximation.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 
@@ -86,8 +86,8 @@ function significantDigits(value: string): number {
 
 // Feature: 03-persona-demo, Property 1: The change is exact and leaves its inputs alone
 describe("computeChange — exactness and no mutation (R12.1,4,5,6,7,10)", () => {
-  it("property 1: difference is the exact now − then and inputs are untouched", () => {
-    fc.assert(
+  it("property 1: difference is the exact now − then and inputs are untouched", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenV, nowV) => {
         const then = official({ value: thenV, period: "2024-09" });
         const now = official({ value: nowV, period: "2026-09" });
@@ -121,8 +121,8 @@ describe("computeChange — exactness and no mutation (R12.1,4,5,6,7,10)", () =>
 
 // Feature: 03-persona-demo, Property 2: A rise and its mirror-image fall differ only in sign
 describe("computeChange — symmetry and trailing zeros (R12.7)", () => {
-  it("property 2: a rise and its mirror-image fall differ only in sign", () => {
-    fc.assert(
+  it("property 2: a rise and its mirror-image fall differ only in sign", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenV, nowV) => {
         const rise = computeChange(
           official({ value: thenV, period: "2024-09" }),
@@ -145,8 +145,8 @@ describe("computeChange — symmetry and trailing zeros (R12.7)", () => {
     );
   });
 
-  it("property 2b: equal-base rise/fall percents are exact negatives", () => {
-    fc.assert(
+  it("property 2b: equal-base rise/fall percents are exact negatives", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (baseV, deltaV) => {
         const base = parseDecimal(baseV);
         if (isZero(base)) return; // percent undefined when then is zero.
@@ -173,8 +173,8 @@ describe("computeChange — symmetry and trailing zeros (R12.7)", () => {
     );
   });
 
-  it("property 3: appending trailing fractional zeros changes nothing", () => {
-    fc.assert(
+  it("property 3: appending trailing fractional zeros changes nothing", async () => {
+    await fc.assert(
       fc.property(
         valueArb,
         valueArb,
@@ -205,8 +205,8 @@ describe("computeChange — symmetry and trailing zeros (R12.7)", () => {
 
 // Feature: 03-persona-demo, Property 4: The percentage carries at least ten significant digits
 describe("computeChange — percent precision (R12.5)", () => {
-  it("property 4: a non-null percent carries at least 10 significant digits or is exact", () => {
-    fc.assert(
+  it("property 4: a non-null percent carries at least 10 significant digits or is exact", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenV, nowV) => {
         const result = computeChange(
           official({ value: thenV, period: "2024-09" }),
@@ -228,7 +228,7 @@ describe("computeChange — percent precision (R12.5)", () => {
 
 // Feature: 03-persona-demo, Property 5: Non-comparable pairs are reported with the first failing field
 describe("computeChange — comparability priority (R12.2,3,8,11)", () => {
-  it("property 5: non-comparable pairs report the first failing field in order", () => {
+  it("property 5: non-comparable pairs report the first failing field in order", async () => {
     const order = [
       "kind",
       "source",
@@ -237,7 +237,7 @@ describe("computeChange — comparability priority (R12.2,3,8,11)", () => {
       "region",
     ] as const;
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         // Which of the ordered fields mismatch (true = differ on the "now" side).
         fc.record({
@@ -285,8 +285,8 @@ describe("formatChange — direction only via sign or words (R11.8,R12.9,R15.3)"
   const PLUS = "+";
   const MINUS = "\u2212";
 
-  it("property 6: direction matches the exact sign and uses only approved words", () => {
-    fc.assert(
+  it("property 6: direction matches the exact sign and uses only approved words", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenV, nowV) => {
         const result = computeChange(
           official({ value: thenV, period: "2024-09" }),
@@ -325,8 +325,8 @@ describe("formatChange — direction only via sign or words (R11.8,R12.9,R15.3)"
 });
 
 describe("formatValue — display rounding equals exact decimal rounding (R11.9,R11.10)", () => {
-  it("property 7: formatValue at N digits rounds half-away-from-zero like the exact value", () => {
-    fc.assert(
+  it("property 7: formatValue at N digits rounds half-away-from-zero like the exact value", async () => {
+    await fc.assert(
       fc.property(
         valueArb,
         fc.integer({ min: 0, max: 6 }),
@@ -376,8 +376,8 @@ describe("computeChange — same-figure comparison (Property 19)", () => {
     })
     .map(({ year, month }) => `${year}-${String(month).padStart(2, "0")}`);
 
-  it("property 19a: a figure compared with itself under allowSamePeriod is comparable with difference 0", () => {
-    fc.assert(
+  it("property 19a: a figure compared with itself under allowSamePeriod is comparable with difference 0", async () => {
+    await fc.assert(
       fc.property(valueArb, monthArb, (value, period) => {
         const f = official({ value, period });
         const result = computeChange(f, f, { allowSamePeriod: true });
@@ -390,8 +390,8 @@ describe("computeChange — same-figure comparison (Property 19)", () => {
     );
   });
 
-  it("property 19b: a figure compared with itself without the option is no_newer_figure", () => {
-    fc.assert(
+  it("property 19b: a figure compared with itself without the option is no_newer_figure", async () => {
+    await fc.assert(
       fc.property(valueArb, monthArb, (value, period) => {
         const f = official({ value, period });
         const result = computeChange(f, f);
@@ -402,8 +402,8 @@ describe("computeChange — same-figure comparison (Property 19)", () => {
     );
   });
 
-  it("property 19c: two figures with the same period and different values under allowSamePeriod are no_newer_figure", () => {
-    fc.assert(
+  it("property 19c: two figures with the same period and different values under allowSamePeriod are no_newer_figure", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, monthArb, (thenV, nowV, period) => {
         fc.pre(thenV !== nowV);
         const then = official({ value: thenV, period });

@@ -5,7 +5,7 @@
 // fixed row order and the clamp at each end.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { LINE_LABEL_GAP_PX, LINE_LABEL_MAX_PX, LINE_MIN_PX } from "../constants";
 import { placeLineLabels, type LineLabelInput } from "./line-labels";
@@ -24,8 +24,8 @@ const EPS = 1e-9;
 
 // Feature: 08-judge-polish, Property 1: Number_Line labels never overlap and stay on the line
 describe("placeLineLabels (Property 1, R5.4 to R5.6)", () => {
-  it("never puts two labels in one row closer than the gap, and keeps each on the line", () => {
-    fc.assert(
+  it("never puts two labels in one row closer than the gap, and keeps each on the line", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const boxes = placeLineLabels(input);
         for (let i = 0; i < boxes.length; i += 1) {
@@ -45,8 +45,8 @@ describe("placeLineLabels (Property 1, R5.4 to R5.6)", () => {
     );
   });
 
-  it("always uses one of the three reserved rows", () => {
-    fc.assert(
+  it("always uses one of the three reserved rows", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         for (const box of placeLineLabels(input)) {
           expect([0, 1, 2]).toContain(box.row);
@@ -56,8 +56,8 @@ describe("placeLineLabels (Property 1, R5.4 to R5.6)", () => {
     );
   });
 
-  it("assigns the rows in the fixed order when the three positions are equal", () => {
-    fc.assert(
+  it("assigns the rows in the fixed order when the three positions are equal", async () => {
+    await fc.assert(
       fc.property(
         position,
         fc.tuple(width, width, width),

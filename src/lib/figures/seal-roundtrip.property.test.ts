@@ -10,7 +10,7 @@
 // canonicalize and payloadV1Schema come from the sealed-letter format.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { canonicalize, payloadV1Schema } from "@/lib/seal-format";
 import type { FigureV1, MetricDefinitionV1 } from "@/lib/seal-format";
@@ -59,8 +59,8 @@ function payloadFor(figures: FigureV1[]) {
 
 describe("fixture subsets seal and parse unchanged", () => {
   // Feature: 02-demo-figures, Property 1: Fixture subsets seal and parse unchanged
-  it("Property 1: any non-empty fixture subset passes payloadV1Schema and round-trips deeply equal", () => {
-    fc.assert(
+  it("Property 1: any non-empty fixture subset passes payloadV1Schema and round-trips deeply equal", async () => {
+    await fc.assert(
       fc.property(subsetArb, (figures) => {
         const payload = payloadFor(figures);
 
@@ -85,8 +85,8 @@ describe("fixture subsets seal and parse unchanged", () => {
   });
 
   // Feature: 02-demo-figures, Property 2: Fixture detection survives sealing
-  it("Property 2: after the round trip every parsed figure and its metric are still fixture data", () => {
-    fc.assert(
+  it("Property 2: after the round trip every parsed figure and its metric are still fixture data", async () => {
+    await fc.assert(
       fc.property(subsetArb, (figures) => {
         const payload = payloadFor(figures);
         const roundTripped = payloadV1Schema.parse(

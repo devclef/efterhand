@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { LetterBlock } from "./LetterBlock";
@@ -130,8 +130,8 @@ const letterText = fc
 
 // Feature: 07-judge-journey, Property 17: The letter is shown verbatim with nothing against it (fast-check, extends spec 03 Property 18)
 describe("Property 17: the letter is shown verbatim with nothing against it (R13.3, R13.4, R13.7)", () => {
-  it("shows any 1 to 5,000 code point letter once, as the only text of one paragraph", () => {
-    fc.assert(
+  it("shows any 1 to 5,000 code point letter once, as the only text of one paragraph", async () => {
+    await fc.assert(
       fc.property(letterText, (text) => {
         const html = render(text);
         const inner = escapedText(text);

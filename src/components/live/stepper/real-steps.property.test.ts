@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { Stage } from "@/components/ceremony/stages";
 
@@ -102,8 +102,8 @@ function realPosition(step: StepperStep): number {
 
 // Feature: 19-real-sealing-stepper, Property 2: The real stepper stays inside its three steps
 describe("Property 2: the real stepper stays inside its three steps", () => {
-  it("keeps the step in the Real_Step_List, sealed only once sealed, and never moving back once sealed", () => {
-    fc.assert(
+  it("keeps the step in the Real_Step_List, sealed only once sealed, and never moving back once sealed", async () => {
+    await fc.assert(
       fc.property(startArb, sequenceArb, (start, actions) => {
         let state: StepperState = initialStepperState(start, "real");
         for (const action of actions) {
@@ -184,8 +184,8 @@ function modelReal(state: StepperState, action: StepperAction): Expected {
 
 // Feature: 19-real-sealing-stepper, Property 3: The real reducer follows the real action table
 describe("Property 3: the real reducer follows the real action table", () => {
-  it("returns what the reference model of the table returns for any next action", () => {
-    fc.assert(
+  it("returns what the reference model of the table returns for any next action", async () => {
+    await fc.assert(
       fc.property(startArb, sequenceArb, actionArb, (start, prefix, action) => {
         let state: StepperState = initialStepperState(start, "real");
         for (const previous of prefix) {

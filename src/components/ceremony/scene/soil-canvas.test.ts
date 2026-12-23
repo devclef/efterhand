@@ -4,7 +4,7 @@
 // same thing from the seed. Runs the pure soil model and draw code against a
 // recording fake 2D context, so no DOM or canvas package is needed.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CLOD_LIFE_MS, DUST_CEILING_GAP_PX, DUST_MAX_PARTICLES, EDGE_BAND_PX, RISE_AT_MS, SOIL_DPR_MAX } from "../constants";
@@ -101,8 +101,8 @@ afterEach(() => {
 
 // Feature: 07-judge-journey, Property 11: The Soil_Canvas draws the same thing from the seed (fast-check)
 describe("Property 11: the Soil_Canvas draws the same thing from the seed", () => {
-  it("gives identical base and frame draw logs when run twice", () => {
-    fc.assert(
+  it("gives identical base and frame draw logs when run twice", async () => {
+    await fc.assert(
       fc.property(viewport, fc.integer({ min: 0, max: 4000 }), ({ w, h }, elapsedMs) => {
         const g = soilGeometry(w, h);
         const ceiling = g.y0 - 40;
@@ -119,8 +119,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   }, 30_000);
 
-  it("keeps every soil shape within EDGE_BAND_PX above the soil top", () => {
-    fc.assert(
+  it("keeps every soil shape within EDGE_BAND_PX above the soil top", async () => {
+    await fc.assert(
       fc.property(viewport, ({ w, h }) => {
         const g = soilGeometry(w, h);
         const model = buildSoilModel(g);
@@ -132,8 +132,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("keeps the dust count at or under DUST_MAX_PARTICLES", () => {
-    fc.assert(
+  it("keeps the dust count at or under DUST_MAX_PARTICLES", async () => {
+    await fc.assert(
       fc.property(viewport, ({ w, h }) => {
         const model = buildSoilModel(soilGeometry(w, h));
         expect(model.dust.length).toBeLessThanOrEqual(DUST_MAX_PARTICLES);
@@ -142,8 +142,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("uses a backing-store ratio of at most SOIL_DPR_MAX", () => {
-    fc.assert(
+  it("uses a backing-store ratio of at most SOIL_DPR_MAX", async () => {
+    await fc.assert(
       fc.property(viewport, ({ w, h, dpr }) => {
         const size = backingSize(w, h, dpr);
         expect(size.ratio).toBeLessThanOrEqual(SOIL_DPR_MAX);
@@ -155,8 +155,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("never draws dust or clods above the ceiling, for any Top_Bar, headline and translateY", () => {
-    fc.assert(
+  it("never draws dust or clods above the ceiling, for any Top_Bar, headline and translateY", async () => {
+    await fc.assert(
       fc.property(viewport, ceilingInputs, fc.integer({ min: 0, max: 3000 }), ({ w, h }, inputs, ms) => {
         const g = soilGeometry(w, h);
         const model = buildSoilModel(g);
@@ -180,8 +180,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("draws every dust and clod edge on or below the ceiling, so none shows above it (D1, R6.16)", () => {
-    fc.assert(
+  it("draws every dust and clod edge on or below the ceiling, so none shows above it (D1, R6.16)", async () => {
+    await fc.assert(
       fc.property(viewport, ceilingInputs, fc.integer({ min: 0, max: 3000 }), ({ w, h }, inputs, ms) => {
         const g = soilGeometry(w, h);
         const model = buildSoilModel(g);
@@ -204,8 +204,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     expect(dotCentreY(40, 2, 20)).toBe(40);
   });
 
-  it("places the light at frameL + 0.72 × frameW from 900 px up, and at w / 2 below", () => {
-    fc.assert(
+  it("places the light at frameL + 0.72 × frameW from 900 px up, and at w / 2 below", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 320, max: 2560 }), (w) => {
         const lx = lightX(w);
         if (w >= 900) {
@@ -220,8 +220,8 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("covers the full canvas width with the base", () => {
-    fc.assert(
+  it("covers the full canvas width with the base", async () => {
+    await fc.assert(
       fc.property(viewport, ({ w, h }) => {
         const g = soilGeometry(w, h);
         const { ctx, log } = recordingContext();
@@ -235,19 +235,24 @@ describe("Property 11: the Soil_Canvas draws the same thing from the seed", () =
     );
   });
 
-  it("never calls Math.random or Date.now while building or drawing the model", () => {
+  it("never calls Math.random or Date.now while building or drawing the model", async () => {
     const random = vi.spyOn(Math, "random");
     const now = vi.spyOn(Date, "now");
-    fc.assert(
+    // fast-check 5 seeds itself with Math.random() inside fc.assert, so the
+    // spies are cleared at the start of each run and checked inside it: only
+    // calls made while building or drawing the model count.
+    await fc.assert(
       fc.property(viewport, ({ w, h }) => {
+        random.mockClear();
+        now.mockClear();
         const g = soilGeometry(w, h);
         const { ctx } = recordingContext();
         drawMotion(ctx, g, buildSoilModel(g), COLOURS, g.y0 - 40, 1200, true);
+        expect(random).not.toHaveBeenCalled();
+        expect(now).not.toHaveBeenCalled();
       }),
       RUNS,
     );
-    expect(random).not.toHaveBeenCalled();
-    expect(now).not.toHaveBeenCalled();
   });
 });
 

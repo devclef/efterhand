@@ -7,7 +7,7 @@
 // than its window allows per key and bucket.
 // Property 7: clientKey returns the address the nearest proxy wrote in
 // X-Forwarded-For, for random header lists.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -36,8 +36,8 @@ const request = fc.record({
 });
 
 describe("Property 6: Client_Limit never admits more than its window", () => {
-  it("admits at most `limit` units in any window of any key and bucket", () => {
-    fc.assert(
+  it("admits at most `limit` units in any window of any key and bucket", async () => {
+    await fc.assert(
       fc.property(fc.array(request, { maxLength: 200 }), (requests) => {
         const limiter = createLimiter();
         let now = 1_700_000_000_000;
@@ -79,8 +79,8 @@ const ipAddress = fc.ipV4();
 const padding = fc.constantFrom("", " ", "  ", "\t");
 
 describe("Property 7: clientKey returns the nearest proxy address", () => {
-  it("returns the last non-empty X-Forwarded-For entry, trimmed", () => {
-    fc.assert(
+  it("returns the last non-empty X-Forwarded-For entry, trimmed", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(ipAddress, padding, padding), {
           minLength: 1,

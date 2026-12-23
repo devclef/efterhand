@@ -4,7 +4,7 @@
 // Node test environment does not run, so the probe is tested directly.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   PRF_HINT_TIMEOUT_MS,
@@ -38,8 +38,8 @@ const probeArb: fc.Arbitrary<PrfProbe> = fc.oneof(
 
 // Feature: 08-judge-polish, Property 18: The PRF_Hint shows only on a reported false
 describe("Property 18: prfHintFrom shows missing only on a reported false", () => {
-  it("returns missing exactly when resolved with extension:prf === false", () => {
-    fc.assert(
+  it("returns missing exactly when resolved with extension:prf === false", async () => {
+    await fc.assert(
       fc.property(probeArb, (probe) => {
         const expected =
           probe.kind === "resolved" && probe.caps["extension:prf"] === false

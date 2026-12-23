@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -52,8 +52,8 @@ function apply(rows: string[], op: Operation): string[] {
 
 // Feature: 10-own-questions, Property 2: Author_Question rows stay within 0 to 3
 describe("Property 2: Author_Question rows stay within 0 to 3", () => {
-  it("keeps 0 to 3 rows for any sequence of operations", () => {
-    fc.assert(
+  it("keeps 0 to 3 rows for any sequence of operations", async () => {
+    await fc.assert(
       fc.property(
         fc.array(anyRow, { maxLength: 3 }),
         fc.array(operation, { maxLength: 30 }),
@@ -72,8 +72,8 @@ describe("Property 2: Author_Question rows stay within 0 to 3", () => {
 
 // Feature: 10-own-questions, Property 3: Empty rows are dropped and only long rows block
 describe("Property 3: empty rows are dropped and only long rows block", () => {
-  it("questionsForSeal returns the non-empty rows, trimmed and in order", () => {
-    fc.assert(
+  it("questionsForSeal returns the non-empty rows, trimmed and in order", async () => {
+    await fc.assert(
       fc.property(fc.array(anyRow, { maxLength: 3 }), (rows) => {
         const expected = rows.map((r) => r.trim()).filter((r) => r !== "");
         expect(questionsForSeal(rows)).toEqual(expected);
@@ -81,8 +81,8 @@ describe("Property 3: empty rows are dropped and only long rows block", () => {
     );
   });
 
-  it("questionRowProblem flags exactly the rows over 200 code points after trimming", () => {
-    fc.assert(
+  it("questionRowProblem flags exactly the rows over 200 code points after trimming", async () => {
+    await fc.assert(
       fc.property(anyRow, (row) => {
         const length = [...row.trim()].length;
         const flagged = questionRowProblem(row) === "question_too_long";
@@ -106,8 +106,8 @@ describe("Property 3: empty rows are dropped and only long rows block", () => {
 
 // Feature: 12-submission-polish, Property 7: Removing a question leaves focus on the nearest remaining row, or on Add
 describe("Property 7: removing a question moves focus to the next row, or to Add", () => {
-  it("returns the row now at the removed index, else Add when no row follows", () => {
-    fc.assert(
+  it("returns the row now at the removed index, else Add when no row follows", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: AUTHOR_QUESTIONS_MAX }),
         fc.nat(AUTHOR_QUESTIONS_MAX - 1),

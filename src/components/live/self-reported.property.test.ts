@@ -6,7 +6,7 @@
 // validation never changes it.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SELF_REPORTED_TEXT_MAX } from "./constants";
 import {
@@ -96,8 +96,8 @@ const textArb: fc.Arbitrary<string> = fc.oneof(
 
 // Feature: 08-judge-polish, Property 28: Self-reported numbers are validated and sealed as typed
 describe("Property 22: self-reported values are validated and kept as typed", () => {
-  it("validates each value against the bounds, matching the oracle", () => {
-    fc.assert(
+  it("validates each value against the bounds, matching the oracle", async () => {
+    await fc.assert(
       fc.property(valueArb, (value) => {
         expect(selfReportedValueOk(value)).toBe(oracleValueOk(value));
       }),
@@ -105,8 +105,8 @@ describe("Property 22: self-reported values are validated and kept as typed", ()
     );
   });
 
-  it("validates each name, unit and region against the length bounds", () => {
-    fc.assert(
+  it("validates each name, unit and region against the length bounds", async () => {
+    await fc.assert(
       fc.property(textArb, (text) => {
         expect(selfReportedTextOk(text)).toBe(oracleTextOk(text));
       }),
@@ -114,8 +114,8 @@ describe("Property 22: self-reported values are validated and kept as typed", ()
     );
   });
 
-  it("keeps every typed field exactly as typed, valid or not", () => {
-    fc.assert(
+  it("keeps every typed field exactly as typed, valid or not", async () => {
+    await fc.assert(
       fc.property(textArb, valueArb, (text, value) => {
         let draft = reduceWriteDraft(INITIAL_WRITE_DRAFT, {
           type: "SELF_REPORTED_ADDED",
@@ -148,8 +148,8 @@ describe("Property 22: self-reported values are validated and kept as typed", ()
     );
   });
 
-  it("reports a value problem exactly when the oracle says the value is invalid", () => {
-    fc.assert(
+  it("reports a value problem exactly when the oracle says the value is invalid", async () => {
+    await fc.assert(
       fc.property(valueArb, (value) => {
         const problems = selfReportedRowProblems(
           { name: "n", value, unit: "u", region: "r", period: "2026-10" },
@@ -161,8 +161,8 @@ describe("Property 22: self-reported values are validated and kept as typed", ()
     );
   });
 
-  it("blocks sealing exactly when some row breaks a rule", () => {
-    fc.assert(
+  it("blocks sealing exactly when some row breaks a rule", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

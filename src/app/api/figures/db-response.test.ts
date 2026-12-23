@@ -11,7 +11,7 @@
 // source and series fields are copied from the Catalogue so the matching rule is
 // exercised for real.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { bundledLatestFigure } from "@/lib/figures/bundled-latest";
@@ -235,7 +235,7 @@ function buildRuns(specs: readonly RunSpec[]): RunFixture[] {
 describe("Property 23 (database part): the Figures_API lists every series with its latest figure and Last_Success_Time", () => {
   it("holds for any stored rows, revision rows and run rows", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(figureSpecArb, { maxLength: 60 }),
         fc.array(runSpecArb, { maxLength: 30 }),
         async (figureSpecs, runSpecs) => {
@@ -459,8 +459,8 @@ describe("Property 1: stored, else bundled, else null", () => {
     expect(chooseFigure(null, null)).toEqual({ figure: null, fallback: false });
   });
 
-  it("holds for any combination of stored and bundled presence", () => {
-    fc.assert(
+  it("holds for any combination of stored and bundled presence", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.boolean(), (hasStored, hasBundled) => {
         const result = chooseFigure(
           hasStored ? storedFigure : null,

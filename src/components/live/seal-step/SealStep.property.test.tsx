@@ -10,7 +10,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { LIVE_COPY } from "../copy";
@@ -57,8 +57,8 @@ function sentencesOf(text: string): string[] {
 
 // Feature: 16-remember-first, Property 12: Press the seal shows each sentence once
 describe("Seal step text (spec 16, Property 12)", () => {
-  it("shows the warning once, Revenant demo once, and no sentence twice", () => {
-    fc.assert(
+  it("shows the warning once, Revenant demo once, and no sentence twice", async () => {
+    await fc.assert(
       fc.property(
         tagArb,
         choiceArb,

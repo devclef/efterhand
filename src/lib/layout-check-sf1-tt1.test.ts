@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   CT1_SIZES,
   creamRunPx,
@@ -64,8 +64,8 @@ describe("SF1 Seal panel fills its surface", () => {
     expect(failures[0].message).toContain("no [data-seal-step]");
   });
 
-  it("fails exactly when the panel is under 99% of the surface (property)", () => {
-    fc.assert(
+  it("fails exactly when the panel is under 99% of the surface (property)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 5000 }), fc.integer({ min: 1, max: 5000 }), (panelWidth, surfaceWidth) => {
         const failures = sfFailures({ panelWidth, surfaceWidth, creamRun: 0 });
         const underRatio = panelWidth < SF1_RATIO * surfaceWidth;

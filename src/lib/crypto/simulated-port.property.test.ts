@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   PortError,
   type PortCreateOptions,
@@ -115,7 +115,7 @@ describe("Simulated_Port property tests", () => {
   // Feature: 20-easier-sealing-and-receipts, Property 11: The Simulated_Port's create and get agree with HMAC-SHA256
   it("Property 11: create and get agree, and match HMAC-SHA256 of the salt", async () => {
     await fc.assert(
-      fc.asyncProperty(saltArb, secretArb, async (salt, secret) => {
+      fc.property(saltArb, secretArb, async (salt, secret) => {
         stubRandomValues([toBuf(secret)]);
         const port = await createSimulatedPort();
         const expected = await hmacSha256(secret, salt);
@@ -154,7 +154,7 @@ describe("Simulated_Port property tests", () => {
   // Feature: 20-easier-sealing-and-receipts, Property 12: Two Simulated_Ports never share a PRF
   it("Property 12: two ports with different secrets never give the same PRF", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc
           .tuple(secretArb, secretArb, saltArb)
           .filter(([a, b]) => !equalBytes(a, b)),
@@ -180,7 +180,7 @@ describe("Simulated_Port property tests", () => {
   // Feature: 20-easier-sealing-and-receipts, Property 13: The Simulated_Port refuses credentials it did not issue
   it("Property 13: a port refuses unissued credentials and an empty list", async () => {
     await fc.assert(
-      fc.asyncProperty(idArb, saltArb, async (foreign, salt) => {
+      fc.property(idArb, saltArb, async (foreign, salt) => {
         stubRandomValues([]);
         const port = await createSimulatedPort();
         const other = await createSimulatedPort();

@@ -4,7 +4,7 @@
 // unit cases are in line-layout.test.ts.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   LINE_LABEL_GAP_PX,
@@ -87,9 +87,9 @@ function fitsBeside(a: PlacedLabel, b: PlacedLabel): boolean {
 
 describe("layoutNumberLine properties (Number_Line layout)", () => {
   // Feature: 21-last-walk, Property 1: Scale_Labels never crowd each other
-  it("Property 1: Scale_Labels never crowd each other (R8.2, R8.3)", () => {
+  it("Property 1: Scale_Labels never crowd each other (R8.2, R8.3)", async () => {
     // Validates: Requirements 8.2, 8.3
-    fc.assert(
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const layout = layoutNumberLine(input);
         const labels = placedLabels(layout);
@@ -107,9 +107,9 @@ describe("layoutNumberLine properties (Number_Line layout)", () => {
   });
 
   // Feature: 21-last-walk, Property 2: Every Scale_Label sits over its own tick, inside the line
-  it("Property 2: every Scale_Label sits over its own tick, inside the line (R8.2, R8.3)", () => {
+  it("Property 2: every Scale_Label sits over its own tick, inside the line (R8.2, R8.3)", async () => {
     // Validates: Requirements 8.2, 8.3
-    fc.assert(
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const layout = layoutNumberLine(input);
         const line = input.lineWidth;
@@ -134,9 +134,9 @@ describe("layoutNumberLine properties (Number_Line layout)", () => {
   });
 
   // Feature: 21-last-walk, Property 3: The reader's label never pushes Then or At opening down
-  it("Property 3: the reader's label never pushes Then or At opening down (R8.4)", () => {
+  it("Property 3: the reader's label never pushes Then or At opening down (R8.4)", async () => {
     // Validates: Requirement 8.4
-    fc.assert(
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const layout = layoutNumberLine(input);
         expect(layout.then.row).toBe(0);
@@ -165,9 +165,9 @@ describe("layoutNumberLine properties (Number_Line layout)", () => {
   });
 
   // Feature: 21-last-walk, Property 4: The Number_Line reserves no empty row
-  it("Property 4: the Number_Line reserves no empty row (R8.5)", () => {
+  it("Property 4: the Number_Line reserves no empty row (R8.5)", async () => {
     // Validates: Requirement 8.5
-    fc.assert(
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const layout = layoutNumberLine(input);
         const labels = placedLabels(layout);
@@ -200,9 +200,9 @@ describe("layoutNumberLine properties (Number_Line layout)", () => {
   // symmetric. The reader's label may not: it is tested against whichever box
   // now sits in row 0, so its row follows where the boxes are, not the
   // direction (see the fixed examples below).
-  it("Property 5: up and down are laid out alike (R8.8)", () => {
+  it("Property 5: up and down are laid out alike (R8.8)", async () => {
     // Validates: Requirement 8.8
-    fc.assert(
+    await fc.assert(
       fc.property(inputArb, (input) => {
         // At a gap exactly on the least gap, float noise from 1 - p decides
         // the row. That is a tie, not a direction, so it is left out.

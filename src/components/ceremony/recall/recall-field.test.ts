@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   canAdvance,
   canAdvanceText,
@@ -141,8 +141,8 @@ describe("Property 30: the field never stores an unresolved number", () => {
 
   const eventArb = fc.oneof(typeArb, pickArb, scaleArb, toggleArb);
 
-  it("holds after every event in any sequence", () => {
-    fc.assert(
+  it("holds after every event in any sequence", async () => {
+    await fc.assert(
       fc.property(fc.array(eventArb, { maxLength: 30 }), (events) => {
         let s = empty;
         let noAnswer = false;

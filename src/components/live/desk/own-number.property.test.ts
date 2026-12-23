@@ -9,7 +9,7 @@
 // Validates: Requirements W12.3, W12.4
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { buildLivePayload } from "../build-payload";
 import { selfReportedRowsOk, validateWrite } from "../form";
@@ -122,8 +122,8 @@ const caseArb = fc
 
 // Feature: 14-write-desk, Property 10: The own number is one row, dated the sealing day only when used
 describe("Property 10: the own number is one row", () => {
-  it("holds exactly one row after any sequence of events", () => {
-    fc.assert(
+  it("holds exactly one row after any sequence of events", async () => {
+    await fc.assert(
       fc.property(caseArb, ([start, , events]) => {
         expect(applyAll(start, events).selfReported).toHaveLength(1);
       }),
@@ -131,8 +131,8 @@ describe("Property 10: the own number is one row", () => {
     );
   });
 
-  it("dates the row with the sealing day exactly when a typed field has text", () => {
-    fc.assert(
+  it("dates the row with the sealing day exactly when a typed field has text", async () => {
+    await fc.assert(
       fc.property(caseArb, ([start, day, events]) => {
         const [row] = applyAll(start, events).selfReported;
         expect(row).toBeDefined();
@@ -145,9 +145,9 @@ describe("Property 10: the own number is one row", () => {
 
 // Feature: 14-write-desk, Property 10: The own number is one row, dated the sealing day only when used
 describe("Property 10: a blank own number seals nothing and does not block", () => {
-  it("passes validation and leaves the payload unchanged", () => {
+  it("passes validation and leaves the payload unchanged", async () => {
     const blankArb = fc.constantFrom("", " ", "\t", " \n ");
-    fc.assert(
+    await fc.assert(
       fc.property(
         sealingDayArb,
         fc.array(fc.tuple(fc.constantFrom(...FOUR), blankArb), {
@@ -192,8 +192,8 @@ describe("Property 10: a blank own number seals nothing and does not block", () 
 
 // Feature: 14-write-desk, Property 10: The own number is one row, dated the sealing day only when used
 describe("Property 10: a partly filled own number fails and names the empty fields", () => {
-  it("fails writeCheck and names exactly the empty typed fields", () => {
-    fc.assert(
+  it("fails writeCheck and names exactly the empty typed fields", async () => {
+    await fc.assert(
       fc.property(
         sealingDayArb,
         fc.array(fc.tuple(fc.constantFrom(...FOUR), textArb), {

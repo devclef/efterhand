@@ -4,7 +4,7 @@
 // value the Reveal shows for the same hash (Property 16).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { encodeQr } from "./qr/encode";
 import { qrPath } from "./qr-svg";
@@ -86,8 +86,8 @@ describe("escapeXml", () => {
 // equal the groups the Reveal shows.
 // Feature: 08-judge-polish, Property 16: The card and the Reveal show the same Fingerprint
 describe("Property 16: the card Fingerprint equals the Reveal Fingerprint", () => {
-  it("draws the same 16 groups the Reveal shows for the same hash", () => {
-    fc.assert(
+  it("draws the same 16 groups the Reveal shows for the same hash", async () => {
+    await fc.assert(
       fc.property(hexHashArb, (hash) => {
         const fingerprint = formatFingerprint(hash);
         // The Reveal (Fingerprint.tsx) renders this exact string; a valid hash

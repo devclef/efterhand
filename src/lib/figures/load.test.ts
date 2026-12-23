@@ -7,7 +7,7 @@
 // No network.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { loadFigureFile, FigureDataError } from "./load";
 import type { FigureDataRule } from "./load";
@@ -368,8 +368,8 @@ function mutate(file: FigureFile, mutation: Mutation): FigureDataRule {
 
 // Feature: 02-demo-figures, Property 10: The loader rejects every rule break
 describe("Property 10: The loader rejects every rule break", () => {
-  it("every single mutation of a valid file throws FigureDataError with the matching rule", () => {
-    fc.assert(
+  it("every single mutation of a valid file throws FigureDataError with the matching rule", async () => {
+    await fc.assert(
       fc.property(validFileArb, mutationArb, (baseFile, mutation) => {
         // Sanity: the unmutated file loads.
         const clean = loadFigureFile(baseFile, CATALOGUE);

@@ -5,7 +5,7 @@
 // property (a fall's positions are 1 - p of the rise's, Property 11 and R10.4).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   LINE_PAD_SPAN_FRACTION,
   LINE_PAD_VALUE_FRACTION,
@@ -146,8 +146,8 @@ describe("numberLineGeometry mirror property", () => {
   const positiveDelta = fc.double({ min: 1e-3, max: 1e6, noNaN: true, noDefaultInfinity: true });
   const mark = fc.double({ min: -2e6, max: 2e6, noNaN: true, noDefaultInfinity: true });
 
-  it("gives the fall's positions as 1 minus the rise's positions", () => {
-    fc.assert(
+  it("gives the fall's positions as 1 minus the rise's positions", async () => {
+    await fc.assert(
       fc.property(finiteValue, positiveDelta, mark, (t, d, m) => {
         const rise = numberLineGeometry(t, t + d, m);
         const fall = numberLineGeometry(t, t - d, 2 * t - m);
@@ -160,8 +160,8 @@ describe("numberLineGeometry mirror property", () => {
   });
 
   // Feature: 05-reveal-ceremony, Property 12: A Mark outside the range sits at an edge that looks the same on both sides
-  it("keeps Mark positions exactly on the mirror, clamped edges included", () => {
-    fc.assert(
+  it("keeps Mark positions exactly on the mirror, clamped edges included", async () => {
+    await fc.assert(
       fc.property(finiteValue, positiveDelta, mark, (t, d, m) => {
         const rise = numberLineGeometry(t, t + d, m);
         const fall = numberLineGeometry(t, t - d, 2 * t - m);

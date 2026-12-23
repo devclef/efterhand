@@ -6,7 +6,7 @@
 //
 // Validates: Requirements W9.5, W9.6, W9.7, W9.8, Q2.2.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { SelfReportedRow } from "../write-draft";
@@ -72,8 +72,8 @@ function expectedReceipt(figures: number, own: boolean): string {
 
 // Feature: 14-write-desk, Property 7: The checklist states exactly what is in the envelope
 describe("Property 7: the checklist states exactly what is in the envelope", () => {
-  it("counts the words, the filled question rows, the distinct figures and the own number", () => {
-    fc.assert(
+  it("counts the words, the filled question rows, the distinct figures and the own number", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const list = envelopeChecklist(input);
         const words = wordsOf(input.text);
@@ -102,8 +102,8 @@ describe("Property 7: the checklist states exactly what is in the envelope", () 
     );
   });
 
-  it("states the phone line from the same counts (W9.8)", () => {
-    fc.assert(
+  it("states the phone line from the same counts (W9.8)", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const list = envelopeChecklist(input);
         const words = wordsOf(input.text);

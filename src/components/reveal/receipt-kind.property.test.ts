@@ -11,7 +11,7 @@
 // Validates R7.1, R7.4, Q2.8.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 
@@ -132,8 +132,8 @@ const caseArb = fc.record({
 });
 
 describe("Property 13: the change line shows only for comparable, different figures", () => {
-  it("shows the change line if and only if the pair is comparable and not a Same_Figure", () => {
-    fc.assert(
+  it("shows the change line if and only if the pair is comparable and not a Same_Figure", async () => {
+    await fc.assert(
       fc.property(caseArb, ({ then, shape, field, other, kind }) => {
         const now = nowFor(then, shape, field, other);
         const change = now === undefined ? undefined : computeChange(then, now);
@@ -150,8 +150,8 @@ describe("Property 13: the change line shows only for comparable, different figu
     );
   });
 
-  it("gives single for a persona Same_Figure and same_period for a live or real one", () => {
-    fc.assert(
+  it("gives single for a persona Same_Figure and same_period for a live or real one", async () => {
+    await fc.assert(
       fc.property(officialArb, kindArb, (then, kind) => {
         const now: OfficialFigure = { ...then };
         const change = computeChange(then, now);
@@ -163,8 +163,8 @@ describe("Property 13: the change line shows only for comparable, different figu
     );
   });
 
-  it("gives not_comparable for a same-period pair with different values", () => {
-    fc.assert(
+  it("gives not_comparable for a same-period pair with different values", async () => {
+    await fc.assert(
       fc.property(
         fc.bigInt({ min: 0n, max: 400n * MICRO }),
         fc.bigInt({ min: 1n, max: 50n }),

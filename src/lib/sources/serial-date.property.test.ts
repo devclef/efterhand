@@ -15,7 +15,7 @@
 //
 // Non-integer, below 61 and above 2,958,465 serials throw RangeError.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { isRealDate } from "@/lib/figures";
@@ -90,8 +90,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     return fn();
   };
 
-  it("equals the independent BigInt civil-from-days computation for every accepted serial", () => {
-    fc.assert(
+  it("equals the independent BigInt civil-from-days computation for every accepted serial", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: MIN_SERIAL, max: MAX_SERIAL }), (serial) => {
         expect(serialToDate(serial)).toBe(serialToDateIndependent(serial));
       }),
@@ -99,8 +99,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     );
   });
 
-  it("always returns a real calendar date (isRealDate) in YYYY-MM-DD form", () => {
-    fc.assert(
+  it("always returns a real calendar date (isRealDate) in YYYY-MM-DD form", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: MIN_SERIAL, max: MAX_SERIAL }), (serial) => {
         const result = serialToDate(serial);
         expect(result).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -110,8 +110,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     );
   });
 
-  it("is identical under UTC, Pacific/Kiritimati and America/Adak", () => {
-    fc.assert(
+  it("is identical under UTC, Pacific/Kiritimati and America/Adak", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: MIN_SERIAL, max: MAX_SERIAL }), (serial) => {
         const results = TIMEZONES.map((tz) => underTz(tz, () => serialToDate(serial)));
         expect(new Set(results).size).toBe(1);
@@ -122,8 +122,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     );
   });
 
-  it("throws RangeError for a non-integer serial in range", () => {
-    fc.assert(
+  it("throws RangeError for a non-integer serial in range", async () => {
+    await fc.assert(
       fc.property(
         fc
           .double({
@@ -141,8 +141,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     );
   });
 
-  it("throws RangeError for any serial below the lower bound (< 61)", () => {
-    fc.assert(
+  it("throws RangeError for any serial below the lower bound (< 61)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: Number.MIN_SAFE_INTEGER, max: MIN_SERIAL - 1 }),
         (serial) => {
@@ -153,8 +153,8 @@ describe("Property 2: date serials convert to the right calendar date in any tim
     );
   });
 
-  it("throws RangeError for any serial above the upper bound (> 2,958,465)", () => {
-    fc.assert(
+  it("throws RangeError for any serial above the upper bound (> 2,958,465)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: MAX_SERIAL + 1, max: Number.MAX_SAFE_INTEGER }),
         (serial) => {

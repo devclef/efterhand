@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import {
@@ -122,8 +122,8 @@ describe("displayUnitFor and the rescale note (C8) — examples", () => {
 describe("Property 2: the range depends only on the exact unit string", () => {
   const keys = Object.keys(UNIT_RANGE_TABLE);
 
-  it("every whitespace or case variant of a key falls back", () => {
-    fc.assert(
+  it("every whitespace or case variant of a key falls back", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...keys),
         fc.constantFrom(
@@ -143,8 +143,8 @@ describe("Property 2: the range depends only on the exact unit string", () => {
     );
   });
 
-  it("any string that is not an own key gets the Fallback_Range", () => {
-    fc.assert(
+  it("any string that is not an own key gets the Fallback_Range", async () => {
+    await fc.assert(
       fc.property(
         fc.string().filter((s) => !Object.hasOwn(UNIT_RANGE_TABLE, s)),
         (unit) => {
@@ -159,8 +159,8 @@ describe("Property 2: the range depends only on the exact unit string", () => {
 // C8.2: the display unit depends only on the exact sealed unit string.
 // Feature: 09-demo-polish, Property 8: The display rescale is exact and keyed on the unit
 describe("C8.2: the display unit depends only on the exact sealed unit string", () => {
-  it("any sealed unit other than the EUR per 1,000 litres string is shown as sealed", () => {
-    fc.assert(
+  it("any sealed unit other than the EUR per 1,000 litres string is shown as sealed", async () => {
+    await fc.assert(
       fc.property(
         fc.string().filter((s) => s !== SEALED_EUR),
         (unit) => {

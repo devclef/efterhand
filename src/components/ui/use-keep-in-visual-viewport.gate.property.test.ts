@@ -3,7 +3,7 @@
 // Generated viewports, elements and boxes drive the pure `keepInVisualViewport`
 // with a stubbed window; the node test environment has no DOM.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -68,8 +68,8 @@ function hostFrom(v: { innerHeight: number; height: number; offsetTop: number; s
 }
 
 describe("Keep_Hook gate (Property 1)", () => {
-  it("scrolls only when the keyboard is open and the focused element is a Text_Field", () => {
-    fc.assert(
+  it("scrolls only when the keyboard is open and the focused element is a Text_Field", async () => {
+    await fc.assert(
       fc.property(viewportArb, fieldShapeArb, rectArb, rectArb, fc.boolean(), (v, shape, group, field, calm) => {
         const { host, scrollBy } = hostFrom(v);
         const el = fieldFrom(shape, field);
@@ -87,8 +87,8 @@ describe("Keep_Hook gate (Property 1)", () => {
     );
   });
 
-  it("scrolls for an out-of-band Text_Field whenever the keyboard is open", () => {
-    fc.assert(
+  it("scrolls for an out-of-band Text_Field whenever the keyboard is open", async () => {
+    await fc.assert(
       fc.property(viewportArb, fieldShapeArb, rectArb, rectArb, (v, shape, group, field) => {
         fc.pre(isKeyboardOpen({ innerHeight: v.innerHeight, height: v.height, scale: v.scale }));
         fc.pre(isTextField(fieldFrom(shape, field)));
@@ -104,8 +104,8 @@ describe("Keep_Hook gate (Property 1)", () => {
     );
   });
 
-  it("the keyboard threshold is a real gate: a shortfall below it never opens the keyboard", () => {
-    fc.assert(
+  it("the keyboard threshold is a real gate: a shortfall below it never opens the keyboard", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: KEYBOARD_THRESHOLD_PX - 1 }),
         fc.integer({ min: 100, max: 1200 }),

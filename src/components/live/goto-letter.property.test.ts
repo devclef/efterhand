@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { goToLetterReady, remainingSeconds } from "./clock";
@@ -13,8 +13,8 @@ const BASE_MS = 1_000_000_000_000;
 
 // Feature: 08-judge-polish, Property 19: "Go to your letter" opens exactly when the countdown ends
 describe("Property 19: Go to your letter opens exactly when the countdown ends", () => {
-  it("is ready iff the corrected clock has reached opensAt", () => {
-    fc.assert(
+  it("is ready iff the corrected clock has reached opensAt", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -(10 ** 10), max: 10 ** 10 }),
         fc.integer({ min: -(10 ** 10), max: 10 ** 10 }),
@@ -30,8 +30,8 @@ describe("Property 19: Go to your letter opens exactly when the countdown ends",
     );
   });
 
-  it("is never ready while the corrected clock is still before opensAt", () => {
-    fc.assert(
+  it("is never ready while the corrected clock is still before opensAt", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 10 ** 9 }),
         fc.integer({ min: -(10 ** 6), max: 10 ** 6 }),

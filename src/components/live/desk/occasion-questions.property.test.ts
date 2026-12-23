@@ -8,7 +8,7 @@
 //
 // Validates: Requirements W3.3, W3.4, W8.3, Q2.1.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -74,8 +74,8 @@ const picksArb = fc.array(fc.constantFrom(...OCCASION_IDS), {
 
 // Feature: 14-write-desk, Property 3: Occasion picks never change the letter or an edited row
 describe("applyOccasionQuestions (Property 3, spec 14 W3.3, W3.4, W8.3)", () => {
-  it("never changes a typed row, never changes the letter text, and keeps 1 to 3 rows", () => {
-    fc.assert(
+  it("never changes a typed row, never changes the letter text, and keeps 1 to 3 rows", async () => {
+    await fc.assert(
       fc.property(
         letterTextArb,
         startDraftArb,

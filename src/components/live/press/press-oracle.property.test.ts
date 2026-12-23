@@ -7,7 +7,7 @@
 // only change in behaviour. fast-check runs each property at least 100 times.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { PRESS_IDLE, pressStep } from "./press-hold";
 import type { PressEvent, PressState } from "./press-hold";
@@ -260,8 +260,8 @@ function replay(
 // Feature: 20-easier-sealing-and-receipts, Property 2: The wax behaves as at `c2bf2db8` when the Seal_Button is not used
 describe("Property 2: without activate(), the controller matches the c2bf2db8 oracle", () => {
   // Feature: 20-easier-sealing-and-receipts, Property 2: The wax behaves as at `c2bf2db8` when the Seal_Button is not used
-  it("prompts, attempts, frames and return values are identical for every sequence", () => {
-    fc.assert(
+  it("prompts, attempts, frames and return values are identical for every sequence", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({ step: stepArb, gap: fc.integer({ min: 0, max: 1200 }) }),

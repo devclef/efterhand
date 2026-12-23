@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SEAL_PRESS_HOLD_MS } from "./constants";
 import { PRESS_IDLE, pressStep } from "./press-hold";
@@ -49,8 +49,8 @@ const stepArbitrary = fc.record({
 describe("press hold, property and example tests", () => {
   // Feature: 13-the-seal, Property 5: Press hold never starts a prompt before release and starts it at most once
   // Feature: 13-the-seal, Property 5: Press hold never starts a prompt before release and starts it at most once
-  it("P2.1 P2.8: no start_prompt before UP, and at most one start_prompt between RESETs", () => {
-    fc.assert(
+  it("P2.1 P2.8: no start_prompt before UP, and at most one start_prompt between RESETs", async () => {
+    await fc.assert(
       fc.property(fc.array(stepArbitrary, { maxLength: 60 }), (steps) => {
         const { events, effects } = run(steps);
         let promptsSinceReset = 0;
@@ -91,8 +91,8 @@ describe("press hold, property and example tests", () => {
 
   // Feature: 13-the-seal, Property 6: Release after a full hold starts the prompt, a short hold does not
   // Feature: 13-the-seal, Property 6: Release after a full hold starts the prompt, a short hold does not
-  it("P2.3 P4.1: UP after a full hold emits start_prompt for any hold at or beyond SEAL_PRESS_HOLD_MS", () => {
-    fc.assert(
+  it("P2.3 P4.1: UP after a full hold emits start_prompt for any hold at or beyond SEAL_PRESS_HOLD_MS", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: SEAL_PRESS_HOLD_MS, max: SEAL_PRESS_HOLD_MS * 4 }),
         fc.array(fc.integer({ min: 0, max: 300 }), { maxLength: 10 }),
@@ -115,8 +115,8 @@ describe("press hold, property and example tests", () => {
   });
 
   // Feature: 13-the-seal, Property 6: Release after a full hold starts the prompt, a short hold does not
-  it("P2.4 P5.2: UP before full progress never emits start_prompt, for any short hold", () => {
-    fc.assert(
+  it("P2.4 P5.2: UP before full progress never emits start_prompt, for any short hold", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: SEAL_PRESS_HOLD_MS - 1 }),
         fc.array(fc.integer({ min: 0, max: 200 }), { maxLength: 10 }),

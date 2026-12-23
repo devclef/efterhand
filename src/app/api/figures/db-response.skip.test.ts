@@ -9,7 +9,7 @@
 // Every figure in this file is a fake test value, not a published number. No
 // test touches a database or the network.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { bundledLatestFigure } from "@/lib/figures/bundled-latest";
@@ -186,8 +186,8 @@ describe("Property 3: invalid stored rows are skipped and logged once per metric
     errorSpy.mockRestore();
   });
 
-  it("never throws, skips every invalid row, and logs each skipped metric once with no value", () => {
-    fc.assert(
+  it("never throws, skips every invalid row, and logs each skipped metric once with no value", async () => {
+    await fc.assert(
       fc.property(fc.array(rowSpecArb, { maxLength: 60 }), (specs) => {
         errorSpy.mockClear();
         const { reads, validRows, invalidMetricIds } = buildReads(specs);
@@ -220,8 +220,8 @@ describe("Property 3: invalid stored rows are skipped and logged once per metric
   });
 
   // Feature: 11-any-letter, Property 1: The Fallback_Response copies bundled figures and invents nothing
-  it("chooseFigure returns the stored figure first, then the bundled one, then null", () => {
-    fc.assert(
+  it("chooseFigure returns the stored figure first, then the bundled one, then null", async () => {
+    await fc.assert(
       fc.property(
         fc.option(figureArb, { nil: null }),
         fc.option(figureArb, { nil: null }),

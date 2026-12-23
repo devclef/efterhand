@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -55,8 +55,8 @@ const GHOST_1440: Rect = { left: 812, top: 115, right: 1262, bottom: 655 };
 const BODY_1440 = ghostBodyBox(GHOST_1440);
 
 describe("Property 10: FG1 follows its 64 px threshold", () => {
-  it("fails exactly when a measured gap exceeds 64 px", () => {
-    fc.assert(
+  it("fails exactly when a measured gap exceeds 64 px", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 400, noNaN: true, noDefaultInfinity: true }),
         (gap) => {
@@ -92,8 +92,8 @@ describe("Property 10: FG1 follows its 64 px threshold", () => {
     ).toEqual([]);
   });
 
-  it("fails exactly when the footer overlaps the content at a size that checks overlap", () => {
-    fc.assert(
+  it("fails exactly when the footer overlaps the content at a size that checks overlap", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.double({ min: 0, max: 400, noNaN: true }), (overlaps, gap) => {
         const failures = fg1Failures({
           gap,
@@ -108,8 +108,8 @@ describe("Property 10: FG1 follows its 64 px threshold", () => {
 });
 
 describe("Property 10: HC1 follows its containment and clearance rules", () => {
-  it("fails exactly when the envelope leaves the ghost body, the seal leaves the envelope, or a headline meets either", () => {
-    fc.assert(
+  it("fails exactly when the envelope leaves the ghost body, the seal leaves the envelope, or a headline meets either", async () => {
+    await fc.assert(
       fc.property(
         rectArb(900, 600, 600, 600),
         rectArb(1400, 900, 500, 500),

@@ -3,7 +3,7 @@
 // 20: every tick touches the axis and reaches its own label where it can.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   LINE_LABEL_GAP_PX,
@@ -87,8 +87,8 @@ function placeNear(input: {
 
 // Feature: 10-own-questions, Property 20: Every tick touches the axis and reaches its label
 describe("Property 20: every tick touches the axis and reaches its label", () => {
-  it("puts each tick inside its own label, keeps row neighbours apart, and ends each tick at its own row", () => {
-    fc.assert(
+  it("puts each tick inside its own label, keeps row neighbours apart, and ends each tick at its own row", async () => {
+    await fc.assert(
       fc.property(nearLine, (input) => {
         const { boxes, ticks, bottoms } = placeNear(input);
 
@@ -122,8 +122,8 @@ describe("Property 20: every tick touches the axis and reaches its label", () =>
     );
   });
 
-  it("ends each tick no lower than TICK_LABEL_GAP_PX above its own label row", () => {
-    fc.assert(
+  it("ends each tick no lower than TICK_LABEL_GAP_PX above its own label row", async () => {
+    await fc.assert(
       fc.property(nearLine, (input) => {
         const { boxes, bottoms } = placeNear(input);
         boxes.forEach((box, i) => {
@@ -135,8 +135,8 @@ describe("Property 20: every tick touches the axis and reaches its label", () =>
     );
   });
 
-  it("starts every tick on the axis top edge (y = 0) and ends it above its label", () => {
-    fc.assert(
+  it("starts every tick on the axis top edge (y = 0) and ends it above its label", async () => {
+    await fc.assert(
       fc.property(rowArb, remArb, (row, remPx) => {
         const e = remPx * LABEL_FONT_REM;
         const top = 0;
@@ -149,16 +149,16 @@ describe("Property 20: every tick touches the axis and reaches its label", () =>
     );
   });
 
-  it("gives every tick a positive height at every row and font size", () => {
-    fc.assert(
+  it("gives every tick a positive height at every row and font size", async () => {
+    await fc.assert(
       fc.property(rowArb, remArb, (row, remPx) => {
         expect(tickLeaderPx(row, remPx, remPx * LABEL_FONT_REM)).toBeGreaterThan(0);
       }),
     );
   });
 
-  it("makes each lower row's tick longer than the row above it", () => {
-    fc.assert(
+  it("makes each lower row's tick longer than the row above it", async () => {
+    await fc.assert(
       fc.property(remArb, (remPx) => {
         const e = remPx * LABEL_FONT_REM;
         const heights = [0, 1, 2].map((row) => tickLeaderPx(row, remPx, e));

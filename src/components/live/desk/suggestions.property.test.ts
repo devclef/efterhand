@@ -5,7 +5,7 @@
 //
 // Validates: Requirements W8.2, W8.3.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { OCCASIONS, SHARED_SUGGESTIONS, type OccasionId } from "../occasions";
@@ -32,8 +32,8 @@ const rowArb = fc.oneof(
 
 // Feature: 14-write-desk, Property 4: Suggestions skip existing rows and keep list order
 describe("suggestionsFor (Property 4, spec 14 W8.2, W8.3)", () => {
-  it("never returns a suggestion that is already a row", () => {
-    fc.assert(
+  it("never returns a suggestion that is already a row", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...OCCASION_IDS),
         fc.array(rowArb, { maxLength: 8 }),
@@ -48,8 +48,8 @@ describe("suggestionsFor (Property 4, spec 14 W8.2, W8.3)", () => {
     );
   });
 
-  it("keeps the list order and returns exactly the candidates not yet rows", () => {
-    fc.assert(
+  it("keeps the list order and returns exactly the candidates not yet rows", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...OCCASION_IDS),
         fc.array(rowArb, { maxLength: 8 }),
@@ -62,8 +62,8 @@ describe("suggestionsFor (Property 4, spec 14 W8.2, W8.3)", () => {
     );
   });
 
-  it("returns every candidate when there are no rows", () => {
-    fc.assert(
+  it("returns every candidate when there are no rows", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...OCCASION_IDS), (id) => {
         expect(suggestionsFor(id, [])).toEqual(candidatesOf(id));
       }),

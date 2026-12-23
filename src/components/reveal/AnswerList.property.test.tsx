@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { AnswerList, type AnswerListItem } from "./AnswerList";
 import { REVEAL_COPY } from "./copy";
@@ -37,8 +37,8 @@ function render(items: readonly AnswerListItem[]): string {
 
 // Feature: 10-own-questions, Property 18: The Answer_List lists every answer, Author_Questions first
 describe("Property 18: the Answer_List lists every answer, Author_Questions first", () => {
-  it("renders one item per question, text items before number items, in order", () => {
-    fc.assert(
+  it("renders one item per question, text items before number items, in order", async () => {
+    await fc.assert(
       fc.property(
         fc.array(textItem, { maxLength: 3 }),
         fc.array(numberItem, { maxLength: 6 }),
@@ -63,8 +63,8 @@ describe("Property 18: the Answer_List lists every answer, Author_Questions firs
     );
   });
 
-  it("shows each answer or 'No answer', never a blank item", () => {
-    fc.assert(
+  it("shows each answer or 'No answer', never a blank item", async () => {
+    await fc.assert(
       fc.property(
         fc.array(textItem, { maxLength: 3 }),
         fc.array(numberItem, { maxLength: 6 }),
