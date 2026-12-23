@@ -59,7 +59,7 @@ describe("journey-check options", () => {
   it("has no default host and no environment fallback", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const env = { PRODUCTION_URL: "https://efterhand.example", JOURNEY_URL: "https://efterhand.example", APP_ORIGIN: "https://efterhand.example" };
+      const env = { PRODUCTION_URL: "https://efterhand.example", JOURNEY_URL: "https://efterhand.example", APP_ORIGIN: "https://efterhand.example" } as unknown as NodeJS.ProcessEnv;
       await expect(main(["--no-issue"], env)).resolves.toBe(2);
       expect(error).toHaveBeenCalledWith(expect.stringContaining("--url is required"));
     } finally {
