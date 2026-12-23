@@ -53,7 +53,7 @@ kubectl create secret generic revenant \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.7.3 \
+helm install revenant oci://ghcr.io/devclef/efterhand/charts/revenant --version 0.8.0 \
   --set host=revenant.devclef.se \
   --set rpId=revenant.devclef.se \
   --set appOrigin=https://revenant.devclef.se
