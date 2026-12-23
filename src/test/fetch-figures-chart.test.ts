@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // Text and regex checks on the Helm chart. No YAML parser is needed: the
 // assertions only look at a handful of known keys and lines.
 const CHART = fileURLToPath(
-  new URL("../../deploy/helm/revenant", import.meta.url),
+  new URL("../../deploy/helm/efterhand", import.meta.url),
 );
 const read = (relative: string) =>
   readFileSync(`${CHART}/${relative}`, "utf8");
@@ -76,7 +76,7 @@ describe("fetch-figures CronJob template", () => {
   });
 
   it("reads non-secret config from the ConfigMap", () => {
-    expect(cronjob).toMatch(/configMapRef:\s*\n\s*name: \{\{ include "revenant\.fullname" \. \}\}-config/);
+    expect(cronjob).toMatch(/configMapRef:\s*\n\s*name: \{\{ include "efterhand\.fullname" \. \}\}-config/);
   });
 });
 

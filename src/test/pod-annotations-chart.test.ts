@@ -23,7 +23,7 @@ if (!HELM_AVAILABLE) {
 }
 
 const CHART = fileURLToPath(
-  new URL("../../deploy/helm/revenant", import.meta.url),
+  new URL("../../deploy/helm/efterhand", import.meta.url),
 );
 
 const KEY = "example.com/watch";
