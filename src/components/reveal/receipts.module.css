@@ -39,6 +39,9 @@
      1.2 em, which would move the question pairs off the letter's top line. */
   block-size: 1.2em;
   color: var(--text);
+  /* "Skip to the receipts" focuses this heading and scrolls it to the top, so
+     this margin keeps it below the Top_Bar. */
+  scroll-margin-top: calc(var(--topbar-clear) + 0.75rem);
 }
 
 .pair {
