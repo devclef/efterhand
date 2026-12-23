@@ -518,6 +518,8 @@ describe("Property 17 — 404s are indistinguishable on POST /api/openings", () 
       fc.property(nonLetterId, async (id) => {
         findLetterSpy.mockClear();
         insertOpeningSpy.mockClear();
+        // Every post counts against the shared key, so each run starts fresh.
+        resetOpeningsLimitsForTests();
         const res = await POST(postJson(validBody({ letterId: id })));
         expect(res.status).toBe(404);
         expect(await res.text()).toBe(canonicalBody);
@@ -548,6 +550,8 @@ describe("Property 18 — invalid opening bodies name the field and never echo i
         async (marker) => {
           findLetterSpy.mockReset();
           insertOpeningSpy.mockReset();
+          // Every post counts against the shared key, so each run starts fresh.
+          resetOpeningsLimitsForTests();
           const res = await POST(postJson(validBody({ ciphertext: marker })));
           expect(res.status).toBe(400);
           const text = await res.text();
@@ -578,6 +582,8 @@ describe("Property 18 — invalid opening bodies name the field and never echo i
         async (badNonce) => {
           findLetterSpy.mockReset();
           insertOpeningSpy.mockReset();
+          // Every post counts against the shared key, so each run starts fresh.
+          resetOpeningsLimitsForTests();
           const res = await POST(postJson(validBody({ nonce: badNonce })));
           expect(res.status).toBe(400);
           const parsed = (await bodyOf(res)) as Record<string, unknown>;
@@ -682,35 +688,54 @@ describe("openings budgets", () => {
     }
   });
 
-  it("does not count 404, 403 or 413 responses against any budget", async () => {
+  it("counts 404, 403, 413, 400 and failed inserts against the client limit", async () => {
     const headers = { "X-Forwarded-For": "198.51.100.9" };
 
-    // 40 unknown letters, 40 sealed letters and 40 oversized bodies. Together
-    // they exceed the 30-per-10-minutes client limit, so any one of them
-    // counted would limit the successful posts below.
+    // 30 failed posts of every kind, from one key.
     findLetterSpy.mockResolvedValue(null);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 6; i++) {
       expect((await POST(postJson(validBody(), headers))).status).toBe(404);
     }
-
     findLetterSpy.mockResolvedValue(sealedRow());
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 6; i++) {
       expect((await POST(postJson(validBody(), headers))).status).toBe(403);
     }
-
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 6; i++) {
       const res = await POST(postJson("x".repeat(100_001), headers));
       expect(res.status).toBe(413);
     }
+    for (let i = 0; i < 6; i++) {
+      expect((await POST(postJson("not json", headers))).status).toBe(400);
+    }
+    eachCallANewLetter();
+    insertOpeningSpy.mockRejectedValue(new Error("driver failure"));
+    for (let i = 0; i < 6; i++) {
+      expect((await POST(postJson(validBody(), headers))).status).toBe(500);
+    }
 
-    // The 30 successful posts that follow are all accepted.
+    // The 31st attempt is limited before anything is read or looked up.
+    findLetterSpy.mockClear();
+    insertOpeningSpy.mockReset();
+    insertOpeningSpy.mockResolvedValue(insertResult());
+    const limited = await POST(postJson(validBody(), headers));
+    expect(limited.status).toBe(429);
+    expect(await bodyOf(limited)).toEqual({ error: "busy" });
+    expect(limited.headers.get("Retry-After")).toBe("600");
+    expect(findLetterSpy).not.toHaveBeenCalled();
+    expect(insertOpeningSpy).not.toHaveBeenCalled();
+  });
+
+  it("limits posts with no forwarding header under one shared key", async () => {
     eachCallANewLetter();
     insertOpeningSpy.mockResolvedValue(insertResult());
     for (let i = 0; i < 30; i++) {
-      expect((await POST(postJson(validBody(), headers))).status).toBe(201);
+      expect((await POST(postJson(validBody()))).status).toBe(201);
     }
-
-    // Only those 30 counted, so the 31st is the first limited one.
-    expect((await POST(postJson(validBody(), headers))).status).toBe(429);
+    const limited = await POST(postJson(validBody()));
+    expect(limited.status).toBe(429);
+    expect(await bodyOf(limited)).toEqual({ error: "busy" });
+    expect(limited.headers.get("Retry-After")).toBe("600");
+    // A client with its own address is not affected.
+    expect((await POST(postJson(validBody(), fromClient(77)))).status).toBe(201);
   });
 });

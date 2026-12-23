@@ -17,6 +17,8 @@
 //   5. letterId malformed or unknown                              -> 404
 //   6. letter not yet openable                                    -> 403
 //   7. insert succeeds                                            -> 201
+// Client_Limit runs first and counts every attempt; the byte and per-letter
+// budgets are taken as soon as their input is known. Any refusal -> 429 busy.
 // Any unexpected throw becomes a fixed 500 with the error dropped (R8.6).
 //
 // Every response — success and error — carries `Cache-Control: no-store` via
@@ -45,7 +47,6 @@ import {
   OPENINGS_LETTER_BYTES_BUCKET,
   clientKey,
   openingsLimiter,
-  type Bucket,
 } from "@/lib/letter-store/rate-limit";
 
 // This route writes to the database and must reflect the server clock on every
@@ -91,15 +92,14 @@ const bodySchema = z.object({
  */
 export async function POST(request: Request): Promise<Response> {
   try {
-    // Client_Limit: 30 posts per 10 minutes from one Client_Key, checked before
-    // the body is read. Counted only after a successful insert (see below).
+    // Client_Limit: 30 posts per 10 minutes from one Client_Key, checked and
+    // counted in one synchronous take before the body is read. Every attempt
+    // counts, including ones that fail a check below or the insert. A request
+    // with no proxy address uses the shared key.
     const now = Date.now();
     const key = clientKey(request.headers);
-    if (
-      key !== null &&
-      !openingsLimiter.allows(OPENINGS_CLIENT_BUCKET, key, now)
-    ) {
-      return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
+    if (!openingsLimiter.take(OPENINGS_CLIENT_BUCKET, key, now)) {
+      return limited();
     }
 
     // (1) Size: reject before reading or parsing anything larger than the
@@ -140,6 +140,13 @@ export async function POST(request: Request): Promise<Response> {
       return json(413, TOO_LARGE);
     }
 
+    // Client bytes: the ciphertext byte count, checked and counted in one take
+    // before any await, so a post that later fails still counts.
+    const bytes = ciphertextBytes.length;
+    if (!openingsLimiter.take(OPENINGS_CLIENT_BYTES_BUCKET, key, now, bytes)) {
+      return limited();
+    }
+
     // (5) Letter ID: a malformed ID returns the same 404 body as an unknown
     // one, so the two are indistinguishable (Property 17).
     if (!isLetterId(letterId)) {
@@ -156,25 +163,16 @@ export async function POST(request: Request): Promise<Response> {
       return json(403, { opensAt: row.opensAt.toISOString() });
     }
 
-    // Budgets: the byte buckets for the client and the letter, and the record
-    // bucket for the letter. The cost of a byte bucket is the ciphertext byte
-    // count. Nothing is recorded yet.
-    const bytes = ciphertextBytes.length;
-    const checked: Array<{ bucket: Bucket; key: string; units: number }> = [];
-    if (key !== null) {
-      checked.push({ bucket: OPENINGS_CLIENT_BUCKET, key, units: 1 });
-      checked.push({ bucket: OPENINGS_CLIENT_BYTES_BUCKET, key, units: bytes });
+    // Per-letter budgets, keyed by the letter ID. They are taken only once
+    // the letter is known and openable, so random IDs can't fill the limiter
+    // with keys. Each bucket is checked and counted in its own synchronous
+    // take. If the second take refuses, the first has already counted this
+    // post: a refused post is still an attempt, so that is accepted.
+    if (!openingsLimiter.take(OPENINGS_LETTER_BYTES_BUCKET, row.id, now, bytes)) {
+      return limited();
     }
-    checked.push({
-      bucket: OPENINGS_LETTER_BYTES_BUCKET,
-      key: row.id,
-      units: bytes,
-    });
-    checked.push({ bucket: OPENINGS_LETTER_BUCKET, key: row.id, units: 1 });
-    for (const { bucket, key: bucketKey, units } of checked) {
-      if (!openingsLimiter.allows(bucket, bucketKey, now, units)) {
-        return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
-      }
+    if (!openingsLimiter.take(OPENINGS_LETTER_BUCKET, row.id, now)) {
+      return limited();
     }
 
     // (7) Append the encrypted record. `opened_at` is the database default, so
@@ -186,11 +184,6 @@ export async function POST(request: Request): Promise<Response> {
       nonce: Buffer.from(nonceBytes),
     });
 
-    // Count only the records that were stored: every bucket checked above.
-    for (const { bucket, key: bucketKey, units } of checked) {
-      openingsLimiter.record(bucket, bucketKey, now, units);
-    }
-
     return json(201, {
       openingId,
       openedAt: openedAt.toISOString(),
@@ -201,6 +194,11 @@ export async function POST(request: Request): Promise<Response> {
     // nothing request- or row-derived can leak (R8.6).
     return json(500, INTERNAL);
   }
+}
+
+/** The Limited_Response: 429 busy with Retry-After. */
+function limited(): Response {
+  return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
 }
 
 /** True when `s` is valid unpadded base64url decoding to at least one byte. */

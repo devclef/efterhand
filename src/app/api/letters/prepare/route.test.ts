@@ -146,12 +146,17 @@ describe("POST /api/letters/prepare: Client_Limit", () => {
     expect((await POST(fromClient("198.51.100.9"))).status).toBe(201);
   });
 
-  it("rejected requests do not count against the limit", async () => {
-    for (let i = 0; i < 25; i++) {
+  it("failed prepares count against the limit", async () => {
+    for (let i = 0; i < 20; i++) {
       createDraftSpy.mockRejectedValueOnce(new Error("driver failure"));
       expect((await POST(fromClient("203.0.113.7"))).status).toBe(500);
     }
-    expect((await POST(fromClient("203.0.113.7"))).status).toBe(201);
+    createDraftSpy.mockClear();
+    const res = await POST(fromClient("203.0.113.7"));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("600");
+    expect(await res.json()).toEqual({ error: "busy" });
+    expect(createDraftSpy).not.toHaveBeenCalled();
   });
 
   it("the global draft cap still answers 429 busy without Retry-After", async () => {

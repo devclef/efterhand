@@ -2,6 +2,7 @@
 //
 // The Draft is written to `letter_drafts`. The route always serves: there is
 // no feature switch. Checks, in order:
+//   0. Client_Limit (counts every attempt) -> 429 busy with Retry-After
 //   1. `RP_ID` unset or blank            -> 503 not_configured, no database call
 //   2. draft cap reached                 -> 429 busy
 //   3. any other failure                 -> 500 internal
@@ -40,20 +41,19 @@ export const runtime = "nodejs";
  */
 // The body is never read. Only the headers are used, for the Client_Key.
 export async function POST(request: Request): Promise<Response> {
+  // Client_Limit: every attempt is checked and counted in one synchronous take
+  // before anything else, so failures count too and two requests in flight
+  // can't both pass. A request with no proxy address uses the shared key.
+  if (!limiter.take(PREPARE_BUCKET, clientKey(request.headers), Date.now())) {
+    return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
+  }
+
   if (readRpId() === null) {
     return json(503, NOT_CONFIGURED);
   }
 
-  // Client_Limit: a request with no proxy address skips the limit entirely.
-  const key = clientKey(request.headers);
-  if (key !== null && !limiter.allows(PREPARE_BUCKET, key, Date.now())) {
-    return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
-  }
-
   try {
     const draft = await createDraft();
-    // Only a successful draft counts against the limit.
-    if (key !== null) limiter.record(PREPARE_BUCKET, key, Date.now());
     return json(201, {
       letterId: draft.letterId,
       serverSecret: encodeBase64url(draft.serverSecret),

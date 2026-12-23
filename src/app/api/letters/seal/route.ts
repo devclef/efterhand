@@ -1,6 +1,7 @@
 // POST /api/letters/seal — store a sealed real letter and consume its draft.
 //
 // Checks stop at the first failure, in this order:
+//   0.  Client_Limit, counting every attempt                   -> 429 busy
 //   1.  Content-Length or body text over SEAL_BODY_MAX_CHARS   -> 413 too_large
 //   2.  body is not JSON                                       -> 400 invalid_body
 //   3.  body fails the Zod shape                               -> 400 invalid_body
@@ -81,10 +82,10 @@ const STORE_ERROR_RESPONSE: Partial<
  * @returns A JSON response: 201 with the stored header fields on success.
  */
 export async function POST(request: Request): Promise<Response> {
-  // Client_Limit: checked before the body is read. A request with no proxy
-  // address skips the limit entirely.
-  const key = clientKey(request.headers);
-  if (key !== null && !limiter.allows(REAL_SEAL_BUCKET, key, Date.now())) {
+  // Client_Limit: checked and counted in one synchronous take before the body
+  // is read, so every attempt counts, including ones that fail a check below
+  // or in the store. A request with no proxy address uses the shared key.
+  if (!limiter.take(REAL_SEAL_BUCKET, clientKey(request.headers), Date.now())) {
     return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
   }
 
@@ -154,8 +155,6 @@ export async function POST(request: Request): Promise<Response> {
     });
     // Check (6) proved the recomputed hash equals `submittedHash`, so that is the
     // stored value.
-    // Only a successful seal counts against the limit.
-    if (key !== null) limiter.record(REAL_SEAL_BUCKET, key, Date.now());
     return json(201, {
       letterId: stored.letterId,
       sealedAt: stored.sealedAt.toISOString(),
