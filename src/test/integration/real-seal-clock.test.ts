@@ -26,9 +26,6 @@ import { addCalendarMonthsUtc, envelopeHash } from "@/lib/seal-format";
 
 import { describeDb } from "./setup";
 
-// feature-flags.ts imports `server-only`, which throws outside a server bundle.
-vi.mock("server-only", () => ({}));
-
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const DAY_MS = 86_400_000;
@@ -38,7 +35,6 @@ const WRAPPED_KEY =
   "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIi";
 
 const originalRpId = process.env.RP_ID;
-const originalRealSealing = process.env.REAL_SEALING;
 
 /** A draft issued by the real prepare route. */
 interface PreparedDraft {
@@ -108,7 +104,6 @@ describeDb("real seal clock (integration)", () => {
 
   beforeAll(() => {
     process.env.RP_ID = "localhost";
-    process.env.REAL_SEALING = "on";
     sql = postgres(process.env.DATABASE_URL as string, { max: 1 });
   });
 
@@ -129,11 +124,6 @@ describeDb("real seal clock (integration)", () => {
       delete process.env.RP_ID;
     } else {
       process.env.RP_ID = originalRpId;
-    }
-    if (originalRealSealing === undefined) {
-      delete process.env.REAL_SEALING;
-    } else {
-      process.env.REAL_SEALING = originalRealSealing;
     }
   });
 

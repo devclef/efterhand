@@ -22,8 +22,8 @@
  * How to run by hand, against a production build with a database:
  *   WALK=1 DATABASE_URL=<url> RP_ID=localhost APP_ORIGIN=http://localhost:3000 \
  *     npx vitest run src/test/integration/backup-only-walk.test.ts
- * The app must be started with REAL_SEALING=on: the prepare and seal routes
- * answer 404 without it.
+ * The app needs only RP_ID, APP_ORIGIN and the database: the prepare and seal
+ * routes have no feature switch.
  */
 import type { Browser, Page } from "playwright-core";
 import {
