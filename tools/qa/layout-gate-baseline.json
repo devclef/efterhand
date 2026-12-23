@@ -1,5 +1,5 @@
 {
-  "format": "revenant-layout-blockers/1",
+  "format": "efterhand-layout-blockers/1",
   "createdAt": "2026-12-22T23:02:27.687Z",
   "complete": true,
   "note": "Layout debt main has on the real flows: the landing page, /seal and the QA letters on /l/<id> (issue #39). Every row is a measured layout problem in the app, not a walk that could not finish or a rule that misread the page. The gate fails only on blockers not listed here. Remove entries as they are fixed.",

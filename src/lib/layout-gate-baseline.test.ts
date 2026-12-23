@@ -15,6 +15,7 @@ import {
   pickSamples,
   type PickQuestion,
 } from "../components/reveal/sample-pick";
+import { BLOCKERS_FORMAT, readBlockersFile } from "../../tools/qa/layout-scope.mjs";
 
 const REPO_ROOT = resolve(__dirname, "../..");
 const BASELINE_PATH = resolve(REPO_ROOT, "tools/qa/layout-gate-baseline.json");
@@ -101,6 +102,15 @@ describe("layout gate baseline GO1 rows", () => {
 // itself caused on the real flows.
 describe("layout gate baseline holds only layout debt", () => {
   const rows = readJson<Baseline>(BASELINE_PATH).blockers;
+
+  // Issue #16: the blockers file format carries the project's own name.
+  it("uses the efterhand blockers format, which the gate reads", () => {
+    const data = readJson<{ format: string }>(BASELINE_PATH);
+    expect(data.format).toBe("efterhand-layout-blockers/1");
+    expect(data.format).toBe(BLOCKERS_FORMAT);
+    expect(() => readBlockersFile(data)).not.toThrow();
+    expect(() => readBlockersFile({ ...data, format: "revenant-layout-blockers/1" })).toThrow(/efterhand-layout-blockers\/1/);
+  });
 
   it("has no 'walk' row (a walk that could not finish)", () => {
     expect(rows.filter((row) => row.check === "walk")).toEqual([]);
