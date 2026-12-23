@@ -6,7 +6,7 @@
 
 # Pinned base image. node:22-alpine is the current LTS line; the tag is pinned
 # to an exact minor and never :latest.
-FROM node:22.14-alpine AS base
+FROM node:26.15-alpine AS base
 
 # --- deps: install exactly what package-lock.json resolves -------------------
 FROM base AS deps
