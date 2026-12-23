@@ -1,8 +1,8 @@
 // POST /api/letters/seal — store a sealed real letter and consume its draft.
 //
 // Checks stop at the first failure, in this order:
-//   1.  Content-Length or body text over SEAL_BODY_MAX_CHARS   -> 413 too_large
-//   2.  body is not JSON                                       -> 400 invalid_body
+//   1.  body over SEAL_BODY_MAX_BYTES bytes                    -> 413 too_large
+//   2.  body is not UTF-8 or not JSON                          -> 400 invalid_body
 //   3.  body fails the Zod shape                               -> 400 invalid_body
 //   4.  envelope fails parseEnvelope, or its letterId differs -> 400 invalid_envelope
 //   5a. RP_ID unset or blank                                   -> 503 not_configured
@@ -12,6 +12,10 @@
 //   8.  opens_at is earlier than three calendar months after the server clock
 //                                                              -> 422 opens_at_too_early
 //   9-10. storeRealLetter: draft, duplicate and insert checks (see STORE_ERROR_RESPONSE).
+//
+// Check 1 counts the bytes as the body streams in and stops reading once it
+// passes the cap, whatever `Content-Length` says. A declared length over the
+// cap is refused before reading, as a fast path only.
 //
 // Check 8 runs here against `Date.now()`, so the route refuses early without a
 // database call. `storeRealLetter` repeats the lock check against the database
@@ -36,7 +40,11 @@ import {
   json,
 } from "@/lib/letter-store/http";
 import { firstIssueField } from "@/lib/letter-store/request-errors";
-import { SEAL_BODY_MAX_CHARS } from "@/lib/letter-store/body-limit";
+import {
+  SEAL_BODY_MAX_BYTES,
+  declaresTooLarge,
+  readBodyCapped,
+} from "@/lib/letter-store/body-limit";
 import {
   LIMITED_RESPONSE,
   REAL_SEAL_BUCKET,
@@ -89,15 +97,18 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    // (1) Size, checked on the declared length first and the body text second.
-    const declaredLength = Number(request.headers.get("content-length"));
-    if (Number.isFinite(declaredLength) && declaredLength > SEAL_BODY_MAX_CHARS) {
+    // (1) Size in bytes: the declared length is a fast path, the streamed byte
+    // count is the authoritative check.
+    if (declaresTooLarge(request, SEAL_BODY_MAX_BYTES)) {
       return json(413, TOO_LARGE);
     }
-    const bodyText = await request.text();
-    if (bodyText.length > SEAL_BODY_MAX_CHARS) {
-      return json(413, TOO_LARGE);
+    const body = await readBodyCapped(request, SEAL_BODY_MAX_BYTES);
+    if (!body.ok) {
+      return body.error === "too_large"
+        ? json(413, TOO_LARGE)
+        : json(400, invalidBody("body"));
     }
+    const bodyText = body.text;
 
     // (2) JSON.
     let parsed: unknown;
