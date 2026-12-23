@@ -77,6 +77,16 @@ describe("backup key never leaves the browser (R21.6)", () => {
 
   it("LiveLetter reads the key in its mount effect, before rendering the flow", () => {
     const code = read("components/live/LiveLetter.tsx");
-    expect(code).toMatch(/useEffect\(\(\) => \{\s*setBackupKey\(takeBackupKeyFromLocation\(window\)\);/);
+    expect(code).toMatch(
+      /useEffect\(\(\) => \{\s*const taken = takeBackupKeyFromLocation\(window\);\s*setBackupKey\(\(held\) => held \?\? taken\);\s*\}, \[\]\);/,
+    );
   });
+
+  for (const rel of ["components/live/LiveLetter.tsx", "lib/cards/fragment.ts"]) {
+    it(`${rel} raises no error that could carry the key`, () => {
+      const code = read(rel);
+      expect(code).not.toMatch(/\bthrow\b/);
+      expect(code).not.toMatch(/\bnew\s+Error\b/);
+    });
+  }
 });

@@ -26,7 +26,11 @@ export function LiveLetter({ letterId }: { letterId: string }) {
   const [backupKey, setBackupKey] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    setBackupKey(takeBackupKeyFromLocation(window));
+    // React Strict Mode runs this effect twice. The first run takes the key and
+    // strips the fragment, so the second finds none: keep a key already held.
+    // Updaters run twice too, so the location is read outside the updater.
+    const taken = takeBackupKeyFromLocation(window);
+    setBackupKey((held) => held ?? taken);
   }, []);
 
   if (backupKey === undefined) {
