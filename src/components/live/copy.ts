@@ -156,6 +156,21 @@ export const LIVE_COPY = {
   opensAt: "Opens at {time}",
   /** The done line of the sealed view, once the opening time has passed. */
   countdownDone: "The time has come.",
+  /** The unit words of the time left, singular then plural. `formatRemaining` picks one. */
+  remainingUnits: {
+    month: "month",
+    months: "months",
+    day: "day",
+    days: "days",
+    hour: "hour",
+    hours: "hours",
+    minute: "minute",
+    minutes: "minutes",
+    second: "second",
+    seconds: "seconds",
+  },
+  /** Joins the two units of the time left, for example "3 months and 4 days". */
+  remainingPair: "{first} and {second}",
   linkLabel: "Your letter link",
   copyLink: "Copy link",
   goToLetter: "Go to your letter",
