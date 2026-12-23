@@ -18,7 +18,7 @@ registerHooks({
 const { default: nextCoreWebVitals } = await import("eslint-config-next/core-web-vitals");
 const { default: nextTypescript } = await import("eslint-config-next/typescript");
 
-// eslint-config-next 16 ships flat configs, so no FlatCompat is needed.
+// eslint-config-next 16 ships native flat configs; they are used directly.
 const config = [
   { ignores: ["node_modules/**", ".next/**", "next-env.d.ts"] },
   ...nextCoreWebVitals,

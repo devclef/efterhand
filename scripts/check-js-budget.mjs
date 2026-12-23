@@ -13,8 +13,12 @@
 //
 // Gzip level 9, kB = 1,000 bytes. Node built-ins only. No network, no write.
 //
-// The budgets are deliberately generous. This is a hackathon build, and the
-// check exists to catch a large regression, not to police every kilobyte.
+// Budgets were set on 2026-12-23 from a measured build: `npm run build`, then
+// this script, on Next 16. Each built route's budget is its measured size plus
+// a 10 percent margin, rounded up to the next whole kB (/ and /l/[id] both
+// measured 133.8 kB, so 148 kB). The /demo routes no longer have pages and are
+// skipped, so they could not be measured; their budgets are left as they were.
+// Re-measure and update these numbers when a change moves a route past them.
 
 import { readFileSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -26,11 +30,11 @@ const NEXT16_ROOT_MANIFEST = join(BUILD_DIR, "build-manifest.json");
 
 // `route` is the URL, `page` is the App Router page directory under src/app.
 const BUDGETS = [
-  { route: "/", page: "", maxKb: 160 },
+  { route: "/", page: "", maxKb: 148 },
   { route: "/demo", page: "demo", maxKb: 160 },
   { route: "/demo/personas/[key]", page: "demo/personas/[key]", maxKb: 260 },
   { route: "/demo/live", page: "demo/live", maxKb: 280 },
-  { route: "/l/[id]", page: "l/[id]", maxKb: 260 },
+  { route: "/l/[id]", page: "l/[id]", maxKb: 148 },
 ];
 
 function fail(message) {
