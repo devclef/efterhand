@@ -26,14 +26,14 @@ const X1_STRINGS = {
 } as const;
 
 /**
- * Unchanged-copy fixture: the keys section `all` rendered at commit ba2cd6c, with the
- * value each had at that commit (`git show ba2cd6c:src/components/live/copy.ts`).
- * `passkeySteps` changed on purpose since: the passkey is named for the letter's
- * opening date, so its value here is the current string.
+ * Unchanged-copy fixture: the keys the old whole-form section rendered at commit
+ * ba2cd6c, with the value each had at that commit
+ * (`git show ba2cd6c:src/components/live/copy.ts`). `passkeySteps` changed on
+ * purpose since: the passkey is named for the letter's opening date, so its
+ * value here is the current string. That section has since been removed.
  *
- * Not in this fixture, because `all` did not render them at ba2cd6c:
- * - `receiptsAction`: its button sat under `section === "write"` only.
- * - `answerInLetter`: deleted from LIVE_COPY with the Write desk, with no replacement.
+ * `answerInLetter` was deleted from LIVE_COPY with the Write desk, and
+ * `receiptsAction` was deleted as unused copy.
  */
 const BA2CD6C_ALL_KEYS = {
   receiptsSummary: "Receipts",
@@ -43,9 +43,8 @@ const BA2CD6C_ALL_KEYS = {
     "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for this letter's opening date.",
 } as const;
 
-/** The kept keys and their values. `answerInLetter` was deleted with the Write desk. */
+/** The kept keys and their values. `answerInLetter` and `receiptsAction` were deleted. */
 const X1_5_VALUES: Record<string, string> = {
-  receiptsAction: "Add a receipt",
   receiptsSummary: "Receipts",
   authorQuestionAdd: "Add a question",
   occasionLegend: "What is it about?",
@@ -76,6 +75,7 @@ const SERIES: PickableSeries[] = [
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
+    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,
@@ -143,8 +143,8 @@ describe("X1.1 to X1.4: exact wording", () => {
 });
 
 describe("X1.5: WriteForm keys by section", () => {
-  it("the five X1.5 keys still in LIVE_COPY are all present", () => {
-    expect(X1_5_KEYS).toHaveLength(5);
+  it("the four X1.5 keys still in LIVE_COPY are all present", () => {
+    expect(X1_5_KEYS).toHaveLength(4);
     for (const key of X1_5_KEYS) {
       expect(LIVE_COPY).toHaveProperty(key);
     }
@@ -168,15 +168,6 @@ describe("X1.5: WriteForm keys by section", () => {
       }
     });
   }
-
-  it("section all (the /seal form) still renders every key it rendered at ba2cd6c", () => {
-    const html = render({ section: "all" });
-    for (const key of Object.keys(
-      BA2CD6C_ALL_KEYS,
-    ) as (keyof typeof BA2CD6C_ALL_KEYS)[]) {
-      expect(hasTextNode(html, BA2CD6C_ALL_KEYS[key]), key).toBe(true);
-    }
-  });
 });
 
 describe("X1.6: no Demo 1 or Demo 2 in Our_Copy", () => {

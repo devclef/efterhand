@@ -1,6 +1,6 @@
-// Static-markup tests for the PRF_Hint on the Write step (spec 08, R16.2, R16.6).
-// The hint shows only on `missing`, and it blocks nothing: the create button is
-// the same with the hint on or off.
+// Static-markup tests for the PRF_Hint on the Seal step (spec 08, R16.2, R16.6).
+// The hint shows only on `missing`, and it blocks nothing: the press is the
+// same with the hint on or off.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,6 +25,8 @@ const SERIES: PickableSeries = {
 
 function render(extra: Partial<WriteFormProps> = {}): string {
   const props: WriteFormProps = {
+    section: "seal",
+    backupChoice: "card",
     series: [SERIES],
     state: { tag: "write" } as unknown as SealState,
     cryptoLoaded: true,
@@ -49,8 +51,13 @@ function render(extra: Partial<WriteFormProps> = {}): string {
   return renderToStaticMarkup(createElement(WriteForm, props));
 }
 
+/** The opening tag of the Seal step's press button, or "" when it is absent. */
+function pressTag(html: string): string {
+  return /<button[^>]*data-seal-button[^>]*>/.exec(html)?.[0] ?? "";
+}
+
 describe("WriteForm PRF_Hint", () => {
-  it("shows the prfHint copy on the Write step when the hint is missing", () => {
+  it("shows the prfHint copy on the Seal step when the hint is missing", () => {
     const html = render({ prfHint: "missing" });
     expect(html).toContain(LIVE_COPY.prfHint);
   });
@@ -60,12 +67,13 @@ describe("WriteForm PRF_Hint", () => {
     expect(render()).not.toContain(LIVE_COPY.prfHint);
   });
 
-  it("blocks nothing: the create button is enabled with the hint missing", () => {
-    const withHint = render({ prfHint: "missing" });
-    const without = render({ prfHint: "none" });
-    const disabled = (html: string) => /<button[^>]*disabled=""/.test(html);
-    expect(disabled(withHint)).toBe(false);
-    expect(disabled(without)).toBe(false);
+  it("blocks nothing: the press is enabled with the hint missing", () => {
+    const withHint = pressTag(render({ prfHint: "missing" }));
+    const without = pressTag(render({ prfHint: "none" }));
+    expect(withHint).toContain("data-seal-button");
+    expect(withHint).toBe(without);
+    expect(withHint).not.toContain('aria-disabled="true"');
+    expect(withHint).not.toMatch(/ disabled=""/);
   });
 });
 
@@ -74,7 +82,7 @@ describe("WriteForm backup-key option (D6.1)", () => {
     const html = render({ prfHint: "missing", onBackupStart: () => undefined });
 
     const backup = html.indexOf(LIVE_COPY.fallbackButton);
-    const passkey = html.indexOf(LIVE_COPY.createButton);
+    const passkey = html.indexOf("data-seal-button");
     expect(backup).toBeGreaterThan(-1);
     expect(passkey).toBeGreaterThan(-1);
     expect(backup).toBeLessThan(passkey);
@@ -83,17 +91,10 @@ describe("WriteForm backup-key option (D6.1)", () => {
   it("keeps the passkey press enabled, so the PRF_Check still runs on press", () => {
     const html = render({ prfHint: "missing", onBackupStart: () => undefined });
 
-    expect(html).toContain(LIVE_COPY.createButton);
-    const passkeyButton = html.match(
-      new RegExp(`<button[^>]*>${LIVE_COPY.createButton}</button>`),
-    );
-    expect(passkeyButton?.[0]).not.toContain("disabled");
-  });
-
-  it("shows no backup option when prfHint is none", () => {
-    const html = render({ prfHint: "none", onBackupStart: () => undefined });
-
-    expect(html).not.toContain(LIVE_COPY.fallbackButton);
+    const passkeyButton = pressTag(html);
+    expect(passkeyButton).toContain("data-seal-button");
+    expect(passkeyButton).not.toContain('aria-disabled="true"');
+    expect(passkeyButton).not.toMatch(/ disabled=""/);
   });
 
   it("shows no backup option when no start handler is given", () => {

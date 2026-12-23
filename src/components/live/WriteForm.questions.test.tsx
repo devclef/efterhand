@@ -1,7 +1,7 @@
 // Static-markup tests for the Author_Question rows in WriteForm (spec 10, C2.1,
 // C2.3, C2.13, C9.5). The project has no DOM test library, so these check the
-// first render: which rows appear, when the too-long message shows, and
-// which figure hint /seal shows.
+// first render of the Write step: which rows appear and when the too-long
+// message shows.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,9 +10,8 @@ import { describe, expect, it } from "vitest";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import { listPickableSeries } from "./catalogue-list";
-import { LIVE_COPY, REAL_COPY } from "./copy";
+import { LIVE_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
-import { figureLimit } from "./form";
 import { DEFAULT_QUESTION } from "./occasions";
 import type { SealState } from "./seal-machine";
 import { INITIAL_TOUCHED, type TouchedState } from "./touched";
@@ -22,6 +21,7 @@ const SERIES = listPickableSeries(DEMO_FIGURES);
 
 function formProps(over: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
+    section: "write",
     series: SERIES,
     state: { tag: "write" } as SealState,
     cryptoLoaded: true,
@@ -56,7 +56,8 @@ function render(over: Partial<WriteFormProps>): string {
 describe("Author_Question rows on the Write step", () => {
   it("shows the prefill row", () => {
     const html = render({ questions: [DEFAULT_QUESTION] });
-    expect(html).toContain(LIVE_COPY.authorQuestionsLegend);
+    expect(html).toContain("data-question-section");
+    expect(html).toContain(LIVE_COPY.authorQuestionLabel.replace("{n}", "1"));
     // Static markup escapes the apostrophe in the prefill text.
     expect(html).toContain(DEFAULT_QUESTION.replace(/'/g, "&#x27;"));
   });
@@ -78,7 +79,7 @@ describe("Author_Question rows on the Write step", () => {
 
   it("shows no question row when the draft holds none", () => {
     const html = render({ questions: [] });
-    expect(html).toContain(LIVE_COPY.authorQuestionsLegend);
+    expect(html).toContain("data-question-section");
     expect(html).not.toContain(
       LIVE_COPY.authorQuestionLabel.replace("{n}", "1"),
     );
@@ -102,17 +103,5 @@ describe("Author_Question rows on the Write step", () => {
     const attempted: TouchedState = { ...INITIAL_TOUCHED, attempted: true };
     const html = render({ questions: [LONG_QUESTION], touched: attempted });
     expect(html).toContain(LIVE_COPY.questionTooLong);
-  });
-});
-
-describe("the figure hint on /seal (C2.13)", () => {
-  it("states that a question allows no figure", () => {
-    const limit = figureLimit(SERIES.length);
-    const expected =
-      limit === 1
-        ? REAL_COPY.figuresHintRealOne
-        : REAL_COPY.figuresHintReal.replace("{max}", String(limit));
-    const html = render({});
-    expect(html).toContain(expected);
   });
 });

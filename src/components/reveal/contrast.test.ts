@@ -19,6 +19,8 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 // src/app/globals.css, from src/components/reveal.
 const globalsCssPath = resolve(here, "..", "..", "app", "globals.css");
+// --ink and --paper are defined once, in scene/tokens.css.
+const sceneTokensPath = resolve(here, "..", "ceremony", "scene", "tokens.css");
 
 /** The tokens the reveal depends on (see reveal.module.css). The retired
  * --seal and --gold-text pairs are dropped here (spec 09 L3); the remaining
@@ -37,7 +39,9 @@ function readHexToken(css: string, token: string): string {
   const re = new RegExp(`${token}\\s*:\\s*(#[0-9a-fA-F]{6})\\b`);
   const match = css.match(re);
   if (!match) {
-    throw new Error(`token ${token} not found as a 6-digit hex in globals.css`);
+    throw new Error(
+      `token ${token} not found as a 6-digit hex in globals.css or scene/tokens.css`,
+    );
   }
   return match[1].toLowerCase();
 }
@@ -75,7 +79,8 @@ function contrastRatio(a: string, b: string): number {
 }
 
 describe("reveal colour tokens meet WCAG 2.2 AA on both paper surfaces", () => {
-  const css = readFileSync(globalsCssPath, "utf8");
+  // Each token is defined in one of the two files; a token found in neither throws.
+  const css = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensPath, "utf8")}`;
 
   const text = Object.fromEntries(
     TEXT_TOKENS.map((t) => [t, readHexToken(css, t)]),

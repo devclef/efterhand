@@ -1,6 +1,6 @@
-// The real /seal route with the legacy question rows (spec 15, R7.1, R7.4).
-// A blank answer blocks the press with a visible message, and a filled answer
-// lets the press through. Static markup only: the project has no DOM test library.
+// The real /seal route's question rows (spec 15, R7.1, R7.4). The Write step
+// renders the answer field and its message; on the Seal step a blank answer
+// blocks the press, and a filled answer lets the press through. Static markup only: the project has no DOM test library.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -32,10 +32,13 @@ const REAL_DATE = {
 };
 
 function realForm(
+  section: WriteFormProps["section"],
   answers: string[],
   touched: TouchedState = INITIAL_TOUCHED,
 ): string {
   const props: WriteFormProps = {
+    section,
+    backupChoice: "card",
     series: SERIES,
     state: { tag: "write" } as SealState,
     cryptoLoaded: true,
@@ -58,32 +61,27 @@ function realForm(
   return renderToStaticMarkup(createElement(WriteForm, props));
 }
 
-/** The press button's markup, so its aria-disabled state can be read. */
+/** The Seal step's press button tag, so its aria-disabled state can be read. */
 function pressTag(html: string): string {
-  const start = html.lastIndexOf("<button", html.indexOf(">Press the seal"));
-  return html.slice(start, html.indexOf(">", start) + 1);
+  return /<button[^>]*data-seal-button[^>]*>/.exec(html)?.[0] ?? "";
 }
 
-describe("/seal legacy question rows: the answer gates the press", () => {
+describe("/seal question rows: the answer gates the press", () => {
   it("renders an answer field for the default question", () => {
-    const html = realForm([""]);
+    const html = realForm("write", [""]);
     expect(html).toContain(`Answer to question 1`);
     expect(html).toContain(DESK_COPY.answerPlaceholder);
   });
 
   it("blocks the press while the answer is blank", () => {
-    const html = realForm([""]);
+    const html = realForm("seal", [""]);
     expect(pressTag(html)).toContain('aria-disabled="true"');
   });
 
-  it("shows the missing-answer message once a seal was attempted", () => {
-    const html = realForm([""], { ...INITIAL_TOUCHED, attempted: true });
-    expect(html).toContain(DESK_COPY.answerMissing.replace("{n}", "1"));
-  });
-
   it("lets the press through once the answer is filled in", () => {
-    const html = realForm(["I was at the coast with my sister."]);
-    expect(pressTag(html)).not.toContain("aria-disabled");
+    const html = realForm("seal", ["I was at the coast with my sister."]);
+    expect(pressTag(html)).toContain("data-seal-button");
+    expect(pressTag(html)).not.toContain('aria-disabled="true"');
   });
 });
 

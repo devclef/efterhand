@@ -74,7 +74,9 @@ function contrastRatio(a: string, b: string): number {
 
 describe("reveal text token pairs meet WCAG 2.2 AA", () => {
   const revealCss = readFileSync(revealCssPath, "utf8");
-  const globalsCss = readFileSync(globalsCssPath, "utf8");
+  // The paper tokens: --paper-deep and --ink-soft in globals.css, --ink and
+  // --paper in scene/tokens.css. Each is defined in one of the two files.
+  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensPath, "utf8")}`;
 
   // Spec 07 R14: the figures sit on the dark desk and use the scene tokens
   // (scene/tokens.css). They are checked against --bg below, not the paper.
@@ -97,13 +99,20 @@ describe("reveal text token pairs meet WCAG 2.2 AA", () => {
 
   const paperSurfaces = ["--paper", "--paper-deep"] as const;
   const paper = Object.fromEntries(
-    paperSurfaces.map((s) => [s, readHexToken(globalsCss, s, "globals.css")]),
+    paperSurfaces.map((s) => [
+      s,
+      readHexToken(paperTokensCss, s, "globals.css or scene/tokens.css"),
+    ]),
   ) as Record<(typeof paperSurfaces)[number], string>;
 
   for (const token of textTokens) {
     for (const surface of paperSurfaces) {
       it(`${token} on ${surface} is at least ${WCAG_AA_NORMAL}:1`, () => {
-        const text = readHexToken(globalsCss, token, "globals.css");
+        const text = readHexToken(
+          paperTokensCss,
+          token,
+          "globals.css or scene/tokens.css",
+        );
         expect(contrastRatio(text, paper[surface])).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
       });
     }

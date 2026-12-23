@@ -26,7 +26,6 @@ function render(status: ReceiptsStatus) {
 describe("ReceiptsDisclosure copy", () => {
   it("uses the exact copy strings from the spec", () => {
     expect(LIVE_COPY.receiptsSummary).toBe("Receipts");
-    expect(LIVE_COPY.receiptsAction).toBe("Add a receipt");
     expect(LIVE_COPY.receiptsExplain).toBe(
       "A receipt is a number sealed with its source and date, so you can compare it when the letter opens.",
     );
@@ -222,7 +221,7 @@ describe("WriteForm write step receipt control (spec 11, W6)", () => {
         onNext: () => {},
       }),
     );
-    expect(html).not.toContain(LIVE_COPY.receiptsAction);
+    expect(html).not.toContain("Add a receipt");
     expect(html).toMatch(new RegExp(`<h2[^>]*>${DESK_COPY.receiptTitle}</h2>`));
     expect(html).not.toContain("data-receipts-disclosure");
     expect(html).not.toMatch(/<a\b[^>]*>[^<]*Receipts[^<]*<\/a>/);

@@ -71,6 +71,7 @@ function visibleText(html: string): string {
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
+    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,

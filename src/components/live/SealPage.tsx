@@ -101,7 +101,7 @@ export interface SealPageProps {
 
 /** How the write form is shown for one stepper step (spec 09, D2). */
 interface WriteNav {
-  section?: WriteSection;
+  section: WriteSection;
   /** False when the page holds the step heading (every step but Seal). */
   sealHeading?: boolean;
   onNext?: () => void;
@@ -346,14 +346,14 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     return null;
   }
 
-  /** The write form. `nav` is set only by the stepper, to show one step. */
-  function writeForm(nav?: WriteNav) {
+  /** The write form, showing the one step the stepper asks for. */
+  function writeForm(nav: WriteNav) {
     return (
       <WriteForm
-        section={nav?.section}
-        sealHeading={nav?.sealHeading}
-        onNext={nav?.onNext}
-        onBack={nav?.onBack}
+        section={nav.section}
+        sealHeading={nav.sealHeading}
+        onNext={nav.onNext}
+        onBack={nav.onBack}
         series={pickable}
         figureDetails={figureDetails}
         figuresStatus={sealFigures.status}
