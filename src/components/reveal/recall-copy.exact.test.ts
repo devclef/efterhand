@@ -8,12 +8,6 @@ import { describe, expect, it } from "vitest";
 import { REVEAL_COPY } from "./copy";
 
 describe("recall and Testify copy, exact strings", () => {
-  it("memoryLine (C4.2)", () => {
-    expect(REVEAL_COPY.memoryLine).toBe(
-      "You lived through {month} too. Answer from your own memory of it.",
-    );
-  });
-
   it("textCount (C4.5)", () => {
     expect(REVEAL_COPY.textCount).toBe("{count} of 1,000 characters");
   });

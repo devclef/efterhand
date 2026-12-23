@@ -63,13 +63,6 @@ export const REVEAL_COPY = {
   /** The Testify_Context line naming who wrote the letter. `{name}` is their name. */
   contextFrom: "A letter from {name}",
 
-  /**
-   * The Memory_Line on a letter with a written-as-of date: it frames the testimony
-   * as the reader's own memory of the written-as-of month. `{month}` is that
-   * month in en-GB, taken from `written_as_of` (the month and year of the letter's date).
-   */
-  memoryLine: "You lived through {month} too. Answer from your own memory of it.",
-
   // --- Author_Testimony (spec 10 C8.2) ---
 
   /** The Author_Testimony_Heading: the block of the author's own questions above the letter. */
