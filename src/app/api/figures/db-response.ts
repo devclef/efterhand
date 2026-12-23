@@ -18,6 +18,7 @@ import { isFixtureFigure } from "@/lib/figures/fixture";
 import type { FiguresResponseV1 } from "@/lib/figures/now";
 import type { CatalogueSeries, LoadedSeries } from "@/lib/figures/types";
 import { figureV1Schema, type FigureV1 } from "@/lib/seal-format";
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 
 import { buildFiguresResponse } from "./build-response";
 
@@ -97,7 +98,7 @@ export function toUtcSeconds(at: DriverTimestamp): string {
   if (instant === null) {
     throw new TypeError("toUtcSeconds: not a valid timestamp");
   }
-  return instant.toISOString().replace(/\.\d{3}Z$/, "Z");
+  return formatUtcSeconds(instant);
 }
 
 function toFigure(row: StoredFigureRow, retrievedAt: string): FigureV1 {

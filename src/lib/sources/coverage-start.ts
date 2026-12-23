@@ -4,6 +4,13 @@
 // (spec 18, design.md section 3).
 
 /**
+ * Coverage_Start: the first period the adapters keep (R3.7). Rows with an
+ * earlier period are dropped. String comparison of `YYYY-MM-DD` matches the
+ * figures layer's own ordering.
+ */
+export const COVERAGE_START = "2023-06-01";
+
+/**
  * The latest start the merged file may have for any series: each series' very
  * first figure must fall on or before this date, so every series reaches back
  * through the demo windows. String comparison of `YYYY-MM-DD` matches the

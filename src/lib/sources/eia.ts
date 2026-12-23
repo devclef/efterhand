@@ -15,6 +15,9 @@
 
 import * as XLSX from "@e965/xlsx";
 
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
+
+import { COVERAGE_START } from "./coverage-start";
 import { cellToDecimal, type Cell } from "./decimal-rule";
 import { SourceError } from "./errors";
 import { download, defaultFetcher } from "./fetcher";
@@ -40,9 +43,6 @@ const SOURCEKEY_LABEL = "Sourcekey";
 
 /** The title in B3 must end with this, naming the unit (R3.3). */
 const UNIT_SUFFIX = "(Dollars per Gallon)";
-
-/** The first period kept. Earlier rows are dropped (Coverage_Start, R3.7). */
-const COVERAGE_START = "2023-06-01";
 
 /** A valid EIA series ID: upper-case letters, digits and underscores only. */
 const SERIES_ID_PATTERN = /^[A-Z0-9_]+$/;
@@ -235,24 +235,6 @@ export function parseEiaWorkbook(bytes: Uint8Array, seriesId: string): SeriesRes
   points.sort((a, b) => (a.period < b.period ? -1 : a.period > b.period ? 1 : 0));
 
   return { points, gaps };
-}
-
-/**
- * Format a `Date` as `YYYY-MM-DDTHH:MM:SSZ` in UTC, with no milliseconds.
- *
- * This is the stamp recorded as `downloadedAt` (the UTC time a download
- * finished). It reads only the UTC fields of `date`, so the machine's local
- * timezone never leaks into the value.
- */
-function formatUtcSeconds(date: Date): string {
-  const pad = (n: number, width = 2): string => String(n).padStart(width, "0");
-  const year = pad(date.getUTCFullYear(), 4);
-  const month = pad(date.getUTCMonth() + 1);
-  const day = pad(date.getUTCDate());
-  const hours = pad(date.getUTCHours());
-  const minutes = pad(date.getUTCMinutes());
-  const seconds = pad(date.getUTCSeconds());
-  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}Z`;
 }
 
 /**
