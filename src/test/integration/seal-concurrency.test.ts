@@ -4,8 +4,8 @@
 // per-letter lock, the `letters` primary key still catches a duplicate, and
 // prepare and seal both sweep expired drafts. These tests show, against a real
 // Postgres:
-//   (a) a seal of letter B completes while another transaction holds letter A's
-//       draft row lock, and a seal of A waits for that lock;
+//   (a) while another transaction holds letter A's draft row lock, a seal of A
+//       waits on that lock and a seal of letter B still completes;
 //   (b) two concurrent seals of one draft store exactly one letter;
 //   (c) createDraft and a seal both remove a draft older than DRAFT_LIFETIME_MS;
 //   (d) concurrent createDraft calls never keep more than DRAFT_CAP drafts, and
@@ -232,38 +232,45 @@ describeDb("seal concurrency, sweep and caps (integration)", () => {
     return id;
   }
 
-  it("(a) seals letter B while letter A's draft row is locked, and A waits for its lock", async () => {
+  it("(a) seals letter B while a seal of letter A waits on A's draft row lock", async () => {
     const a = await freshDraft();
     const b = await freshDraft();
 
-    let lockTaken!: () => void;
-    const taken = new Promise<void>((resolve) => (lockTaken = resolve));
+    let lockTaken!: (pid: number) => void;
+    const taken = new Promise<number>((resolve) => (lockTaken = resolve));
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
 
+    // A plain transaction holds A's draft row lock. No advisory lock.
     const holder = sql.begin(async (tx) => {
       await tx`SELECT 1 FROM letter_drafts WHERE id = ${a.letterId} FOR UPDATE`;
-      lockTaken();
+      const [{ pid }] = await tx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+      lockTaken(pid);
       await released;
     });
 
     let sealA: Promise<Response> | undefined;
     try {
-      await taken;
+      const holderPid = await taken;
 
+      // Start the seal of A first. It must queue on A's row lock.
+      sealA = postSeal(await sealArgs(a));
+      expect(await stateAfter(sealA, WAIT_WATCH_MS)).toBe("pending");
+      const blocked = await sql<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE ${holderPid}::int = ANY(pg_blocking_pids(pid))
+      `;
+      expect(blocked[0].n).toBeGreaterThanOrEqual(1);
+      expect(await letterRowCount(a.letterId)).toBe(0);
+
+      // Only now seal B. A global seal lock held by the waiting seal of A
+      // would make this time out.
       const resB = await within(postSeal(await sealArgs(b)), NO_WAIT_MS);
       expect(resB.status).toBe(201);
       expect(await letterRowCount(b.letterId)).toBe(1);
 
-      // A's row lock is still held by the other transaction.
-      await expect(
-        sql`SELECT 1 FROM letter_drafts WHERE id = ${a.letterId} FOR UPDATE NOWAIT`,
-      ).rejects.toThrow(/lock/i);
-
-      // A seal of A queues on that same lock.
-      sealA = postSeal(await sealArgs(a));
-      expect(await stateAfter(sealA, WAIT_WATCH_MS)).toBe("pending");
-      expect(await letterRowCount(a.letterId)).toBe(0);
+      // Seal A is still waiting.
+      expect(await stateAfter(sealA, 0)).toBe("pending");
     } finally {
       release();
       await holder;
@@ -273,7 +280,9 @@ describeDb("seal concurrency, sweep and caps (integration)", () => {
     const resA = await within(sealA as Promise<Response>, NO_WAIT_MS);
     expect(resA.status).toBe(201);
     expect(await letterRowCount(a.letterId)).toBe(1);
+    expect(await letterRowCount(b.letterId)).toBe(1);
     expect(await draftExists(a.letterId)).toBe(false);
+    expect(await draftExists(b.letterId)).toBe(false);
   });
 
   it("(b) two concurrent seals of one draft store exactly one letter", async () => {
