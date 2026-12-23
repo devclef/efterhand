@@ -8,21 +8,22 @@ unsafe. Scaling past one needs a separate migration Job first.
 Secrets are referenced by the existing Secret name only — this template
 renders no secret values and no `kind: Secret`.
 */}}
+{{- include "efterhand.validateHost" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "revenant.fullname" . }}
+  name: {{ include "efterhand.fullname" . }}
   labels:
-    {{- include "revenant.labels" . | nindent 4 }}
+    {{- include "efterhand.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      {{- include "revenant.selectorLabels" . | nindent 6 }}
+      {{- include "efterhand.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "revenant.selectorLabels" . | nindent 8 }}
+        {{- include "efterhand.selectorLabels" . | nindent 8 }}
       {{- with .Values.podAnnotations }}
       annotations:
         {{- toYaml . | nindent 8 }}
@@ -57,7 +58,7 @@ spec:
         # Secret and is never rendered here. A non-zero exit fails the init
         # container, so web doesn't start.
         - name: migrate
-          image: {{ include "revenant.image" . }}
+          image: {{ include "efterhand.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - sh
@@ -75,7 +76,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
       containers:
         - name: web
-          image: {{ include "revenant.image" . }}
+          image: {{ include "efterhand.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
@@ -85,7 +86,7 @@ spec:
           # (DATABASE_URL and any source API keys) from the existing Secret.
           envFrom:
             - configMapRef:
-                name: {{ include "revenant.fullname" . }}-config
+                name: {{ include "efterhand.fullname" . }}-config
             - secretRef:
                 name: {{ .Values.existingSecret | quote }}
           livenessProbe:

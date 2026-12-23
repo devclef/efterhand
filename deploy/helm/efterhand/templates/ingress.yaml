@@ -15,14 +15,14 @@ unlocking (WebAuthn / backup key). Routing is a single path (/) to the web
 Service on port 3000.
 */}}
 {{- if .Values.ingress.enabled -}}
-{{- $fullName := include "revenant.fullname" . -}}
+{{- $fullName := include "efterhand.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ $fullName }}
   labels:
-    {{- include "revenant.labels" . | nindent 4 }}
+    {{- include "efterhand.labels" . | nindent 4 }}
   annotations:
     cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
 spec:

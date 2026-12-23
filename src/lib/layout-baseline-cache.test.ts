@@ -66,7 +66,7 @@ describe("baseline names", () => {
 
 describe("isExcluded", () => {
   it("leaves out paths that cannot reach the built app", () => {
-    for (const p of [".kiro/specs/18/tasks.md", ".github/agents.json", "deploy/helm/revenant/Chart.yaml", "docs/agent-loop.md", "docs/concept.png", "tools/dispatcher/x.py", "tools/agents/y.py", "tools/hooks/z.mjs", "scripts/check.sh"]) {
+    for (const p of [".kiro/specs/18/tasks.md", ".github/agents.json", "deploy/helm/efterhand/Chart.yaml", "docs/agent-loop.md", "docs/concept.png", "tools/dispatcher/x.py", "tools/agents/y.py", "tools/hooks/z.mjs", "scripts/check.sh"]) {
       expect(isExcluded(p), p).toBe(true);
     }
   });

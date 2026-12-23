@@ -1,7 +1,17 @@
-# Default values for the Revenant chart.
+# Default values for the Efterhand chart.
 # Every setting is documented here; the chart README mirrors this file.
 # No secret values live here — all secrets come from an existing Kubernetes
 # Secret (see `existingSecret` below). See deploy.md and tech.md.
+
+# -- Replaces the chart name (`efterhand`) in resource names and in the
+# `app.kubernetes.io/name` labels, including the Postgres StatefulSet selector.
+# Set to `revenant` to upgrade a release installed from the old `revenant`
+# chart in place (see "Upgrading from a revenant release" in the README).
+nameOverride: ""
+
+# -- Replaces the full resource name (`<release>-efterhand`, or the release name
+# alone when it contains `efterhand`). Does not change the selector labels.
+fullnameOverride: ""
 
 # -- Number of web Deployment replicas. Keep at 1 in the MVP: migrations run in
 # an init container of the web pod, so more than one replica would run them
@@ -28,15 +38,15 @@ service:
 
 # -- Public hostname served by the Ingress. MUST equal `rpId`: passkeys are
 # bound to this origin, so TLS and a matching host are required.
-host: revenant.devclef.se
+host: efterhand.com
 
 # -- WebAuthn Relying Party ID. Passkeys are bound to this domain. Must match
 # the Ingress `host` and the registrable domain of `appOrigin`.
-rpId: revenant.devclef.se
+rpId: efterhand.com
 
 # -- Full origin (scheme + host) the app runs on. Used for WebAuthn and
 # absolute links. Must be https and match `host`.
-appOrigin: https://revenant.devclef.se
+appOrigin: https://efterhand.com
 
 ingress:
   # -- Create an Ingress for the web Service.
@@ -53,7 +63,7 @@ ingress:
 #   POSTGRES_PASSWORD — password for the bundled Postgres
 # Source API keys (e.g. BLS_API_KEY, EIA_API_KEY) are added to this Secret as
 # the fetch job needs them.
-existingSecret: revenant
+existingSecret: efterhand
 
 postgres:
   # -- Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here.

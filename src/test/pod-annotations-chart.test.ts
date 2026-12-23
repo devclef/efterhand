@@ -23,13 +23,13 @@ if (!HELM_AVAILABLE) {
 }
 
 const CHART = fileURLToPath(
-  new URL("../../deploy/helm/revenant", import.meta.url),
+  new URL("../../deploy/helm/efterhand", import.meta.url),
 );
 
 const KEY = "example.com/watch";
 
 function render(setStrings: string[] = []): string {
-  const args = ["template", "revenant", CHART];
+  const args = ["template", "efterhand", CHART];
   for (const value of setStrings) args.push("--set-string", value);
   return execFileSync("helm", args, { encoding: "utf8" });
 }

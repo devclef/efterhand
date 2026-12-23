@@ -16,9 +16,9 @@ CronJob. DATABASE_URL comes from the existing Secret. No Secret is rendered.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "revenant.fullname" . }}-fetch-seed-r{{ .Release.Revision }}
+  name: {{ include "efterhand.fullname" . }}-fetch-seed-r{{ .Release.Revision }}
   labels:
-    {{- include "revenant.labels" . | nindent 4 }}
+    {{- include "efterhand.labels" . | nindent 4 }}
 spec:
   backoffLimit: 0
   {{- with .Values.fetchFigures.activeDeadlineSeconds }}
@@ -27,14 +27,14 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "revenant.selectorLabels" . | nindent 8 }}
+        {{- include "efterhand.selectorLabels" . | nindent 8 }}
     spec:
       restartPolicy: Never
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: fetch-figures-seed
-          image: {{ include "revenant.image" . }}
+          image: {{ include "efterhand.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - node
@@ -49,7 +49,7 @@ spec:
           # Non-secret config (FIGURES_SOURCE, RP_ID, APP_ORIGIN) from the ConfigMap.
           envFrom:
             - configMapRef:
-                name: {{ include "revenant.fullname" . }}-config
+                name: {{ include "efterhand.fullname" . }}-config
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
