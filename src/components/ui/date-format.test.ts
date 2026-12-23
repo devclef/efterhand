@@ -49,7 +49,8 @@ describe("formatters in an IANA zone", () => {
     expect(formatShortDateIn(instant, zone)).toBe("31 Oct 2026");
   });
   it("month and year", () => {
-    expect(formatMonthYear(new Date("2026-10-31T23:30:00Z"), zone)).toBe("November 2026");
+    // 22:30 UTC on 31 March 2027 is 00:30 CEST on 1 April in Stockholm.
+    expect(formatMonthYear(new Date("2027-03-31T22:30:00Z"), zone)).toBe("April 2027");
   });
   it("time", () => {
     expect(formatTime(instant, zone)).toBe("00:30 CET");
