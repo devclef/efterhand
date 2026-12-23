@@ -11,12 +11,13 @@
 // `letter_drafts` and `letters` tables; demo rows are never read or written here.
 //
 // Import boundary: this module imports `@/lib/db/client`, `@/lib/db/schema/letters`,
-// `@/lib/seal-format` and `@/lib/letter-store/store` and `live-rules`. It never
+// `@/lib/seal-format` and the letter-store `errors`, `seal-lock` and
+// `draft-rules` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
 // No `console.*`: driver errors are replaced with value-free errors.
 //
 // This module must never be imported by browser code. The guard below throws if
-// it is bundled into a client component, matching `drafts.ts` and `store.ts`.
+// it is bundled into a client component, matching `drafts.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/real.ts is server-only and must not be imported in the browser.",
@@ -32,12 +33,12 @@ import {
   meetsRealLock,
   parseEnvelope,
 } from "@/lib/seal-format";
-import { SEAL_LOCK_KEY } from "@/lib/letter-store/live-constants";
-import { draftIsFresh } from "@/lib/letter-store/live-rules";
+import { SEAL_LOCK_KEY } from "@/lib/letter-store/seal-lock";
+import { draftIsFresh } from "@/lib/letter-store/draft-rules";
 import {
   LetterStoreError,
   isUniqueViolation,
-} from "@/lib/letter-store/store";
+} from "@/lib/letter-store/errors";
 
 /** Allowed absolute difference, in minutes, between header `sealedAt` and the database clock. */
 export const SEALED_AT_TOLERANCE_MINUTES = 5;

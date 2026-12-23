@@ -22,8 +22,8 @@ import {
   envelopeHash,
   REAL_LOCK_MONTHS,
 } from "@/lib/seal-format";
-import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import { DRAFT_LIFETIME_MS } from "@/lib/letter-store/draft-rules";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 
 import {
   SEALED_AT_TOLERANCE_MINUTES,
@@ -381,6 +381,20 @@ describe("storeRealLetter", () => {
 
   it("rejects opens_at one millisecond before three calendar months, and keeps the draft", async () => {
     const early = realEnvelope(new Date(EARLIEST.getTime() - 1));
+
+    const error = await errorFrom(storeRealLetter(await submit(early)));
+
+    expect(error).toBeInstanceOf(LetterStoreError);
+    expect((error as LetterStoreError).check).toBe("opens_at_too_early");
+    expect(fake.letters()).toHaveLength(0);
+    expect(fake.drafts()).toHaveLength(1);
+  });
+
+  it.each([
+    ["30 seconds", CLOCK.getTime() + 30_000],
+    ["three calendar months minus 1 second", EARLIEST.getTime() - 1_000],
+  ])("rejects opens_at %s after the database clock, and keeps the draft", async (_label, opensAtMs) => {
+    const early = realEnvelope(new Date(opensAtMs));
 
     const error = await errorFrom(storeRealLetter(await submit(early)));
 

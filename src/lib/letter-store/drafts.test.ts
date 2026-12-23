@@ -15,9 +15,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { letterDrafts } from "@/lib/db/schema/letters";
 import { encodeBase64url, isLetterId } from "@/lib/seal-format/base64url";
-import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
-import { DRAFT_CAP, PREPARE_ID_ATTEMPTS } from "@/lib/letter-store/live-constants";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import {
+  DRAFT_CAP,
+  DRAFT_LIFETIME_MS,
+  PREPARE_ID_ATTEMPTS,
+} from "@/lib/letter-store/draft-rules";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 
 import { createDraft } from "./drafts";
 

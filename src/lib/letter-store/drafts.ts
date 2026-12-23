@@ -10,7 +10,7 @@
 // so the server secret cannot reach a response or a log.
 //
 // This module must never be imported by browser code. The guard below throws if
-// it is bundled into a client component, matching `clock.ts` and `store.ts`.
+// it is bundled into a client component, matching `clock.ts` and `errors.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/drafts.ts is server-only and must not be imported in the browser.",
@@ -26,13 +26,13 @@ import {
   letters,
 } from "@/lib/db/schema/letters";
 import { encodeBase64url } from "@/lib/seal-format/base64url";
-import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
 import {
   DRAFT_CAP,
+  DRAFT_LIFETIME_MS,
   PREPARE_ID_ATTEMPTS,
   PREPARE_LOCK_KEY,
-} from "@/lib/letter-store/live-constants";
-import { LetterStoreError } from "@/lib/letter-store/store";
+} from "@/lib/letter-store/draft-rules";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 
 /** A prepared draft: the letter ID, its time-lock secret and the server clock read. */
 export interface Draft {

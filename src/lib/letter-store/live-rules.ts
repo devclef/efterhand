@@ -7,7 +7,6 @@
 // This module must never be imported by browser code. The guard below throws
 // if it is bundled into a client component, matching `clock.ts`.
 import {
-  DRAFT_LIFETIME_MS,
   LOCK_DURATION_MS,
   LOCK_MAX_AHEAD_MS,
 } from "@/lib/seal-format/live-constants";
@@ -41,13 +40,5 @@ export function lockRuleHolds(
   );
 }
 
-/**
- * Check that a draft is still fresh: `0 <= now - createdAt < DRAFT_LIFETIME_MS`.
- *
- * The lower bound rejects a draft created after `now`. The upper bound is
- * strict, so a draft exactly DRAFT_LIFETIME_MS old is stale.
- */
-export function draftIsFresh(createdAt: Date, now: Date): boolean {
-  const age = now.getTime() - createdAt.getTime();
-  return age >= 0 && age < DRAFT_LIFETIME_MS;
-}
+// `draftIsFresh` now lives in `draft-rules.ts`; re-exported for the demo callers.
+export { draftIsFresh } from "@/lib/letter-store/draft-rules";

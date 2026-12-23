@@ -1,17 +1,15 @@
 // POST /api/letters/prepare — issue a Draft for a real letter.
 //
-// Same contract as the Live_Letter prepare route, but the Draft is written to
-// `letter_drafts`. Checks, in order:
-//   1. REAL_SEALING is not exactly "on"  -> 404 real_sealing_off, nothing stored
-//   2. `RP_ID` unset or blank            -> 503 not_configured, no database call
-//   3. draft cap reached                 -> 429 busy
-//   4. any other failure                 -> 500 internal
-//   5. success                           -> 201 {letterId, serverSecret, serverNow}
+// The Draft is written to `letter_drafts`. The route always serves: there is
+// no feature switch. Checks, in order:
+//   1. `RP_ID` unset or blank            -> 503 not_configured, no database call
+//   2. draft cap reached                 -> 429 busy
+//   3. any other failure                 -> 500 internal
+//   4. success                           -> 201 {letterId, serverSecret, serverNow}
 //
 // The request body is never read. This route never logs: the server secret must
 // not reach a response or a log.
 
-import { realSealingOn } from "@/lib/feature-flags";
 import { letterDrafts } from "@/lib/db/schema/letters";
 import { readRpId } from "@/lib/letter-store/config";
 import { createDraft } from "@/lib/letter-store/drafts";
@@ -19,7 +17,6 @@ import {
   BUSY,
   INTERNAL,
   NOT_CONFIGURED,
-  REAL_SEALING_OFF,
   json,
 } from "@/lib/letter-store/http";
 import {
@@ -28,7 +25,7 @@ import {
   clientKey,
   limiter,
 } from "@/lib/letter-store/rate-limit";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 import { encodeBase64url } from "@/lib/seal-format";
 
 // This route writes to the database and must reflect the server clock on every
@@ -44,9 +41,6 @@ export const runtime = "nodejs";
  */
 // The body is never read. Only the headers are used, for the Client_Key.
 export async function POST(request: Request): Promise<Response> {
-  if (!realSealingOn()) {
-    return json(404, REAL_SEALING_OFF);
-  }
   if (readRpId() === null) {
     return json(503, NOT_CONFIGURED);
   }

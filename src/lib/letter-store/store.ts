@@ -28,60 +28,11 @@ import {
   SEAL_LOCK_KEY,
 } from "@/lib/letter-store/live-constants";
 import { draftIsFresh, lockRuleHolds } from "@/lib/letter-store/live-rules";
+import { LetterStoreError, isUniqueViolation } from "@/lib/letter-store/errors";
 
-/**
- * Which validation step rejected a store call.
- *   - `envelope`: the envelope did not parse as a known, valid sealed format.
- *   - `server_secret`: the time-lock secret was not exactly 32 bytes.
- *   - `hash_mismatch`: the submitted hash did not match the envelope's real hash.
- *   - `duplicate_id`: the letter ID already exists in `letters` or `demo_letters`.
- *   - `draft_not_found`: no fresh Draft exists for the letter ID (`storeLiveLetter`).
- *   - `busy`: the rolling Live_Letter cap is reached (`storeLiveLetter`), or the draft cap is reached (`createDraft`).
- *   - `lock_out_of_range`: the envelope's Lock rule does not hold (`storeLiveLetter`).
- *   - `opens_at_too_early`: `opens_at` is less than three calendar months after the server clock (`storeRealLetter`).
- */
-export type LetterStoreCheck =
-  | "envelope"
-  | "server_secret"
-  | "hash_mismatch"
-  | "duplicate_id"
-  | "draft_not_found"
-  | "busy"
-  | "lock_out_of_range"
-  | "opens_at_too_early";
-
-/**
- * A fixed message per check. These strings never include any submitted value
- * (no ID, hash, secret or driver detail), so they are safe to log and surface.
- */
-const MESSAGES: Record<LetterStoreCheck, string> = {
-  envelope: "The sealed envelope is not a valid letter.",
-  server_secret: "The server secret must be exactly 32 bytes.",
-  hash_mismatch: "The envelope hash does not match the envelope.",
-  duplicate_id: "A letter with this ID already exists.",
-  draft_not_found: "No fresh draft exists for this letter.",
-  busy: "The service is busy. Try again in a moment.",
-  lock_out_of_range:
-    "The lock must open 30 seconds after sealing, within the allowed window.",
-  opens_at_too_early:
-    "The opening date must be at least three calendar months after sealing.",
-};
-
-/**
- * Error thrown by the letter store. `check` names the step that failed; the
- * message is a fixed string for that check and never carries a value. Postgres
- * driver errors (whose `detail` can echo a stored value) are caught and
- * replaced with one of these, never chained via `cause`.
- */
-export class LetterStoreError extends Error {
-  readonly check: LetterStoreCheck;
-
-  constructor(check: LetterStoreCheck) {
-    super(MESSAGES[check]);
-    this.name = "LetterStoreError";
-    this.check = check;
-  }
-}
+// The error type now lives in `errors.ts`. Re-exported here for the demo
+// callers until issue 41 removes this module.
+export { LetterStoreError, isUniqueViolation, type LetterStoreCheck } from "@/lib/letter-store/errors";
 
 /** The number of bytes a time-lock `serverSecret` must be. */
 const SERVER_SECRET_BYTES = 32;
@@ -316,16 +267,3 @@ export async function storeLiveLetter(
   return { letterId: id, sealedAt, opensAt };
 }
 
-/**
- * True when a caught error is a Postgres unique/primary-key violation
- * (SQLSTATE 23505). postgres-js surfaces the SQLSTATE on the error's `code`
- * field. Read defensively without widening the type to the driver's.
- */
-export function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
-}

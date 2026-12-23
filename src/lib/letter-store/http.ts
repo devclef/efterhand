@@ -17,7 +17,7 @@
 // routes must not log request-derived data (R8.6).
 //
 // This module must never be imported by browser code. The guard below throws if
-// it is bundled into a client component, matching `clock.ts` and `store.ts`.
+// it is bundled into a client component, matching `clock.ts` and `errors.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/http.ts is server-only and must not be imported in the browser.",
@@ -68,10 +68,10 @@ export const INTERNAL = Object.freeze({ error: "internal" } as const);
 /** Fixed error body: the request payload exceeded the allowed size (R-size). */
 export const TOO_LARGE = Object.freeze({ error: "too_large" } as const);
 
-/** Fixed error body: the Live_Letter demo is busy (429). Nothing was sealed. */
+/** Fixed error body: the service is busy (429). Nothing was stored. */
 export const BUSY = Object.freeze({ error: "busy" } as const);
 
-/** Fixed error body: the Live_Letter demo is not configured on this server (503). */
+/** Fixed error body: sealing is not configured on this server (503). */
 export const NOT_CONFIGURED = Object.freeze({ error: "not_configured" } as const);
 
 /** Fixed error body: the sealed envelope did not parse as a valid letter (400). */
@@ -87,9 +87,6 @@ export const LOCK_OUT_OF_RANGE = Object.freeze({ error: "lock_out_of_range" } as
 export const OPENS_AT_TOO_EARLY = Object.freeze({
   error: "opens_at_too_early",
 } as const);
-
-/** Fixed error body: real sealing is switched off by REAL_SEALING (404). Nothing was stored. */
-export const REAL_SEALING_OFF = Object.freeze({ error: "real_sealing_off" } as const);
 
 /**
  * Build the fixed `invalid_body` error body for a named field (400).

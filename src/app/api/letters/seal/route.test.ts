@@ -1,8 +1,7 @@
 // Unit tests for POST /api/letters/seal with `storeRealLetter` mocked.
 //
-// Covers the flag (unset, "yes" and any other value other than "on" are off, and
-// every request while off returns 404 and stores nothing), the body and envelope
-// checks, the 3-calendar-month lock at its 1 ms boundary, and the store's error
+// Covers that the route serves with REAL_SEALING unset (there is no switch),
+// the body and envelope checks, the 3-calendar-month lock at its 1 ms boundary, and the store's error
 // mapping. `LetterStoreError` is the real class. Only `Date` is faked, so
 // `Date.now()` is the fixed server clock for the lock check.
 //
@@ -13,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LetterStoreError,
   type LetterStoreCheck,
-} from "@/lib/letter-store/store";
+} from "@/lib/letter-store/errors";
 import type {
   StoreRealLetterArgs,
   StoreRealLetterResult,
@@ -24,9 +23,6 @@ import {
   envelopeHash,
 } from "@/lib/seal-format";
 import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
-
-// feature-flags.ts imports `server-only`, which throws outside a server bundle.
-vi.mock("server-only", () => ({}));
 
 const storeRealLetterSpy = vi.fn<
   (args: StoreRealLetterArgs) => Promise<StoreRealLetterResult>
@@ -97,7 +93,7 @@ beforeEach(() => {
   previousRpId = process.env.RP_ID;
   previousFlag = process.env.REAL_SEALING;
   process.env.RP_ID = "localhost";
-  process.env.REAL_SEALING = "on";
+  delete process.env.REAL_SEALING;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW_MS);
   resetLimiterForTests();
@@ -127,46 +123,20 @@ function expectNothingStored(): void {
   expect(storeRealLetterSpy).not.toHaveBeenCalled();
 }
 
-describe("POST /api/letters/seal: REAL_SEALING flag", () => {
+describe("POST /api/letters/seal: no feature switch", () => {
   it.each([
     ["unset", undefined],
     ["the empty string", ""],
-    ["yes", "yes"],
-    ["ON", "ON"],
-    ["true", "true"],
-    ["1", "1"],
-  ])("%s gives 404 real_sealing_off and stores nothing", async (_label, value) => {
+    ["off", "off"],
+  ])("serves with REAL_SEALING %s: 201 and one store call", async (_label, value) => {
     if (value === undefined) {
       delete process.env.REAL_SEALING;
     } else {
       process.env.REAL_SEALING = value;
     }
     const res = await POST(postRequest(await validBody(realEnvelope(EARLIEST_MS))));
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "real_sealing_off" });
-    expectNothingStored();
-  });
-
-  it("'on' with surrounding whitespace is on", async () => {
-    process.env.REAL_SEALING = "  on  ";
-    const res = await POST(postRequest(await validBody(realEnvelope(EARLIEST_MS))));
     expect(res.status).toBe(201);
-  });
-
-  it("every request while off returns 404, even an invalid one, and stores nothing", async () => {
-    delete process.env.REAL_SEALING;
-    const bodies: unknown[] = [
-      "{not json",
-      { letterId: ID },
-      await validBody(realEnvelope(EARLIEST_MS - 1)),
-      await validBody(realEnvelope(EARLIEST_MS)),
-    ];
-    for (const body of bodies) {
-      const res = await POST(postRequest(body));
-      expect(res.status).toBe(404);
-      expect(await res.json()).toEqual({ error: "real_sealing_off" });
-    }
-    expectNothingStored();
+    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -181,6 +151,16 @@ describe("POST /api/letters/seal: lock boundary", () => {
     const res = await POST(
       postRequest(await validBody(realEnvelope(EARLIEST_MS - 1))),
     );
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "opens_at_too_early" });
+    expectNothingStored();
+  });
+
+  it.each([
+    ["30 seconds after now", NOW_MS + 30_000],
+    ["three months minus 1 second after now", EARLIEST_MS - 1_000],
+  ])("refuses an opens_at %s with 422 and stores nothing", async (_label, opensAtMs) => {
+    const res = await POST(postRequest(await validBody(realEnvelope(opensAtMs))));
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ error: "opens_at_too_early" });
     expectNothingStored();
