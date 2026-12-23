@@ -49,7 +49,7 @@ describe("buildKeepsakeIcs", () => {
   it("has one VEVENT with the Revenant product id", () => {
     const text = ics();
     expect(text.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
-    expect(text).toContain("PRODID:-//Revenant//Live demo//EN");
+    expect(text).toContain("PRODID:-//Revenant//Letter//EN");
     expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(text.match(/END:VEVENT/g)).toHaveLength(1);
   });

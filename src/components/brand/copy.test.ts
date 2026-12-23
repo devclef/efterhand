@@ -27,7 +27,7 @@ describe("BRAND_COPY", () => {
       },
       {
         name: "Press the seal",
-        line: "Lock the letter with your passkey. The live demo locks it for 30 seconds.",
+        line: "Lock the letter with your passkey. It stays locked until the date you choose.",
       },
       {
         name: "Remember",

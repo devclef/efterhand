@@ -90,7 +90,7 @@ export type EnvelopeViewProps = {
    * on the persona page", R10.13). When `held` is true the Stage renders only
    * its statement or StillSealed panel in the content column and
    * draws NO in-column envelope frame, so the column stays clear of the Soil
-   * strip and the Ghost body (R6.15, R5.19). Defaults to false (the `/demo` and
+   * strip and the Ghost body (R6.15, R5.19). Defaults to false (the
    * `/l/[id]` column, which draws the envelope inline).
    */
   held?: boolean;
@@ -145,7 +145,7 @@ export function EnvelopeView({
   frameWidth = "min(84vw, 26rem)",
 }: EnvelopeViewProps): ReactElement {
   // On the persona page the Ghost holds the Envelope, so the column draws no
-  // envelope frame; elsewhere (the /demo and /l/[id] column) it draws inline.
+  // envelope frame; elsewhere (the /l/[id] column) it draws inline.
   const frame = (state: EnvelopeState) =>
     held ? null : (
       <EnvelopeFrame state={state} persona={persona} width={frameWidth} />

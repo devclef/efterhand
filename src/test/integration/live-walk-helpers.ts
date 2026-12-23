@@ -1,10 +1,8 @@
 /**
- * Helpers for the browser walks (spec 12, Q1 and Q2). Most are pure. The browser and
- * container helpers at the end of this file start headless Chromium with a virtual
- * passkey, and a throwaway Postgres container for the real walk. They run only when
- * a walk test calls them. The pure helpers name Step_Shots, list the expected
- * set, report missing shots, count Motion_Controls, look for placeholder figures
- * in the final reveal, and record each step's result.
+ * Helpers for the browser walks (spec 12, Q1 and Q2). Most are pure: they judge
+ * values a walk read from the page. The browser and container helpers at the end
+ * of this file start headless Chromium with a virtual passkey, and a throwaway
+ * Postgres container for the real walk. They run only when a walk test calls them.
  */
 
 import { execFile } from "node:child_process";
@@ -12,122 +10,17 @@ import { randomBytes } from "node:crypto";
 
 import { chromium, type Browser, type Page } from "playwright-core";
 
-/**
- * The seventeen steps of the walk, in order. `<step>` in a Step_Shot name is one of these.
- * The `write-*` steps cover the desk (occasion, receipt, failed receipt). The `seal-*`
- * steps wrap the backup choice on the Seal step, and `press-held` and `setting` come
- * after them.
- */
-export const WALK_STEP_NAMES = [
-  "write",
-  "write-occasion",
-  "write-receipt",
-  "write-failed",
-  "write-receipts",
-  "seal",
-  "seal-before-choice",
-  "seal-after-choice",
-  "press-held",
-  "setting",
-  "wait",
-  "open-letter",
-  "remember",
-  "marks",
-  "letter",
-  "figures",
-  "close",
-] as const;
-
-export type WalkStepName = (typeof WALK_STEP_NAMES)[number];
-
 /** The app the browser walks drive: a local production build. */
 export const WALK_BASE_URL = "http://localhost:3000";
 
-/** The two widths every Step_Shot is taken at (Q2.1). */
+/** The two widths the walks run at (Q2.1). */
 export const WALK_SIZES = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ] as const;
 
-/** The two walk variants (Q1.3). */
-export const WALK_VARIANTS = ["one-figure", "no-figure"] as const;
-
-export type WalkVariant = (typeof WALK_VARIANTS)[number];
-
-/**
- * Steps that produce a Step_Shot in each variant. Both variants reach every
- * step: the no-figure letter still goes through the figures stage, where the
- * Nothing_To_Compare_Line is shown, and it ends on the 0-figure close (Q2.3).
- * Filenames carry no variant, so both variants expect the same names.
- */
-export const EXPECTED_STEPS: Record<WalkVariant, readonly WalkStepName[]> = {
-  "one-figure": WALK_STEP_NAMES,
-  "no-figure": WALK_STEP_NAMES,
-};
-
 /** The CSS selector for the Motion_Control (Q1, Motion_Control count check). */
 export const MOTION_CONTROL_SELECTOR = 'button[aria-label*="motion" i]';
-
-/** Build one Step_Shot file name: `live-<nn>-<step>-<w>x<h>[-reduced].png`. */
-export function stepShotName(input: {
-  step: string;
-  width: number;
-  height: number;
-  reduced?: boolean;
-}): string {
-  const index = WALK_STEP_NAMES.indexOf(input.step as WalkStepName);
-  if (index === -1) {
-    throw new Error(`Unknown walk step: ${input.step}`);
-  }
-  const nn = String(index + 1).padStart(2, "0");
-  const suffix = input.reduced ? "-reduced" : "";
-  return `live-${nn}-${input.step}-${input.width}x${input.height}${suffix}.png`;
-}
-
-/**
- * Every Step_Shot name a variant must produce: each expected step, at both
- * widths, once without and once with `prefers-reduced-motion: reduce`.
- */
-export function expectedShotNames(variant: WalkVariant): string[] {
-  const names: string[] = [];
-  for (const reduced of [false, true]) {
-    for (const size of WALK_SIZES) {
-      for (const step of EXPECTED_STEPS[variant]) {
-        names.push(
-          stepShotName({
-            step,
-            width: size.width,
-            height: size.height,
-            reduced,
-          }),
-        );
-      }
-    }
-  }
-  return names;
-}
-
-/**
- * Compare the expected Step_Shot names with the files that exist. Returns one
- * `FAIL missing Step_Shot <name>` line per missing file, or a single PASS line.
- */
-export function reportMissingShots(
-  expected: readonly string[],
-  present: readonly string[],
-): { missing: string[]; lines: string[] } {
-  const presentSet = new Set(present);
-  const missing = expected.filter((name) => !presentSet.has(name));
-  if (missing.length === 0) {
-    return {
-      missing,
-      lines: [`PASS all ${expected.length} Step_Shots present`],
-    };
-  }
-  return {
-    missing,
-    lines: missing.map((name) => `FAIL missing Step_Shot ${name}`),
-  };
-}
 
 /**
  * Check the Motion_Control count. The spec needs exactly one (Q1.6 and the
@@ -162,135 +55,6 @@ export function findPlaceholderFigures(text: string): string[] {
     ({ term }) => term,
   );
 }
-
-/** One defect found at a step. Every field is required so the findings are complete. */
-export type WalkDefect = {
-  step: WalkStepName;
-  expected: string;
-  observed: string;
-  suspectedFile: string;
-};
-
-/** The result of one step of the walk (Q1.5). */
-export type WalkStepResult = {
-  step: WalkStepName;
-  pass: boolean;
-  observation: string;
-  shots: string[];
-  defects: WalkDefect[];
-};
-
-/**
- * Build the result record for one step. A step passes when it has no defects.
- * Throws on an unknown step name so a typo cannot reach the findings block.
- */
-export function recordStepResult(input: {
-  step: string;
-  observation: string;
-  shots: string[];
-  defects: WalkDefect[];
-}): WalkStepResult {
-  const step = input.step as WalkStepName;
-  if (!WALK_STEP_NAMES.includes(step)) {
-    throw new Error(`Unknown walk step: ${input.step}`);
-  }
-  return {
-    step,
-    pass: input.defects.length === 0,
-    observation: input.observation,
-    shots: [...input.shots],
-    defects: input.defects.map((defect) => ({ ...defect })),
-  };
-}
-
-/* ---------------------------------------------------------------------------
- * Break the seal through Close (Q1.2, Q1.6, Q2.1 to Q2.6).
- * The browser collects raw values per step; the functions below decide.
- * ------------------------------------------------------------------------- */
-
-/** The three ways the seal can be broken (Q1.2): press and hold, the Seal_Button, the Skip_Link. */
-export const BREAK_METHODS = ["hold", "button", "skip"] as const;
-
-export type BreakMethod = (typeof BREAK_METHODS)[number];
-
-/** The phone width. The walk presses the seal with touch here, and with the mouse at the desktop width. */
-export const PHONE_WIDTH = 390;
-
-/** How the Seal step's press is driven: a mouse hold, a touch hold, one click, or the Space key. */
-export type SealPressInput = "hold" | "touch" | "click" | "keyboard";
-
-/**
- * Picks how the walk presses the seal (Q1.3). Reduced motion has no hold, so one
- * click runs the press. The keyboard run presses Space on the focused control.
- * Otherwise a phone width uses touch and every other width holds with the mouse.
- */
-export function sealPressInput(run: {
-  width: number;
-  reduced: boolean;
-  keyboard: boolean;
-}): SealPressInput {
-  if (run.keyboard) return "keyboard";
-  if (run.reduced) return "click";
-  return run.width === PHONE_WIDTH ? "touch" : "hold";
-}
-
-/**
- * The Step_Shot name for a step, with a suffix for the non-default break methods
- * (`-via-button`, `-via-skip`). The default `hold` method keeps the exact name the
- * spec gives (Q2.1), so only one run per width writes the canonical file.
- */
-export function walkShotName(input: {
-  step: string;
-  width: number;
-  height: number;
-  reduced?: boolean;
-  method?: BreakMethod;
-}): string {
-  const base = stepShotName(input);
-  if (!input.method || input.method === "hold") return base;
-  return base.replace(/\.png$/, `-via-${input.method}.png`);
-}
-
-/** Steps whose Step_Shot is the full page, not only the First_Viewport (Q2.2). */
-export const FULL_PAGE_STEPS: ReadonlySet<WalkStepName> = new Set<WalkStepName>(
-  ["letter", "figures", "close"],
-);
-
-/**
- * The Step_Indicator item that must be current at each step (Q1.6, spec 12 table
- * row 07). These patterns follow the ceremony copy: "Break the seal" for `marks`,
- * "Receipts" from `letter` on (spec 16, Requirement 2.1; "See the receipts" is
- * now only the Read step's button). Steps not listed here are not checked.
- */
-export const STEP_INDICATOR_EXPECTATIONS: Partial<
-  Record<WalkStepName, RegExp>
-> = {
-  marks: /^break the seal$/i,
-  letter: /^receipts$/i,
-  figures: /^receipts$/i,
-  close: /^receipts$/i,
-};
-
-/** The file a defect at each step most likely lives in. The owner confirms before fixing. */
-export const STEP_SUSPECTED_FILES: Record<WalkStepName, string> = {
-  write: "src/components/live/WriteForm.tsx",
-  "write-occasion": "src/components/live/desk/OccasionPills.tsx",
-  "write-receipt": "src/components/live/desk/ReceiptPanel.tsx",
-  "write-failed": "src/components/live/desk/QuestionSection.tsx",
-  "write-receipts": "src/components/live/FigurePicker.tsx",
-  seal: "src/components/live/SealPage.tsx",
-  "seal-before-choice": "src/components/live/seal-step/SealStep.tsx",
-  "seal-after-choice": "src/components/live/seal-step/SealStep.tsx",
-  "press-held": "src/components/live/press/PressEnvelope.tsx",
-  setting: "src/components/live/press/PressEnvelope.tsx",
-  wait: "src/components/live/SealPage.tsx",
-  "open-letter": "src/components/live/SealedView.tsx",
-  remember: "src/components/ceremony/recall/RecallPager.tsx",
-  marks: "src/components/ceremony/seal/SealBreak.tsx",
-  letter: "src/components/ceremony/letter/",
-  figures: "src/components/ceremony/figures/",
-  close: "src/components/reveal/Reveal.tsx",
-};
 
 /** One check's outcome. `expected` says what had to hold, so a defect can quote it. */
 export type StepCheck = {
@@ -404,28 +168,6 @@ export function checkContrast(sample: ContrastSample): {
   };
 }
 
-/**
- * The page facts one step's checks read. Filled in by the browser, then judged here.
- * `motionControls` is the count of MOTION_CONTROL_SELECTOR matches.
- */
-export type PageSnapshot = {
-  scrollWidth: number;
-  clientWidth: number;
-  /** Elements whose overflow is not visible and that hold text. The check decides which are clipped. */
-  clipCandidates: ClippedSample[];
-  contrastSamples: ContrastSample[];
-  /** The text of the current Step_Indicator item (`aria-current="step"`), or null. */
-  currentStep: string | null;
-  /** Every step name in the first visible [data-step-track], in order, or null with none. */
-  trackNames?: string[] | null;
-  /** The track's phone line ("Step {n} of {total} · {label}") when it is shown, else null. */
-  trackPhone?: string | null;
-  bodyText: string;
-  motionControls: number;
-  /** Console and page errors raised since the previous step. */
-  consoleErrors: string[];
-};
-
 export type ClippedSample = {
   tag: string;
   text: string;
@@ -510,26 +252,6 @@ export function checkMotionControlStep(count: number): StepCheck {
   };
 }
 
-/** The Step_Indicator's current item must match the step (Q1.6). */
-export function checkStepIndicator(
-  current: string | null,
-  expected: RegExp,
-): StepCheck {
-  const label = `current Step_Indicator item matches ${expected}`;
-  if (current !== null && expected.test(current.trim())) {
-    return {
-      ok: true,
-      expected: label,
-      message: `PASS current item "${current}"`,
-    };
-  }
-  return {
-    ok: false,
-    expected: label,
-    message: `FAIL current Step_Indicator item is ${current === null ? "missing" : `"${current}"`}`,
-  };
-}
-
 /** Forbidden strings in the final reveal (Q1.6): "0.000", "0.0%" and "unchanged". */
 export function checkForbiddenFinalText(text: string): StepCheck {
   const expected = 'none of "0.000", "0.0%", "unchanged" in the final reveal';
@@ -555,137 +277,6 @@ export function checkConsoleErrors(messages: readonly string[]): StepCheck {
     expected,
     message: `FAIL ${messages.length} console error(s): ${messages.slice(0, 3).join(" | ")}`,
   };
-}
-
-/**
- * Run every Q1.6 check that applies at one step, and return one StepCheck each.
- * Contrast is one check: it fails if any measured run is below its floor, and
- * lists how many runs could not be measured.
- */
-export function checkStepSnapshot(
-  step: WalkStepName,
-  snapshot: PageSnapshot,
-  options: { letterText?: string; track?: readonly string[] } = {},
-): StepCheck[] {
-  const checks: StepCheck[] = [
-    checkHorizontalScroll(snapshot.scrollWidth, snapshot.clientWidth),
-    checkClippedText(snapshot.clipCandidates),
-    checkMotionControlStep(snapshot.motionControls),
-  ];
-
-  const indicator = STEP_INDICATOR_EXPECTATIONS[step];
-  if (indicator) {
-    checks.push(checkStepIndicator(snapshot.currentStep, indicator));
-  }
-
-  if (options.track !== undefined && snapshot.trackNames !== undefined) {
-    checks.push(
-      checkTrackNames(
-        snapshot.trackNames,
-        snapshot.trackPhone ?? null,
-        options.track,
-      ),
-    );
-  }
-
-  // A run that could not be measured is a defect here, not a pass: the walk
-  // cannot show the contrast floor was met for that text.
-  const contrast = snapshot.contrastSamples.map(checkContrast);
-  const failing = contrast.filter((c) => !c.measured || !c.ok);
-  const unmeasured = contrast.filter((c) => !c.measured).length;
-  checks.push({
-    ok: failing.length === 0,
-    expected:
-      "every text run is measured and meets the G1.8 contrast floor on its background",
-    message:
-      failing.length === 0
-        ? `PASS contrast on ${contrast.length} measured text run(s), 0 unmeasured`
-        : `FAIL ${failing.length} text run(s) not verified against the G1.8 floor (${unmeasured} unmeasured): ${failing
-            .slice(0, 3)
-            .map((c) => c.message)
-            .join("; ")}`,
-  });
-
-  if (step === "figures" || step === "close") {
-    checks.push(checkForbiddenFinalText(snapshot.bodyText));
-  }
-
-  if (step === "letter" && options.letterText !== undefined) {
-    const present = snapshot.bodyText.includes(options.letterText);
-    checks.push({
-      ok: present,
-      expected: "the typed letter text is shown in full",
-      message: present
-        ? "PASS the typed letter text is shown"
-        : "FAIL the typed letter text is not shown on the letter stage",
-    });
-  }
-
-  checks.push(checkConsoleErrors(snapshot.consoleErrors));
-  return checks;
-}
-
-/** Turn the failing checks of one step into defects, with the suspected file. */
-export function defectsFromChecks(
-  step: WalkStepName,
-  checks: readonly StepCheck[],
-): WalkDefect[] {
-  return checks
-    .filter((check) => !check.ok)
-    .map((check) => ({
-      step,
-      expected: check.expected,
-      observed: check.message,
-      suspectedFile: STEP_SUSPECTED_FILES[step],
-    }));
-}
-
-/* ---------------------------------------------------------------------------
- * Per-run checks (Q1, Q2).
- * ------------------------------------------------------------------------- */
-
-/**
- * The missing-Step_Shot check for one browser run. The walk calls it right
- * after that run, before the next run can overwrite the same file names in
- * `qa-shots/live-walk/`, so a FAIL always belongs to the run that produced it.
- */
-export function checkRunShots(
-  expected: readonly string[],
-  present: readonly string[],
-): { ok: boolean; missing: string[]; lines: string[] } {
-  const report = reportMissingShots(expected, present);
-  return { ok: report.missing.length === 0, ...report };
-}
-
-/** One file in `qa-shots/live-walk/` and when it was last written, in ms since the epoch. */
-export type ShotFile = { name: string; mtimeMs: number };
-
-/**
- * The names of the files this run wrote: mtime at or after the run start. A
- * file left by an earlier run, including the other variant's run, does not
- * count, so a stale shot can never satisfy the check.
- */
-export function shotsWrittenSince(
-  files: readonly ShotFile[],
-  runStartMs: number,
-): string[] {
-  return files
-    .filter((file) => file.mtimeMs >= runStartMs)
-    .map((file) => file.name);
-}
-
-/** The stage whose Skip_Link stays up by design, so the settle wait ignores it. */
-export const SKIP_LINK_STAGE = "marks";
-
-/**
- * Whether the settle wait must keep waiting because the Skip_Link is still up.
- * The wait covers every stage except `marks`, where the link stays visible.
- */
-export function skipLinkBlocksSettle(
-  stage: string,
-  skipLinkVisible: boolean,
-): boolean {
-  return skipLinkVisible && stage !== SKIP_LINK_STAGE;
 }
 
 /**
@@ -725,61 +316,8 @@ export function checkOwnNumberRowsBlank(
   };
 }
 
-/** Where the settle wait stands: the last state seen and when it first appeared. */
-export type SettleState = { last: string; since: number };
-
-/**
- * One poll of the stable-wait condition for a walk. `state` is the Stage name
- * and the count of finite running animations. The screen is settled once that state has not changed for
- * `settleMs`. A change restarts the clock and is never settled on the same poll.
- */
-export function advanceSettle(
-  prev: SettleState,
-  state: string,
-  now: number,
-  settleMs: number,
-): { next: SettleState; settled: boolean } {
-  if (state !== prev.last) {
-    return { next: { last: state, since: now }, settled: false };
-  }
-  return { next: prev, settled: now - prev.since >= settleMs };
-}
-
-/**
- * A step with no saved Step_Shot fails (Q2.6, Q2.7): the walk never claims a
- * step passed without its shot. Returns the defect, or null when the shot exists.
- */
-export function missingShotDefect(input: {
-  step: WalkStepName;
-  shot: string | undefined;
-  expectedName: string;
-  suspectedFile: string;
-}): WalkDefect | null {
-  if (input.shot !== undefined) return null;
-  return {
-    step: input.step,
-    expected: `A Step_Shot named ${input.expectedName} is saved for this step.`,
-    observed: "No Step_Shot was saved for this step.",
-    suspectedFile: input.suspectedFile,
-  };
-}
-
-/** The prefix of each Step_Shot line in the run record. */
-export const RECORD_SHOT_PREFIX = "Shot: qa-shots/live-walk/";
-
-/**
- * The expected Step_Shot names that the run record does not name. The run
- * record is the printed line per step; a shot missing from it is a FAIL.
- */
-export function shotsMissingFromRecord(
-  record: string,
-  expected: readonly string[],
-): string[] {
-  return expected.filter((name) => !record.includes(RECORD_SHOT_PREFIX + name));
-}
-
 /* ---------------------------------------------------------------------------
- * Passkey prompt counting and the Q1.2 fail rules.
+ * Passkey prompt counting (Q1.2).
  * ------------------------------------------------------------------------- */
 
 /**
@@ -803,172 +341,6 @@ export const PASSKEY_INIT_SCRIPT = `(function () {
     };
   });
 })();`;
-
-export type PasskeyKind = "create" | "get";
-
-/** Passkey prompts counted per kind, and in total. */
-export type PasskeyCounts = { create: number; get: number; total: number };
-
-/** Count the recorded `window.__passkeyCalls` entries. Unknown values are ignored. */
-export function countPasskeyCalls(calls: readonly string[]): PasskeyCounts {
-  const create = calls.filter((kind) => kind === "create").length;
-  const get = calls.filter((kind) => kind === "get").length;
-  return { create, get, total: create + get };
-}
-
-/**
- * Exact counts for one press. Only the kinds named in `expected` are checked.
- * For example `{ create: 1 }` after a release that should create one passkey.
- */
-export function checkPasskeyCount(
-  counts: PasskeyCounts,
-  expected: Partial<Pick<PasskeyCounts, "create" | "get">>,
-  label: string,
-): StepCheck {
-  const parts = (["create", "get"] as const)
-    .filter((kind) => expected[kind] !== undefined)
-    .map((kind) => ({
-      kind,
-      want: expected[kind] as number,
-      got: counts[kind],
-    }));
-  const expectedText = parts
-    .map((part) => `${part.kind} ${part.want}`)
-    .join(", ");
-  const expectation = `${label}: passkey prompts ${expectedText}`;
-  const bad = parts.filter((part) => part.got !== part.want);
-  if (bad.length === 0) {
-    return { ok: true, expected: expectation, message: `PASS ${expectation}` };
-  }
-  return {
-    ok: false,
-    expected: expectation,
-    message: `FAIL ${label}: ${bad
-      .map((part) => `${part.kind} ${part.got}, expected ${part.want}`)
-      .join("; ")}`,
-  };
-}
-
-/**
- * An early release (the hold is let go before the timer fires) must not reach
- * the passkey. It leaves no prompt (`create` is 0) and no credential is stored.
- */
-export function checkEarlyRelease(
-  counts: PasskeyCounts,
-  storedCredentials: number,
-): StepCheck {
-  const expected =
-    "early release: passkey prompts create 0, and no credential is stored";
-  const createOk = counts.create === 0;
-  const credOk = storedCredentials === 0;
-  if (createOk && credOk) {
-    return { ok: true, expected, message: `PASS ${expected}` };
-  }
-  return {
-    ok: false,
-    expected,
-    message: `FAIL early release: create ${counts.create}, stored credentials ${storedCredentials}`,
-  };
-}
-
-/** The total passkey prompts across a walk step may never exceed two (Q1.2). */
-export const MAX_PASSKEY_PROMPTS = 2;
-
-export function checkPasskeyTotal(counts: PasskeyCounts): StepCheck {
-  const expected = `at most ${MAX_PASSKEY_PROMPTS} passkey prompts`;
-  if (counts.total <= MAX_PASSKEY_PROMPTS) {
-    return {
-      ok: true,
-      expected,
-      message: `PASS ${counts.total} passkey prompt(s), ${expected}`,
-    };
-  }
-  return {
-    ok: false,
-    expected,
-    message: `FAIL more than two passkey prompts: ${counts.total} seen`,
-  };
-}
-
-/**
- * A second quick press during an open prompt must add no prompt. `before` and
- * `after` are the total counts either side of that press.
- */
-export function checkQuickPressAddsNone(
-  before: number,
-  after: number,
-): StepCheck {
-  const expected =
-    "a second quick press during a prompt adds no passkey prompt";
-  if (after === before) {
-    return { ok: true, expected, message: `PASS ${expected}` };
-  }
-  return {
-    ok: false,
-    expected,
-    message: `FAIL a second quick press added ${after - before} passkey prompt(s)`,
-  };
-}
-
-/**
- * The quick press of Q1.2 could not be made because the create prompt had already
- * closed (the virtual authenticator answers at once). Not a product defect, so the
- * check passes and says why it was not made.
- */
-export function checkQuickPressNotMade(tag: string | null): StepCheck {
-  const expected =
-    "a second quick press during a prompt adds no passkey prompt";
-  return {
-    ok: true,
-    expected,
-    message: `SKIP the quick press: the create prompt had closed before it (step "${tag ?? "none"}")`,
-  };
-}
-
-/**
- * The step names of spec 16, Requirement 2.1, for the track the walk
- * reads. `/demo/live` has six steps.
- */
-export const LIVE_TRACK_NAMES = [
-  "Write",
-  "Press the seal",
-  "Wait",
-  "Remember",
-  "Break the seal",
-  "Receipts",
-] as const;
-
-/**
- * Requirement 17.1 (2.1): the step track lists exactly the expected names, in order,
- * and its phone line, when shown, reads "Step {n} of {total} · {label}" with the
- * label one of them.
- */
-export function checkTrackNames(
-  names: readonly string[] | null,
-  phoneLine: string | null,
-  expected: readonly string[],
-): StepCheck {
-  const want = `the step track reads "${expected.join(" · ")}"`;
-  if (names === null) {
-    return { ok: false, expected: want, message: "FAIL no step track on the page" };
-  }
-  const got = names.join(" · ");
-  if (got !== expected.join(" · ")) {
-    return { ok: false, expected: want, message: `FAIL the step track reads "${got}"` };
-  }
-  if (phoneLine !== null) {
-    const match = /^Step (\d+) of (\d+) · (.+)$/.exec(phoneLine);
-    const n = match ? Number(match[1]) : NaN;
-    if (
-      !match ||
-      Number(match[2]) !== expected.length ||
-      expected[n - 1] !== match[3]
-    ) {
-      return { ok: false, expected: want, message: `FAIL the phone line reads "${phoneLine}"` };
-    }
-  }
-  return { ok: true, expected: want, message: `PASS the step track reads "${got}"` };
-}
 
 /** A box in CSS pixels, as `getBoundingClientRect` reports it. */
 export type BoxRect = {
@@ -1652,21 +1024,6 @@ export async function removeTestPostgres(name: string): Promise<void> {
   } catch (error) {
     if (error instanceof Error && /No such container/i.test(error.message)) return;
     throw error;
-  }
-}
-
-/**
- * Run `run` against a fresh test Postgres. The container is removed in a finally
- * path, so a failing walk still cleans up.
- */
-export async function withTestPostgres<T>(
-  run: (db: TestPostgres) => Promise<T>,
-): Promise<T> {
-  const db = await startTestPostgres();
-  try {
-    return await run(db);
-  } finally {
-    await removeTestPostgres(db.name);
   }
 }
 

@@ -22,10 +22,8 @@
 
 .desk {
   /* Dark surfaces and their text come from the scene tokens (scene/tokens.css),
-     so the desk, the controls and the DEMO label share one palette. Every
-     text token here sits on --bg and clears AA there. */
-  --demo-label-ink: var(--text);
-  --demo-label-rule: var(--line);
+     so the desk and the controls share one palette. Every text token here
+     sits on --bg and clears AA there. */
   color: var(--text);
   background-color: var(--bg);
 

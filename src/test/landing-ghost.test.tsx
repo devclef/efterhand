@@ -2,9 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
-// page.tsx imports feature-flags.ts, which imports `server-only`.
-vi.mock("server-only", () => ({}));
-
 import Home from "@/app/page";
 
 describe("landing Ghost in the server HTML (R9.15)", () => {

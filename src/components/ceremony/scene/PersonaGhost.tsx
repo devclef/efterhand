@@ -49,11 +49,6 @@ export type PersonaGhostProps = {
    */
   leaving?: boolean;
   /**
-   * Forces the Compact_Ghost size (spec 09 P4.2) on a page that has no persona
-   * stage, such as the live demo's wait card. The persona stages set it themselves.
-   */
-  compact?: boolean;
-  /**
    * Called when the leave ends early because Skip ran. The parent then
    * unmounts the Ghost at once, so Skip leaves no Ghost (R12.9).
    */
@@ -66,7 +61,6 @@ export function PersonaGhost({
   leaving = false,
   onLeft,
   sink = "idle",
-  compact = false,
 }: PersonaGhostProps) {
   const { mode } = useMotion();
   const calm = mode === "calm";
@@ -153,7 +147,7 @@ export function PersonaGhost({
   const pose: GhostPose = ghostHanded(stage) ? "handed" : "risen";
   // The Compact_Ghost (spec 09 P4.2) applies from the First_Step on, and the CSS
   // limits it to below 600 px. This attribute only selects that CSS rule.
-  const isCompact = compact || personaStepFor(stage) !== null;
+  const isCompact = personaStepFor(stage) !== null;
   const rootAttributes = {
     ...ROOT_ATTRIBUTES,
     "data-compact": isCompact ? "true" : "false",

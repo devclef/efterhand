@@ -6,16 +6,13 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import Home from "@/app/page";
 import { BRAND_COPY } from "@/components/brand/copy";
 
 import { LANDING_SECTION_COPY } from "./copy";
 import { ResurrectionSection } from "./ResurrectionSection";
-
-// page.tsx imports feature-flags.ts, which imports `server-only`.
-vi.mock("server-only", () => ({}));
 
 /** Splits prose into sentences on ., ! or ?, dropping empty pieces. */
 function sentencesOf(text: string): string[] {

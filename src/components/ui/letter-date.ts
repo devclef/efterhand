@@ -173,8 +173,8 @@ function utcMinutesOfDay(ms: number): number {
  * The zone a letter's opening and sealing dates are shown in (spec 08 R15.1).
  *
  * - `persona`: `utc`. A persona's `opens_at` is 00:00 UTC.
- * - `live`: the browser's own IANA zone. A Live_Letter opens 30 seconds after
- *   sealing on the same device, so the browser zone is the sealing zone.
+ * - `live`: the browser's own IANA zone, for a letter read on the device that
+ *   sealed it.
  * - `real`: the opening is 00:00 in the sealing zone, so `opens_at` itself
  *   carries the sealing offset. If `opens_at` is 00:00 in the browser's zone,
  *   that zone is used. Otherwise a fixed offset is derived: with `t` the UTC
