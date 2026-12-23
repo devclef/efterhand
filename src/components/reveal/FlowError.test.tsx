@@ -109,7 +109,7 @@ describe("FlowError markup", () => {
 
   it("wrongKey says the key is the likely cause and names both ways in", () => {
     const html = render("wrongKey");
-    expect(html).toContain("most likely the wrong key, not a changed letter");
+    expect(html).toContain("The likely cause is the key, not a change to the letter");
     expect(html).toMatch(/\bpasskey\b/i);
     expect(html).toMatch(/\bbackup key\b/i);
     expect(html).not.toMatch(/may have changed/i);

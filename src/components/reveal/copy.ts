@@ -95,7 +95,7 @@ export const REVEAL_COPY = {
    * passed by then, so the key is the likely cause.
    */
   wrongKey:
-    "The key did not open this letter, and nothing from it is shown. This is most likely the wrong key, not a changed letter. Reload the page, then try your passkey again or use your backup key.",
+    "The key did not open this letter, and nothing from it is shown. The likely cause is the key, not a change to the letter. Reload the page, then try your passkey again or use your backup key.",
 
   /**
    * The key unwrapped the letter, but the contents failed authentication
