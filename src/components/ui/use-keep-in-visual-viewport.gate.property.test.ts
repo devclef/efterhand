@@ -93,15 +93,31 @@ describe("Keep_Hook gate (Property 1)", () => {
         fc.pre(isKeyboardOpen({ innerHeight: v.innerHeight, height: v.height, scale: v.scale }));
         fc.pre(isTextField(fieldFrom(shape, field)));
         const band = { top: v.offsetTop + 56, bottom: v.offsetTop + v.height - 8 };
-        const outside = field.top < band.top || field.bottom > band.bottom;
-        const groupFits = group.bottom - group.top <= band.bottom - band.top;
+        const bandHeight = band.bottom - band.top;
+        // The kept box is the group when it fits; otherwise the field itself.
+        const kept = group.bottom - group.top <= bandHeight ? group : field;
+        // A kept box taller than the band can only align its top edge, so it
+        // moves unless its top is already there.
+        const moves =
+          kept.bottom - kept.top > bandHeight
+            ? kept.top !== band.top
+            : kept.top < band.top || kept.bottom > band.bottom;
         const { host, scrollBy } = hostFrom(v);
         keepInVisualViewport({ getBoundingClientRect: () => group }, fieldFrom(shape, field), host, true);
-        // The kept box is the group when it fits; otherwise the field itself.
-        const keptOutside = groupFits ? group.top < band.top || group.bottom > band.bottom : outside;
-        expect(scrollBy.mock.calls.length > 0).toBe(keptOutside);
+        expect(scrollBy.mock.calls.length > 0).toBe(moves);
       }),
     );
+  });
+
+  it("leaves a field taller than the band alone once its top is on the band's top", () => {
+    // The band runs from 56 to 292. Both boxes are taller than it.
+    const { host, scrollBy } = hostFrom({ innerHeight: 800, height: 300, offsetTop: 0, scale: 1 });
+    const group = { getBoundingClientRect: () => ({ top: 0, bottom: 600 }) };
+    const field = (top: number) => fieldFrom({ tagName: "TEXTAREA" }, { top, bottom: top + 400 });
+    expect(keepInVisualViewport(group, field(56), host, true)).toBe(0);
+    expect(scrollBy).not.toHaveBeenCalled();
+    expect(keepInVisualViewport(group, field(57), host, true)).toBe(1);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
   });
 
   it("the keyboard threshold is a real gate: a shortfall below it never opens the keyboard", async () => {
