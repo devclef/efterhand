@@ -20,6 +20,16 @@ describe("takeBackupKeyFromLocation", () => {
     expect(replaceState).toHaveBeenCalledWith(null, "", "/l/abc?x=1");
   });
 
+  it("returns null on a second call after the strip, without a second replaceState", () => {
+    const { win, replaceState } = fakeWindow("#k=3ABCDEFGHJKMNPQRSTVWXYZ012A");
+    replaceState.mockImplementation(() => {
+      win.location.hash = "";
+    });
+    expect(takeBackupKeyFromLocation(win)).toBe("3ABCDEFGHJKMNPQRSTVWXYZ012A");
+    expect(takeBackupKeyFromLocation(win)).toBeNull();
+    expect(replaceState).toHaveBeenCalledTimes(1);
+  });
+
   it("returns null and leaves the URL alone when there is no key", () => {
     const { win, replaceState } = fakeWindow("");
     expect(takeBackupKeyFromLocation(win)).toBeNull();
