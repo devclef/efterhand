@@ -30,7 +30,6 @@ export {
   createPasskey,
   confirmPasskey,
   assertPasskey,
-  PASSKEY_USER_NAME,
 } from "./passkey";
 export type {
   CreatePasskeyResult,

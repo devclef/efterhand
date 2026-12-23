@@ -7,6 +7,7 @@ import {
   createPasskey,
 } from "./passkey";
 import { createFakeAuthenticator } from "./testing/fake-authenticator";
+import { BRAND } from "../brand";
 import type { PayloadV1 } from "../seal-format";
 import { decodeBase64url, parseEnvelope } from "../seal-format";
 
@@ -15,6 +16,7 @@ import { decodeBase64url, parseEnvelope } from "../seal-format";
 // no WebAuthn is needed.
 
 const RP_ID = "revenant.devclef.se";
+const LETTER_NAME = BRAND.passkey.userName("5 Nov 2030");
 const SEALED_AT = "2026-10-31T12:00:00.000Z";
 const OPENS_AT = "2027-02-01T00:00:00.000Z";
 
@@ -37,7 +39,7 @@ function payload(text = "a quiet autumn"): PayloadV1 {
 /** Enrol a fake passkey and run the PRF check, as the Seal page does. */
 async function enrol(rpId = RP_ID) {
   const fake = createFakeAuthenticator();
-  const created = await createPasskey(fake, { rpId });
+  const created = await createPasskey(fake, { rpId, userName: LETTER_NAME });
   if (!created.ok) throw new Error("test setup: create failed");
   const confirmed = await confirmPasskey(fake, {
     rpId,
