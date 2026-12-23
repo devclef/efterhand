@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { KeepGroup } from "@/components/ui/KeepGroup";
+import { formatCount } from "@/components/ui/letter-date";
 
 import { LIVE_COPY } from "../copy";
 import { countCodePoints } from "../form";
@@ -32,7 +33,7 @@ export interface LetterSheetProps {
 
 /** The letter count as the Letter_Sheet shows it (W4.4): grouped, e.g. "1,234 of 5,000 characters". */
 function letterCountText(value: string): string {
-  const grouped = new Intl.NumberFormat("en-US").format(countCodePoints(value));
+  const grouped = formatCount(countCodePoints(value));
   return LIVE_COPY.letterCount.replace("{count}", grouped);
 }
 

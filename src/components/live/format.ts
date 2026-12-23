@@ -4,13 +4,13 @@
 // Letter DATES are written one way, by the one letter-date module
 // (`@/components/ui/letter-date`), so this file never formats a date itself
 // (spec 08 R15.1, R15.5). What stays here is the TIME-of-day half of a live
-// seal/open line: `formatLocalTime` is the only `Intl.DateTimeFormat` the R15.5
-// source scan allows under `live/`, and it formats a time and its zone name
-// only, never a date.
+// seal/open line: `formatLocalTime` writes a time and its zone name only,
+// never a date, through the shared `formatTime` in the browser's own zone.
 
 import {
   browserTimeZone,
   formatLetterDate,
+  formatTime,
   letterZoneFor,
 } from "@/components/ui/letter-date";
 
@@ -22,16 +22,6 @@ const MINUTE_MS = 60 * SECOND_MS;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-// Time of day and short zone name in the reader's local zone, e.g. "12:00 CET".
-// Left zone-unset so it follows the runtime's own zone, which is the browser's
-// on the client. Its resolved zone is reused for the date half, so the date and
-// time of a live seal line always read in the same zone.
-const LOCAL_TIME = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZoneName: "short",
-});
-
 /**
  * Formats the time of day of a UTC ISO instant in the reader's local zone, for
  * example "12:00 CET". Times only: it never writes a date (letter dates go
@@ -40,7 +30,9 @@ const LOCAL_TIME = new Intl.DateTimeFormat("en-GB", {
 export function formatLocalTime(iso: string): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "";
-  return LOCAL_TIME.format(new Date(ms));
+  // The runtime's own zone (the browser's on the client), the same zone the
+  // date half of a live seal line uses.
+  return formatTime(new Date(ms), browserTimeZone());
 }
 
 /**
