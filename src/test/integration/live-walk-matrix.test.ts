@@ -157,7 +157,7 @@ describe("live-walk.test.ts with WALK unset", () => {
         "integration",
         REPLAY,
       ],
-      { cwd: ROOT, env, encoding: "utf8", timeout: 240_000 },
+      { cwd: ROOT, env, encoding: "utf8", timeout: 230_000 },
     );
     const output = `${run.stdout}\n${run.stderr}`.replace(
       /\u001b\[[0-9;]*m/g,
@@ -168,7 +168,8 @@ describe("live-walk.test.ts with WALK unset", () => {
     expect(output).toMatch(/Tests\s+\d+ skipped \(\d+\)/);
     expect(output).not.toMatch(/\d+ passed/);
     expect(output).not.toMatch(/\bfailed\b/);
-  });
+    // It starts a second vitest, which takes longer than the default 5 s on a busy machine.
+  }, 240_000);
 });
 
 describe("TAMPER_MATRIX (persona tamper runs)", () => {

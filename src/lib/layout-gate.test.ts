@@ -67,6 +67,10 @@ describe("buildGateArgs", () => {
     expect(buildGateArgs({})).not.toContain("--chromium");
   });
 
+  it("asks layout-check to seal fresh QA letters for the opening walks", () => {
+    expect(buildGateArgs({})).toContain("--seed-letters");
+  });
+
   it("never contains --require", () => {
     expect(buildGateArgs({})).not.toContain("--require");
     expect(buildGateArgs({ CHROMIUM_PATH: "/usr/bin/chromium" })).not.toContain("--require");
@@ -99,8 +103,8 @@ describe("buildGateArgs", () => {
 });
 
 describe("serverEnv", () => {
-  // Without a valid RP_ID /demo/live renders its unavailable state, so the live walk
-  // never reached Wait and CT1, UQ1 and SF1 there measured nothing (spec 17 D2 regression).
+  // Without a valid RP_ID /seal renders its unavailable state, so the seal walk
+  // never reached Keep and CT1, UQ1 and SF1 there measured nothing (spec 17 D2 regression).
   it("serves the app with RP_ID localhost and APP_ORIGIN on the gate's port", () => {
     const env = serverEnv(4321, { DATABASE_URL: "postgres://x" });
     expect(env.RP_ID).toBe("localhost");
@@ -110,12 +114,22 @@ describe("serverEnv", () => {
     expect(env.DATABASE_URL).toBe("postgres://x");
   });
 
+  // /seal shows the sealing flow only with REAL_SEALING=on (issue #39). Only this
+  // QA server sets it, so the app gains no new read of the flag.
+  it("turns REAL_SEALING on for the QA server, whatever the caller set", () => {
+    expect(serverEnv(4321, {}).REAL_SEALING).toBe("on");
+    expect(serverEnv(4321, { REAL_SEALING: "off" }).REAL_SEALING).toBe("on");
+  });
+
   it("overrides a caller's RP_ID and APP_ORIGIN, which the gate's origin could not use", () => {
     const env = serverEnv(4321, { RP_ID: "revenant.devclef.se", APP_ORIGIN: "https://revenant.devclef.se" });
     expect(env.RP_ID).toBe("localhost");
     expect(env.APP_ORIGIN).toBe("http://localhost:4321");
   });
 });
+
+// A throwaway database name the QA letter helper accepts. Nothing connects to it here.
+const QA_ENV = { DATABASE_URL: "postgres://postgres:ci@db.example.invalid:5432/efterhand_test" };
 
 describe("main", () => {
   beforeEach(() => {
@@ -138,14 +152,13 @@ describe("main", () => {
     spawnMock.mockImplementation((_cmd: string, args: string[]) => {
       const child = fakeChild(args, {
         "scripts/migrate.mjs": 0,
-        "dist/seal-personas.mjs": 0,
         "tools/qa/layout-check.mjs": 3,
       });
       spawned.push({ args, child });
       return child;
     });
 
-    const code = await main({});
+    const code = await main(QA_ENV);
 
     expect(code).toBe(3);
     const layoutCheck = spawned.find((s) => s.args[0] === "tools/qa/layout-check.mjs");
@@ -161,14 +174,13 @@ describe("main", () => {
     spawnMock.mockImplementation((_cmd: string, args: string[]) => {
       const child = fakeChild(args, {
         "scripts/migrate.mjs": 0,
-        "dist/seal-personas.mjs": 0,
         "tools/qa/layout-check.mjs": 0,
       });
       spawned.push({ args, child });
       return child;
     });
 
-    await main({});
+    await main(QA_ENV);
 
     const server = spawnMock.mock.calls.find((c) => c[1][0] === ".next/standalone/server.js");
     const origin = server?.[2]?.env?.APP_ORIGIN as string;
@@ -176,6 +188,55 @@ describe("main", () => {
     const layoutCheck = spawned.find((s) => s.args[0] === "tools/qa/layout-check.mjs");
     const url = layoutCheck?.args[layoutCheck.args.indexOf("--url") + 1];
     expect(url).toBe(origin);
+  });
+});
+
+describe("main without the persona letters (issue #39)", () => {
+  beforeEach(() => {
+    spawnMock.mockReset();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("ok", { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("runs migrations and layout-check with --seed-letters, and never seal-personas", async () => {
+    const spawned: string[][] = [];
+    spawnMock.mockImplementation((_cmd: string, args: string[]) => {
+      spawned.push(args);
+      return fakeChild(args, { "scripts/migrate.mjs": 0, "tools/qa/layout-check.mjs": 0 });
+    });
+
+    expect(await main(QA_ENV)).toBe(0);
+
+    const scripts = spawned.map((a) => a[0]);
+    expect(scripts).toContain("scripts/migrate.mjs");
+    expect(scripts.some((a) => a.includes("seal-personas"))).toBe(false);
+    const check = spawned.find((a) => a[0] === "tools/qa/layout-check.mjs");
+    expect(check).toContain("--seed-letters");
+  });
+
+  it("refuses a database whose name has no test or qa, before it starts anything", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const url = "postgres://postgres:secret@db.example.invalid:5432/efterhand";
+
+    expect(await main({ DATABASE_URL: url })).toBe(1);
+
+    expect(spawnMock).not.toHaveBeenCalled();
+    const printed = errors.mock.calls.flat().join("\n");
+    expect(printed).toMatch(/must contain "test" or "qa"/);
+    expect(printed).not.toContain("secret");
+  });
+
+  it("does not name seal-personas or the persona letters in its source", () => {
+    const source = readFileSync(fileURLToPath(new URL("../../tools/qa/layout-gate.mjs", import.meta.url)), "utf8");
+    expect(source).not.toMatch(/seal-personas|personas/);
   });
 });
 

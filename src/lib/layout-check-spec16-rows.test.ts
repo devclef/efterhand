@@ -432,6 +432,20 @@ describe("row S20.w split width", () => {
       "S20.w the end-card heading spans 473..805 px, outside its card 448..728 px",
     ]);
   });
+  it("wants an end-card heading unless the letter is a real one", () => {
+    const none = { ...ok, heading: null, card: null };
+    expect(splitWidthFailures(none)).toEqual(["S20.w no end-card heading ([data-close-line]) to measure"]);
+    expect(splitWidthFailures(none, { headingRequired: false })).toEqual([]);
+  });
+  it("still measures the columns, and a heading that is there, when none is required", () => {
+    const optional = { headingRequired: false };
+    expect(splitWidthFailures({ ...ok, heading: null, card: null, record: { left: 448, right: 728 } }, optional)).toEqual([
+      "S20.w the record column is 280 px, want at least 420 px",
+    ]);
+    expect(splitWidthFailures({ ...ok, heading: { ...ok.heading, scrollWidth: 460 } }, optional)).toEqual([
+      "S20.w the end-card heading scrollWidth 460 px is more than its clientWidth 442 px",
+    ]);
+  });
   it("fails a heading whose text is wider than its box", () => {
     const out = splitWidthFailures({ ...ok, heading: { ...ok.heading, scrollWidth: 460 } });
     expect(out).toEqual(["S20.w the end-card heading scrollWidth 460 px is more than its clientWidth 442 px"]);

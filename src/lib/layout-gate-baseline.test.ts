@@ -33,7 +33,7 @@ const SAMPLE_FREE_FILES = [
   "src/test/integration/live-walk-helpers.test.ts",
 ];
 
-type Baseline = { blockers: { check: string; detail: string }[] };
+type Baseline = { blockers: { check: string; stage: string; detail: string }[] };
 type Samples = Record<string, Record<string, string[]>>;
 
 function readJson<T>(path: string): T {
@@ -76,11 +76,14 @@ describe("layout gate baseline GO1 rows", () => {
     }
   });
 
-  it("has GO1 rows that name the current opening date", () => {
-    const named = go1Rows.filter((row) =>
-      row.detail.includes(`Opens ${currentOpening}`),
-    );
-    expect(named.length).toBeGreaterThan(0);
+  // Issue #39: the gate opens fresh QA letters, not the persona letters. A QA
+  // letter's opening date moves with each run, so no GO1 row may name one, and
+  // no row may come from a persona walk.
+  it("has no GO1 row naming an opening date or a persona", () => {
+    const opens = new RegExp(DATE_IN_OPENS.source);
+    expect(go1Rows.filter((row) => opens.test(row.detail))).toEqual([]);
+    const rows = readJson<{ blockers: { persona: string }[] }>(BASELINE_PATH).blockers;
+    expect(rows.filter((row) => ["us-maya", "eu-tomas", "us-priya"].includes(row.persona))).toEqual([]);
   });
 
   it("holds no GO1 row with any other opening date", () => {
@@ -91,6 +94,39 @@ describe("layout gate baseline GO1 rows", () => {
       }
     }
     expect(stale).toEqual([]);
+  });
+});
+
+// Issue #39: the baseline lists only real layout debt, not rows the check
+// itself caused on the real flows.
+describe("layout gate baseline holds only layout debt", () => {
+  const rows = readJson<Baseline>(BASELINE_PATH).blockers;
+
+  it("has no 'walk' row (a walk that could not finish)", () => {
+    expect(rows.filter((row) => row.check === "walk")).toEqual([]);
+  });
+
+  it("has no GO1 row for a page that draws no Ghost", () => {
+    expect(rows.filter((row) => row.check === "GO1" && /no \[data-ghost-box\] rect/.test(row.detail))).toEqual([]);
+  });
+
+  it("has no SF1 or UQ1 row from the Keep step's own markup", () => {
+    expect(rows.filter((row) => row.check === "SF1" && /no \[data-seal-step\] or \[data-live-wait\]/.test(row.detail))).toEqual([]);
+    expect(rows.filter((row) => row.check === "UQ1" && /2 visible wax seals/.test(row.detail))).toEqual([]);
+  });
+
+  it("has no S20.w row for the end-card heading a real letter does not have", () => {
+    expect(rows.filter((row) => /no end-card heading/.test(row.detail))).toEqual([]);
+  });
+
+  // "Skip to the receipts" focuses the author's questions first. A row there may only be about
+  // where that heading lands, never that some other heading has the focus.
+  it("has no N1 row that looked for focus on the wrong heading", () => {
+    expect(rows.filter((row) => row.check === "N1" && /focused=(false|true\/false)/.test(row.detail))).toEqual([]);
+  });
+
+  it("has no seal row under the opening stage name 'fastest path'", () => {
+    expect(rows.filter((row) => row.stage === "fastest path")).toEqual([]);
   });
 });
 

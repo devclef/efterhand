@@ -63,6 +63,16 @@ describe("dl1Failures", () => {
       'DL1 2 "Demo" labels, want one',
     ]);
   });
+
+  it("passes a real letter's recall with no Demo label", () => {
+    expect(dl1Failures({ count: 0, want: 0 })).toEqual([]);
+  });
+
+  it("fails a real letter's recall that shows a Demo label", () => {
+    expect(dl1Failures({ count: 1, want: 0 })).toEqual([
+      'DL1 1 "Demo" labels, want none',
+    ]);
+  });
 });
 
 describe("pv1Failures", () => {

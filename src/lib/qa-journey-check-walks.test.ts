@@ -1,116 +1,123 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import {
-  LAST_WALK_VARIANTS,
-  WALK_LETTER_POSTS,
-  WALK_OPENING_POSTS,
-  countWalkRequest,
-  formatLine,
-  keyLeaks,
-  normaliseKey,
-  redactKey,
-  walkCountsOk,
-} from "../../tools/qa/journey-check.mjs";
+import { noSealingFlowNote, PHONE_ROUTES, PLAIN_ROUTES, SEALING_ROUTES } from "../../tools/qa/journey-check.mjs";
 
 /**
- * Pure tests for the J11 and J12 walks (spec 21 task 13, issue #722): the result
- * line format, the key scan (requirement 12.5) and the request counts.
+ * Source guards for tools/qa/journey-check.mjs (issue #39). The journey check
+ * runs against production, so it must walk only /, /seal and a still-sealed
+ * /l/<id>: no demo page, no seal pressed and no request that seals a letter or
+ * records an opening.
  */
 
-const KEY = "ABCD1234EFGH5678JKLM";
+const SOURCE = readFileSync(resolve(__dirname, "../../tools/qa/journey-check.mjs"), "utf8");
+// Comments start a line (JSDoc) or follow whitespace, so a "**/*" glob in a string stays code.
+const CODE = SOURCE.replace(/^\s*\/\*[\s\S]*?\*\//gm, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+// A call that would type, click or press in the page. `msg.type()` (no argument) is the console event's kind.
+const PAGE_ACTION = /\.(click|fill|check|press|tap|dispatchEvent)\(|\.type\([^)]/;
 
-describe("J11 and J12 variants", () => {
-  it("defines J11 with Simulated_Mode and J12 with the backup fallback", () => {
-    const ids = LAST_WALK_VARIANTS.map((v) => v.id);
-    expect(ids).toEqual(["J11", "J12"]);
-    expect(LAST_WALK_VARIANTS.find((v) => v.id === "J11")?.backupOnly).toBe(false);
-    expect(LAST_WALK_VARIANTS.find((v) => v.id === "J12")?.backupOnly).toBe(true);
+/** The source of a top-level `async function name(...) { ... }`, comments removed. */
+function functionBody(name: string): string {
+  const start = CODE.indexOf(`async function ${name}(`);
+  if (start < 0) throw new Error(`function ${name} not found`);
+  const open = CODE.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < CODE.length; i += 1) {
+    if (CODE[i] === "{") depth += 1;
+    if (CODE[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return CODE.slice(start, i + 1);
+    }
+  }
+  throw new Error(`function ${name} has no closing brace`);
+}
+
+describe("journey-check names no demo path", () => {
+  it("no /demo path anywhere in the file, comments included", () => {
+    expect(SOURCE).not.toMatch(/\/demo\b/);
+  });
+
+  it("no persona page, persona file or simulated passkey", () => {
+    expect(CODE).not.toMatch(/personas?\b/i);
+    expect(CODE).not.toMatch(/simulate/i);
+  });
+
+  it("walks only / and /seal, plus /l/<id>", () => {
+    expect(PLAIN_ROUTES).toEqual(["/", "/seal"]);
+    expect(PHONE_ROUTES).toEqual(["/", "/seal"]);
+  });
+
+  it("names no /how-it-is-sealed walk, in code or in the header", () => {
+    expect(SOURCE).not.toContain("/how-it-is-sealed");
+    expect(SOURCE).toContain("only these: /, /seal and a still-sealed /l/<id>");
   });
 });
 
-describe("result line format", () => {
-  it("prints a J11 pass in the Journey_Check format", () => {
-    const line = formatLine({
-      id: "J11",
-      where: "/demo/live 1440x900 then /l/<id>",
-      status: "pass",
-      measured: "receipts shown; requests=12 letters=2 openings=1",
-      threshold: "receipts within 60 s of unlock",
-    });
-    expect(line).toBe(
-      "PASS J11 /demo/live 1440x900 then /l/<id> receipts shown; requests=12 letters=2 openings=1 threshold=receipts within 60 s of unlock",
-    );
+describe("journey-check when /seal shows no sealing flow", () => {
+  it("is a note for a 404 or a page with no [data-seal-mode]", () => {
+    expect(noSealingFlowNote({ httpStatus: 404, sealMode: null })).toMatch(/HTTP 404.*no sealing flow \(realSealing is off\)/);
+    expect(noSealingFlowNote({ httpStatus: 200, sealMode: null })).toMatch(/no sealing flow.*realSealing is off/);
   });
 
-  it("prints a J12 failure with the step reached", () => {
-    const line = formatLine({
-      id: "J12",
-      where: "/demo/live 1440x900 then /l/<id>",
-      status: "fail",
-      measured: 'stopped at "countdown": Timeout 45000ms exceeded',
-      threshold: "no key printed",
-    });
-    expect(line.startsWith("FAIL J12 ")).toBe(true);
-    expect(line).toContain('stopped at "countdown"');
+  it("is null when the sealing flow is there, and for other answers", () => {
+    expect(noSealingFlowNote({ httpStatus: 200, sealMode: "real" })).toBeNull();
+    expect(noSealingFlowNote({ httpStatus: 500, sealMode: null })).toBeNull();
+    expect(noSealingFlowNote({ httpStatus: null, sealMode: null })).toBeNull();
+  });
+
+  it("J9 and J3 record it as a note, not a FAIL", () => {
+    expect(functionBody("checkSealWrite")).toMatch(/res\("J9", `\$\{SEAL_PATH\} \$\{size\}`, "note", off/);
+    expect(functionBody("sweep")).toContain('res("J3", SEAL_PATH, "note", off');
+    expect(functionBody("sweep")).toMatch(/route === SEAL_PATH && r\?\.status\(\) === 404/);
   });
 });
 
-describe("key scan (requirement 12.5)", () => {
-  it("normalises the printed key text to the form the unlock field reads", () => {
-    expect(normaliseKey("abcd1234-efgh5678 jklm")).toBe("ABCD1234EFGH5678JKLM");
+describe("journey-check makes no POST to a sealing route", () => {
+  it("guards both sealing routes", () => {
+    expect(SEALING_ROUTES).toEqual(["/api/letters", "/api/openings"]);
   });
 
-  it("finds the key anywhere in a line, in any letter case", () => {
-    expect(keyLeaks(`stopped at "x": ${KEY}`, KEY)).toBe(true);
-    expect(keyLeaks(`stopped at "x": ${KEY.toLowerCase()}`, KEY)).toBe(true);
+  it("every app request goes through the guard that aborts sealing requests", () => {
+    const body = functionBody("newPage");
+    expect(body).toContain("isSealingRequest(request.method(), url)");
+    expect(body).toContain("ctx.blocked.push");
+    expect(body.indexOf("isSealingRequest")).toBeLessThan(body.lastIndexOf("route.continue()"));
   });
 
-  it("finds nothing when the key is absent or empty", () => {
-    expect(keyLeaks("receipts shown; requests=12", KEY)).toBe(false);
-    expect(keyLeaks("anything", "")).toBe(false);
+  it("every browser page is made by newPage", () => {
+    expect(CODE.match(/browser\.newContext\(/g)).toHaveLength(1);
+    expect(CODE).not.toMatch(/browser\.newPage\(/);
   });
 
-  it("redacts every copy of the key, in any letter case", () => {
-    const text = `typed ${KEY} then ${KEY.toLowerCase()}`;
-    const out = redactKey(text, KEY);
-    expect(keyLeaks(out, KEY)).toBe(false);
-    expect(out).toBe("typed [redacted] then [redacted]");
+  it("an aborted sealing request fails the run (NOPOST)", () => {
+    expect(CODE).toContain('res("NOPOST", "every page opened", ctx.blocked.length ? "fail" : "pass"');
   });
 
-  it("keeps a result line free of the key even when a message carries it", () => {
-    const measured = redactKey(`unlock field rejected ${KEY}`, KEY);
-    const line = formatLine({ id: "J11", where: "x", status: "fail", measured, threshold: "no key printed" });
-    expect(keyLeaks(line, KEY)).toBe(false);
+  it("the only fetch with a method is the GitHub issue update, never the app", () => {
+    for (const match of CODE.matchAll(/fetch\(([^,]+),/g)) {
+      const target = match[1];
+      if (/method/.test(CODE.slice(match.index, match.index + 200))) expect(target).toContain("api.github.com");
+    }
+    expect(CODE).not.toMatch(/method:\s*"POST"/);
   });
 
-  it("escapes characters that have a meaning in a regular expression", () => {
-    expect(redactKey("a.b*c", "a.b*c")).toBe("[redacted]");
-    expect(redactKey("axb", "a.b")).toBe("axb");
-  });
-});
-
-describe("request counts (requirement 12.4)", () => {
-  it("counts the prepare and seal POSTs to /api/letters and the opening POST to /api/openings", () => {
-    const counts = { total: 0, letters: 0, openings: 0 };
-    countWalkRequest(counts, "POST", "https://revenant.devclef.se/api/letters/demo/prepare");
-    countWalkRequest(counts, "POST", "https://revenant.devclef.se/api/letters/demo/seal");
-    countWalkRequest(counts, "POST", "https://revenant.devclef.se/api/openings");
-    expect(counts).toMatchObject({ letters: 2, openings: 1 });
+  it("the /seal walk only loads the Write step: it types, clicks and presses nothing", () => {
+    const body = functionBody("checkSealWrite");
+    expect(body).toContain('[data-live-step="write"]');
+    expect(body).not.toMatch(PAGE_ACTION);
+    expect(body).not.toMatch(/mouse/);
+    expect(body).not.toMatch(/data-seal-button|data-fold-button/);
   });
 
-  it("ignores GET requests, the server secret fetch and other paths", () => {
-    const counts = { total: 0, letters: 0, openings: 0 };
-    countWalkRequest(counts, "GET", "https://revenant.devclef.se/api/letters/abc/secret");
-    countWalkRequest(counts, "POST", "https://revenant.devclef.se/api/figures");
-    countWalkRequest(counts, "POST", "not a url");
-    expect(counts).toMatchObject({ letters: 0, openings: 0 });
+  it("the still-sealed walk only reads", () => {
+    const body = functionBody("checkStillSealed");
+    expect(body).toContain('waitForStage(page, "sealed")');
+    expect(body).not.toMatch(PAGE_ACTION);
   });
 
-  it("accepts exactly one prepare, one seal and one opening", () => {
-    expect(WALK_LETTER_POSTS).toBe(2);
-    expect(WALK_OPENING_POSTS).toBe(1);
-    expect(walkCountsOk({ letters: 2, openings: 1 })).toBe(true);
-    expect(walkCountsOk({ letters: 2, openings: 2 })).toBe(false);
-    expect(walkCountsOk({ letters: 4, openings: 1 })).toBe(false);
+  it("no walk presses a seal control or opens a letter", () => {
+    expect(CODE).not.toMatch(/data-seal-button|data-fold-button|unlock-backup-key|Break the seal|Record my answers/);
   });
 });

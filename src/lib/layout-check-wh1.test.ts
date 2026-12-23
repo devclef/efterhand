@@ -48,6 +48,16 @@ describe("WH1 on the Wait step", () => {
     expect(verdictOf(wh1Failures(reading))).toBe("PASS");
   });
 
+  it("walks the sealed-step paths with a virtual passkey or the backup key, never Simulated_Mode", () => {
+    const paths = /const WAIT_PATHS = \[([\s\S]*?)\n\];/.exec(source)![1];
+    expect(paths).toContain("driveWaitPasskey");
+    expect(paths).toContain("driveWaitVirtualCard");
+    expect(paths).toContain("driveWaitBackupOnly");
+    expect(paths).not.toMatch(/simulat/i);
+    expect(source).not.toContain("data-simulate-control");
+    expect(source).not.toContain("driveWaitSimulated");
+  });
+
   it("runs WH1 on the three Wait paths at 1440x900 and 390x844", () => {
     const sizes = /export const WAIT_RULE_SIZES = (\[[^\]]*\]);/.exec(source);
     expect(sizes?.[1]).toBe('["1440x900", "390x844"]');
