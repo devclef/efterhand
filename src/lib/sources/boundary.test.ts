@@ -277,10 +277,13 @@ describe("import boundary: nothing outside src/lib/sources imports it", () => {
   const guarded = [...srcFiles, ...sealScriptFiles];
 
   it("finds files to scan (the walk is wired up)", () => {
-    // seal-personas scripts exist on this branch; src may legitimately have
-    // non-sources files. At minimum the seal scripts must be found, so an
-    // empty walk (a wiring bug) fails loudly instead of passing vacuously.
-    expect(sealScriptFiles.length).toBeGreaterThan(0);
+    // src always has non-sources modules, so an empty walk (a wiring bug)
+    // fails loudly instead of passing vacuously.
+    expect(srcFiles.length).toBeGreaterThan(0);
+  });
+
+  it("the persona sealing script is gone (issue 41 removed it)", () => {
+    expect(sealScriptFiles.map((p) => relative(ROOT, p))).toEqual([]);
   });
 
   for (const file of guarded) {
@@ -406,13 +409,15 @@ describe("import boundary: the product never imports the Prefetch_Script or the 
   ];
 
   it("finds files to scan (the walk is wired up)", () => {
-    // These directories all carry non-test modules on this branch, and the
-    // seal scripts exist. An empty walk would be a wiring bug, so fail loudly
-    // rather than pass vacuously.
+    // These directories all carry non-test modules on this branch. An empty
+    // walk would be a wiring bug, so fail loudly rather than pass vacuously.
     expect(appFiles.length).toBeGreaterThan(0);
     expect(componentFiles.length).toBeGreaterThan(0);
     expect(figuresFiles.length).toBeGreaterThan(0);
-    expect(sealScriptFiles.length).toBeGreaterThan(0);
+  });
+
+  it("no seal-personas script is left to import them (issue 41 removed it)", () => {
+    expect(sealScriptFiles.map((p) => relative(ROOT, p))).toEqual([]);
   });
 
   for (const file of guarded) {

@@ -7,7 +7,7 @@ import {
   decryptOpeningRecord,
 } from "./opening-records";
 import { generateBackupKey, formatBackupKey, parseBackupKey } from "./backup-key";
-import { PUBLIC_DEMO_BACKUP_KEY } from "./demo-key";
+import { GOLDEN_BACKUP_KEY } from "./golden.test-data";
 import type { BackupKeyBytes } from "./errors";
 import type { PayloadV1, PayloadV2, EnvelopeV1 } from "../seal-format";
 import {
@@ -610,18 +610,18 @@ describe("open paths reachable only with an unvalidated sealed plaintext", () =>
   });
 });
 
-// --- the public demo key opens a demo-key-sealed letter ---------------------
+// --- the golden backup key opens a letter sealed with it --------------------
 
-describe("the public demo backup key round-trips a demo letter", () => {
-  it("seals with PUBLIC_DEMO_BACKUP_KEY and opens with it", async () => {
-    const parsed = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
+describe("the golden backup key round-trips a letter", () => {
+  it("seals with GOLDEN_BACKUP_KEY and opens with it", async () => {
+    const parsed = parseBackupKey(GOLDEN_BACKUP_KEY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
 
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const { envelope, envelopeHash } = await sealLetter({
-      payload: validPayload("a persona letter"),
+      payload: validPayload("a golden-key letter"),
       letterId,
       serverSecret,
       backupKey: parsed.key,
@@ -636,7 +636,7 @@ describe("the public demo backup key round-trips a demo letter", () => {
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.payload.letter_text).toBe("a persona letter");
+      expect(result.payload.letter_text).toBe("a golden-key letter");
     }
   });
 });

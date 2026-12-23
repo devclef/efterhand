@@ -62,7 +62,7 @@ describe("createPasskey", () => {
     await createPasskey(fake, { rpId: RP_ID, userName: "Revenant real letter" });
     const options = fake.calls[0].options as unknown as Record<string, unknown>;
     expect(options.userName).toBe("Revenant real letter");
-    expect(options.userDisplayName).toBe("Revenant demo");
+    expect(options.userDisplayName).toBe("Efterhand letter");
   });
 
   it("sends the R7.2 create options", async () => {
@@ -73,10 +73,10 @@ describe("createPasskey", () => {
     expect(options.rpId).toBe(RP_ID);
     expect(options.rpName).toBe("Revenant");
     expect(PASSKEY_RP_NAME).toBe("Revenant");
-    expect(options.userName).toBe("Revenant demo");
-    expect(options.userDisplayName).toBe("Revenant demo");
-    expect(PASSKEY_USER_NAME).toBe("Revenant demo");
-    expect(PASSKEY_USER_DISPLAY_NAME).toBe("Revenant demo");
+    expect(options.userName).toBe("Efterhand letter");
+    expect(options.userDisplayName).toBe("Efterhand letter");
+    expect(PASSKEY_USER_NAME).toBe("Efterhand letter");
+    expect(PASSKEY_USER_DISPLAY_NAME).toBe("Efterhand letter");
 
     const userId = options.userId as Uint8Array;
     expect(userId).toBeInstanceOf(Uint8Array);

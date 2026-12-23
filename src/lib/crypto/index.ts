@@ -16,9 +16,6 @@ export {
   parseBackupKey,
 } from "./backup-key";
 
-// The public demo backup key (for demo persona letters ONLY — never a real one).
-export { PUBLIC_DEMO_BACKUP_KEY } from "./demo-key";
-
 // Seal and open a letter.
 export { sealLetter } from "./seal";
 export { openLetter } from "./open";
@@ -60,5 +57,3 @@ export type { SealInput, SealResult, PasskeyFactor } from "./seal";
 export { SealError } from "./seal";
 export type { OpenInput } from "./open";
 export type { OpeningRecord } from "./opening-records";
-// Simulated passkey port for live demo letters only (/demo/live). Never used by /seal or /l/[id].
-export { createSimulatedPort } from "./simulated-port";

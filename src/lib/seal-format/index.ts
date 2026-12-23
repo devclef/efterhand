@@ -56,13 +56,6 @@ export {
 // Header v2 schema and type.
 export { headerV2Schema, type EnvelopeV2 } from "./v2/header";
 
-// Time-lock constants for Live_Letters (shared with the browser).
-export {
-  LOCK_DURATION_MS,
-  DRAFT_LIFETIME_MS,
-  LOCK_MAX_AHEAD_MS,
-} from "./live-constants";
-
 // The 3-calendar-month rule for real letters (shared by the browser and the server).
 export {
   SEAL_MARGIN_MS,
