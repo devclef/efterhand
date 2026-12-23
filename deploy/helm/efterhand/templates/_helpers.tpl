@@ -159,3 +159,58 @@ appVersion when .Values.image.tag is empty, so a release never silently uses
 {{- $tag := .Values.image.tag | default .Chart.AppVersion -}}
 {{- printf "%s:%s" .Values.image.repository $tag -}}
 {{- end }}
+
+{{/*
+Selector for the web Service. The web selector labels plus
+`app.kubernetes.io/component: web`, so the Service only sends traffic to web
+pods and never to a fetch Job pod. The Deployment's own selector stays
+name + instance, because a Deployment selector is immutable.
+*/}}
+{{- define "efterhand.serviceSelectorLabels" -}}
+{{ include "efterhand.selectorLabels" . }}
+app.kubernetes.io/component: web
+{{- end }}
+
+{{/*
+Stable labels for a fetch Job pod (CronJob runs and the seed Job). Call with
+(dict "root" $ "component" "<name>"). They carry their own component, so
+neither the web Service nor the web Deployment counts them as web pods.
+*/}}
+{{- define "efterhand.jobStableLabels" -}}
+app.kubernetes.io/name: {{ include "efterhand.name" .root }}
+app.kubernetes.io/instance: {{ .root.Release.Name }}
+app.kubernetes.io/part-of: {{ include "efterhand.name" .root }}
+app.kubernetes.io/component: {{ .component }}
+{{- end }}
+
+{{/*
+Name of the ServiceAccount the web pod and the fetch Jobs run as. With
+serviceAccount.create false and no name, the namespace's `default` account.
+*/}}
+{{- define "efterhand.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{- default (include "efterhand.fullname" .) .Values.serviceAccount.name -}}
+{{- else -}}
+{{- default "default" .Values.serviceAccount.name -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+A value as a non-negative whole number in plain digits, or a failed render.
+Call with (dict "name" "<value path>" "value" <value>). Numbers from a values
+file arrive as float64, so they are checked and printed through int64 (a
+plain toString would print 1000000 as 1e+06). Strings must be digits only.
+*/}}
+{{- define "efterhand.wholeNumber" -}}
+{{- $v := .value -}}
+{{- if or (kindIs "float64" $v) (kindIs "int" $v) (kindIs "int64" $v) -}}
+{{- if or (lt (float64 $v) 0.0) (ne (float64 $v) (float64 (int64 $v))) -}}
+{{- fail (printf "%s must be a non-negative whole number, got %v" .name $v) -}}
+{{- end -}}
+{{- int64 $v -}}
+{{- else if regexMatch "^[0-9]+$" (toString $v) -}}
+{{- toString $v -}}
+{{- else -}}
+{{- fail (printf "%s must be a non-negative whole number, got %q" .name (toString $v)) -}}
+{{- end -}}
+{{- end }}

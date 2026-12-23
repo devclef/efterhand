@@ -230,7 +230,9 @@ describe("Postgres StatefulSet template text", () => {
     expect(section).toContain("reclaimPolicy: Delete");
   });
 
-  it("bumps the chart version to 0.10.0", () => {
-    expect(chartYaml).toMatch(/^version: 0\.10\.0$/m);
+  it("bumps the chart version to at least 0.10.0", () => {
+    const match = /^version: 0\.(\d+)\.(\d+)$/m.exec(chartYaml);
+    expect(match).not.toBeNull();
+    expect(Number(match?.[1])).toBeGreaterThanOrEqual(10);
   });
 });

@@ -23,12 +23,17 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "efterhand.selectorLabels" . | nindent 8 }}
-      {{- with .Values.podAnnotations }}
+        {{- include "efterhand.stableLabels" . | nindent 8 }}
       annotations:
+        # Changes whenever the rendered ConfigMap changes, so a config change
+        # rolls the web pod (envFrom is read only at container start).
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
     spec:
+      serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+      automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       initContainers:
@@ -74,6 +79,9 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: web
           image: {{ include "efterhand.image" . }}
@@ -82,13 +90,27 @@ spec:
             - name: http
               containerPort: 3000
               protocol: TCP
-          # Non-secret config (RP_ID, APP_ORIGIN) from the ConfigMap; secrets
-          # (DATABASE_URL and any source API keys) from the existing Secret.
+          # Non-secret config (RP_ID, APP_ORIGIN, ...) from the ConfigMap. From
+          # the existing Secret only DATABASE_URL, never the whole Secret, so
+          # POSTGRES_PASSWORD and other keys stay out of the web container.
           envFrom:
             - configMapRef:
                 name: {{ include "efterhand.fullname" . }}-config
-            - secretRef:
-                name: {{ .Values.existingSecret | quote }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret | quote }}
+                  key: DATABASE_URL
+          # Holds liveness and readiness back until the server first answers,
+          # for up to periodSeconds x failureThreshold seconds.
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
           livenessProbe:
             httpGet:
               path: /api/health
@@ -109,6 +131,13 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      # The root filesystem is read-only, so /tmp is a writable emptyDir.
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

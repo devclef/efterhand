@@ -10,7 +10,9 @@ ClusterIssuer and writes it into the referenced Secret. The chart never
 renders that Secret — it only names it so cert-manager fills it. The Secret
 name is derived from the release, never a shared or hardcoded name.
 
-No auth or SSO annotations: the app is internet-facing and manages its own
+Extra annotations come from .Values.ingress.annotations and are merged with
+the cert-manager issuer annotation; a key set there wins. The chart itself adds
+no auth or SSO annotations: the app is internet-facing and manages its own
 unlocking (WebAuthn / backup key). Routing is a single path (/) to the web
 Service on port 3000.
 */}}
@@ -23,8 +25,9 @@ metadata:
   name: {{ $fullName }}
   labels:
     {{- include "efterhand.labels" . | nindent 4 }}
+  {{- $annotations := merge (deepCopy (default (dict) .Values.ingress.annotations)) (dict "cert-manager.io/cluster-issuer" .Values.ingress.clusterIssuer) }}
   annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+    {{- toYaml $annotations | nindent 4 }}
 spec:
   {{- if .Values.ingress.className }}
   ingressClassName: {{ .Values.ingress.className }}

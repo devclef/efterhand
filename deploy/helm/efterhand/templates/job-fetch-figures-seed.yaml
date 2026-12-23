@@ -4,13 +4,16 @@ every install and upgrade so figures exist before the first scheduled run.
 
 It is a plain Job, not a Helm hook, and nothing in the release waits on it. The
 name carries the release revision, so each install or upgrade creates a new Job
-and its logs stay available. The seed Job waits for the schema that the web
+and its logs stay available until Kubernetes deletes the finished Job
+fetchFigures.seedTtlSecondsAfterFinished seconds later (default one day). The seed Job waits for the schema that the web
 pod's migrate init container creates (--wait-for-schema), then fetches once.
 A timeout or failed run fails only this Job; the CronJob still runs daily.
 
 Rendered only when fetchFigures.enabled and fetchFigures.seedOnDeploy are true.
 It uses the same pod and container security context, env and ConfigMap as the
 CronJob. DATABASE_URL comes from the existing Secret. No Secret is rendered.
+Its pod carries app.kubernetes.io/component: fetch-figures-seed, so the web
+Service never selects it.
 */}}
 {{- if and .Values.fetchFigures.enabled .Values.fetchFigures.seedOnDeploy }}
 apiVersion: batch/v1
@@ -21,15 +24,21 @@ metadata:
     {{- include "efterhand.labels" . | nindent 4 }}
 spec:
   backoffLimit: 0
+  {{- $ttl := .Values.fetchFigures.seedTtlSecondsAfterFinished }}
+  {{- if and (not (kindIs "invalid" $ttl)) (ne (toString $ttl) "") }}
+  ttlSecondsAfterFinished: {{ include "efterhand.wholeNumber" (dict "name" "fetchFigures.seedTtlSecondsAfterFinished" "value" $ttl) }}
+  {{- end }}
   {{- with .Values.fetchFigures.activeDeadlineSeconds }}
   activeDeadlineSeconds: {{ . }}
   {{- end }}
   template:
     metadata:
       labels:
-        {{- include "efterhand.selectorLabels" . | nindent 8 }}
+        {{- include "efterhand.jobStableLabels" (dict "root" . "component" "fetch-figures-seed") | nindent 8 }}
     spec:
       restartPolicy: Never
+      serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+      automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
@@ -54,4 +63,11 @@ spec:
             {{- toYaml .Values.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      # The root filesystem is read-only, so /tmp is a writable emptyDir.
+      volumes:
+        - name: tmp
+          emptyDir: {}
 {{- end }}

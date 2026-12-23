@@ -73,12 +73,16 @@ function deploymentParts(deployment: string) {
 describe.skipIf(!HELM_AVAILABLE)(
   `podAnnotations with chart defaults${SKIP_NOTE}`,
   () => {
-    it("renders no annotations key on the web pod template", () => {
+    it("renders only the chart's checksum/config annotation on the web pod template", () => {
       const [deployment] = byKind(render(), "Deployment");
       expect(deployment).toBeDefined();
-      expect(deploymentParts(deployment).podMetadata).not.toMatch(
-        /^ {6}annotations:/m,
+      const annotations = block(
+        deploymentParts(deployment).podMetadata,
+        "      annotations:",
       );
+      expect(annotations.split("\n").filter((l) => l.trim() !== "")).toEqual([
+        expect.stringMatching(/^ {8}checksum\/config: [0-9a-f]{64}$/),
+      ]);
     });
   },
 );
@@ -98,7 +102,9 @@ describe.skipIf(!HELM_AVAILABLE)(
       const [deployment] = byKind(manifest, "Deployment");
       const { podMetadata } = deploymentParts(deployment);
       const annotations = block(podMetadata, "      annotations:");
+      // The chart's own checksum/config comes first, then podAnnotations.
       expect(annotations.split("\n").filter((l) => l.trim() !== "")).toEqual([
+        expect.stringMatching(/^ {8}checksum\/config: [0-9a-f]{64}$/),
         `        ${KEY}: "true"`,
       ]);
     });
