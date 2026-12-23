@@ -92,7 +92,7 @@ export async function stageStaticAssets(root = ROOT) {
  * seal walk never reaches Press the seal or Keep, and the rules there measure
  * nothing. An IP address is not a valid WebAuthn RP ID, so the page is served on
  * localhost, which browsers treat as a secure context. A caller's RP_ID or
- * APP_ORIGIN (for example revenant.devclef.se) would fail the same way, so it is
+ * APP_ORIGIN (for example a production host) would fail the same way, so it is
  * overridden.
  * @param {number} port
  * @param {Record<string, string | undefined>} env
