@@ -7,11 +7,11 @@
 // turns every value through the shared Decimal_Rule so the stored number keeps
 // its full published precision (data-integrity.md).
 //
-// Dev-only module: no process.env, no console, and no import of @/lib/crypto,
+// Pure module: no process.env, no console, and no import of @/lib/crypto,
 // @/lib/db or @/lib/letter-store. Nothing outside src/lib/sources imports this
-// folder (enforced by boundary.test.ts, R6.7). The spreadsheet parser
-// (@e965/xlsx) is a devDependency and stays out of the Next.js build and the
-// browser bundle.
+// folder (enforced by boundary.test.ts, R6.7). The daily fetch job runs it in
+// production, so the spreadsheet parser (@e965/xlsx) is a pinned runtime
+// dependency. It still stays out of the Next.js app and the browser bundle.
 
 import * as XLSX from "@e965/xlsx";
 

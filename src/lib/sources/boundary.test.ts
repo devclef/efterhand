@@ -1,6 +1,8 @@
 // Import-boundary and dependency guards for the data-source modules
-// (04-real-figures). This keeps the dev-only data tools out of the product and
-// keeps the Adapters neutral and side-effect free.
+// (04-real-figures). This keeps the data tools out of the Next.js app and the
+// browser bundle, and keeps the Adapters neutral and side-effect free. The
+// Adapters run in production inside the daily fetch job, so `@e965/xlsx` is a
+// runtime dependency; only the import boundary keeps it out of the app.
 //
 // Covered here, as far as they can be checked at task 1 (R6.7, R13.1, R13.2,
 // R13.3):
@@ -9,8 +11,9 @@
 //     `scripts/seal-personas*` file, imports `lib/sources` or `@e965/xlsx`.
 //     So the Adapters and the spreadsheet parser stay out of the Next.js build
 //     and the browser bundle, and out of the Sealing_Script (R6.7, R13.3).
-//   - `@e965/xlsx` is NOT in `package.json` `dependencies`, and is the exact
-//     string `"0.20.3"` (no range operator) in `devDependencies` (R13.1).
+//   - `@e965/xlsx` is the exact string `"0.20.3"` (no range operator) in
+//     `package.json` `dependencies`, and is NOT in `devDependencies`, because
+//     the fetch job needs it at runtime (issue 22; replaces R13.1).
 //   - `build`, `test`, `lint` and `typecheck` in `package.json` do not mention
 //     `prefetch`, so the gate passes with the Prefetch_Script absent from the
 //     build (R6.7).
@@ -297,14 +300,14 @@ describe("import boundary: nothing outside src/lib/sources imports it", () => {
         ).toBe(false);
         expect(
           spec.includes("@e965/xlsx"),
-          `${rel} imports "${spec}" (@e965/xlsx must stay dev/test only)`,
+          `${rel} imports "${spec}" (@e965/xlsx belongs to lib/sources only)`,
         ).toBe(false);
       }
     });
   }
 });
 
-describe("package.json: @e965/xlsx is a pinned devDependency only (R13.1)", () => {
+describe("package.json: @e965/xlsx is a pinned runtime dependency (issue 22)", () => {
   const pkg = JSON.parse(
     readFileSync(join(ROOT, "package.json"), "utf8"),
   ) as {
@@ -313,13 +316,13 @@ describe("package.json: @e965/xlsx is a pinned devDependency only (R13.1)", () =
     scripts?: Record<string, string>;
   };
 
-  it("is not in dependencies", () => {
-    expect(pkg.dependencies ?? {}).not.toHaveProperty("@e965/xlsx");
+  it('is the exact string "0.20.3" in dependencies (no range operator)', () => {
+    expect(pkg.dependencies ?? {}).toHaveProperty("@e965/xlsx");
+    expect((pkg.dependencies ?? {})["@e965/xlsx"]).toBe("0.20.3");
   });
 
-  it('is the exact string "0.20.3" in devDependencies (no range operator)', () => {
-    expect(pkg.devDependencies ?? {}).toHaveProperty("@e965/xlsx");
-    expect((pkg.devDependencies ?? {})["@e965/xlsx"]).toBe("0.20.3");
+  it("is not in devDependencies", () => {
+    expect(pkg.devDependencies ?? {}).not.toHaveProperty("@e965/xlsx");
   });
 });
 
@@ -382,8 +385,8 @@ describe("src/lib/sources: no app-internal import, env read or logging (R13.2)",
 });
 
 describe("import boundary: the product never imports the Prefetch_Script or the Adapters (R6.7)", () => {
-  // The Prefetch_Script and the Adapters are dev-only data tooling. No module
-  // that ships in the Next.js app (pages, components, the figures library) and
+  // The Prefetch_Script is dev-only data tooling, and the Adapters run only in
+  // the daily fetch job. No module that ships in the Next.js app (pages, components, the figures library) and
   // no Sealing_Script may import `scripts/prefetch*` or `lib/sources`. The
   // figures library reaches figures through the committed JSON file, never
   // through the Adapters at runtime.

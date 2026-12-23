@@ -6,9 +6,9 @@
 // See design.md "Oil_Bulletin_Adapter" and data-integrity.md.
 //
 // Pure, side-effect-free module: it reads no process.env, logs nothing (no
-// console.*), and imports no @/lib/crypto, @/lib/db or @/lib/letter-store. It
-// is dev-only — nothing outside src/lib/sources imports it (enforced by
-// boundary.test.ts, R6.7, R13.2).
+// console.*), and imports no @/lib/crypto, @/lib/db or @/lib/letter-store. The
+// daily fetch job runs it in production; nothing outside src/lib/sources
+// imports it (enforced by boundary.test.ts, R6.7, R13.2).
 //
 // The Adapter never invents, estimates, interpolates or converts a figure. A
 // period with no usable number is reported as a gap, never filled. Values stay
