@@ -145,7 +145,16 @@ export const LIVE_COPY = {
     "This key is the only way to open this letter. Save it somewhere safe.",
   fallbackWarning: `A lost key means a lost letter. ${BRAND.name} cannot recover it.`,
   copyKey: "Copy",
-  copied: "Copied",
+  /** The status under the backup key's Copy button after a press. */
+  keyCopied:
+    "The key was copied and is still on the clipboard. Paste it somewhere safe before you clear the clipboard. Your device's clipboard history may still hold the key after that.",
+  keyCopyFailed: "The key was not copied. Select the key above and copy it by hand.",
+  /** The button that empties the clipboard, shown only after the key was copied. */
+  keyClear: "Clear the clipboard",
+  keyCleared:
+    "The clipboard was cleared. Your device's clipboard history may still hold the key.",
+  keyClearFailed:
+    "The clipboard was not cleared. The key may still be on it. Try again.",
   /** The no-passkey instruction above the key and the last line (spec 15, task 9; screen 14). */
   noPrfPress: "Save the key and tick the box. Then choose Seal with this key.",
   noPrfOther:

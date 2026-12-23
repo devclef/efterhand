@@ -9,11 +9,14 @@ import { formatLocalDateTime, formatRemaining } from "./format";
 import { goToLetterReady } from "./clock";
 import styles from "./live.module.css";
 import { startRemainingTimer } from "./remaining-timer";
+import { copyText } from "./seal-step/clipboard";
 import { INITIAL_KEEP_GATE, keepGateReducer, keepNeedsLeaveGuard } from "./seal-step/keep-gate";
 import { KeepConfirm } from "./seal-step/KeepConfirm";
 import { useLeaveGuard } from "./seal-step/leave-guard";
 import { SealedKeepsakes } from "./SealedKeepsakes";
 import type { SealState } from "./seal-machine";
+
+export { copyText };
 
 /**
  * The sealed view, the Keep step of the Seal_Page (spec 06-lock-and-unlock,
@@ -66,23 +69,6 @@ export interface SealedViewProps {
    * or when the key is no longer held.
    */
   getBackupKeyText?: () => string | null;
-}
-
-/**
- * Copies `text` and says whether it worked. False when the browser has no
- * clipboard (as on a page without HTTPS), refuses the write, or throws.
- */
-export async function copyText(
-  clipboard: Pick<Clipboard, "writeText"> | undefined,
-  text: string,
-): Promise<boolean> {
-  if (!clipboard) return false;
-  try {
-    await clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function SealedView({
