@@ -40,6 +40,7 @@ import {
   type PayloadV2,
 } from "../seal-format";
 import { isRpId } from "../seal-format/v1/header";
+import { concatBytes, sameBytes, toArrayBufferView, zero } from "./bytes";
 import { deriveBackupKek, derivePasskeyKek } from "./kdf";
 import type { BackupKeyBytes, OpenError, SealErrorDetail } from "./errors";
 
@@ -127,50 +128,11 @@ type HeaderWithoutCiphertext =
   | Omit<EnvelopeV1, "payloadCiphertext">
   | Omit<EnvelopeV2, "payloadCiphertext">;
 
-/**
- * Copy bytes into a fresh `ArrayBuffer`-backed view. WebCrypto's typings want a
- * `BufferSource` whose buffer is an `ArrayBuffer`, not a possibly-shared
- * `ArrayBufferLike`, so the copy guarantees the right backing store.
- */
-function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(bytes.length);
-  out.set(bytes);
-  return out;
-}
-
-/** Concatenate byte arrays into one fresh `ArrayBuffer`-backed view. */
-function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const p of parts) {
-    out.set(p, offset);
-    offset += p.length;
-  }
-  return out;
-}
-
 /** A fresh random nonce of the AES-GCM nonce length. */
 function randomNonce(): Uint8Array<ArrayBuffer> {
   const nonce = new Uint8Array(GCM_NONCE_BYTES);
   globalThis.crypto.getRandomValues(nonce);
   return nonce;
-}
-
-/** Best-effort zero of sensitive bytes before they go out of scope. */
-function zero(bytes: Uint8Array): void {
-  bytes.fill(0);
-}
-
-/** Constant-time equality of two byte arrays of any length. */
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
 }
 
 /** The AAD for a wrap: `letterId ‖ utf8(factor)`. */

@@ -11,6 +11,7 @@
 // result of the PRF check decides.
 
 import { PortError } from "./authenticator-port";
+import { sameBytes } from "./bytes";
 import type {
   AuthenticatorPort,
   PortCreateOptions,
@@ -79,15 +80,6 @@ function portErrorReason(error: unknown): "cancelled" | "failed" {
   return error instanceof PortError && error.kind === "cancelled"
     ? "cancelled"
     : "failed";
-}
-
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
 }
 
 /** Options for a `get` call with one allowed credential and a fresh challenge. */

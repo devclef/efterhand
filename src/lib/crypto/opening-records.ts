@@ -24,6 +24,7 @@
 // no `node:` module and nothing from src/lib/db.
 
 import { canonicalize, decodeBase64url, encodeBase64url } from "../seal-format";
+import { concatBytes, toArrayBufferView } from "./bytes";
 
 const GCM_NONCE_BYTES = 12;
 
@@ -36,30 +37,6 @@ export interface OpeningRecord {
   ciphertext: string;
   /** The 12-byte GCM nonce as base64url. */
   nonce: string;
-}
-
-/**
- * Copy bytes into a fresh `ArrayBuffer`-backed view. WebCrypto's typings want a
- * `BufferSource` whose buffer is an `ArrayBuffer`, not a possibly-shared
- * `ArrayBufferLike`, so the copy guarantees the right backing store.
- */
-function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(bytes.length);
-  out.set(bytes);
-  return out;
-}
-
-/** Concatenate byte arrays into one fresh `ArrayBuffer`-backed view. */
-function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const p of parts) {
-    out.set(p, offset);
-    offset += p.length;
-  }
-  return out;
 }
 
 /** A fresh random nonce of the AES-GCM nonce length. */

@@ -47,6 +47,7 @@ import {
   type EnvelopeV1,
   type EnvelopeV2,
 } from "../seal-format";
+import { concatBytes, toArrayBufferView, zero } from "./bytes";
 import { deriveBackupKek, deriveOpeningKey, derivePasskeyKek } from "./kdf";
 import type { BackupKeyBytes, OpenError, OpenResult } from "./errors";
 
@@ -78,35 +79,6 @@ export interface OpenInput {
 /** Build a failed `OpenResult` from an `OpenError`. */
 function fail(error: OpenError): OpenResult {
   return { ok: false, error };
-}
-
-/**
- * Copy bytes into a fresh `ArrayBuffer`-backed view. WebCrypto's typings want a
- * `BufferSource` whose buffer is an `ArrayBuffer`, not a possibly-shared
- * `ArrayBufferLike`, so the copy guarantees the right backing store.
- */
-function toArrayBufferView(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(bytes.length);
-  out.set(bytes);
-  return out;
-}
-
-/** Concatenate byte arrays into one fresh `ArrayBuffer`-backed view. */
-function concatBytes(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const p of parts) {
-    out.set(p, offset);
-    offset += p.length;
-  }
-  return out;
-}
-
-/** Best-effort zero of sensitive bytes before they go out of scope. */
-function zero(bytes: Uint8Array): void {
-  bytes.fill(0);
 }
 
 /**
