@@ -184,7 +184,7 @@ These are also covered on [How it is sealed](https://revenant.devclef.se/how-it-
 
 ## Stack, local run and deployment
 
-TypeScript, Next.js (App Router), PostgreSQL with Drizzle, WebCrypto and WebAuthn in the browser, Zod, Vitest with fast-check. One Docker image (`ghcr.io/devclef/revenant`) and a Helm chart with its own Postgres in `deploy/helm/revenant`.
+TypeScript, Next.js (App Router), PostgreSQL with Drizzle, WebCrypto and WebAuthn in the browser, Zod, Vitest with fast-check. One Docker image (`ghcr.io/devclef/revenant`) and a Helm chart with its own Postgres in `deploy/helm/efterhand`.
 
 Run these steps in order from the repository root. They need Node.js 22 (the line the Dockerfile uses), npm, and Docker.
 

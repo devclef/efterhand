@@ -35,7 +35,10 @@ const valuesYaml = readFileSync(join(CHART, "values.yaml"), "utf8");
 function topLevel(text: string, key: string): string | undefined {
   const match = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(text);
   if (!match) return undefined;
-  return match[1].trim().replace(/^"(.*)"$/, "$1").replace(/^'(.*)'$/, "$1");
+  return match[1]
+    .trim()
+    .replace(/^"(.*)"$/, "$1")
+    .replace(/^'(.*)'$/, "$1");
 }
 
 // Every file under templates/, with its path relative to the chart.
@@ -93,6 +96,37 @@ describe("values.yaml defaults", () => {
         new RegExp(`^# -- .*\\n(?:#.*\\n)*${key}:`, "m"),
       );
     }
+  });
+});
+
+describe("tracked files", () => {
+  // Owner-only paths (.kiro/, .github/, docs/, scripts/check.sh) may still
+  // name the old chart path; every other tracked file must not. The needle is
+  // split so this file does not match itself.
+  it("name no old chart path outside owner-only paths", () => {
+    const needle = ["deploy", "helm", "revenant"].join("/");
+    const result = spawnSync(
+      "git",
+      [
+        "grep",
+        "-n",
+        "--fixed-strings",
+        needle,
+        "--",
+        ":!.kiro",
+        ":!.github",
+        ":!docs",
+        ":!scripts/check.sh",
+      ],
+      {
+        encoding: "utf8",
+        cwd: fileURLToPath(new URL("../..", import.meta.url)),
+      },
+    );
+    // git grep exits 1 when nothing matches and 0 when something does.
+    expect(result.error).toBeUndefined();
+    expect(result.stdout).toBe("");
+    expect(result.status).toBe(1);
   });
 });
 
