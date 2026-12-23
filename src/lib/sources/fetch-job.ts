@@ -18,6 +18,7 @@ import type { FigureFile } from "@/lib/figures/types";
 import { SourceError } from "./errors";
 import { FETCH_TIMEOUT_MS } from "./fetcher";
 import type { FreshSeries } from "./refresh";
+import type { SourceGap } from "./types";
 import { validateFreshSeries } from "./validate";
 
 // The 30 s limit lives in fetcher.ts, the one place that defines downloads.
@@ -73,8 +74,69 @@ export interface FigureStore {
   seedFrom(rows: readonly FigureRow[]): Promise<void>;
 }
 
+/**
+ * One series as an adapter hands it to the job: the fresh series, plus the
+ * gaps the source reported for it (periods it covers with no usable number).
+ * Gaps are recorded in the run row's `reason`, never filled.
+ */
+export interface FetchedSeries extends FreshSeries {
+  gaps?: readonly SourceGap[];
+}
+
 /** Fetches one series' figures. A thrown error is a failure of that series. */
-export type SeriesAdapter = () => Promise<FreshSeries>;
+export type SeriesAdapter = () => Promise<FetchedSeries>;
+
+/**
+ * Raised by a Bulletin adapter when the header key was found in a different
+ * column from the one its catalogue `series_id` declares (R4.4). The series
+ * fails and nothing from it is stored. `catalogueLetter` is `none` when the
+ * catalogue text names no column for the key.
+ */
+export class ColumnMovedError extends Error {
+  constructor(
+    readonly key: string,
+    readonly catalogueLetter: string,
+    readonly foundLetter: string,
+  ) {
+    super(`column moved: ${key} catalogue ${catalogueLetter} found ${foundLetter}`);
+    this.name = "ColumnMovedError";
+  }
+}
+
+/** The `figure_fetch_runs.reason` limit (check `figure_fetch_runs_reason_len`). */
+export const REASON_MAX_CHARS = 200;
+
+/**
+ * The run row reason with the source's gaps added, in this fixed form:
+ *
+ *     <reason>; gaps=<count>: <period> <gap reason>, <period> <gap reason>
+ *
+ * for example `none; gaps=2: 2026-11-03 no_number, 2026-11-10 not_a_number`.
+ * Gaps are listed in the order the adapter gave them. When the list would pass
+ * {@link REASON_MAX_CHARS}, the entries that do not fit are dropped and `, ...`
+ * ends the list; the count always stays whole. No gaps returns `reason`
+ * unchanged. The gaps go into this text because the run row has no gap column,
+ * and adding one would need a migration.
+ */
+export function reasonWithGaps(
+  reason: string,
+  gaps: readonly SourceGap[] | undefined,
+): string {
+  if (gaps === undefined || gaps.length === 0) return reason;
+  const head = `${reason}; gaps=${gaps.length}`;
+  const more = ", ...";
+  let text = `${head}:`;
+  for (let i = 0; i < gaps.length; i += 1) {
+    const entry = `${i === 0 ? " " : ", "}${gaps[i].period} ${gaps[i].reason}`;
+    const last = i === gaps.length - 1;
+    const room = REASON_MAX_CHARS - (last ? 0 : more.length);
+    if (text.length + entry.length > room) {
+      return i === 0 ? head : `${text}${more}`;
+    }
+    text += entry;
+  }
+  return text;
+}
 
 export interface FetchJobDeps {
   store: FigureStore;
@@ -99,7 +161,12 @@ export interface SeriesOutcome {
   outcome: "stored" | "no_new_period" | "failed";
   added: number;
   revisions: number;
-  /** A fixed token: `none` for stored, otherwise see {@link failureReason}. */
+  /**
+   * A fixed token: `none` for stored, `no new period`, or a failure token (see
+   * {@link failureReason}). A series that did not fail has its source gaps
+   * appended (see {@link reasonWithGaps}); a failed series keeps its failure
+   * token alone.
+   */
   reason: string;
 }
 
@@ -127,11 +194,13 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
 
 /**
  * The fixed reason token for a failed download. Only these tokens reach the log:
- * `timeout`, `http <status>`, `request failed`, `empty`, `parse`, or a validation
+ * `timeout`, `http <status>`, `request failed`, `empty`, `parse`,
+ * `column moved: <KEY> catalogue <LETTER|none> found <LETTER>`, or a validation
  * token (`malformed <field>`, `malformed period`, `malformed value`).
  */
 export function failureReason(err: unknown): string {
   if (err instanceof JobTimeout) return "timeout";
+  if (err instanceof ColumnMovedError) return err.message;
   if (err instanceof SourceError) {
     switch (err.kind) {
       case "auth_required":
@@ -214,7 +283,7 @@ async function attemptSeries(
 ): Promise<SeriesOutcome> {
   const adapter = deps.adapters[metric.id];
 
-  let fresh: FreshSeries;
+  let fresh: FetchedSeries;
   try {
     if (adapter === undefined) throw new Error("no adapter");
     fresh = await withDeadline(
@@ -238,8 +307,8 @@ async function attemptSeries(
       rowsFor(metric, fresh),
     );
     return inserted > 0
-      ? { metricId: metric.id, outcome: "stored", added: inserted, revisions, reason: "none" }
-      : { metricId: metric.id, outcome: "no_new_period", added: 0, revisions: 0, reason: "no new period" };
+      ? { metricId: metric.id, outcome: "stored", added: inserted, revisions, reason: reasonWithGaps("none", fresh.gaps) }
+      : { metricId: metric.id, outcome: "no_new_period", added: 0, revisions: 0, reason: reasonWithGaps("no new period", fresh.gaps) };
   } catch {
     return failedFor(metric.id, "database");
   }
