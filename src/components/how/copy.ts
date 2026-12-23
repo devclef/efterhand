@@ -6,6 +6,8 @@
 //
 // Plain readonly constants only. No JSX lives here.
 
+import { BRAND } from "@/lib/brand";
+
 export type HowSection = {
   /** Stable key for React lists and tests. */
   readonly id: string;
@@ -22,7 +24,7 @@ export const HOW_COPY = {
   /** The column headers of the Seal_Mapping table, which opens the page. */
   mappingHeaders: {
     seal: "The wax seal",
-    revenant: "Revenant",
+    product: BRAND.name,
   },
 
   sections: [
@@ -39,12 +41,12 @@ export const HOW_COPY = {
     {
       id: "two-ways-in",
       title: "Two ways in",
-      body: "Your passkey and your backup key can each open the letter, but only after the opening date. Neither opens it before. A lost passkey with no backup key means the letter is lost, and Revenant cannot recover it.",
+      body: `Your passkey and your backup key can each open the letter, but only after the opening date. Neither opens it before. A lost passkey with no backup key means the letter is lost, and ${BRAND.name} cannot recover it.`,
     },
     {
-      id: "needs-revenant",
-      title: "Opening needs Revenant",
-      body: "To open a letter, this Revenant server must release its time-lock secret. If the service or its database is gone, sealed letters cannot be opened. Keep your letter card and any backup key card, because they are how you find the letter again.",
+      id: "needs-server",
+      title: `Opening needs ${BRAND.name}`,
+      body: `To open a letter, this ${BRAND.name} server must release its time-lock secret. If the service or its database is gone, sealed letters cannot be opened. Keep your letter card and any backup key card, because they are how you find the letter again.`,
     },
     {
       id: "fingerprint",
@@ -54,7 +56,7 @@ export const HOW_COPY = {
     {
       id: "test-letters",
       title: "Test letters",
-      body: "Letters sealed on revenant.devclef.se count as test letters. If Revenant moves to another domain, those letters can be opened only on revenant.devclef.se or with their backup key, because passkeys are tied to the domain they were made on.",
+      body: `Letters sealed on this site count as test letters. If ${BRAND.name} moves to another domain, those letters can be opened only on the domain they were sealed on or with their backup key. Passkeys are tied to the domain they were made on.`,
     },
   ] as const satisfies readonly HowSection[],
 

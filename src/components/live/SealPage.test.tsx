@@ -81,8 +81,8 @@ describe("SealPage on first load", () => {
   it("puts the Write step's occasion control inside the data-seal-mode root", () => {
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
     // The QA walks read this marker, so it stays on the page root.
@@ -97,8 +97,8 @@ describe("SealPage on first load", () => {
   it("holds no validation message, including the date (spec 09, A4.4)", () => {
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
     expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
@@ -159,8 +159,8 @@ describe("the Sealing_Flow step order", () => {
 
 describe("SealPage has exactly one h1 per step", () => {
   const base = {
-    rpId: "revenant.devclef.se",
-    appOrigin: "https://revenant.devclef.se",
+    rpId: "letters.example",
+    appOrigin: "https://letters.example",
   };
 
   afterEach(() => {
@@ -198,8 +198,8 @@ describe("SealPage passes each figure's value and source into the picker", () =>
 
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
 
@@ -232,8 +232,8 @@ describe("SealPage passes each figure's value and source into the picker", () =>
 
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
 
@@ -242,7 +242,7 @@ describe("SealPage passes each figure's value and source into the picker", () =>
 });
 
 describe("SealPage Write step wording (spec 11, L4.3)", () => {
-  const base = { rpId: "revenant.devclef.se", appOrigin: "https://revenant.devclef.se" };
+  const base = { rpId: "letters.example", appOrigin: "https://letters.example" };
 
   it("carries no retired starter phrase or time word on the Write step", () => {
     const html = renderToStaticMarkup(createElement(SealPage, base));
@@ -299,8 +299,8 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
     flowStub.state = { tag: "write" };
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
     expect(html).toContain("data-backup-only-start");
@@ -313,8 +313,8 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
       flowStub.state = { tag: "fallback_key", origin, passkeyCreated: false };
       const html = renderToStaticMarkup(
         createElement(SealPage, {
-          rpId: "revenant.devclef.se",
-          appOrigin: "https://revenant.devclef.se",
+          rpId: "letters.example",
+          appOrigin: "https://letters.example",
           }),
       );
       expect(html.split("<h1").length - 1, origin).toBe(1);
@@ -339,8 +339,8 @@ describe("SealPage shows the Seal_Button only on the Press the seal step (spec 2
     pageStub.step = step;
     return renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
       }),
     );
   }

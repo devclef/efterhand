@@ -17,7 +17,7 @@ import styles from "./reveal.module.css";
  * The still-sealed view (R7.2). Shown when the letter exists but has not opened
  * yet: `GET /api/letters/{id}` returned `sealed`, or the secret route returned
  * 403. It reveals nothing about the contents -- only the opening date and the
- * time remaining, in Revenant's voice (tone.md: "an envelope on a mantelpiece").
+ * time remaining, in the app's voice (tone.md: "an envelope on a mantelpiece").
  *
  * The opening instant (`opensAt`) is a UTC `Z` string from the server. The
  * displayed date comes from the one letter-date module in the browser's own zone,

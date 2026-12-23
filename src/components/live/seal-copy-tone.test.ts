@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { toneProblems } from "@/components/copy-tone";
+import { BRAND } from "@/lib/brand";
 
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { PRESS_COPY } from "./press/copy";
@@ -74,7 +75,7 @@ describe("Seal_Button and press copy (spec 20, design 1.5)", () => {
 describe("the lost-key warning (spec 21, A2)", () => {
   it("keeps fallbackWarning word for word, with no may or might", () => {
     expect(LIVE_COPY.fallbackWarning).toBe(
-      "A lost key means a lost letter. Revenant cannot recover it.",
+      `A lost key means a lost letter. ${BRAND.name} cannot recover it.`,
     );
   });
 
@@ -85,7 +86,7 @@ describe("the lost-key warning (spec 21, A2)", () => {
       ...Object.values(REAL_COPY),
     ].map((value) => JSON.stringify(value));
     for (const value of values) {
-      expect(value.toLowerCase()).not.toContain("revenant demo");
+      expect(value.toLowerCase()).not.toContain(`${BRAND.name} demo`.toLowerCase());
     }
   });
 });

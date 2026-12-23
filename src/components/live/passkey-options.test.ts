@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const loadPasskey = () => import("@/lib/crypto/passkey");
 const loadFake = () => import("@/lib/crypto/testing/fake-authenticator");
 
-const RP_ID = "revenant.devclef.se";
+const RP_ID = "letters.example";
 
 const FORBIDDEN_KEYS = ["authenticatorAttachment", "hints"];
 

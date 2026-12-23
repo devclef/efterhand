@@ -241,7 +241,7 @@ describe("spec 09 Fingerprint copy (C6.4)", () => {
 
 // The reveal shows one honest now
 // line for a failed figures request. "Check your connection" retires, because
-// the request failure is not the reader's connection to fix: Revenant could
+// the request failure is not the reader's connection to fix: the site could
 // not reach a newer figure. The line says so, and it never claims the series
 // is gone (only nowRetired may say "no longer publish").
 describe("nowRequestFailed copy (issue #339, X3)", () => {

@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 /**
  * User-facing strings for the Opening_Flow, its error states, the recall step
  * and all three stages of the reveal. Every word a reader sees in these views
@@ -386,7 +388,7 @@ export const REVEAL_COPY = {
    * longer published, or the series has no figure. The then figure stays with it.
    */
   nowUnavailableMissing:
-    "This figure is no longer published by Revenant. The figure written then is shown with it.",
+    `This figure is no longer published by ${BRAND.name}. The figure written then is shown with it.`,
 
   /**
    * The figures request failed: a network error, a non-2xx status or a body
@@ -397,26 +399,26 @@ export const REVEAL_COPY = {
   nowRequestFailed: "No newer figure could be reached for this series.",
 
   /**
-   * The series is no longer in Revenant's catalogue or published, so the figure
+   * The series is no longer in the app's catalogue or published, so the figure
    * is missing from the figures response. Only this string may say "no longer
    * published" (issue #250, A3.1).
    */
   nowRetired:
-    "Revenant no longer publishes this series. The sealed figure is shown on its own.",
+    `${BRAND.name} no longer publishes this series. The sealed figure is shown on its own.`,
 
   /**
    * The series is in the catalogue but has no figure yet (A3.2). It never says
    * the series is gone.
    */
   nowNotYet:
-    "Revenant hasn't fetched a figure for this series yet. The sealed figure is shown on its own.",
+    `${BRAND.name} hasn't fetched a figure for this series yet. The sealed figure is shown on its own.`,
 
   /**
    * The now figure is a bundled fallback, not a stored one (A3.3). `{date}` is
    * the figure's retrieved date in UTC.
    */
   fallbackNote:
-    "Revenant hasn't fetched a newer figure yet. This one was retrieved {date}.",
+    `${BRAND.name} hasn't fetched a newer figure yet. This one was retrieved {date}.`,
 
   /**
    * The Same_Period_Line on a live or real letter whose sealed period is a day

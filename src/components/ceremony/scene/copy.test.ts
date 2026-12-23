@@ -6,6 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import { BRAND } from "@/lib/brand";
+
 import { SCENE_COPY } from "./copy";
 
 /** Every string value in the object, keyed by a readable path. */
@@ -36,7 +38,7 @@ describe("SCENE_COPY is exact (Property 23)", () => {
   });
 
   it("holds the wordmark and the demo chip", () => {
-    expect(SCENE_COPY.wordmark).toBe("revenant");
+    expect(SCENE_COPY.wordmark).toBe(BRAND.wordmark);
     expect(SCENE_COPY.demoChip).toBe("Demo");
   });
 

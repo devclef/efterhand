@@ -22,7 +22,7 @@ import {
   type PasskeyHeader,
 } from "./unlock";
 
-const RP_ID = "revenant.devclef.se";
+const RP_ID = "letters.example";
 
 /** The real passkey module, loaded dynamically. */
 async function loadPasskey() {

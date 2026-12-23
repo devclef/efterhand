@@ -41,7 +41,7 @@ const inputArb: fc.Arbitrary<IcsInput> = fc.record({
   link: textArb,
   summary: textArb,
   description: textArb,
-  domain: fc.constantFrom("revenant.devclef.se", "localhost:3000"),
+  domain: fc.constantFrom("letters.example", "localhost:3000"),
   dtstamp: instantArb,
 });
 

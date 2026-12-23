@@ -11,7 +11,7 @@ import { qrPath } from "./qr-svg";
 import { escapeXml, letterCardSvg } from "./letter-card-svg";
 import { formatFingerprint } from "@/lib/seal-format";
 
-const LINK = "https://revenant.devclef.se/l/k7q2m9x4p1";
+const LINK = "https://letters.example/l/k7q2m9x4p1";
 const HASH = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 // 64 lowercase hex characters, the shape of an envelope hash.

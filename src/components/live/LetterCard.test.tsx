@@ -14,7 +14,7 @@ import { formatLocalDateTime } from "./format";
 import { LetterCard } from "./LetterCard";
 import styles from "./live.module.css";
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123DEF456ghi789jk";
 const OPENS_AT = "2026-11-02T12:00:00.000Z";
 const ENVELOPE_HASH =

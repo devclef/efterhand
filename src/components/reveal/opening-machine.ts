@@ -212,7 +212,7 @@ function emptyDraft(): Draft {
  */
 function enterRecall(opened: Opened): FlowState {
   // More text questions than a Recall_Record_V2 can hold (C3.9) means the
-  // payload is not one Revenant sealed. Show the invalid payload error, with
+  // payload is not one the app sealed. Show the invalid payload error, with
   // no question and no draft.
   const textQuestions = opened.payload.recall_questions.filter(
     (question) => question.answer_type === "text",

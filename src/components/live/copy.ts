@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 /**
  * User-facing strings for the Seal_Page and the Letter_Page pieces that share
  * its copy file. Every string a reader sees comes from here
@@ -55,7 +57,7 @@ export const LIVE_COPY = {
   figurePeriod: "Period: {period}",
   /** The Picker_Note: shown once above the picker list when any figure is a fallback (spec 12 K3.1). */
   pickerNote:
-    "Revenant hasn't fetched newer figures yet. Each figure below shows the date it was retrieved.",
+    `${BRAND.name} hasn't fetched newer figures yet. Each figure below shows the date it was retrieved.`,
   /** The retrieved date on a fallback row, as a Short_Date (spec 12 K2.4). `{date}` is the Short_Date. */
   pickerRetrieved: "Retrieved {date}",
   /** The period on a picker row, as a Short_Date or the period's own form (spec 12 K2.4). `{period}` is that text. */
@@ -82,7 +84,7 @@ export const LIVE_COPY = {
   crossDevice:
     'A passkey may not work on a device from a different ecosystem. To open this letter, use a device that has the passkey, or your computer\'s "use a phone" option.',
   warning:
-    "A lost or deleted passkey means this letter can never be opened, unless you also keep its backup key. Revenant cannot recover it.",
+    `A lost or deleted passkey means this letter can never be opened, unless you also keep its backup key. ${BRAND.name} cannot recover it.`,
   warningLabel:
     "I understand that a lost or deleted passkey means this letter can never be opened, unless I keep its backup key.",
   createButton: "Press the seal with your passkey",
@@ -121,7 +123,7 @@ export const LIVE_COPY = {
     "Sealing your own letter is not available on this server. Go back to the home page.",
   cannotLockTitle: "This device cannot lock a letter with a passkey",
   cannotLockBody:
-    "Your letter has not been sealed, and none of its text was sent to Revenant. Seal it with a backup key instead.",
+    `Your letter has not been sealed, and none of its text was sent to ${BRAND.name}. Seal it with a backup key instead.`,
   cannotLockNext1:
     "Try another device or browser. If your browser offers it, choose the option to use a phone or tablet.",
   cannotLockNext2:
@@ -141,7 +143,7 @@ export const LIVE_COPY = {
   fallbackTitle: "Your backup key",
   fallbackIntro:
     "This key is the only way to open this letter. Save it somewhere safe.",
-  fallbackWarning: "A lost key means a lost letter. Revenant cannot recover it.",
+  fallbackWarning: `A lost key means a lost letter. ${BRAND.name} cannot recover it.`,
   copyKey: "Copy",
   copied: "Copied",
   /** The no-passkey instruction above the key and the last line (spec 15, task 9; screen 14). */
@@ -223,7 +225,7 @@ export const LIVE_COPY = {
   printCard: "Print or save as PDF",
   downloadIcs: "Add to your calendar",
   icsSummary: "Your letter opens",
-  icsDescription: "Open your Revenant letter: {link}",
+  icsDescription: `Open your ${BRAND.name} letter: {link}`,
   backupCardOption: "Also make a backup key card",
   backupCardOptionHint:
     "A backup key opens the letter on its own after the opening date. Keep it like a house key.",
@@ -270,7 +272,7 @@ export const LIVE_COPY = {
   selfReportedTitle: "Your own numbers",
   /** Explains the group: sealed as typed, labelled self-reported, never official. */
   selfReportedHint:
-    "Add numbers only you know, such as your own rent. They are sealed as you type them and labelled self-reported. Revenant does not check them against any source.",
+    `Add numbers only you know, such as your own rent. They are sealed as you type them and labelled self-reported. ${BRAND.name} does not check them against any source.`,
   selfReportedAdd: "Add a number of your own",
   /** The label on each own-number Receipt_Row. Own numbers are never official. */
   selfReportedTag: "self-reported",
@@ -311,11 +313,12 @@ export const REAL_COPY = {
     "Your letter opens at midnight on this date. It must be at least three months after you seal it. You cannot change the date once it is sealed.",
   dateChosen: "Opens at midnight on {date}, in your time zone.",
   utcFallback: "It opens at midnight UTC.",
-  passkeyUserName: "Revenant letter · opens {date}",
+  /** The passkey user name. The wording lives in the brand module. */
+  passkeyUserName: BRAND.passkey.userName("{date}"),
   tooEarly:
     "That date is too soon. A letter must open at least three months after it is sealed. Choose a later date and try again. Nothing was sealed, and your letter is still here.",
   invalidDate:
-    "Revenant could not seal the letter with that date. Choose another date and try again. Nothing was sealed, and your letter is still here.",
+    `${BRAND.name} could not seal the letter with that date. Choose another date and try again. Nothing was sealed, and your letter is still here.`,
   dateMissing: "Choose an opening date before you seal.",
   stillSealed: "This letter is still sealed.",
   /**
@@ -340,12 +343,12 @@ export const REAL_COPY = {
   /** The cannot-lock screen note about a passkey this device may have created. */
   passkeyDeleteNote:
     "If your device created a passkey for this letter, you can delete it from your passkey manager.",
-  /** The failed screen when the device clock is too far from Revenant's clock. */
+  /** The failed screen when the device clock is too far from the server's clock. */
   clockBody:
-    "Your device clock differs from Revenant's clock by too much. Nothing was sealed. Check your device time and try again.",
+    `Your device clock differs from ${BRAND.name}'s clock by too much. Nothing was sealed. Check your device time and try again.`,
   /** The failed screen when the server is busy. */
   busyBody:
-    "Revenant is busy right now. Nothing was sealed. Try again later. Your letter is still here.",
+    `${BRAND.name} is busy right now. Nothing was sealed. Try again later. Your letter is still here.`,
 } as const;
 
 /** The short field names used in the partly filled row message (selfReportedMissing). */

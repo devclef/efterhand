@@ -14,7 +14,7 @@ import styles from "./live.module.css";
 import { SealedKeepsakes } from "./SealedKeepsakes";
 import { SealedView, type SealedState } from "./SealedView";
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123DEF456ghi789jk";
 const NOW_MS = Date.parse("2026-11-02T12:00:00.000Z");
 const OPENS_AT = "2026-11-02T13:00:00.000Z";

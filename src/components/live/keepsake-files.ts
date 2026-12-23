@@ -4,6 +4,7 @@
 // handler, and it holds the letter link and fixed event text only. It never
 // holds letter text, figures or a key.
 
+import { BRAND } from "@/lib/brand";
 import { buildIcs } from "@/lib/ics";
 
 import { LIVE_COPY } from "./copy";
@@ -18,7 +19,7 @@ export function domainOf(appOrigin: string): string {
   try {
     return new URL(appOrigin).host;
   } catch {
-    return "revenant";
+    return BRAND.fileSlug;
   }
 }
 
@@ -45,9 +46,19 @@ export function buildKeepsakeIcs(input: KeepsakeIcsInput): string {
   });
 }
 
-/** A file name that holds only letters, digits and hyphens. */
+/** The letter id with only its letters, digits and hyphens, safe in a file name. */
+function fileSafeId(letterId: string): string {
+  return letterId.replace(/[^A-Za-z0-9-]/g, "");
+}
+
+/** The file name of the calendar file. */
 export function icsFileName(letterId: string): string {
-  return `revenant-letter-${letterId.replace(/[^A-Za-z0-9-]/g, "")}.ics`;
+  return `${BRAND.fileSlug}-letter-${fileSafeId(letterId)}.ics`;
+}
+
+/** The file name of the letter card image. */
+export function letterCardFileName(letterId: string): string {
+  return `${BRAND.fileSlug}-letter-card-${fileSafeId(letterId)}.svg`;
 }
 
 /** The browser calls a download needs. A test passes fakes; the page uses the real ones. */

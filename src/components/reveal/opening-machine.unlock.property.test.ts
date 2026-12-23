@@ -36,7 +36,7 @@ const SEALED = { ciphertext: "c", nonce: "n" } as never;
 const DRAFTS = {} as never;
 
 const UNLOCK_INFO: UnlockInfo = {
-  passkey: { rpId: "revenant.devclef.se" },
+  passkey: { rpId: "letters.example" },
   backup: true,
 };
 
@@ -64,7 +64,7 @@ const NO_OPENED_TAGS = new Set<FlowState["tag"]>([
 // --- arbitraries -------------------------------------------------------------
 
 const unlockArb: fc.Arbitrary<UnlockInfo> = fc.record({
-  passkey: fc.option(fc.record({ rpId: fc.constant("revenant.devclef.se") }), {
+  passkey: fc.option(fc.record({ rpId: fc.constant("letters.example") }), {
     nil: null,
   }),
   backup: fc.boolean(),

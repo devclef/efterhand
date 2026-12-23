@@ -7,6 +7,7 @@
 // Plain readonly constants only. No JSX lives here.
 
 import { REVEAL_COPY } from "@/components/reveal/copy";
+import { BRAND } from "@/lib/brand";
 
 export const SCENE_COPY = {
   /**
@@ -22,7 +23,7 @@ export const SCENE_COPY = {
   },
 
   /** The wordmark in the Top_Bar, shown in capitals by CSS. */
-  wordmark: "revenant",
+  wordmark: BRAND.wordmark,
 
   /** The chip beside the wordmark that marks the demo, shown in capitals by CSS. */
   demoChip: "Demo",

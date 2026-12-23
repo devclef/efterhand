@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { BRAND } from "@/lib/brand";
 import { opensAtFor } from "@/lib/seal-format";
 
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
@@ -36,7 +37,7 @@ function makeDeps(api: SealApi, overrides: Partial<Record<string, unknown>> = {}
     crypto: crypto as unknown as SealDeps["crypto"],
     port: {} as SealDeps["port"],
     api,
-    rpId: "revenant.devclef.se",
+    rpId: "letters.example",
     now: () => NOW,
   } satisfies SealDeps;
   return { deps, sealLetter, createPasskey };
@@ -150,8 +151,8 @@ describe("the passkey name", () => {
     const { deps, createPasskey } = makeDeps(unused);
     await pressCreate(deps, REAL_COPY.passkeyUserName.replace("{date}", "12 May 2027"));
     expect(createPasskey).toHaveBeenCalledWith(deps.port, {
-      rpId: "revenant.devclef.se",
-      userName: "Revenant letter · opens 12 May 2027",
+      rpId: "letters.example",
+      userName: BRAND.passkey.userName("12 May 2027"),
     });
   });
 });

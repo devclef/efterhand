@@ -11,7 +11,7 @@
  *
  * A letter's opening and sealing dates are shown in the letter's own zone
  * (`formatLetterDate` with the `LetterZone` from `letterZoneFor`), so the date
- * reads the same for every viewer. A `retrieved_at` is an instant of Revenant's
+ * reads the same for every viewer. A `retrieved_at` is an instant of the server's
  * fetch, not a letter-zone date, so it always uses UTC.
  */
 
@@ -215,7 +215,7 @@ export function letterZoneFor(
 
 /**
  * Whether `ms` is 00:00 of some calendar day in `timeZone`. Uses the hour and
- * minute parts in that zone; a zone Revenant cannot resolve reads as not
+ * minute parts in that zone; a zone the app cannot resolve reads as not
  * midnight, so the caller falls back to a derived offset.
  */
 function isLocalMidnight(ms: number, timeZone: string): boolean {

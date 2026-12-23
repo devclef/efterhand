@@ -7,13 +7,15 @@
 // folded at 75 octets (counted in UTF-8) with CRLF plus one space. Folding
 // never splits a multi-byte character.
 
+import { BRAND } from "@/lib/brand";
+
 /** Length of the calendar event, from the opening time (design constant). */
 export const ICS_EVENT_MINUTES = 15;
 
 /** Trigger for the reminder alarm: fire at the start of the event. */
 export const ICS_ALARM_TRIGGER = "PT0S";
 
-const PRODID = "-//Revenant//Letter//EN";
+const PRODID = `-//${BRAND.name}//Letter//EN`;
 const MAX_LINE_OCTETS = 75;
 const ENCODER = new TextEncoder();
 

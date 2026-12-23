@@ -98,7 +98,7 @@ const FLOW_STATES: Array<{ name: string; state: FlowState; stage: Stage }> = [
       tag: "awaiting_key",
       envelope: {},
       envelopeHash: "h",
-      unlock: { passkey: { rpId: "revenant.devclef.se" }, backup: true },
+      unlock: { passkey: { rpId: "letters.example" }, backup: true },
       notice: null,
     },
     stage: "envelope",
