@@ -3,9 +3,10 @@
 // `download` is the one place that applies the allowed-host rule and maps every
 // HTTP and transport outcome onto a SourceError with a fixed, neutral message.
 // Every case here uses a stub Fetcher, so no test touches the network. The real
-// `defaultFetcher` is inspected structurally (it must set no header, credential
-// or cookie). Its timeout tests call it, with the global `fetch` replaced by a
-// stub that only settles on abort, so still no request leaves the process.
+// `defaultFetcher` is inspected structurally (it must set no credential or
+// cookie, and only the User-Agent header). Its timeout, User-Agent, size-cap and
+// abort tests call it with the global `fetch` replaced by a stub, so still no
+// request leaves the process. The bodies are filler bytes, not figures.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,8 +14,13 @@ import { SourceError } from "./errors";
 import {
   ALLOWED_HOSTS,
   FETCH_TIMEOUT_MS,
+  MAX_BODY_BYTES,
+  RETRY_ATTEMPTS,
+  createFetcher,
   defaultFetcher,
   download,
+  downloadWithRetry,
+  userAgent,
 } from "./fetcher";
 import type { FetchResult, Fetcher } from "./types";
 
@@ -240,9 +246,9 @@ describe("download (R2)", () => {
 
 describe("defaultFetcher (structural, no network)", () => {
   // We must not hit the network here. Instead we read the function's source to
-  // assert it sets no header, credential or cookie and reads no environment
-  // variable. This is a coarse but deterministic check that the real
-  // downloader stays header/credential-free (R2.6).
+  // assert it sets no credential or cookie, sends only the User-Agent header and
+  // reads no environment variable. This is a coarse but deterministic check
+  // that the real downloader stays credential-free (R2.6).
   const source = defaultFetcher.toString();
 
   it("is a function", () => {
@@ -254,8 +260,9 @@ describe("defaultFetcher (structural, no network)", () => {
     expect(source).not.toMatch(/credentials:\s*["']include["']/);
   });
 
-  it("sets no request headers", () => {
-    expect(source).not.toMatch(/\bheaders\b/);
+  it("sets only the User-Agent request header", () => {
+    expect(source).toMatch(/headers:\s*\{\s*"User-Agent":\s*\w+\s*\}/);
+    expect(source).not.toMatch(/authorization/i);
   });
 
   it("sets no cookie", () => {
@@ -319,7 +326,7 @@ describe("defaultFetcher timeout (no network)", () => {
     hangingFetch();
 
     let settled = false;
-    const pending = defaultFetcher(OK_URL, 5_000).then(
+    const pending = createFetcher({ timeoutMs: 5_000 })(OK_URL).then(
       () => (settled = true),
       () => (settled = true),
     );
@@ -330,5 +337,403 @@ describe("defaultFetcher timeout (no network)", () => {
     await vi.advanceTimersByTimeAsync(1);
     await pending;
     expect(settled).toBe(true);
+  });
+});
+
+// --- The real downloader over a stubbed global fetch --------------------------
+
+interface StubCall {
+  url: string;
+  init: RequestInit;
+}
+
+/** A fake Response: status, final url, headers and a body stream. */
+function fakeResponse(options: {
+  status?: number;
+  url?: string;
+  headers?: Record<string, string>;
+  body: ReadableStream<Uint8Array> | null;
+}) {
+  return {
+    status: options.status ?? 200,
+    url: options.url ?? OK_URL,
+    headers: new Headers(options.headers ?? {}),
+    body: options.body,
+  };
+}
+
+/** A stream of the given chunks, then the end. */
+function streamOf(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
+  let i = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (i < chunks.length) controller.enqueue(chunks[i++]);
+      else controller.close();
+    },
+  });
+}
+
+/** Replace global fetch with one that answers `respond` and records each call. */
+function stubFetch(
+  respond: (call: StubCall) => unknown,
+): { calls: StubCall[] } {
+  const state = { calls: [] as StubCall[] };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const call = { url, init };
+    state.calls.push(call);
+    return respond(call);
+  });
+  return state;
+}
+
+function headerOf(call: StubCall, name: string): string | undefined {
+  const headers = call.init.headers as Record<string, string> | undefined;
+  return headers?.[name];
+}
+
+describe("createFetcher: User-Agent", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("builds the User-Agent from the brand name", () => {
+    expect(userAgent()).toBe("Efterhand figures fetch");
+    expect(userAgent("")).toBe("Efterhand figures fetch");
+    expect(userAgent("  ")).toBe("Efterhand figures fetch");
+  });
+
+  it("appends a contact as (+contact)", () => {
+    expect(userAgent("data@example.test")).toBe(
+      "Efterhand figures fetch (+data@example.test)",
+    );
+  });
+
+  it("drops a contact with a line break or other control character", () => {
+    expect(userAgent("a@example.test\r\nX-Evil: 1")).toBe("Efterhand figures fetch");
+    expect(userAgent("a\u0000b")).toBe("Efterhand figures fetch");
+  });
+
+  it("sends the User-Agent without a contact", async () => {
+    const state = stubFetch(() => fakeResponse({ body: streamOf([bytes(4)]) }));
+    await createFetcher()(OK_URL);
+    expect(headerOf(state.calls[0], "User-Agent")).toBe("Efterhand figures fetch");
+    expect(state.calls[0].init.credentials).toBe("omit");
+  });
+
+  it("sends the User-Agent with a contact", async () => {
+    const state = stubFetch(() => fakeResponse({ body: streamOf([bytes(4)]) }));
+    await createFetcher({ contact: "https://example.test/contact" })(OK_URL);
+    expect(headerOf(state.calls[0], "User-Agent")).toBe(
+      "Efterhand figures fetch (+https://example.test/contact)",
+    );
+  });
+});
+
+describe("createFetcher: body size cap", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("joins streamed chunks into one body", async () => {
+    stubFetch(() =>
+      fakeResponse({ body: streamOf([bytes(3), bytes(5), bytes(2)]) }),
+    );
+    const got = await createFetcher()(OK_URL);
+    expect(got.body.byteLength).toBe(10);
+    expect(got.status).toBe(200);
+    expect(got.url).toBe(OK_URL);
+  });
+
+  it("returns an empty body when the response has none", async () => {
+    stubFetch(() => fakeResponse({ body: null }));
+    const got = await createFetcher()(OK_URL);
+    expect(got.body.byteLength).toBe(0);
+  });
+
+  it("cancels an endless stream once it passes the cap, before reading it all", async () => {
+    const chunk = 1024 * 1024;
+    let pulls = 0;
+    let cancelled = false;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(bytes(chunk));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const state = stubFetch(() => fakeResponse({ body: endless }));
+
+    try {
+      await download(createFetcher(), OK_URL, PUBLISHER);
+      expect.unreachable("download should have thrown");
+    } catch (error) {
+      expect(error).toBeInstanceOf(SourceError);
+      expect((error as SourceError).kind).toBe("unreadable_file");
+    }
+    expect(cancelled).toBe(true);
+    // 20 chunks reach the cap; one more passes it. A little read-ahead is fine.
+    expect(pulls).toBeLessThan(MAX_BODY_BYTES / chunk + 4);
+    expect((state.calls[0].init.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it("refuses early when Content-Length is over the cap, reading nothing", async () => {
+    let pulls = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(bytes(1));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const state = stubFetch(() =>
+      fakeResponse({
+        headers: { "content-length": String(MAX_BODY_BYTES + 1) },
+        body,
+      }),
+    );
+
+    try {
+      await download(createFetcher(), OK_URL, PUBLISHER);
+      expect.unreachable("download should have thrown");
+    } catch (error) {
+      expect((error as SourceError).kind).toBe("unreadable_file");
+    }
+    expect(cancelled).toBe(true);
+    // A stream may pull once to fill its queue on creation; nothing is read past that.
+    expect(pulls).toBeLessThanOrEqual(1);
+    expect((state.calls[0].init.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it("reports wrong_host, not unreadable_file, when an oversized body came from another host", async () => {
+    stubFetch(() =>
+      fakeResponse({
+        url: "https://evil.example.com/big",
+        headers: { "content-length": String(MAX_BODY_BYTES + 1) },
+        body: streamOf([bytes(1)]),
+      }),
+    );
+    try {
+      await download(createFetcher(), OK_URL, PUBLISHER);
+      expect.unreachable("download should have thrown");
+    } catch (error) {
+      expect((error as SourceError).kind).toBe("wrong_host");
+    }
+  });
+});
+
+describe("createFetcher: outside abort signal", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function hanging(): { calls: StubCall[] } {
+    const state = { calls: [] as StubCall[] };
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      state.calls.push({ url, init });
+      return new Promise((_resolve, reject) => {
+        // Like the real fetch: an already-aborted signal rejects at once.
+        if (init.signal?.aborted) reject(new Error("aborted"));
+        init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    });
+    return state;
+  }
+
+  it("aborts the request in flight when the outside signal fires", async () => {
+    vi.useFakeTimers();
+    const state = hanging();
+    const deadline = new AbortController();
+
+    const pending = download(createFetcher(), OK_URL, PUBLISHER, {
+      signal: deadline.signal,
+    }).catch((error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(10);
+    expect(state.calls).toHaveLength(1);
+    deadline.abort();
+
+    const error = await pending;
+    expect(error).toBeInstanceOf(SourceError);
+    expect((error as SourceError).kind).toBe("network");
+    expect((state.calls[0].init.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it("aborts at once when the outside signal has already fired", async () => {
+    const state = hanging();
+    const deadline = new AbortController();
+    deadline.abort();
+    await expect(createFetcher()(OK_URL, { signal: deadline.signal })).rejects.toThrow();
+    expect((state.calls[0].init.signal as AbortSignal).aborted).toBe(true);
+  });
+});
+
+describe("downloadWithRetry", () => {
+  /** A stub Fetcher that plays back `outcomes`, one per call. */
+  function scripted(outcomes: Array<FetchResult | Error>): {
+    fetcher: Fetcher;
+    calls: number;
+  } {
+    const state = { calls: 0, fetcher: undefined as unknown as Fetcher };
+    state.fetcher = async () => {
+      const outcome = outcomes[Math.min(state.calls, outcomes.length - 1)];
+      state.calls += 1;
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    };
+    return state;
+  }
+
+  const ok: FetchResult = { status: 200, url: OK_URL, body: bytes(8) };
+  const status = (s: number, url = OK_URL): FetchResult => ({
+    status: s,
+    url,
+    body: bytes(8),
+  });
+
+  function recordingSleep(): { sleep: (ms: number) => Promise<void>; waits: number[] } {
+    const waits: number[] = [];
+    return { waits, sleep: async (ms: number) => void waits.push(ms) };
+  }
+
+  it("retries a 503 and returns the later success", async () => {
+    const s = scripted([status(503), ok]);
+    const { sleep, waits } = recordingSleep();
+    const got = await downloadWithRetry(s.fetcher, OK_URL, PUBLISHER, { sleep });
+    expect(got).toBe(ok);
+    expect(s.calls).toBe(2);
+    expect(waits).toEqual([1_000]);
+  });
+
+  it("retries 503 up to the limit with doubling waits, then throws the last error", async () => {
+    const s = scripted([status(503)]);
+    const { sleep, waits } = recordingSleep();
+    try {
+      await downloadWithRetry(s.fetcher, OK_URL, PUBLISHER, { sleep });
+      expect.unreachable("should have thrown");
+    } catch (error) {
+      expect((error as SourceError).kind).toBe("http_status");
+      expect((error as SourceError).detail.status).toBe(503);
+    }
+    expect(s.calls).toBe(RETRY_ATTEMPTS);
+    expect(waits).toEqual([1_000, 2_000]);
+  });
+
+  it("retries transport errors up to the limit", async () => {
+    const s = scripted([new Error("ECONNRESET")]);
+    const { sleep, waits } = recordingSleep();
+    await expect(
+      downloadWithRetry(s.fetcher, OK_URL, PUBLISHER, {
+        sleep,
+        attempts: 4,
+        baseDelayMs: 100,
+      }),
+    ).rejects.toMatchObject({ kind: "network" });
+    expect(s.calls).toBe(4);
+    expect(waits).toEqual([100, 200, 400]);
+  });
+
+  it("retries 429", async () => {
+    const s = scripted([status(429), ok]);
+    const { sleep } = recordingSleep();
+    await downloadWithRetry(s.fetcher, OK_URL, PUBLISHER, { sleep });
+    expect(s.calls).toBe(2);
+  });
+
+  for (const s of [404, 400, 403, 401]) {
+    it(`does not retry ${s}`, async () => {
+      const f = scripted([status(s), ok]);
+      const { sleep, waits } = recordingSleep();
+      await expect(
+        downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, { sleep }),
+      ).rejects.toBeInstanceOf(SourceError);
+      expect(f.calls).toBe(1);
+      expect(waits).toEqual([]);
+    });
+  }
+
+  it("does not retry a redirect to a wrong host", async () => {
+    const f = scripted([status(200, "https://evil.example.com/x"), ok]);
+    const { sleep } = recordingSleep();
+    await expect(
+      downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, { sleep }),
+    ).rejects.toMatchObject({ kind: "wrong_host" });
+    expect(f.calls).toBe(1);
+  });
+
+  it("does not retry an empty body", async () => {
+    const f = scripted([{ status: 200, url: OK_URL, body: bytes(0) }, ok]);
+    const { sleep } = recordingSleep();
+    await expect(
+      downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, { sleep }),
+    ).rejects.toMatchObject({ kind: "empty_body" });
+    expect(f.calls).toBe(1);
+  });
+
+  it("stops when the next wait would pass the deadline", async () => {
+    const f = scripted([status(503), ok]);
+    const { sleep, waits } = recordingSleep();
+    await expect(
+      downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, {
+        sleep,
+        now: () => 10_000,
+        deadline: 10_500,
+      }),
+    ).rejects.toMatchObject({ kind: "http_status" });
+    expect(f.calls).toBe(1);
+    expect(waits).toEqual([]);
+  });
+
+  it("stops when the deadline signal fires during the wait", async () => {
+    const f = scripted([status(503), ok]);
+    const deadline = new AbortController();
+    await expect(
+      downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, {
+        signal: deadline.signal,
+        sleep: async () => deadline.abort(),
+      }),
+    ).rejects.toMatchObject({ kind: "http_status" });
+    expect(f.calls).toBe(1);
+  });
+
+  it("makes no request when the deadline signal has already fired", async () => {
+    const f = scripted([ok]);
+    const deadline = new AbortController();
+    deadline.abort();
+    await expect(
+      downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, { signal: deadline.signal }),
+    ).rejects.toMatchObject({ kind: "network" });
+    expect(f.calls).toBe(0);
+  });
+
+  it("passes the deadline signal to the fetcher", async () => {
+    const seen: Array<AbortSignal | undefined> = [];
+    const fetcher: Fetcher = async (_url, init) => {
+      seen.push(init?.signal);
+      return ok;
+    };
+    const deadline = new AbortController();
+    await downloadWithRetry(fetcher, OK_URL, PUBLISHER, { signal: deadline.signal });
+    expect(seen).toEqual([deadline.signal]);
+  });
+
+  it("waits on a real timer by default and ends the wait early on abort", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = scripted([status(503), ok]);
+      const deadline = new AbortController();
+      const pending = downloadWithRetry(f.fetcher, OK_URL, PUBLISHER, {
+        signal: deadline.signal,
+      }).catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(f.calls).toBe(1);
+      deadline.abort();
+      const error = await pending;
+      expect((error as SourceError).kind).toBe("http_status");
+      expect(f.calls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

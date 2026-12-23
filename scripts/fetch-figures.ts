@@ -22,6 +22,7 @@ import {
   runGatedFetch,
 } from "@/lib/sources/fetch-gate";
 import { runFetchJob, seedRowsFromFigureFile } from "@/lib/sources/fetch-job";
+import { createFetcher } from "@/lib/sources/fetcher";
 
 import {
   createPostgresFigureStore,
@@ -56,6 +57,9 @@ async function main(): Promise<0 | 1> {
     return 1;
   }
 
+  // FIGURES_CONTACT is optional. When set, it is named in the User-Agent.
+  const fetcher = createFetcher({ contact: process.env.FIGURES_CONTACT });
+
   let sql: Sql;
   try {
     sql = getSql();
@@ -73,7 +77,7 @@ async function main(): Promise<0 | 1> {
       runJob: async () => {
         const result = await runFetchJob({
           store: createPostgresFigureStore(sql),
-          adapters: createFetchAdapters(),
+          adapters: createFetchAdapters({ fetcher }),
           runStartedAt: runStartedAt(),
           seed,
           log,
