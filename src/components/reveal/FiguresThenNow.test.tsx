@@ -14,7 +14,7 @@ import {
   CHANGE_FORMULA_ID,
 } from "@/lib/figures";
 import type { Opened } from "./opening-machine";
-import { figuresStateFrom, figuresResponseFrom, stubFiguresFetch } from "./figures-stub";
+import { figuresStateFrom, figuresResponseFrom, stubFiguresFetch } from "./figures-stub.test-data";
 import { loadFigures, type FiguresState } from "./figures-api";
 import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 

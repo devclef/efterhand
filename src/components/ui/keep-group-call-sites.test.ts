@@ -16,7 +16,6 @@ function read(path: string): string {
 const CALL_SITES = [
   "live/desk/QuestionRow.tsx",
   "live/desk/LetterSheet.tsx",
-  "live/WriteForm.tsx",
   "live/AuthorQuestions.tsx",
   "live/desk/OwnNumberView.tsx",
   "live/SelfReportedRows.tsx",
@@ -38,6 +37,10 @@ describe("KeepGroup call sites", () => {
       expect(read(path)).not.toMatch(/\buseKeepInVisualViewport\b/);
     });
   }
+
+  it("live/WriteForm.tsx, which no longer renders a Field_Group itself, does not call the Keep_Hook directly", () => {
+    expect(read("live/WriteForm.tsx")).not.toMatch(/\buseKeepInVisualViewport\b/);
+  });
 
   it("RecallPager still calls the Keep_Hook on its own Field_Group", () => {
     const source = read("ceremony/recall/RecallPager.tsx");

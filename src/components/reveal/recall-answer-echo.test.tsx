@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { reduce, type FlowState, type Opened } from "./opening-machine";
-import { renderRecallAnswers } from "./recall-answers-markup";
+import { renderRecallAnswers } from "./recall-answers-markup.test-data";
 import { displayUnitFor } from "@/components/ceremony/recall/unit-ranges";
 import { buildRecallRecord } from "@/lib/recall";
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { payloadV2Schema, type PayloadV2 } from "@/lib/seal-format";
 
 import { buildLivePayload } from "./build-payload";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import type { SelfReportedRow } from "./write-draft";
 
 const SEALED_DATE = "2026-11-09";

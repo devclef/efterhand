@@ -32,7 +32,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { FiguresState } from "@/components/reveal/figures-api";
-import { figuresResponseFrom } from "@/components/reveal/figures-stub";
+import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { encodeBase64url } from "@/lib/seal-format";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { questionsForSeal } from "./author-questions";
 import { buildLivePayload } from "./build-payload";
 import { applyOccasion, DEFAULT_QUESTION, OCCASIONS, type OccasionDraft } from "./occasions";
-import { makeFigures } from "./test-figures";
+import { makeFigures } from "./test-figures.test-data";
 import {
   INITIAL_WRITE_DRAFT,
   reduceWriteDraft,

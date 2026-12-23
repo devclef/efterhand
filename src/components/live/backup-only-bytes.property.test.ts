@@ -15,7 +15,7 @@ import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
-import { catalogueMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import { encodeBase64url } from "@/lib/seal-format";
 
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");

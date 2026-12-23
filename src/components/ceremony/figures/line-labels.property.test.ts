@@ -10,7 +10,7 @@ import {
   LINE_LABEL_MAX_PX,
   LINE_MIN_PX,
 } from "../constants";
-import { placeLineLabels, type LineLabelInput } from "./line-labels";
+import { placeLineLabels, type LineLabelInput } from "./line-labels.test-data";
 
 const position = fc.double({ min: 0, max: 1, noNaN: true });
 const width = fc.double({ min: 0, max: LINE_LABEL_MAX_PX, noNaN: true });

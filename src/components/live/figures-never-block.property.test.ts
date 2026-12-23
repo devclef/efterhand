@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 
-import { figuresResponseFrom } from "@/components/reveal/figures-stub";
+import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import type { LoadedFigures } from "@/lib/figures";
 

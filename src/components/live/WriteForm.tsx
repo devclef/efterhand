@@ -2,35 +2,24 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { KeepGroup } from "@/components/ui/KeepGroup";
 import { localDayKey } from "@/components/ui/letter-date";
 
 import type { PickableSeries } from "./catalogue-list";
-import { AuthorQuestions } from "./AuthorQuestions";
 import { QuestionSection } from "./desk/QuestionSection";
 import { SuggestionPills } from "./desk/SuggestionPills";
 import type { WriteCheckInput } from "./desk/write-check";
 import { answerProblem, questionRowProblem } from "./author-questions";
-import { LETTER_FIELD_ROWS } from "./constants";
 import { LIVE_COPY, REAL_COPY } from "./copy";
-import { BackupChoice } from "./BackupChoice";
 import type { BackupChoiceValue } from "./write-draft";
-import { FigurePicker, type FigureDetail } from "./FigurePicker";
-import { ReceiptsDisclosure } from "./ReceiptsDisclosure";
+import type { FigureDetail } from "./FigurePicker";
 import {
-  countCodePoints,
   figureLimit,
   validateWrite,
   type WriteProblem,
 } from "./form";
 import styles from "./live.module.css";
-import letterField from "./letter-field.module.css";
-import { OccasionPicker } from "./OccasionPicker";
 import { WriteDesk } from "./desk/WriteDesk";
-import { PressEnvelope } from "./press/PressEnvelope";
-import { PRESS_COPY } from "./press/copy";
 import {
-  applyOccasion,
   applyOccasionQuestions,
   occasionPlaceholder,
   type OccasionDraft,
@@ -42,8 +31,6 @@ import { RealDatePicker } from "./RealDatePicker";
 import { sealingTimeZone } from "./real-opening";
 import { INITIAL_TOUCHED, showsFieldMessage, type TouchedState } from "./touched";
 import type { SealState } from "./seal-machine";
-import { SelfReportedRows } from "./SelfReportedRows";
-import { StepStatus } from "./StepStatus";
 import { SealStep } from "./seal-step/SealStep";
 import sealStepStyles from "./seal-step/seal-step.module.css";
 import type { PressStatusTag } from "./seal-step/press-status";
@@ -56,11 +43,10 @@ import {
 } from "./write-draft";
 
 /**
- * Which part of the write flow a WriteForm renders (spec 09, D2). `all` is the
- * whole form, as on the page before the Live_Stepper. The other three render
- * one step each inside the stepper, with that step's Next or Back control.
+ * Which step of the write flow a WriteForm renders (spec 09, D2). Each one
+ * renders inside the stepper, with that step's Next or Back control.
  */
-export type WriteSection = "all" | "write" | "seal";
+export type WriteSection = "write" | "seal";
 
 export interface WriteFormProps {
   /** The figures the visitor can pick from. */
@@ -127,9 +113,15 @@ export interface WriteFormProps {
    * the page. Defaults to no rows.
    */
   selfReported?: readonly SelfReportedRow[];
-  /** The visitor added a self-reported row. */
+  /**
+   * The visitor added a self-reported row.
+   * Not read since the whole-form layout went; SealPage still passes it.
+   */
   onSelfReportedAdd?: () => void;
-  /** The visitor typed in one field of self-reported row `index`. */
+  /**
+   * The visitor typed in one field of self-reported row `index`.
+   * Not read since the whole-form layout went; SealPage still passes it.
+   */
   onSelfReportedChange?: (
     index: number,
     field: SelfReportedField,
@@ -141,7 +133,10 @@ export interface WriteFormProps {
     text: string,
     sealingDay: string,
   ) => void;
-  /** The visitor removed self-reported row `index`. */
+  /**
+   * The visitor removed self-reported row `index`.
+   * Not read since the whole-form layout went; SealPage still passes it.
+   */
   onSelfReportedRemove?: (index: number) => void;
   /**
    * The sealing day as YYYY-MM-DD, which a self-reported period may not pass.
@@ -150,22 +145,28 @@ export interface WriteFormProps {
   sealingDay?: string;
   /** The visitor picked or unpicked a figure. */
   onToggleFigure: (metricId: string) => void;
-  /** The visitor ticked or unticked the warning box. */
+  /**
+   * The visitor ticked or unticked the warning box.
+   * Not read since the whole-form layout went; SealPage still passes it.
+   */
   onWarningChange: (ticked: boolean) => void;
-  /** The visitor ticked or unticked the backup key card box. */
+  /**
+   * The visitor ticked or unticked the backup key card box.
+   * Not read since the whole-form layout went; SealPage still passes it.
+   */
   onBackupCardChange: (ticked: boolean) => void;
   /**
    * The Backup_Choice on the Seal step (spec 13, P7). Null until the visitor
-   * picks one. Used in the `seal` section; the `all` form keeps the checkboxes.
+   * picks one. Used in the `seal` section.
    */
   backupChoice?: BackupChoiceValue | null;
   /** The visitor picked a Backup_Choice option. */
   onBackupChoice?: (choice: BackupChoiceValue) => void;
   /**
-   * Which part to render. Defaults to `all`, the whole form. The stepper passes
-   * `write` or `seal` (spec 09, D2; spec 11, L1.6).
+   * Which step to render. The stepper passes `write` or `seal` (spec 09, D2;
+   * spec 11, L1.6).
    */
-  section?: WriteSection;
+  section: WriteSection;
   /** False when the page holds the step's heading (any step but Seal). Default true. */
   sealHeading?: boolean;
   /** Section mode: moves to the next step once this step is valid. */
@@ -231,20 +232,14 @@ export function buttonLive(
 }
 
 /**
- * The write step of the Seal_Page. Holds the form state (letter text,
- * chosen figures, warning checkbox) as React state and reports the draft up to
- * the page. Nothing here reaches the network: typing and picking only update
- * local state (R12.7); the two presses are the page's flow handlers.
+ * The Write and Seal steps of the Seal_Page. Holds the Occasion memory as
+ * React state and reports the draft up to the page. Nothing here reaches the
+ * network: typing and picking only update local state (R12.7); the two presses
+ * are the page's flow handlers.
  *
- * The create button is disabled until the crypto module has loaded (R15.3) and
- * until the write input is valid. In the `write` state it is labelled "Press
- * the seal with your passkey"; once the passkey is created it becomes "Confirm
- * your passkey" (R15.10). The step line below it is a `role="status"` region
- * (StepStatus).
- *
- * In section mode (spec 09, D2) only the fields of that step render, with the
- * step's Next and Back. The stepper supplies the heading, so the form drops
- * its own heading.
+ * `write` renders the Write desk and `seal` renders the Seal step (spec 09,
+ * D2), each with that step's Next and Back. The press is blocked until the
+ * crypto module has loaded (R15.3) and until the input is valid.
  */
 export function WriteForm({
   series,
@@ -263,11 +258,9 @@ export function WriteForm({
   onAttempt = () => {},
   onTextChange,
   onToggleFigure,
-  onWarningChange,
-  onBackupCardChange,
   backupChoice = null,
   onBackupChoice = () => {},
-  section = "all",
+  section,
   sealHeading = true,
   onNext,
   onBack,
@@ -282,13 +275,9 @@ export function WriteForm({
   onQuestionRemove = () => {},
   onOccasionApplied = () => {},
   selfReported = [],
-  onSelfReportedAdd = () => {},
-  onSelfReportedChange = () => {},
-  onSelfReportedRemove = () => {},
   onOwnNumberChange = () => {},
   sealingDay,
 }: WriteFormProps) {
-  const letterCount = countCodePoints(text);
   const letterRef = useRef<HTMLTextAreaElement>(null);
   // The Occasion last chosen and the rows it applied (L2.2). Memory only: it
   // is never sent, stored, put in the URL or in cookies (L2.5). A fresh form
@@ -301,19 +290,6 @@ export function WriteForm({
   // The own number is one row, so the receipt card reads the first row (W12).
   const ownNumberRow: SelfReportedRow =
     selfReported[0] ?? emptySelfReportedRow();
-  function chooseOccasion(id: OccasionId) {
-    const base: OccasionDraft = occasionMemory ?? {
-      text: "",
-      questions: [],
-      occasion: id,
-      appliedStarter: "",
-      appliedQuestions: [DEFAULT_QUESTION],
-    };
-    const next = applyOccasion({ ...base, text, questions: [...questions] }, id);
-    setOccasionMemory(next);
-    onOccasionApplied(next.text, next.questions);
-  }
-
   // The Write desk (spec 14, W3.3, W3.4): an Occasion changes only the question
   // rows. The letter text is passed through unchanged, so no starter is
   // written into the letter.
@@ -356,10 +332,6 @@ export function WriteForm({
     sealingDay: today,
   });
   const answerRows = answers ?? [];
-  const atLimit = metricIds.length >= limit;
-  const all = section === "all";
-  /** True when this part of the form renders in the current section. */
-  const shows = (part: WriteSection) => all || section === part;
 
   // Grow the letter field with its text, up to half the visual viewport (P9).
   // Past the cap the field scrolls inside itself.
@@ -413,30 +385,17 @@ export function WriteForm({
         answerProblem(row) !== null ? [index] : [],
       )
     : [];
-  // A question with no answer names its own message once the rows were touched
-  // or a seal was attempted (spec 15, R7.4). A blank question needs no answer.
-  const missingAnswerIndices =
-    answers !== undefined && showsFieldMessage(touched, TOUCH_FIELDS.questions)
-      ? questions.flatMap((row, index) =>
-        row.trim() !== "" && (answerRows[index] ?? "").trim() === ""
-          ? [index]
-          : [],
-      )
-    : [];
   const dateMissing = realDate.value === null && state.tag === "write";
   const dateProblem = shownFor(
     TOUCH_FIELDS.date,
     dateMissing ? REAL_COPY.dateMissing : "",
   );
 
-  // In `created` the button confirms the passkey; everywhere else it creates
-  // one. The button is only live in `write` (Create, blocked while the input is
+  // In `created` the press confirms the passkey; everywhere else it creates
+  // one. The press is only live in `write` (Create, blocked while the input is
   // invalid) and `created` (Confirm, not blocked by the input, which was valid
   // when the passkey was created). In every other state it is disabled.
   const inCreated = state.tag === "created";
-  const buttonLabel = inCreated
-    ? LIVE_COPY.confirmButton
-    : LIVE_COPY.createButton;
   // Hard blocks (crypto not loaded, mid-flow state) use the disabled attribute.
   // The figures request never blocks here (spec 11, X2.9). Input problems use
   // aria-disabled, so a press still registers as an attempt and the messages
@@ -445,15 +404,6 @@ export function WriteForm({
     cryptoLoaded && (state.tag === "write" || inCreated);
   const inputBlocked =
     formReady && !inCreated && (!buttonLive(state, problems) || dateMissing);
-  const onButtonPress = inCreated ? onConfirmPress : onCreatePress;
-  function handleButtonPress() {
-    if (inputBlocked) {
-      onAttempt();
-      return;
-    }
-    onButtonPress();
-  }
-
   // Section mode: Next checks only this step's own input. A failed check shows
   // The write step's Next checks the letter, the question rows, the nothing-to-
   // testify rule (L1.2) and the self-reported rows, so an invalid one keeps the
@@ -476,12 +426,6 @@ export function WriteForm({
   // passkey with one plain press (P5). Input problems also disable it, and its
   // attempt then shows the field messages (A4.4).
   const pressMode = inCreated ? "setting" : "write";
-  // A running passkey prompt or sealing keeps the wax whole (press.module.css).
-  const pressRunning =
-    state.tag === "creating" ||
-    state.tag === "confirming" ||
-    state.tag === "preparing" ||
-    state.tag === "sealing";
   const pressBlocked =
     !inCreated && (!formReady || backupChoice === null || inputBlocked);
   // The Backup_Only_Start is blocked by the letter, question, answer, figure and
@@ -492,70 +436,6 @@ export function WriteForm({
   );
   const backupOnlyBlocked =
     !formReady || (!inCreated && (backupOnlyProblems.length > 0 || dateMissing));
-  // Only the choose-first line shows while no option is picked (P1.5). Once an
-  // option is picked and the press is blocked by the fields, the fix-fields line
-  // shows instead, so the status line is never blank and never reads as "choose
-  // first". Setting_State keeps its own line.
-  const pressLine =
-    !inCreated && backupChoice !== null && pressBlocked
-      ? PRESS_COPY.fixFields
-      : undefined;
-
-  const pressButton = (
-    <button
-      type="button"
-      className={styles.primary}
-      disabled={!formReady}
-      aria-disabled={inputBlocked ? true : undefined}
-      onClick={handleButtonPress}
-    >
-      {buttonLabel}
-    </button>
-  );
-
-  // The backup option comes first, beside the passkey press (D6.1). It only
-  // starts the backup path. Whether a backup key is required is still decided
-  // by the PRF_Check when the letter is sealed (R15.9).
-  const backupButton =
-    prfHint === "missing" && onBackupStart !== undefined ? (
-      <button
-        type="button"
-        className={styles.secondary}
-        onClick={onBackupStart}
-      >
-        {LIVE_COPY.fallbackButton}
-      </button>
-    ) : null;
-
-  // The pieces the Write desk places (spec 14, W1). The `all` form renders the
-  // same pieces inside its single panel. The desk's P.S. section takes the
-  // rows, the nothing-to-testify line and the suggestion pills (W6, W8).
-  const authorQuestions = (
-    <AuthorQuestions
-      questions={questions}
-      tooLongIndices={tooLongIndices}
-      answers={answerRows}
-      answerTooLongIndices={answerTooLongIndices}
-      missingAnswerIndices={missingAnswerIndices}
-      onAnswerChange={(index, next) => {
-        onTouch(TOUCH_FIELDS.questions);
-        onAnswerChange(index, next);
-      }}
-      onAdd={() => {
-        onTouch(TOUCH_FIELDS.questions);
-        onQuestionAdd("");
-      }}
-      onChange={(index, next) => {
-        onTouch(TOUCH_FIELDS.questions);
-        onQuestionChange(index, next);
-      }}
-      onRemove={(index) => {
-        onTouch(TOUCH_FIELDS.questions);
-        onQuestionRemove(index);
-      }}
-    />
-  );
-
   const deskQuestions = (missingAnswer: number | null) => (
     <QuestionSection
       questions={questions}
@@ -587,54 +467,6 @@ export function WriteForm({
         />
       }
     />
-  );
-
-  const receiptsDisclosure = (
-    <>
-      <ReceiptsDisclosure
-        status={figuresStatus}
-        picker={
-          <FigurePicker
-            series={series}
-            selected={metricIds}
-            atLimit={atLimit}
-            details={figureDetails}
-            onToggle={(metricId) => {
-              onTouch(TOUCH_FIELDS.figures);
-              onToggleFigure(metricId);
-            }}
-          />
-        }
-        selfReported={
-          <SelfReportedRows
-            rows={selfReported}
-            sealingDay={today}
-            touched={touched}
-            onTouch={onTouch}
-            onAdd={() => {
-              onTouch(TOUCH_FIELDS.selfReported);
-              onSelfReportedAdd();
-            }}
-            onChange={(index, field, next) => {
-              onSelfReportedChange(index, field, next);
-            }}
-            onRemove={(index) => {
-              onTouch(TOUCH_FIELDS.selfReported);
-              onSelfReportedRemove(index);
-            }}
-          />
-        }
-      />
-    </>
-  );
-
-  const receipts = (
-    <>
-      {receiptsDisclosure}
-      <p id="live-figures-problem" className={styles.problem}>
-        {nothingToTestifyProblem}
-      </p>
-    </>
   );
 
   // The receipt card of the Write desk (W10). The public view offers the
@@ -704,210 +536,37 @@ export function WriteForm({
     />
   );
 
-  const body = (
-    <>
-      {all ? (
-        <h1 id="live-seal-heading" className={styles.heading}>
-          {LIVE_COPY.heading}
-        </h1>
-      ) : null}
-      {shows("write") ? (
-        <p className={styles.intro}>{REAL_COPY.intro}</p>
-      ) : null}
-
-      {shows("write") ? (
-        <OccasionPicker
-          chosen={chosenOccasion}
-          onChoose={(id) => {
-            onTouch(TOUCH_FIELDS.letter);
-            chooseOccasion(id);
-          }}
-        />
-      ) : null}
-
-      {shows("write") ? (
-        <KeepGroup as="div" className={styles.field}>
-          <label htmlFor="live-letter" className={styles.label}>
-            {LIVE_COPY.letterLabel}
-          </label>
-          <textarea
-            id="live-letter"
-            ref={letterRef}
-            className={`${styles.textarea} ${letterField.letterField}`}
-            rows={LETTER_FIELD_ROWS}
-            placeholder={occasionPlaceholder(chosenOccasion)}
-            value={text}
-            aria-describedby="live-letter-count live-letter-problem"
-            onChange={(event) => {
-              onTouch(TOUCH_FIELDS.letter);
-              onTextChange(event.target.value);
-            }}
-            onBlur={() => onTouch(TOUCH_FIELDS.letter)}
-          />
-          <p id="live-letter-count" className={styles.count}>
-            {LIVE_COPY.letterCount.replace("{count}", String(letterCount))}
-          </p>
-          <p id="live-letter-problem" className={styles.problem}>
-            {letterProblem}
-          </p>
-        </KeepGroup>
-      ) : null}
-
-      {shows("write") ? authorQuestions : null}
-
-      {shows("write") ? receipts : null}
-      {all ? datePicker("paper") : null}
-
-      {all && prfHint === "missing" ? (
-        <p className={styles.hint} role="status">
-          {LIVE_COPY.prfHint}
-        </p>
-      ) : null}
-
-      {all ? (
-        <div className={styles.sealStep}>
-        <div className={styles.explain}>
-          <p>{LIVE_COPY.passkeySteps}</p>
-          <details className={styles.more}>
-            <summary className={styles.moreSummary}>
-              {LIVE_COPY.crossDeviceSummary}
-            </summary>
-            <p>{LIVE_COPY.crossDevice}</p>
-          </details>
-        </div>
-
-        <div className={styles.warning}>
-          <p>{LIVE_COPY.warning}</p>
-          {all ? (
-            <>
-          <label className={styles.warningLabel}>
-            <input
-              id="live-warning"
-              type="checkbox"
-              className={styles.checkbox}
-              checked={warningTicked}
-              aria-describedby="live-warning-problem"
-              onChange={(event) => {
-                onTouch(TOUCH_FIELDS.warning);
-                onWarningChange(event.target.checked);
-              }}
-            />
-            <span>{LIVE_COPY.warningLabel}</span>
-          </label>
-          <p id="live-warning-problem" className={styles.problem}>
-            {warningProblem}
-          </p>
-            </>
-          ) : null}
-        </div>
-
-        {all ? (
-        <div className={styles.warning}>
-          <label className={styles.warningLabel}>
-            <input
-              id="live-backup-card"
-              type="checkbox"
-              className={styles.checkbox}
-              checked={backupCardTicked}
-              aria-describedby="live-backup-card-hint"
-              onChange={(event) => {
-                onTouch(TOUCH_FIELDS.warning);
-                onBackupCardChange(event.target.checked);
-              }}
-            />
-            <span>{LIVE_COPY.backupCardOption}</span>
-          </label>
-          <p id="live-backup-card-hint" className={styles.hint}>
-            {LIVE_COPY.backupCardOptionHint}
-          </p>
-        </div>
-        ) : (
-          <BackupChoice
-            value={backupChoice}
-            onChange={(choice) => {
-              onTouch(TOUCH_FIELDS.warning);
-              onBackupChoice(choice);
-            }}
-            problem={warningProblem ? LIVE_COPY.backupChoiceUnchosen : undefined}
-          />
-        )}
-        {all ? null : (
-          <div className={styles.pressSlot}>
-            <PressEnvelope
-              mode={pressMode}
-              disabled={pressBlocked}
-              running={pressRunning}
-              line={pressLine}
-              onCreatePress={onCreatePress}
-              onConfirmPress={onConfirmPress}
-              onAttempt={onAttempt}
-            />
-          </div>
-        )}
-        </div>
-      ) : null}
-
-      {section === "seal" ? (
-        <SealStep
-          tag={state.tag as PressStatusTag}
-          backupChoice={backupChoice}
-          onBackupChoice={(choice) => {
-            onTouch(TOUCH_FIELDS.warning);
-            onBackupChoice(choice);
-          }}
-          backupChoiceProblem={warningProblem ? LIVE_COPY.backupChoiceUnchosen : undefined}
-          pressBlocked={pressBlocked}
-          ready={!pressBlocked}
-          mode={pressMode}
-          questionCount={questions.filter((row) => row.trim() !== "").length}
-          prfMissing={prfHint === "missing"}
-          onBackupStart={onBackupStart}
-          backupOnlyBlocked={backupOnlyBlocked}
-          onBack={onBack}
-          showHeading={sealHeading}
-          onCreatePress={onCreatePress}
-          onConfirmPress={onConfirmPress}
-          onAttempt={onAttempt}
-          needsDate={dateMissing}
-          fieldProblem={cryptoLoaded && state.tag === "write" && !buttonLive(state, problems)}
-          opening={
-            <>
-              <p className={sealStepStyles.intro}>{REAL_COPY.intro}</p>
-              {datePicker("dark")}
-            </>
-          }
-        />
-      ) : null}
-
-      {all ? (
-        <div className={styles.actions}>
-          {backupButton}
-          {pressButton}
-          <StepStatus state={state} />
-        </div>
-      ) : null}
-
-    </>
-  );
-
-  if (all) {
-    return (
-      <form
-        data-card="live-write"
-        className={styles.panel}
-        aria-labelledby="live-seal-heading"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        {body}
-      </form>
-    );
-  }
   return (
-    <div
-      data-card={`live-step-${section}`}
-      className={section === "seal" ? styles.sealPanel : styles.panel}
-    >
-      {body}
+    <div data-card="live-step-seal" className={styles.sealPanel}>
+      <SealStep
+        tag={state.tag as PressStatusTag}
+        backupChoice={backupChoice}
+        onBackupChoice={(choice) => {
+          onTouch(TOUCH_FIELDS.warning);
+          onBackupChoice(choice);
+        }}
+        backupChoiceProblem={warningProblem ? LIVE_COPY.backupChoiceUnchosen : undefined}
+        pressBlocked={pressBlocked}
+        ready={!pressBlocked}
+        mode={pressMode}
+        questionCount={questions.filter((row) => row.trim() !== "").length}
+        prfMissing={prfHint === "missing"}
+        onBackupStart={onBackupStart}
+        backupOnlyBlocked={backupOnlyBlocked}
+        onBack={onBack}
+        showHeading={sealHeading}
+        onCreatePress={onCreatePress}
+        onConfirmPress={onConfirmPress}
+        onAttempt={onAttempt}
+        needsDate={dateMissing}
+        fieldProblem={cryptoLoaded && state.tag === "write" && !buttonLive(state, problems)}
+        opening={
+          <>
+            <p className={sealStepStyles.intro}>{REAL_COPY.intro}</p>
+            {datePicker("dark")}
+          </>
+        }
+      />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
 import { shortUnit } from "./desk/figure-row-text";
-import { figuresResponseFrom } from "@/components/reveal/figures-stub";
+import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
 import { displayFigureValue } from "@/components/reveal/display-figure";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { DEFAULT_QUESTION } from "./occasions";

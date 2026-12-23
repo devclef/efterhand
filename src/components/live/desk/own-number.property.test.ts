@@ -13,7 +13,7 @@ import * as fc from "fast-check";
 
 import { buildLivePayload } from "../build-payload";
 import { selfReportedRowsOk, validateWrite } from "../form";
-import { catalogueMetric, makeFigures } from "../test-figures";
+import { catalogueMetric, makeFigures } from "../test-figures.test-data";
 import {
   INITIAL_WRITE_DRAFT,
   ownNumberMissing,

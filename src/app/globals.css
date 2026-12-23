@@ -6,13 +6,17 @@
  * Colour palette and WCAG 2.2 AA contrast.
  * Body text and any numbers must meet >=4.5:1 (normal) / >=3:1 (large and
  * UI components). Ratios below are the lower of the two reference surfaces,
- * --paper (#f4ecd8) and --paper-deep (#ece1c6), and are independently
+ * --paper (#f6ead4) and --paper-deep (#ece1c6), and are independently
  * computed (sRGB relative luminance, WCAG formula). The full per-surface
  * table and method are recorded at the end of this file.
  *
- *   --paper      #f4ecd8  parchment background (reference surface)
+ * --paper and --ink are defined once, in
+ * src/components/ceremony/scene/tokens.css. The root layout loads it after
+ * this file (through Footer), so its values were already the ones in effect.
+ *
+ *   --paper      #f6ead4  parchment background (tokens.css)
  *   --paper-deep #ece1c6  deeper parchment (reference surface)
- *   --ink        #1f1b16  body/headings/numbers -> 13.17:1 (AA, AAA)
+ *   --ink        #1f1b16  body/headings/numbers -> 13.17:1 (AA, AAA) (tokens.css)
  *   --ink-soft   #3a332a  secondary text         ->  9.58:1 (AA, AAA)
  *
  * Links and the document focus ring use --ink (--accent is
@@ -21,12 +25,11 @@
  */
 
 :root {
-  /* Surfaces */
-  --paper: #f4ecd8;
+  /* Surfaces (--paper is in scene/tokens.css) */
   --paper-deep: #ece1c6;
 
-  /* Text (all AA-passing on --paper; see ratios above) */
-  --ink: #1f1b16;
+  /* Text (all AA-passing on --paper; see ratios above). --ink is in
+     scene/tokens.css. */
   --ink-soft: #3a332a;
 
   /* Links and the document focus ring use --ink (spec 09 L3); --accent is
@@ -318,13 +321,14 @@ hr {
  * (>=24px, or >=18.66px bold) and UI components.
  *
  * Every text/number token is verified on BOTH background surfaces actually
- * used: --paper (#f4ecd8, the page surface) and --paper-deep (#ece1c6, the
- * deeper surface). The worse of the two is what matters.
+ * used: --paper (#f6ead4, the page surface, from scene/tokens.css) and
+ * --paper-deep (#ece1c6, the deeper surface). The worse of the two is what
+ * matters.
  *
  *   TEXT TOKEN              USED FOR                 on --paper  on --paper-deep
- *   --ink      #1f1b16   body, headings, numbers,     14.54:1      13.17:1   PASS
+ *   --ink      #1f1b16   body, headings, numbers,     14.38:1      13.17:1   PASS
  *                        links, focus ring
- *   --ink-soft #3a332a   tagline, secondary text      10.57:1       9.58:1   PASS
+ *   --ink-soft #3a332a   tagline, secondary text      10.46:1       9.58:1   PASS
  *
  * Lowest text ratio anywhere: 9.58:1 (--ink-soft on --paper-deep) -- well
  * above the 4.5:1 normal-text floor, so all text/number pairs clear AA (and

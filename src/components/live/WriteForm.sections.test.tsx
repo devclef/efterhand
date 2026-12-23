@@ -24,6 +24,7 @@ const SERIES: PickableSeries[] = [
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
+    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,
@@ -153,21 +154,13 @@ describe("WriteForm sections (spec 09, D2)", () => {
     expect(html).not.toContain(LIVE_COPY.confirmButton);
     expect(html).not.toContain("Confirm your passkey");
   });
-
-  it("the default section is the whole form, as before", () => {
-    const html = render();
-    expect(html).toContain('data-card="live-write"');
-    expect(html).toContain('id="live-letter"');
-    expect(html).toContain('id="live-warning"');
-    expect(html).toContain(LIVE_COPY.createButton);
-  });
 });
 
 // W6 (spec 11): one Add a receipt control, beside Next, and no Receipts link.
 describe("WriteForm receipt card (spec 14, W10.2)", () => {
   it("offers no Add a receipt control on the write step", () => {
     const html = render({ section: "write", onNext: () => {} });
-    expect(html).not.toContain(LIVE_COPY.receiptsAction);
+    expect(html).not.toContain("Add a receipt");
     expect(html).not.toContain("writeActions");
   });
 

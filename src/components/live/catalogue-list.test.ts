@@ -9,7 +9,7 @@ import {
   regionGroupFor,
   type PickableSeries,
 } from "./catalogue-list";
-import { catalogueMetric, figureFor, fixtureMetric, makeFigures } from "./test-figures";
+import { catalogueMetric, figureFor, fixtureMetric, makeFigures } from "./test-figures.test-data";
 
 const US = catalogueMetric("us-gasoline-regular");
 const DIESEL = catalogueMetric("us-diesel");

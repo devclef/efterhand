@@ -8,7 +8,7 @@ import { loadFigures, type FiguresState } from "@/components/reveal/figures-api"
 import {
   figuresResponseFrom,
   figuresStateFrom,
-} from "@/components/reveal/figures-stub";
+} from "@/components/reveal/figures-stub.test-data";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { thenAndNow } from "@/lib/figures/then-now";
 import type { FiguresResponseV1 } from "@/lib/figures/now";

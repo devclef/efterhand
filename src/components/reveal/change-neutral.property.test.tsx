@@ -27,7 +27,7 @@ import * as fc from "fast-check";
 
 import { ChangeLine } from "./ChangeLine";
 import { answerText } from "@/components/ceremony/recall/answer-text";
-import { maskLineLabels } from "./line-label-mask";
+import { maskLineLabels } from "./line-label-mask.test-data";
 import { FigureEntry, type FigureEntryProps } from "./FigureEntry";
 import { FigureRow } from "./ReceiptCard";
 import { receiptFigureOf } from "./FigureLine";
@@ -41,7 +41,7 @@ import {
   type ChangeResult,
 } from "@/lib/figures";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
-import { figuresStateFrom } from "./figures-stub";
+import { figuresStateFrom } from "./figures-stub.test-data";
 
 // Every Now_Figure comes from a stubbed GET /api/figures built from DEMO_FIGURES.
 const FIGURES = await figuresStateFrom(DEMO_FIGURES);

@@ -28,6 +28,8 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 // src/app/globals.css, from src/components/ceremony.
 const globalsCssPath = resolve(here, "..", "..", "app", "globals.css");
+// --ink and --paper are defined once, in scene/tokens.css.
+const sceneTokensCssPath = resolve(here, "scene", "tokens.css");
 // ceremony.module.css lives next to this test.
 const ceremonyCssPath = resolve(here, "ceremony.module.css");
 
@@ -87,18 +89,19 @@ function contrastRatio(a: string, b: string): number {
 }
 
 describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
-  const globalsCss = readFileSync(globalsCssPath, "utf8");
+  // Each paper token is defined in one of the two files; one found in neither throws.
+  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensCssPath, "utf8")}`;
   const ceremonyCss = readFileSync(ceremonyCssPath, "utf8");
 
   const paperText = Object.fromEntries(
-    PAPER_TEXT_TOKENS.map((t) => [t, readHexToken(globalsCss, t, "globals.css")]),
+    PAPER_TEXT_TOKENS.map((t) => [t, readHexToken(paperTokensCss, t, "globals.css or scene/tokens.css")]),
   ) as Record<(typeof PAPER_TEXT_TOKENS)[number], string>;
 
   const paperSurface = {
     ...Object.fromEntries(
       GLOBALS_SURFACE_TOKENS.map((s) => [
         s,
-        readHexToken(globalsCss, s, "globals.css"),
+        readHexToken(paperTokensCss, s, "globals.css or scene/tokens.css"),
       ]),
     ),
     ...Object.fromEntries(

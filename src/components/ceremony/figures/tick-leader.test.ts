@@ -14,7 +14,7 @@ import {
   TICK_HALF_PX,
   placeLineLabels,
   type LabelBox,
-} from "./line-labels";
+} from "./line-labels.test-data";
 import {
   LABEL_FONT_REM,
   STATIC_REM_PX,

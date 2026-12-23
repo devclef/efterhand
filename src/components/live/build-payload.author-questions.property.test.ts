@@ -20,7 +20,7 @@ import {
   fixtureMetric,
   makeFigures,
   type SeriesInput,
-} from "./test-figures";
+} from "./test-figures.test-data";
 
 const SEALED_DATE = "2026-11-02";
 const LISTABLE_IDS = Object.keys(RECALL_SUBJECTS);

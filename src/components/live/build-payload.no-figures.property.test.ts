@@ -13,7 +13,7 @@ import { payloadV2Schema, type PayloadV2 } from "@/lib/seal-format";
 
 import { buildLivePayload } from "./build-payload";
 import { questionRowProblem, questionsForSeal } from "./author-questions";
-import { makeFigures } from "./test-figures";
+import { makeFigures } from "./test-figures.test-data";
 import type { SelfReportedRow } from "./write-draft";
 
 const SEALED_DATE = "2026-11-11";

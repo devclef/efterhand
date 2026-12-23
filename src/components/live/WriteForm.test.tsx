@@ -14,7 +14,7 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import {
   figuresResponseFrom,
   stubFiguresFetch,
-} from "@/components/reveal/figures-stub";
+} from "@/components/reveal/figures-stub.test-data";
 
 import { listPickableSeries } from "./catalogue-list";
 import { validateWrite } from "./form";
@@ -31,6 +31,7 @@ const DIR = join(fileURLToPath(new URL(".", import.meta.url)));
 /** WriteForm props with sensible defaults; override per test. */
 function formProps(over: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
+    section: "write",
     series: SERIES,
     state: { tag: "write" } as SealState,
     cryptoLoaded: true,
@@ -69,123 +70,28 @@ function renderWriteForm(over: Partial<WriteFormProps> = {}): string {
   return renderToStaticMarkup(createElement(WriteForm, formProps(over)));
 }
 
+/** The opening tag of the Seal step's press button, or "" when it is absent. */
+function sealButtonTag(html: string): string {
+  return /<button[^>]*data-seal-button[^>]*>/.exec(html)?.[0] ?? "";
+}
+
 describe("WriteForm", () => {
-  const html = renderWriteForm();
-
-  it("renders the parts in the specified order", () => {
-    const order = [
-      LIVE_COPY.heading,
-      REAL_COPY.intro,
-      LIVE_COPY.letterLabel,
-      LIVE_COPY.figuresLegend,
-      LIVE_COPY.passkeySteps,
-      LIVE_COPY.crossDevice,
-      LIVE_COPY.warningLabel,
-      LIVE_COPY.createButton,
-    ];
-    let last = -1;
-    for (const part of order) {
-      // Each part is a whole text node, so a sentence that shares its first
-      // words elsewhere is not matched.
-      const at = html.indexOf(`>${esc(part)}<`);
-      expect(at, part).toBeGreaterThan(last);
-      last = at;
-    }
-  });
-
-  it("names the passkey for the opening date in the passkey explanation", () => {
-    expect(LIVE_COPY.passkeySteps).toContain("named for this letter's opening date");
-    expect(html).toContain(esc(LIVE_COPY.passkeySteps));
-  });
-
-  it("collapses the ecosystem note under its summary, keeping its text and the Seal hooks", () => {
-    expect(html).toMatch(
-      new RegExp(
-        `<details[^>]*>\\s*<summary[^>]*>${esc(LIVE_COPY.crossDeviceSummary)}</summary>\\s*<p>${esc(LIVE_COPY.crossDevice)}</p>\\s*</details>`,
-      ),
-    );
-    expect(html).toContain('id="live-warning"');
-    expect(html).toContain("Press the seal with your passkey");
-    expect(html).toContain('data-card="live-write"');
-  });
-
-  it("shows the live count of the letter, starting at zero", () => {
-    expect(html).toContain("0 of 5,000 characters");
-  });
-
-  it("starts with the warning box unticked", () => {
-    expect(html).toContain('id="live-warning"');
-    expect(html).not.toMatch(/<input[^>]*id="live-warning"[^>]*checked/);
-  });
-
-  it("renders the backup key card box unticked, with its copy and hint", () => {
-    expect(html).toContain('id="live-backup-card"');
-    expect(html).not.toMatch(/<input[^>]*id="live-backup-card"[^>]*checked/);
-    expect(html).toContain(esc(LIVE_COPY.backupCardOption));
-    expect(html).toContain('id="live-backup-card-hint"');
-    expect(html).toContain(esc(LIVE_COPY.backupCardOptionHint));
-  });
-
-  it("shows the backup key card box ticked when the page holds it ticked", () => {
-    const ticked = renderWriteForm({ backupCardTicked: true });
-    expect(ticked).toMatch(/<input[^>]*id="live-backup-card"[^>]*checked/);
-  });
-
-  it("shows no warning problem when the backup key card is ticked", () => {
-    const withCard = renderWriteForm({
-      text: "A letter",
-      metricIds: [SERIES[0]!.metricId],
-      backupCardTicked: true,
-    });
-    expect(withCard).not.toContain(esc(LIVE_COPY.warningUnticked));
-  });
-
-  it("shows the warning problem when neither the warning nor the backup card is ticked", () => {
-    const without = renderWriteForm({
-      text: "A letter",
-      metricIds: [SERIES[0]!.metricId],
-      backupCardTicked: false,
-      touched: { touched: {}, attempted: true },
-    });
-    expect(without).toContain(esc(LIVE_COPY.warningUnticked));
-  });
+  const writeHtml = renderWriteForm({ section: "write" });
+  const sealHtml = renderWriteForm({ section: "seal" });
 
   it("shows the lost-passkey warning in plain words", () => {
-    expect(html).toContain(LIVE_COPY.warning);
+    expect(sealHtml).toContain(LIVE_COPY.warning);
   });
 
   it("renders the picker with the series", () => {
     for (const item of SERIES) {
-      expect(html).toContain(shortNameFor(item.metricId, item.displayName));
+      expect(writeHtml).toContain(shortNameFor(item.metricId, item.displayName));
     }
   });
 
-  it("disables the create button until the crypto module has loaded (R15.3)", () => {
-    const notLoaded = renderWriteForm({ cryptoLoaded: false });
-    expect(notLoaded).toMatch(
-      /<button[^>]*disabled=""[^>]*>Press the seal with your passkey<\/button>/,
-    );
-  });
-
-  it("keeps the create button in its create label in the write state", () => {
-    expect(html).toContain(esc(LIVE_COPY.createButton));
-    expect(html).not.toContain(esc(LIVE_COPY.confirmButton));
-  });
-
-  it("swaps to the confirm label once a passkey is created", () => {
-    const created = renderWriteForm({ state: { tag: "created" } });
-    expect(created).toContain(esc(LIVE_COPY.confirmButton));
-    expect(created).not.toContain(esc(LIVE_COPY.createButton));
-  });
-
   it("renders a role=status line and never the old not-yet line", () => {
-    expect(html).toContain('role="status"');
-    expect(html).not.toContain("Sealing opens soon.");
-  });
-
-  it("shows the matching step line in a mid-flow state", () => {
-    const confirming = renderWriteForm({ state: { tag: "confirming" } });
-    expect(confirming).toContain(LIVE_COPY.stepConfirming);
+    expect(sealHtml).toContain('role="status"');
+    expect(sealHtml).not.toContain("Sealing opens soon.");
   });
 
   it("refuses a warning that is unticked, so nothing can start", () => {
@@ -205,16 +111,21 @@ describe("WriteForm", () => {
     }
   });
 
-  it("shows no validation message on first render (spec 09, A4.4)", () => {
-    // A new form has an empty letter, no figures and an unticked warning, but
-    // nothing has been touched or attempted yet, so no message shows.
-    expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
-    expect(html).not.toContain(esc(LIVE_COPY.nothingToTestify));
-    expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
-  });
+  it.each(["write", "seal"] as const)(
+    "shows no validation message on first render in section %s (spec 09, A4.4)",
+    (section) => {
+      // A new form has an empty letter, no figures and an unticked warning, but
+      // nothing has been touched or attempted yet, so no message shows.
+      const html = section === "write" ? writeHtml : sealHtml;
+      expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
+      expect(html).not.toContain(esc(LIVE_COPY.nothingToTestify));
+      expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
+    },
+  );
 
   it("shows only the touched field's message", () => {
     const onlyLetter = renderWriteForm({
+      section: "write",
       touched: { touched: { letter: true }, attempted: false },
     });
     expect(onlyLetter).toContain(esc(LIVE_COPY.letterEmpty));
@@ -222,24 +133,25 @@ describe("WriteForm", () => {
     expect(onlyLetter).not.toContain(esc(LIVE_COPY.warningUnticked));
   });
 
-  it("shows every missing-input message once the seal was attempted", () => {
+  it("shows every missing-input message of the Write step once the seal was attempted", () => {
     const attempted = renderWriteForm({
+      section: "write",
       touched: { touched: {}, attempted: true },
     });
     expect(attempted).toContain(esc(LIVE_COPY.letterEmpty));
     expect(attempted).toContain(esc(LIVE_COPY.nothingToTestify));
-    expect(attempted).toContain(esc(LIVE_COPY.warningUnticked));
     expect(attempted.indexOf(esc(LIVE_COPY.letterEmpty))).toBeLessThan(
-      attempted.indexOf('id="live-figures-problem"'),
-    );
-    expect(attempted.indexOf(esc(LIVE_COPY.nothingToTestify))).toBeLessThan(
-      attempted.indexOf('id="live-warning"'),
+      attempted.indexOf(esc(LIVE_COPY.nothingToTestify)),
     );
   });
 
-  it("marks the input-blocked button aria-disabled, so a press can count as an attempt", () => {
-    const html = renderWriteForm({ state: { tag: "write" } as SealState });
-    const tag = html.match(new RegExp(`<button[^>]*>(?=${LIVE_COPY.createButton})`))?.[0] ?? "";
+  it("marks the input-blocked press aria-disabled, so a press can count as an attempt", () => {
+    const html = renderWriteForm({
+      section: "seal",
+      backupChoice: "card",
+      state: { tag: "write" } as SealState,
+    });
+    const tag = sealButtonTag(html);
     expect(tag).toContain('aria-disabled="true"');
     expect(tag).not.toMatch(/ disabled=""/);
   });
@@ -249,13 +161,6 @@ describe("WriteForm", () => {
     expect(PROBLEM_COPY.letter_too_long).toBe(LIVE_COPY.letterTooLong);
     expect(PROBLEM_COPY.nothing_to_testify).toBe(LIVE_COPY.nothingToTestify);
     expect(PROBLEM_COPY.warning_unticked).toBe(LIVE_COPY.warningUnticked);
-  });
-
-  it("gives the warning message the same field-level id the checkbox names", () => {
-    expect(html).toMatch(
-      /<input[^>]*id="live-warning"[^>]*aria-describedby="live-warning-problem"/,
-    );
-    expect(html).toContain('id="live-warning-problem"');
   });
 });
 
@@ -271,12 +176,6 @@ describe("Seal_Page panel", () => {
   it("has no outer border", () => {
     expect(panel).not.toMatch(/\bborder\s*:/);
     expect(panel).not.toContain("gold-leaf");
-  });
-
-  it("gives the whole-form panel the occasion control", () => {
-    const html = renderToStaticMarkup(createElement(WriteForm, formProps()));
-    expect(html).toContain('data-card="live-write"');
-    expect(html).toMatch(/<fieldset class="[^"]*occasions[^"]*"/);
   });
 });
 
@@ -302,6 +201,8 @@ describe("SealPage", () => {
 
 describe("WriteForm — the required opening date", () => {
   const readyExceptDate = {
+    section: "seal" as const,
+    backupChoice: "card" as const,
     text: "A letter",
     metricIds: [SERIES[0]!.metricId],
     warningTicked: true,
@@ -314,18 +215,17 @@ describe("WriteForm — the required opening date", () => {
   };
 
   it("blocks the press while no date is chosen, and lets it through with one", () => {
-    const createTag = (html: string) =>
-      html.match(
-        new RegExp(`<button[^>]*>(?=${LIVE_COPY.createButton}</button>)`),
-      )?.[0];
-    expect(createTag(renderWriteForm(readyExceptDate))).toContain(
+    expect(sealButtonTag(renderWriteForm(readyExceptDate))).toContain(
       'aria-disabled="true"',
     );
     const ready = {
       ...readyExceptDate,
       realDate: { ...readyExceptDate.realDate, value: "2027-06-01" },
     };
-    expect(createTag(renderWriteForm(ready))).not.toContain("aria-disabled");
+    const readyTag = sealButtonTag(renderWriteForm(ready));
+    expect(readyTag).toContain("data-seal-button");
+    // The Seal_Button always carries aria-disabled; "false" lets the press through.
+    expect(readyTag).not.toContain('aria-disabled="true"');
   });
 
   it("shows the missing-date message only after a seal attempt", () => {
@@ -342,30 +242,36 @@ describe("WriteForm — the required opening date", () => {
 });
 
 describe("WriteForm — figures request state", () => {
-  it("shows the unavailable line and no picker when the request failed, and does not block the passkey press", () => {
-    const html = renderWriteForm({
-      figuresStatus: "failed",
-      series: [],
-      text: "A letter",
-      metricIds: [],
-      warningTicked: true,
-      cryptoLoaded: true,
-    });
+  const failed = {
+    figuresStatus: "failed" as const,
+    series: [],
+    text: "A letter",
+    metricIds: [],
+    warningTicked: true,
+    cryptoLoaded: true,
+  };
+
+  it("shows the unavailable line and no picker on the Write step when the request failed", () => {
+    const html = renderWriteForm({ ...failed, section: "write" });
 
     expect(html).toContain(esc(LIVE_COPY.receiptsUnavailable));
     expect(html).not.toContain(esc(LIVE_COPY.receiptsLoading));
     expect(html).not.toContain('id="figure-');
     expect(html).not.toContain("Check your connection");
-    // The figures state never disables the create press (spec 11, X2.9).
-    const createTag = html.match(
-      new RegExp(`<button[^>]*>${esc(LIVE_COPY.createButton)}</button>`),
-    );
-    expect(createTag).not.toBeNull();
-    expect(createTag?.[0]).not.toMatch(/disabled=""/);
+  });
+
+  it("does not disable the Seal step's press when the request failed (spec 11, X2.9)", () => {
+    const tag = sealButtonTag(renderWriteForm({ ...failed, section: "seal" }));
+    expect(tag).toContain("data-seal-button");
+    expect(tag).not.toMatch(/disabled=""/);
   });
 
   it("shows the loading line and no picker while the request is in flight", () => {
-    const html = renderWriteForm({ figuresStatus: "loading", series: [] });
+    const html = renderWriteForm({
+      section: "write",
+      figuresStatus: "loading",
+      series: [],
+    });
 
     expect(html).toContain(esc(LIVE_COPY.receiptsLoading));
     expect(html).not.toContain(esc(LIVE_COPY.receiptsUnavailable));
@@ -373,115 +279,12 @@ describe("WriteForm — figures request state", () => {
   });
 });
 
-describe("WriteForm — create button label and state", () => {
-  const validDraft = {
-    text: "A letter",
-    metricIds: [SERIES[0]!.metricId],
-    warningTicked: true,
-  };
-
-  /** The opening tag of the one button in the markup. */
-  /**
-   * The opening tag of the create or confirm button. The prompt starters
-   * (issue #269) are buttons too and come first in the write step, so the first
-   * <button> is not necessarily the press button.
-   */
-  function buttonTag(markup: string): string {
-    const buttons = markup.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
-    const press = buttons.find(
-      (button) =>
-        button.includes(LIVE_COPY.createButton) ||
-        button.includes(LIVE_COPY.confirmButton),
-    );
-    return /<button[^>]*>/.exec(press ?? "")?.[0] ?? "";
-  }
-
-  const midFlow = [
-    "creating",
-    "confirming",
-    "preparing",
-    "sealing",
-    "fallback_key",
-  ] as const;
-  const terminal = ["cancelled", "failed", "cannot_lock", "sealed"] as const;
-
-  it("is enabled in write with valid input, and labelled Create", () => {
-    const html = renderWriteForm({ ...validDraft, state: { tag: "write" } });
-    expect(buttonTag(html)).not.toContain("disabled");
-    expect(html).toContain(esc(LIVE_COPY.createButton));
-  });
-
-  it("is disabled in write while the input is invalid", () => {
-    const html = renderWriteForm({ state: { tag: "write" } });
-    expect(buttonTag(html)).toContain("disabled");
-  });
-
-  it("is enabled in created and labelled Confirm", () => {
-    const html = renderWriteForm({
-      ...validDraft,
-      state: { tag: "created" },
-    });
-    expect(buttonTag(html)).not.toContain("disabled");
-    expect(html).toContain(esc(LIVE_COPY.confirmButton));
-    expect(html).not.toContain(esc(LIVE_COPY.createButton));
-  });
-
-  it("stays enabled in created even with the input no longer valid", () => {
-    // The input was valid when the passkey was created; Confirm does not re-check it.
-    const html = renderWriteForm({
-      state: { tag: "created" },
-      text: "",
-      metricIds: [],
-      warningTicked: false,
-    });
-    expect(buttonTag(html)).not.toContain("disabled");
-    expect(html).toContain(esc(LIVE_COPY.confirmButton));
-  });
-
-  it.each(midFlow)("is disabled in %s", (tag) => {
-    const html = renderWriteForm({ ...validDraft, state: { tag } as SealState });
-    expect(buttonTag(html)).toContain("disabled");
-  });
-
-  it.each(midFlow)("keeps the Create label in %s", (tag) => {
-    const html = renderWriteForm({ ...validDraft, state: { tag } as SealState });
-    expect(html).toContain(esc(LIVE_COPY.createButton));
-    expect(html).not.toContain(esc(LIVE_COPY.confirmButton));
-  });
-
-  it.each(terminal)("is disabled and not Confirm in %s", (tag) => {
-    // Terminal states are shown by SealPage, but WriteForm must still refuse to
-    // press if it were ever rendered in one.
-    const html = renderWriteForm({ ...validDraft, state: { tag } as SealState });
-    expect(buttonTag(html)).toContain("disabled");
-    expect(html).not.toContain(esc(LIVE_COPY.confirmButton));
-  });
-});
-
-// Spec 11, L1.2 and L1.4. The receipts sit in one closed disclosure after the
-// question rows, and the nothing-to-testify block shows only after a touch or a
+// Spec 11, L1.2. The nothing-to-testify block shows only after a touch or a
 // seal attempt.
-describe("WriteForm — receipts and the nothing-to-testify block (spec 11)", () => {
-  it("renders one closed Receipts_Disclosure after the question rows", () => {
-    const html = renderWriteForm({ questions: ["What do you remember?"] });
-    const details = html.match(/<details[^>]*data-receipts-disclosure[^>]*>/g);
-    expect(details).toHaveLength(1);
-    expect(details?.[0]).not.toMatch(/\sopen(\s|=|>)/);
-    expect(html.indexOf(LIVE_COPY.authorQuestionAdd)).toBeLessThan(
-      html.indexOf("data-receipts-disclosure"),
-    );
-  });
-
-  it("holds the picker and the own-numbers group inside the disclosure", () => {
-    const html = renderWriteForm({ questions: ["What do you remember?"] });
-    const open = html.indexOf("data-receipts-disclosure");
-    const close = html.indexOf("</details>", open);
-    expect(html.indexOf('data-card="live-figures"')).toBeGreaterThan(open);
-    expect(html.indexOf('data-card="live-figures"')).toBeLessThan(close);
-  });
-
+describe("WriteForm — the nothing-to-testify block (spec 11)", () => {
   it("shows the block message after the question rows are touched with none left", () => {
     const html = renderWriteForm({
+      section: "write",
       questions: [],
       touched: { touched: { questions: true }, attempted: false },
     });
@@ -490,6 +293,7 @@ describe("WriteForm — receipts and the nothing-to-testify block (spec 11)", ()
 
   it("shows the block message after the receipts are touched with none left", () => {
     const html = renderWriteForm({
+      section: "write",
       questions: [],
       touched: { touched: { figures: true }, attempted: false },
     });
@@ -498,6 +302,7 @@ describe("WriteForm — receipts and the nothing-to-testify block (spec 11)", ()
 
   it("does not show the block message when a question is present", () => {
     const html = renderWriteForm({
+      section: "write",
       questions: ["What do you remember?"],
       touched: { touched: { questions: true }, attempted: true },
     });
@@ -525,7 +330,7 @@ describe("WriteForm — receipt card on the Write step (spec 14, W10.2)", () => 
     expect(LIVE_COPY.receiptsSummary).toBe("Receipts");
     const html = renderWriteForm({ section: "write", onNext: () => {} });
     expect(html).not.toContain(esc(LIVE_COPY.receiptsSummary) + "</summary>");
-    expect(html).not.toContain(esc(LIVE_COPY.receiptsAction));
+    expect(html).not.toContain("Add a receipt");
   });
 
   it("keeps the Fold_Button the only Accent button on the write step", () => {

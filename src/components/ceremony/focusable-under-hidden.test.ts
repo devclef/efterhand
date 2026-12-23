@@ -6,7 +6,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { focusableUnderHidden } from "./focusable-under-hidden";
+import { focusableUnderHidden } from "./focusable-under-hidden.test-data";
 
 describe("focusableUnderHidden (example cases)", () => {
   it("finds a button inside an aria-hidden ancestor", () => {

@@ -13,7 +13,7 @@ import type { Opened } from "./opening-machine";
 import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 
 import usFuelFixture from "@/lib/figures/demo/us-fuel.fixture.json";
-import { figuresStateFrom } from "./figures-stub";
+import { figuresStateFrom } from "./figures-stub.test-data";
 
 // The reveal tests read the fixture through a mocked DEMO_FIGURES, so they do
 // not depend on the real figure file (spec 04, task 11). The factory loads the
