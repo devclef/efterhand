@@ -187,24 +187,44 @@ describe("createDraft", () => {
   });
 
   describe("draft cap", () => {
-    it("accepts a new draft when exactly DRAFT_CAP drafts exist", async () => {
-      useFake({ drafts: freshDrafts(DRAFT_CAP, "fresh") });
+    /** Run createDraft and return what it rejected with, or null on success. */
+    async function rejection(): Promise<unknown> {
+      return createDraft(scriptedRandom([ONES]).fn).then(
+        () => null,
+        (e: unknown) => e,
+      );
+    }
+
+    function inserts(): string[] {
+      return fake.statements().filter((s) => s.startsWith("INSERT INTO"));
+    }
+
+    it("accepts a new draft when DRAFT_CAP - 1 drafts exist, reaching DRAFT_CAP", async () => {
+      useFake({ drafts: freshDrafts(DRAFT_CAP - 1, "fresh") });
 
       await expect(createDraft(scriptedRandom([ONES]).fn)).resolves.toMatchObject({
         letterId: encodeBase64url(ONES),
       });
-      expect(fake.drafts).toHaveLength(DRAFT_CAP + 1);
+      expect(fake.drafts).toHaveLength(DRAFT_CAP);
+    });
+
+    it("rejects with busy and inserts nothing when DRAFT_CAP drafts exist", async () => {
+      useFake({ drafts: freshDrafts(DRAFT_CAP, "fresh") });
+
+      const error = await rejection();
+      expect(error).toBeInstanceOf(LetterStoreError);
+      expect((error as LetterStoreError).check).toBe("busy");
+      expect(inserts()).toHaveLength(0);
+      expect(fake.drafts).toHaveLength(DRAFT_CAP);
     });
 
     it("rejects with busy when DRAFT_CAP + 1 drafts exist", async () => {
       useFake({ drafts: freshDrafts(DRAFT_CAP + 1, "fresh") });
 
-      const error = await createDraft(scriptedRandom([ONES]).fn).then(
-        () => null,
-        (e: unknown) => e,
-      );
+      const error = await rejection();
       expect(error).toBeInstanceOf(LetterStoreError);
       expect((error as LetterStoreError).check).toBe("busy");
+      expect(inserts()).toHaveLength(0);
       expect(fake.drafts).toHaveLength(DRAFT_CAP + 1);
     });
   });
@@ -214,9 +234,11 @@ describe("createDraft", () => {
       const expired = Array.from({ length: 5 }, (_, i) =>
         draftAged(`expired${String(i).padStart(4, "0")}`, DRAFT_LIFETIME_MS + 1_000),
       );
-      useFake({ drafts: [...freshDrafts(DRAFT_CAP, "fresh"), ...expired] });
+      // DRAFT_CAP + 4 rows in total: full before cleanup, one below the cap after.
+      useFake({ drafts: [...freshDrafts(DRAFT_CAP - 1, "fresh"), ...expired] });
 
       await expect(createDraft(scriptedRandom([ONES]).fn)).resolves.toBeDefined();
+      expect(fake.drafts).toHaveLength(DRAFT_CAP);
     });
 
     it("deletes expired drafts and keeps fresh ones", async () => {

@@ -51,7 +51,8 @@ function defaultRandomBytes(n: number): Uint8Array {
  * 1. Take the advisory lock `PREPARE_LOCK_KEY`.
  * 2. Read `clock_timestamp()` once; this is the server time `T`.
  * 3. Delete drafts created before `T - DRAFT_LIFETIME_MS`.
- * 4. Count the remaining drafts. More than `DRAFT_CAP` rejects with `busy`.
+ * 4. Count the remaining drafts. If `DRAFT_CAP` or more already exist, reject
+ *    with `busy`, so at most `DRAFT_CAP` drafts are ever kept.
  * 5. Pick an ID up to `PREPARE_ID_ATTEMPTS` times, skipping any ID already used
  *    by a draft or a sealed letter.
  * 6. Insert the draft with `created_at = T`.
@@ -80,7 +81,7 @@ export async function createDraft(
       const [counted] = await tx.execute<{ n: number }>(
         sql`SELECT count(*)::int AS n FROM ${letterDrafts}`,
       );
-      if (counted.n > DRAFT_CAP) {
+      if (counted.n >= DRAFT_CAP) {
         throw new LetterStoreError("busy");
       }
 
