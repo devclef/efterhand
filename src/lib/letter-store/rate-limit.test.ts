@@ -7,10 +7,14 @@ import {
   OPENINGS_LETTER_BYTES_BUCKET,
   PREPARE_BUCKET,
   REAL_SEAL_BUCKET,
+  DEFAULT_TRUSTED_PROXY_HOPS,
+  TRUSTED_PROXY_HOPS,
+  UNKNOWN_CLIENT_KEY,
   clientKey,
   createLimiter,
   limiter,
   openingsLimiter,
+  parseTrustedProxyHops,
   resetLimiterForTests,
   resetOpeningsLimitsForTests,
   type Bucket,
@@ -192,15 +196,119 @@ describe("clientKey", () => {
     );
   });
 
-  it("returns null when neither header carries an address", () => {
-    expect(clientKey(new Headers())).toBeNull();
-    expect(clientKey(new Headers({ "x-forwarded-for": "" }))).toBeNull();
-    expect(clientKey(new Headers({ "x-real-ip": "   " }))).toBeNull();
+  it("returns the shared key when neither header carries an address", () => {
+    expect(clientKey(new Headers(), 1)).toBe(UNKNOWN_CLIENT_KEY);
+    expect(clientKey(new Headers({ "x-forwarded-for": "" }), 1)).toBe(
+      UNKNOWN_CLIENT_KEY,
+    );
+    expect(clientKey(new Headers({ "x-real-ip": "   " }), 1)).toBe(
+      UNKNOWN_CLIENT_KEY,
+    );
   });
 
   it("never returns a value containing a comma", () => {
     const h = new Headers({ "x-forwarded-for": "a,b,c" });
     expect(clientKey(h)).not.toContain(",");
+  });
+
+  it("hops=1 picks the last entry and hops=2 the one before it", () => {
+    const h = new Headers({
+      "x-forwarded-for": "198.51.100.1, 203.0.113.7, 10.0.0.2",
+    });
+    expect(clientKey(h, 1)).toBe("10.0.0.2");
+    expect(clientKey(h, 2)).toBe("203.0.113.7");
+    expect(clientKey(h, 3)).toBe("198.51.100.1");
+  });
+
+  it("uses the shared key when the list is shorter than hops", () => {
+    const h = new Headers({
+      "x-forwarded-for": "203.0.113.7",
+      "x-real-ip": "198.51.100.4",
+    });
+    expect(clientKey(h, 2)).toBe(UNKNOWN_CLIENT_KEY);
+    expect(clientKey(new Headers({ "x-forwarded-for": "a, b" }), 3)).toBe(
+      UNKNOWN_CLIENT_KEY,
+    );
+  });
+
+  it("uses the shared key when no proxy is trusted (hops=0)", () => {
+    const h = new Headers({
+      "x-forwarded-for": "203.0.113.7",
+      "x-real-ip": "198.51.100.4",
+    });
+    expect(clientKey(h, 0)).toBe(UNKNOWN_CLIENT_KEY);
+  });
+
+  it("defaults to the TRUSTED_PROXY_HOPS setting", () => {
+    const h = new Headers({ "x-forwarded-for": "a, b, c" });
+    expect(clientKey(h)).toBe(clientKey(h, TRUSTED_PROXY_HOPS));
+  });
+
+  it("the shared key is limited like any other key", () => {
+    const l = createLimiter();
+    const key = clientKey(new Headers(), 1);
+    for (let i = 0; i < 20; i++) {
+      expect(l.take(PREPARE_BUCKET, key, i)).toBe(true);
+    }
+    expect(l.take(PREPARE_BUCKET, key, 20)).toBe(false);
+  });
+});
+
+describe("parseTrustedProxyHops", () => {
+  it("defaults to 1 when unset or empty", () => {
+    expect(DEFAULT_TRUSTED_PROXY_HOPS).toBe(1);
+    expect(parseTrustedProxyHops(undefined)).toBe(1);
+    expect(parseTrustedProxyHops("")).toBe(1);
+    expect(parseTrustedProxyHops("  ")).toBe(1);
+  });
+
+  it("reads a non-negative integer", () => {
+    expect(parseTrustedProxyHops("0")).toBe(0);
+    expect(parseTrustedProxyHops("2")).toBe(2);
+    expect(parseTrustedProxyHops(" 3 ")).toBe(3);
+  });
+
+  it("falls back to 1 for invalid values", () => {
+    for (const bad of ["-1", "1.5", "two", "1e2", "0x2", "2a", "+2"]) {
+      expect(parseTrustedProxyHops(bad)).toBe(1);
+    }
+    expect(parseTrustedProxyHops("99999999999999999999")).toBe(1);
+  });
+});
+
+describe("take", () => {
+  const bucket: Bucket = {
+    name: "t",
+    windows: [
+      { limit: 3, windowMs: 10 * MIN },
+      { limit: 4, windowMs: HOUR },
+    ],
+  };
+
+  it("checks and counts in one call", () => {
+    const l = createLimiter();
+    expect(l.take(bucket, "a", 0)).toBe(true);
+    expect(l.allows(bucket, "a", 0, 2)).toBe(true);
+    expect(l.allows(bucket, "a", 0, 3)).toBe(false);
+    expect(l.take(bucket, "a", 1, 2)).toBe(true);
+    expect(l.take(bucket, "a", 2)).toBe(false);
+  });
+
+  it("records nothing when refused", () => {
+    const l = createLimiter();
+    expect(l.take(bucket, "a", 0, 3)).toBe(true);
+    // Refused over and over inside the short window: none of these count.
+    for (let i = 1; i < 10; i++) expect(l.take(bucket, "a", i)).toBe(false);
+    // Once the short window clears, only the first 3 units still count
+    // against the hour window (limit 4), so one more unit fits.
+    expect(l.take(bucket, "a", 10 * MIN)).toBe(true);
+    expect(l.take(bucket, "a", 10 * MIN + 1)).toBe(false);
+  });
+
+  it("refuses units that do not fit in every window", () => {
+    const l = createLimiter();
+    expect(l.take(bucket, "a", 0, 5)).toBe(false);
+    expect(l.take(bucket, "a", 0, 3)).toBe(true);
   });
 });
 

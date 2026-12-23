@@ -394,10 +394,11 @@ describe("POST /api/letters/seal: Client_Limit", () => {
     expect(storeRealLetterSpy).not.toHaveBeenCalled();
   });
 
-  it("a request without the forwarding header is never limited", async () => {
-    for (let i = 0; i < 6; i++) {
+  it("requests without the forwarding header share one key and are limited", async () => {
+    for (let i = 0; i < 5; i++) {
       expect((await POST(await sealFrom())).status).toBe(201);
     }
+    expect((await POST(await sealFrom())).status).toBe(429);
   });
 
   it("a different key still seals after one key is limited", async () => {
@@ -408,15 +409,33 @@ describe("POST /api/letters/seal: Client_Limit", () => {
     expect((await POST(await sealFrom("198.51.100.9"))).status).toBe(201);
   });
 
-  it("rejected requests do not count against the limit", async () => {
-    for (let i = 0; i < 6; i++) {
-      const bad = new Request(URL_UNDER_TEST, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" },
-        body: "not json",
-      });
-      expect((await POST(bad)).status).toBe(400);
-    }
+  it("failed seals (bad body, bad hash, store failure) count against the limit", async () => {
+    const headers = { "content-type": "application/json", "x-forwarded-for": "203.0.113.7" };
+    const notJson = new Request(URL_UNDER_TEST, { method: "POST", headers, body: "not json" });
+    expect((await POST(notJson)).status).toBe(400);
+
+    const badHash = { ...(await validBody(realEnvelope(EARLIEST_MS))), envelopeHash: "0".repeat(64) };
+    const hashReq = new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(badHash),
+    });
+    const hashRes = await POST(hashReq);
+    expect(hashRes.status).toBe(400);
+    expect(await hashRes.json()).toEqual({ error: "hash_mismatch" });
+
+    storeRealLetterSpy.mockRejectedValueOnce(new Error("driver failure"));
+    expect((await POST(await sealFrom("203.0.113.7"))).status).toBe(500);
+
     expect((await POST(await sealFrom("203.0.113.7"))).status).toBe(201);
+    expect((await POST(await sealFrom("203.0.113.7"))).status).toBe(201);
+
+    // Five attempts in the hour, three of them failed: the sixth is limited.
+    storeRealLetterSpy.mockClear();
+    const res = await POST(await sealFrom("203.0.113.7"));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("600");
+    expect(await res.json()).toEqual({ error: "busy" });
+    expect(storeRealLetterSpy).not.toHaveBeenCalled();
   });
 });

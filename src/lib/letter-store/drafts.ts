@@ -31,6 +31,41 @@ import {
   PREPARE_LOCK_KEY,
 } from "@/lib/letter-store/draft-rules";
 import { LetterStoreError } from "@/lib/letter-store/errors";
+import { createLimiter, type Bucket } from "@/lib/letter-store/rate-limit";
+
+/**
+ * One client's share of {@link DRAFT_CAP}: 10 of 1,000 drafts (1%), counted
+ * over one draft lifetime (10 minutes). It sits below the prepare limit of 20
+ * per 10 minutes, so it is the tighter bound and no one client can hold more
+ * than 1% of the cap.
+ */
+export const DRAFT_CAP_PER_CLIENT = DRAFT_CAP / 100;
+
+/** The per-client draft share: {@link DRAFT_CAP_PER_CLIENT} per draft lifetime. */
+export const DRAFT_SHARE_BUCKET: Bucket = {
+  name: "draftShare",
+  windows: [{ limit: DRAFT_CAP_PER_CLIENT, windowMs: DRAFT_LIFETIME_MS }],
+};
+
+// Counts are kept in the memory of the one app process (single replica, as
+// for the other Client_Limits). Nothing is stored in the database, so the
+// schema does not change and counts reset on restart.
+const draftShares = createLimiter();
+
+/**
+ * Check and count one draft against `clientKey`'s share of the draft cap, in
+ * one synchronous call. Call it before {@link createDraft}. Every attempt that
+ * passes is counted, also when the draft later fails. Returns false, and
+ * counts nothing, when the client has used its share. Never log the key.
+ */
+export function takeDraftShare(clientKey: string, now: number): boolean {
+  return draftShares.take(DRAFT_SHARE_BUCKET, clientKey, now);
+}
+
+/** Forgets every client's draft share. For tests only. */
+export function resetDraftSharesForTests(): void {
+  draftShares.clear();
+}
 
 /** A prepared draft: the letter ID, its time-lock secret and the server clock read. */
 export interface Draft {

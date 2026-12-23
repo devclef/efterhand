@@ -2,8 +2,10 @@
 //
 // The Draft is written to `letter_drafts`. The route always serves: there is
 // no feature switch. Checks, in order:
+//   0. Client_Limit (counts every attempt) -> 429 busy with Retry-After
 //   1. `RP_ID` unset or blank            -> 503 not_configured, no database call
-//   2. draft cap reached                 -> 429 busy
+//   2. client's draft share used         -> 429 busy with Retry-After
+//   3. draft cap reached                 -> 429 busy
 //   3. any other failure                 -> 500 internal
 //   4. success                           -> 201 {letterId, serverSecret, serverNow}
 //
@@ -11,7 +13,7 @@
 // not reach a response or a log.
 
 import { readRpId } from "@/lib/letter-store/config";
-import { createDraft } from "@/lib/letter-store/drafts";
+import { createDraft, takeDraftShare } from "@/lib/letter-store/drafts";
 import {
   BUSY,
   INTERNAL,
@@ -40,20 +42,27 @@ export const runtime = "nodejs";
  */
 // The body is never read. Only the headers are used, for the Client_Key.
 export async function POST(request: Request): Promise<Response> {
+  // Client_Limit: every attempt is checked and counted in one synchronous take
+  // before anything else, so failures count too and two requests in flight
+  // can't both pass. A request with no proxy address uses the shared key.
+  const key = clientKey(request.headers);
+  if (!limiter.take(PREPARE_BUCKET, key, Date.now())) {
+    return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
+  }
+
   if (readRpId() === null) {
     return json(503, NOT_CONFIGURED);
   }
 
-  // Client_Limit: a request with no proxy address skips the limit entirely.
-  const key = clientKey(request.headers);
-  if (key !== null && !limiter.allows(PREPARE_BUCKET, key, Date.now())) {
+  // This client's share of the draft cap, checked and counted synchronously
+  // right before the draft is created. The global cap is checked inside
+  // createDraft.
+  if (!takeDraftShare(key, Date.now())) {
     return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
   }
 
   try {
     const draft = await createDraft();
-    // Only a successful draft counts against the limit.
-    if (key !== null) limiter.record(PREPARE_BUCKET, key, Date.now());
     return json(201, {
       letterId: draft.letterId,
       serverSecret: encodeBase64url(draft.serverSecret),
