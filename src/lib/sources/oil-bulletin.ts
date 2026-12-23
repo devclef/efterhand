@@ -16,6 +16,10 @@
 // figures layer, not here.
 
 import * as XLSX from "@e965/xlsx";
+
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
+
+import { COVERAGE_START } from "./coverage-start";
 import { SourceError } from "./errors";
 import { download, defaultFetcher } from "./fetcher";
 import { cellToDecimal, type Cell } from "./decimal-rule";
@@ -110,14 +114,6 @@ const BULLETIN_MARKER_COLUMN = 1;
 
 /** The first data row, worksheet row 4 (0-based row 3). Rows 1-3 are headers. */
 const BULLETIN_FIRST_DATA_ROW = 3;
-
-/**
- * Coverage_Start: the window begins on 2023-06-01. Rows with an earlier period
- * are not emitted (the EU27 2020 membership and the demo windows both sit
- * inside this window). String comparison of `YYYY-MM-DD` matches the figures
- * layer's own ordering.
- */
-const COVERAGE_START = "2023-06-01";
 
 /**
  * The result of one Oil Bulletin fetch: the page and workbook URLs, when the
@@ -488,7 +484,7 @@ export async function fetchBulletin(
   // The moment the workbook download finished, as UTC with second precision
   // and no milliseconds (YYYY-MM-DDTHH:MM:SSZ). The injected clock makes this
   // deterministic in tests.
-  const downloadedAt = now().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const downloadedAt = formatUtcSeconds(now());
 
   // Parse the bytes into the two EU series with their found column letters.
   const { columns, series } = parseBulletinWorkbook(workbook.body);

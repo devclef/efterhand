@@ -17,6 +17,7 @@
 
 import { CATALOGUE, loadFigureFile } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 
 import { fetchEiaSeries } from "./eia";
 import type { EiaResult } from "./eia";
@@ -362,11 +363,6 @@ export interface PrefetchOutcome {
   runStartedAt: string;
 }
 
-/** A UTC instant at whole-second precision, `YYYY-MM-DDTHH:MM:SSZ`. */
-function utcSecond(date: Date): string {
-  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
-}
-
 /** The reason token for a failed download. Only a SourceError is a data-source failure. */
 function sourceReason(err: unknown): string {
   if (err instanceof SourceError) return `source ${err.kind}`;
@@ -448,7 +444,7 @@ export async function runPrefetch(
 ): Promise<PrefetchOutcome> {
   // The run start is read before any download, so every series that succeeds
   // in this run carries the same Last_Success_Time (spec 08, R20.18).
-  const runStartedAt = utcSecond((deps?.now ?? (() => new Date()))());
+  const runStartedAt = formatUtcSeconds((deps?.now ?? (() => new Date()))());
   const adapterDeps: AdapterDeps = { fetcher: deps?.fetcher, now: deps?.now };
   const failed: FailedSeries[] = [];
 
