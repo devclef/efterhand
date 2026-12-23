@@ -1,5 +1,22 @@
-import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
-import nextTypescript from "eslint-config-next/typescript";
+import { registerHooks } from "node:module";
+
+// TypeScript 7 (the native compiler) ships no JavaScript compiler API, and
+// typescript-eslint refuses to load with it. Following the TypeScript 7
+// "running side-by-side with TypeScript 6.0" advice, `tsc` stays on 7 while
+// packages under node_modules that `require("typescript")` get the TS 6 API
+// from @typescript/typescript6. Only the module lookup changes; every lint
+// rule stays as it was. The config is imported after the hook is in place.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "typescript" && context.parentURL?.includes("/node_modules/")) {
+      return nextResolve("@typescript/typescript6", context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { default: nextCoreWebVitals } = await import("eslint-config-next/core-web-vitals");
+const { default: nextTypescript } = await import("eslint-config-next/typescript");
 
 // eslint-config-next 16 ships flat configs, so no FlatCompat is needed.
 const config = [

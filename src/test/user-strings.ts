@@ -1,4 +1,4 @@
-import * as ts from "typescript";
+import * as ts from "@typescript/typescript6";
 
 /**
  * Test-only helpers for the retired-word scan (spec 16, design.md section 4).
