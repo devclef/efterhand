@@ -122,7 +122,7 @@ describe("serverEnv", () => {
   });
 
   it("overrides a caller's RP_ID and APP_ORIGIN, which the gate's origin could not use", () => {
-    const env = serverEnv(4321, { RP_ID: "revenant.devclef.se", APP_ORIGIN: "https://revenant.devclef.se" });
+    const env = serverEnv(4321, { RP_ID: "letters.example.invalid", APP_ORIGIN: "https://letters.example.invalid" });
     expect(env.RP_ID).toBe("localhost");
     expect(env.APP_ORIGIN).toBe("http://localhost:4321");
   });

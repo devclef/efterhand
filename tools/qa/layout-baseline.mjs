@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Revenant layout baseline: the layout check's BLOCKER and polish rows on main, once per
+// Efterhand layout baseline: the layout check's BLOCKER and polish rows on main, once per
 // distinct main content. Owner-only (tools/**). See docs/agent-loop.md "Layout check".
 //
 //   npm run layout-baseline                 the baseline for the merge-base of HEAD and origin/main
@@ -8,7 +8,7 @@
 //
 // `npm run layout-check -- --baseline main` calls resolveBaseline() itself, so an agent
 // never builds main by hand. The cache lives outside the worktree, in
-// ~/kiro/revenant-crew/layout-baseline/ (REVENANT_LAYOUT_BASELINE_DIR overrides it):
+// ~/kiro/efterhand-crew/layout-baseline/ (EFTERHAND_LAYOUT_BASELINE_DIR overrides it):
 //   <key>.json                 the rows, when this checkout's check script is main's
 //   <key>-script-<hash>.json   the rows, when the check script differs (a platform-dev
 //                              branch that edits tools/qa), so main is checked with it
@@ -63,7 +63,7 @@ const POLL_MS = 2000;
 const SELF = fileURLToPath(import.meta.url);
 
 export function baselineDir(env = process.env) {
-  return env.REVENANT_LAYOUT_BASELINE_DIR ? resolve(env.REVENANT_LAYOUT_BASELINE_DIR) : join(homedir(), "kiro", "revenant-crew", "layout-baseline");
+  return env.EFTERHAND_LAYOUT_BASELINE_DIR ? resolve(env.EFTERHAND_LAYOUT_BASELINE_DIR) : join(homedir(), "kiro", "efterhand-crew", "layout-baseline");
 }
 
 // Paths that cannot reach the built app, left out of the cache key. Evidence:
@@ -380,7 +380,7 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
   await extract(root, commit, work, logFile);
 
   const lockHash = createHash("sha256").update(readFileSync(join(work, "package-lock.json"))).digest("hex");
-  const marker = join(work, "node_modules", ".revenant-lock-sha256");
+  const marker = join(work, "node_modules", ".efterhand-lock-sha256");
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
   if (!existsSync(marker) || readFileSync(marker, "utf8").trim() !== lockHash) {
     setStage(dir, "npm ci");
@@ -393,7 +393,7 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
   log("npm run build");
   await must("npm run build", run("npm", ["run", "build"], { cwd: work, env, logFile }));
 
-  const container = `revenant-layout-baseline-${key.slice(0, 12)}-${process.pid}`;
+  const container = `efterhand-layout-baseline-${key.slice(0, 12)}-${process.pid}`;
   const tmp = `${file}.tmp-${process.pid}`;
   let app = null;
   const cleanup = async () => {

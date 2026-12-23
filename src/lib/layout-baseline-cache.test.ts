@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { isExcluded, liveBuild, locateBaseline, reapStale, resolveBaseline, treeKey } from "../../tools/qa/layout-baseline.mjs";
+import { BASELINE_DB, baselineDir, isExcluded, liveBuild, locateBaseline, reapStale, resolveBaseline, treeKey } from "../../tools/qa/layout-baseline.mjs";
 import { blockersFile } from "../../tools/qa/layout-scope.mjs";
 
 /**
@@ -39,6 +39,31 @@ afterEach(() => {
   rmSync(cache, { recursive: true, force: true });
 });
 
+describe("baseline names", () => {
+  const dirFor = (env: Record<string, string>) => baselineDir(env as unknown as NodeJS.ProcessEnv);
+  const defaultDir = () => join(homedir(), "kiro", "efterhand-crew", "layout-baseline");
+
+  it("keeps the cache in the efterhand-crew folder by default", () => {
+    expect(dirFor({})).toBe(defaultDir());
+  });
+
+  it("lets EFTERHAND_LAYOUT_BASELINE_DIR override the folder", () => {
+    expect(dirFor({ EFTERHAND_LAYOUT_BASELINE_DIR: cache })).toBe(cache);
+  });
+
+  it("ignores the old REVENANT_LAYOUT_BASELINE_DIR when it is set", () => {
+    expect(dirFor({ REVENANT_LAYOUT_BASELINE_DIR: cache })).toBe(defaultDir());
+    expect(dirFor({ REVENANT_LAYOUT_BASELINE_DIR: "/elsewhere", EFTERHAND_LAYOUT_BASELINE_DIR: cache })).toBe(cache);
+  });
+
+  it("names the throwaway database and containers for efterhand", () => {
+    expect(BASELINE_DB).toBe("efterhand_qa");
+    const script = readFileSync(join(process.cwd(), "tools", "qa", "layout-baseline.mjs"), "utf8");
+    expect(script).toContain("`efterhand-layout-baseline-${");
+    expect(script).not.toMatch(/revenant/i);
+  });
+});
+
 describe("isExcluded", () => {
   it("leaves out paths that cannot reach the built app", () => {
     for (const p of [".kiro/specs/18/tasks.md", ".github/agents.json", "deploy/helm/revenant/Chart.yaml", "docs/agent-loop.md", "docs/concept.png", "tools/dispatcher/x.py", "tools/agents/y.py", "tools/hooks/z.mjs", "scripts/check.sh"]) {
@@ -59,7 +84,7 @@ describe("cache key", () => {
     const b = commitFile(".kiro/specs/18/tasks.md", "- [x] 1\n", "Tick completed spec tasks [skip ci]");
     const c = commitFile("docs/notes.md", "hello\n", "docs");
     expect(new Set([treeKey(repo, a), treeKey(repo, b), treeKey(repo, c)]).size).toBe(1);
-    const env = { REVENANT_LAYOUT_BASELINE_DIR: cache };
+    const env = { EFTERHAND_LAYOUT_BASELINE_DIR: cache };
     const wa = locateBaseline({ base: a, cwd: repo, env });
     const wc = locateBaseline({ base: c, cwd: repo, env });
     expect(wa.commit).not.toBe(wc.commit);
@@ -70,7 +95,7 @@ describe("cache key", () => {
     const a = commitFile("src/app/page.tsx", "export {};\n", "app");
     const b = commitFile("src/app/page.tsx", "export const x = 1;\n", "change");
     expect(treeKey(repo, a)).not.toBe(treeKey(repo, b));
-    const env = { REVENANT_LAYOUT_BASELINE_DIR: cache };
+    const env = { EFTERHAND_LAYOUT_BASELINE_DIR: cache };
     expect(locateBaseline({ base: a, cwd: repo, env }).file).not.toBe(locateBaseline({ base: b, cwd: repo, env }).file);
   });
 });
@@ -78,7 +103,7 @@ describe("cache key", () => {
 describe("resolveBaseline waits for a build in progress", () => {
   it("does not start a second build, prints progress, and returns the file the build writes", async () => {
     const commit = commitFile("src/app/page.tsx", "export {};\n", "app");
-    process.env.REVENANT_LAYOUT_BASELINE_DIR = cache;
+    process.env.EFTERHAND_LAYOUT_BASELINE_DIR = cache;
     try {
       const where = locateBaseline({ base: commit, cwd: repo });
       mkdirSync(join(cache, ".lock"), { recursive: true });
@@ -106,7 +131,7 @@ describe("resolveBaseline waits for a build in progress", () => {
       expect(lines.some((l) => /already running/.test(l))).toBe(true);
       expect(lines.some((l) => /still building .*npm run build/.test(l))).toBe(true);
     } finally {
-      delete process.env.REVENANT_LAYOUT_BASELINE_DIR;
+      delete process.env.EFTERHAND_LAYOUT_BASELINE_DIR;
     }
   });
 });
@@ -128,14 +153,14 @@ describe("reapStale", () => {
         await new Promise((r) => setTimeout(r, 20));
       }
     }
-    writeFileSync(join(lock, "state.json"), JSON.stringify({ appPgid: pid, container: "revenant-layout-baseline-test-1" }));
+    writeFileSync(join(lock, "state.json"), JSON.stringify({ appPgid: pid, container: "efterhand-layout-baseline-test-1" }));
     const dead = join(cache, `${"a".repeat(40)}.json.tmp-999999999`);
     const mine = join(cache, `${"b".repeat(40)}.json.tmp-${process.pid}`);
     writeFileSync(dead, "{}");
     writeFileSync(mine, "{}");
     const removed: string[] = [];
     reapStale({ dir: cache, lock, remove: (name: string) => removed.push(name) });
-    expect(removed).toEqual(["revenant-layout-baseline-test-1"]);
+    expect(removed).toEqual(["efterhand-layout-baseline-test-1"]);
     expect(existsSync(dead)).toBe(false);
     expect(existsSync(mine)).toBe(true);
     // The orphan is reaped by init a moment after the kill.

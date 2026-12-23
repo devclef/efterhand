@@ -84,7 +84,7 @@ export function blockerKey(b) {
   return [b.check ?? "-", b.name ?? "-", b.size ?? "-", b.persona ?? "-", b.stage ?? "-"].join("|");
 }
 
-export const BLOCKERS_FORMAT = "revenant-layout-blockers/1";
+export const BLOCKERS_FORMAT = "efterhand-layout-blockers/1";
 
 // The file --save-blockers writes. `rows` are the run's BLOCKER and polish rows
 // (each with `level`); polish rows are kept so a later run with --require can
