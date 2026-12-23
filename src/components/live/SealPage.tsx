@@ -18,7 +18,7 @@ import { useSealFlow } from "./useSealFlow";
 import { WriteForm, type WriteSection } from "./WriteForm";
 import type { FigureDetail } from "./FigurePicker";
 import { usePrfHint } from "./prf-hint";
-import { resolveTimeZone } from "./real-opening";
+import { sealingTimeZone } from "./real-opening";
 import type { WriteDraftEvent } from "./write-draft";
 import {
   INITIAL_TOUCHED,
@@ -35,7 +35,7 @@ import {
   stepName,
   type StepperStep,
 } from "./stepper/live-steps";
-import { browserTimeZone } from "@/components/ui/letter-date";
+import { localDayKey } from "@/components/ui/letter-date";
 import { earliestOpeningDate } from "@/lib/seal-format";
 
 /** Figures used when the request has not resolved. Sealing is blocked then. */
@@ -178,7 +178,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     [],
   );
   const onAttempt = useCallback(() => setTouched(markAttempted), []);
-  const timeZone = useMemo(() => resolveTimeZone(browserTimeZone()), []);
+  const timeZone = useMemo(() => sealingTimeZone(), []);
   const draft: SealDraft = useMemo(
     () => ({
       text: writeDraft.text,
@@ -401,6 +401,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
             sealingDay,
           })
         }
+        sealingDay={localDayKey((deps?.nowMs ?? Date.now)(), timeZone.timeZone)}
         onToggleFigure={(metricId) =>
           dispatchDraft({ type: "FIGURE_TOGGLED", metricId, limit: figureMax })
         }

@@ -7,7 +7,7 @@
 // at each press so a date that became too early is refused before any request.
 
 import { earliestOpeningDate, opensAtFor } from "@/lib/seal-format";
-import { formatCalendarDate } from "@/components/ui/letter-date";
+import { browserTimeZone, formatCalendarDate } from "@/components/ui/letter-date";
 
 import { REAL_COPY } from "./copy";
 
@@ -37,6 +37,15 @@ export function resolveTimeZone(candidate: string): { timeZone: string; fallback
   } catch {
     return { timeZone: "UTC", fallback: true };
   }
+}
+
+/**
+ * The zone a letter is sealed in: the browser's own IANA zone, or UTC when the
+ * runtime does not know it. The opening date and the sealing day both read it
+ * from here, so they always fall in the same zone.
+ */
+export function sealingTimeZone(): { timeZone: string; fallback: boolean } {
+  return resolveTimeZone(browserTimeZone());
 }
 
 /**

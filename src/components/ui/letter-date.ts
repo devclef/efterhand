@@ -156,6 +156,18 @@ export function calendarDayIn(instant: Date, timeZone: string): string {
 }
 
 /**
+ * The calendar day of the instant `nowMs` in the IANA zone `timeZone`, as
+ * `YYYY-MM-DD` (issue 24). This is the author's sealing day for the
+ * self-reported period rule, read in the same zone as the opening date. Built
+ * from `formatToParts` with a numeric year, month and day, never from
+ * `toISOString`, so a late evening west of UTC stays on its own day. Returns ""
+ * for an invalid instant.
+ */
+export function localDayKey(nowMs: number, timeZone: string): string {
+  return calendarDayIn(new Date(nowMs), timeZone);
+}
+
+/**
  * The runtime's own IANA zone (the browser's zone on the client), for passing
  * to `letterZoneFor` for a Live_Letter. Kept here so callers never construct
  * their own `Intl.DateTimeFormat` (R15.5). Falls back to "UTC" if the runtime
