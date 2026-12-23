@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BackupKeyCard } from "./BackupKeyCard";
-import { OPENING_CHECK_MS } from "./constants";
 import { LIVE_COPY, REAL_COPY } from "./copy";
-import { formatLocalDateTime } from "./format";
+import { formatLocalDateTime, formatRemaining } from "./format";
 import { goToLetterReady } from "./clock";
 import styles from "./live.module.css";
+import { startRemainingTimer } from "./remaining-timer";
 import { SealedKeepsakes } from "./SealedKeepsakes";
 import type { SealState } from "./seal-machine";
 
@@ -20,13 +20,18 @@ import type { SealState } from "./seal-machine";
  * It shows:
  *
  *  - the still-sealed statement;
- *  - one status line. Until the opening time it is the opening date and time;
- *    from then on it is the done line, with the opening date above it. No
- *    seconds are counted: a letter opens months from now;
- *  - once the opening time has passed, the letter link as TEXT
- *    (`${appOrigin}/l/${letterId}`) with a Copy control, "Go to your letter" (a
- *    next/link to the RELATIVE path `/l/${letterId}`, never built from
- *    APP_ORIGIN) and the keep-the-link note;
+ *  - the opening date and time;
+ *  - one status line. Until the opening time it is the time left in its two
+ *    largest units, such as "Opens in 3 months and 4 days"; from then on it is
+ *    the done line. It is written again at most once a minute, and each second
+ *    only in the last minute, so a screen reader is not interrupted more often.
+ *    An opening time that is not a date shows no time left and starts no timer;
+ *  - at once, before and after the opening time, the letter link as TEXT
+ *    (`${appOrigin}/l/${letterId}`) with a Copy control and the keep-the-link
+ *    note. A second status line, empty until Copy is pressed, says whether the
+ *    link was copied;
+ *  - once the opening time has passed, "Go to your letter" (a next/link to the
+ *    RELATIVE path `/l/${letterId}`, never built from APP_ORIGIN);
  *  - for a letter with a backup key, the backup-key reminder and the card offer;
  *  - the keepsakes (SealedKeepsakes): the printable letter card and the
  *    calendar download. Their controls are outside the `.noPrint` group, so a
@@ -56,6 +61,23 @@ export interface SealedViewProps {
   getBackupKeyText?: () => string | null;
 }
 
+/**
+ * Copies `text` and says whether it worked. False when the browser has no
+ * clipboard (as on a page without HTTPS), refuses the write, or throws.
+ */
+export async function copyText(
+  clipboard: Pick<Clipboard, "writeText"> | undefined,
+  text: string,
+): Promise<boolean> {
+  if (!clipboard) return false;
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function SealedView({
   state,
   appOrigin,
@@ -67,24 +89,25 @@ export function SealedView({
   const nowRef = useRef(nowMs);
   nowRef.current = nowMs;
 
-  // Whether the opening time has passed (Property 19). The first render (server
-  // and first client render) reads the clock once, so it is deterministic for a
-  // fixed `nowMs`.
-  const [done, setDone] = useState(() =>
-    goToLetterReady(opensAtMs, nowRef.current(), state.offsetMs),
+  // The last clock reading. The first render reads it once, so it is
+  // deterministic for a fixed `nowMs`. The done line (Property 19) and the time
+  // left both come from this one reading, so they always agree.
+  const [clockMs, setClockMs] = useState(() => nowRef.current());
+  const [copyStatus, setCopyStatus] = useState("");
+
+  useEffect(
+    () =>
+      startRemainingTimer(
+        () => opensAtMs - (nowRef.current() + state.offsetMs),
+        () => setClockMs(nowRef.current()),
+      ),
+    [opensAtMs, state.offsetMs],
   );
 
-  useEffect(() => {
-    const check = () => goToLetterReady(opensAtMs, nowRef.current(), state.offsetMs);
-    setDone(check());
-    if (check()) return;
-    const id = setInterval(() => {
-      if (!check()) return;
-      setDone(true);
-      clearInterval(id);
-    }, OPENING_CHECK_MS);
-    return () => clearInterval(id);
-  }, [opensAtMs, state.offsetMs]);
+  const done = goToLetterReady(opensAtMs, clockMs, state.offsetMs);
+  const remaining = formatRemaining(clockMs + state.offsetMs, opensAtMs);
+  const remainingText =
+    remaining === "" ? "" : LIVE_COPY.opensIn.replace("{remaining}", remaining);
 
   const linkText = `${appOrigin}/l/${state.letterId}`;
   const relativeHref = `/l/${state.letterId}`;
@@ -95,8 +118,11 @@ export function SealedView({
   const offerBackupCard = showKeyReminder && backupKeyText !== null && backupKeyText.length > 0;
   const opensText = LIVE_COPY.opensAt.replace("{time}", formatLocalDateTime(state.opensAt));
 
-  function onCopyLink(): void {
-    void navigator.clipboard?.writeText(linkText);
+  async function onCopyLink(): Promise<void> {
+    // Emptied first, so a second press with the same result is announced again.
+    setCopyStatus("");
+    const copied = await copyText(navigator.clipboard, linkText);
+    setCopyStatus(copied ? LIVE_COPY.linkCopied : LIVE_COPY.linkCopyFailed);
   }
 
   return (
@@ -106,36 +132,37 @@ export function SealedView({
           {REAL_COPY.stillSealed}
         </h1>
 
-        {done ? <p className={styles.intro}>{opensText}</p> : null}
+        <p className={styles.intro}>{opensText}</p>
         {/* tools/qa/layout-check.mjs reads data-live-countdown: `ticking` until
             the opening time, `done` after it. */}
         <p className={styles.status} role="status" data-live-countdown={done ? "done" : "ticking"}>
-          {done ? LIVE_COPY.countdownDone : opensText}
+          {done ? LIVE_COPY.countdownDone : remainingText}
+        </p>
+
+        <p className={styles.hint}>{LIVE_COPY.linkLabel}</p>
+        <p className={styles.intro}>
+          <span className={styles.linkText} data-live-link>
+            {linkText}
+          </span>
+        </p>
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={() => void onCopyLink()}>
+            {LIVE_COPY.copyLink}
+          </button>
+        </div>
+        <p className={styles.status} role="status" data-live-copy-status>
+          {copyStatus}
         </p>
 
         {done ? (
-          <>
-            <p className={styles.hint}>{LIVE_COPY.linkLabel}</p>
-            <p className={styles.intro}>
-              <span className={styles.linkText} data-live-link>
-                {linkText}
-              </span>
-            </p>
-            <div className={styles.actions}>
-              <button type="button" className={styles.primary} onClick={onCopyLink}>
-                {LIVE_COPY.copyLink}
-              </button>
-            </div>
-
-            <div className={styles.actions}>
-              <Link href={relativeHref} className={styles.primary} data-live-goto>
-                {LIVE_COPY.goToLetter}
-              </Link>
-            </div>
-
-            <p className={styles.hint}>{LIVE_COPY.keepLink}</p>
-          </>
+          <div className={styles.actions}>
+            <Link href={relativeHref} className={styles.primary} data-live-goto>
+              {LIVE_COPY.goToLetter}
+            </Link>
+          </div>
         ) : null}
+
+        <p className={styles.hint}>{LIVE_COPY.keepLink}</p>
         {showKeyReminder ? <p className={styles.intro}>{LIVE_COPY.keyReminder}</p> : null}
       </div>
 
