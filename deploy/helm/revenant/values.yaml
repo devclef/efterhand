@@ -74,23 +74,11 @@ postgres:
     # CSI on this cluster).
     className: ""
 
-demo:
-  # -- Seal the demo persona letters in the migrate init container, after the
-  # schema migrations succeed. When true, the migrate init container runs
-  # `node scripts/migrate.mjs && node scripts/seal-personas.mjs`; when false it
-  # runs `node scripts/migrate.mjs` alone. A non-zero exit from either step
-  # fails the init container, so the web container never starts.
-  sealPersonas: true
-
-# -- Turn on the real sealing flow. Renders REAL_SEALING as "on" when true and
-# "off" otherwise. The app reads it on the server only (src/lib/feature-flags.ts).
-realSealing: false
-
 figures:
   # -- Where GET /api/figures reads figures from. `db` serves the figures the
-  # daily fetch job stored; `file` serves the bundled demo figures. Written to
-  # the FIGURES_SOURCE variable in the ConfigMap. Only `db` or `file` are
-  # accepted.
+  # daily fetch job stored; `file` serves the figure history bundled in the
+  # image. Written to the FIGURES_SOURCE variable in the ConfigMap. Only `db`
+  # or `file` are accepted.
   source: db
 
 fetchFigures:

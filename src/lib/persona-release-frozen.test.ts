@@ -26,7 +26,7 @@ const FROZEN_PATHS = [
 ] as const;
 
 // Chart version recorded when the frozen list was written (Requirement 15.1).
-const RECORDED_CHART_VERSION = "0.7.3";
+const RECORDED_CHART_VERSION = "0.8.0";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
