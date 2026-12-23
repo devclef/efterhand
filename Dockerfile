@@ -4,8 +4,8 @@
 # Multi-stage build: install deps, build the standalone output, then run it
 # from a minimal non-root image. See .kiro/steering/tech.md and deploy.md.
 
-# Pinned base image. node:22-alpine is the current LTS line; the tag is pinned
-# to an exact minor and never :latest.
+# Pinned base image: Node.js 26 on Alpine (node:26.15-alpine). The tag is
+# pinned to an exact minor and never :latest; Dependabot proposes bumps.
 FROM node:26.15-alpine AS base
 
 # --- deps: install exactly what package-lock.json resolves -------------------
