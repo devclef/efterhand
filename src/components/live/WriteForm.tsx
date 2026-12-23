@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { localDayKey } from "@/components/ui/letter-date";
+
 import type { PickableSeries } from "./catalogue-list";
 import { QuestionSection } from "./desk/QuestionSection";
 import { SuggestionPills } from "./desk/SuggestionPills";
@@ -26,6 +28,7 @@ import {
 import { letterFieldHeightPx } from "./phone";
 import { type PrfHint } from "./prf-hint";
 import { RealDatePicker } from "./RealDatePicker";
+import { sealingTimeZone } from "./real-opening";
 import { INITIAL_TOUCHED, showsFieldMessage, type TouchedState } from "./touched";
 import type { SealState } from "./seal-machine";
 import { SealStep } from "./seal-step/SealStep";
@@ -137,7 +140,7 @@ export interface WriteFormProps {
   onSelfReportedRemove?: (index: number) => void;
   /**
    * The sealing day as YYYY-MM-DD, which a self-reported period may not pass.
-   * Defaults to today in UTC.
+   * Defaults to today in the author's zone (see `sealingTimeZone`).
    */
   sealingDay?: string;
   /** The visitor picked or unpicked a figure. */
@@ -311,8 +314,10 @@ export function WriteForm({
     onOccasionApplied(text, applied.questions);
   }
   const limit = figureLimit(series.length);
-  // The sealing day for the self-reported period rule, in UTC.
-  const today = sealingDay ?? new Date().toISOString().slice(0, 10);
+  // The sealing day for the self-reported period rule: the author's local
+  // calendar day, in the same zone as the opening date.
+  const today =
+    sealingDay ?? localDayKey(new Date().getTime(), sealingTimeZone().timeZone);
   // The answers are checked only when the caller passes them. SealPage
   // does, so the press waits for an answer on every question (spec 15, R7.4).
   const problems = validateWrite({
