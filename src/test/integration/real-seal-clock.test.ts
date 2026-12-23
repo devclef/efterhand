@@ -11,7 +11,15 @@
 // the random letter ID created by its test. Rejected seals leave their draft in
 // place; the suite removes those drafts when it finishes.
 
-import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import postgres from "postgres";
 import type { Sql } from "postgres";
 
@@ -22,6 +30,7 @@ import {
   SEALED_AT_TOLERANCE_MINUTES,
   SEALED_AT_TOLERANCE_MS,
 } from "@/lib/letter-store/real";
+import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
 import { addCalendarMonthsUtc, envelopeHash } from "@/lib/seal-format";
 
 import { describeDb } from "./setup";
@@ -105,6 +114,13 @@ describeDb("real seal clock (integration)", () => {
   beforeAll(() => {
     process.env.RP_ID = "localhost";
     sql = postgres(process.env.DATABASE_URL as string, { max: 1 });
+  });
+
+  beforeEach(() => {
+    // The limiter counts every attempt, failed seals included, and these
+    // requests carry no client address, so they share one key. Start each case
+    // with an empty limiter so earlier cases cannot use up the seal bucket.
+    resetLimiterForTests();
   });
 
   afterEach(() => {
