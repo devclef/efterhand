@@ -10,8 +10,9 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Drizzle schema for the sealed-letter tables: `letters`, `demo_letters` and
- * `openings`.
+ * Drizzle schema for the sealed-letter tables: `letters` and `openings`, plus
+ * `letter_drafts`. The demo tables and `openings.demo_letter_id` were dropped
+ * by `drizzle/0004_drop_demo_letters.sql` (issue 41).
  *
  * This file defines table shapes, column types and CHECK constraints only. The
  * immutability triggers (`BEFORE UPDATE OR DELETE`/`BEFORE TRUNCATE` that raise)
@@ -41,7 +42,7 @@ const bytea = customType<{ data: Buffer; default: false }>({
 });
 
 /**
- * Columns shared by `letters` and `demo_letters`. Both hold a sealed envelope
+ * Columns of a sealed letter. A letter holds a sealed envelope
  * (canonical JSON `text`), its SHA-256 hash (lowercase 64-hex), the sealing and
  * opening instants (`timestamptz`), and the 32-byte per-letter time-lock
  * `server_secret`.
@@ -81,77 +82,17 @@ export const letters = pgTable(
 );
 
 /**
- * Demo persona letters. Same shared constraints as `letters`, but no minimum
- * lock period, plus a `kind` discriminator: `'persona'` or `'live'`. A `live`
- * row must open exactly 30 seconds after it was sealed (`demo_letters_live_lock`).
- */
-export const demoLetters = pgTable(
-  "demo_letters",
-  {
-    ...sharedLetterColumns,
-    kind: text("kind").notNull(),
-  },
-  (table) => [
-    check(
-      "demo_letters_id_format",
-      sql`${table.id} ~ '^[A-Za-z0-9_-]{21}[AQgw]$'`,
-    ),
-    check(
-      "demo_letters_envelope_hash_format",
-      sql`${table.envelopeHash} ~ '^[0-9a-f]{64}$'`,
-    ),
-    check(
-      "demo_letters_server_secret_len",
-      sql`octet_length(${table.serverSecret}) = 32`,
-    ),
-    check("demo_letters_kind", sql`${table.kind} IN ('persona', 'live')`),
-    check(
-      "demo_letters_live_lock",
-      sql`${table.kind} <> 'live' OR ${table.opensAt} = ${table.sealedAt} + interval '30 seconds'`,
-    ),
-  ],
-);
-
-/**
- * Drafts for live demo letters. A draft holds the 32-byte `server_secret` that
- * the Prepare_Route issues, and it is deleted when the Seal_Route uses it or
- * when it expires. It holds no letter content, so it has no immutability
- * trigger.
- */
-export const demoLetterDrafts = pgTable(
-  "demo_letter_drafts",
-  {
-    id: text("id").primaryKey(),
-    serverSecret: bytea("server_secret").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .default(sql`now()`),
-  },
-  (table) => [
-    check(
-      "demo_letter_drafts_id_format",
-      sql`${table.id} ~ '^[A-Za-z0-9_-]{21}[AQgw]$'`,
-    ),
-    check(
-      "demo_letter_drafts_server_secret_len",
-      sql`octet_length(${table.serverSecret}) = 32`,
-    ),
-    index("demo_letter_drafts_created_at_idx").on(table.createdAt),
-  ],
-);
-
-/**
- * Append-only record of each opening. A row references exactly one of a real
- * letter or a demo letter (enforced by the `num_nonnulls` table CHECK), and
- * holds the encrypted recall answers (`ciphertext`) with their `nonce`. The
+ * Append-only record of each opening. A row references exactly one letter
+ * (`letter_id` is NOT NULL), and holds the encrypted recall answers (`ciphertext`) with their `nonce`. The
  * `opened_at` timestamp is defaulted by Postgres.
  */
 export const openings = pgTable(
   "openings",
   {
     id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-    letterId: text("letter_id").references(() => letters.id),
-    demoLetterId: text("demo_letter_id").references(() => demoLetters.id),
+    letterId: text("letter_id")
+      .notNull()
+      .references(() => letters.id),
     ciphertext: bytea("ciphertext").notNull(),
     nonce: bytea("nonce").notNull(),
     openedAt: timestamp("opened_at", { withTimezone: true })
@@ -164,12 +105,7 @@ export const openings = pgTable(
       sql`octet_length(${table.ciphertext}) BETWEEN 1 AND 65536`,
     ),
     check("openings_nonce_len", sql`octet_length(${table.nonce}) = 12`),
-    check(
-      "openings_exactly_one_letter",
-      sql`num_nonnulls(${table.letterId}, ${table.demoLetterId}) = 1`,
-    ),
     index("openings_letter_id_idx").on(table.letterId),
-    index("openings_demo_letter_id_idx").on(table.demoLetterId),
   ],
 );
 
@@ -177,7 +113,7 @@ export const openings = pgTable(
  * Drafts for real letters. A draft holds the 32-byte `server_secret` that the
  * real Prepare_Route issues, and it is deleted when the real Seal_Route uses it
  * or when it expires. It holds no letter content, so it has no immutability
- * trigger. Same columns and checks as `demo_letter_drafts`.
+ * trigger.
  */
 export const letterDrafts = pgTable(
   "letter_drafts",

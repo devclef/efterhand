@@ -11,13 +11,12 @@
 // Coverage:
 //   - R4.2-R4.9: the id / envelope_hash / server_secret / ciphertext / nonce
 //     CHECKs accept valid and reject invalid values; the letters 3-month UTC
-//     lock CHECK; demo_letters.kind pinned to 'persona'; openings
-//     num_nonnulls(letter_id, demo_letter_id) = 1; opened_at defaults to now();
-//     the two FK indexes exist; and the BEFORE UPDATE OR DELETE row triggers and
-//     BEFORE TRUNCATE statement triggers raise on all three tables.
+//     lock CHECK; openings.letter_id NOT NULL; opened_at defaults to now();
+//     the letter_id FK index exists; and the BEFORE UPDATE OR DELETE row
+//     triggers and BEFORE TRUNCATE statement triggers raise on both tables.
 //
-// The store for demo_letters was removed (issue 41). Until the migration that
-// drops that table lands, these tests insert its rows with raw SQL.
+// The demo tables and openings.demo_letter_id were dropped by migration 0004
+// (issue 41); drop-demo-migration.test.ts covers that migration.
 
 import { randomBytes } from "node:crypto";
 
@@ -105,13 +104,13 @@ describeDb("sealed-letter schema (integration)", () => {
   // API does not expose. Opened once and closed in afterAll.
   let sql: Sql;
 
-  /** Insert a valid demo_letters row with raw SQL and return its id and envelope. */
-  async function storeValidPersona(): Promise<{ id: string; envelope: Envelope }> {
+  /** Insert a valid letters row with raw SQL and return its id and envelope. */
+  async function storeValidLetter(): Promise<{ id: string; envelope: Envelope }> {
     const envelope = makeEnvelope();
     const hash = await envelopeHash(envelope);
     await sql`
-      INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-      VALUES (${envelope.letterId}, ${JSON.stringify(envelope)}, ${hash}, ${new Date(envelope.sealedAt)}, ${new Date(envelope.opensAt)}, ${Buffer.from(freshSecret())}, ${"persona"})
+      INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
+      VALUES (${envelope.letterId}, ${JSON.stringify(envelope)}, ${hash}, ${new Date(envelope.sealedAt)}, ${new Date(envelope.opensAt)}, ${Buffer.from(freshSecret())})
     `;
     return { id: envelope.letterId, envelope };
   }
@@ -205,14 +204,14 @@ describeDb("sealed-letter schema (integration)", () => {
   // --- R4.6 ciphertext and nonce length CHECKs (openings) --------------------
 
   it("accepts a valid opening and rejects a bad ciphertext or nonce length", async () => {
-    const { id } = await storeValidPersona();
+    const { id } = await storeValidLetter();
     const goodCipher = Buffer.alloc(32, 7);
     const goodNonce = Buffer.alloc(12, 9);
 
-    // A valid opening against the demo letter we just stored.
+    // A valid opening against the letter we just stored.
     await expect(
       sql`
-        INSERT INTO openings (demo_letter_id, ciphertext, nonce)
+        INSERT INTO openings (letter_id, ciphertext, nonce)
         VALUES (${id}, ${goodCipher}, ${goodNonce})
       `,
     ).resolves.toBeDefined();
@@ -220,7 +219,7 @@ describeDb("sealed-letter schema (integration)", () => {
     // Empty ciphertext is rejected (min length is 1 byte).
     await expect(
       sql`
-        INSERT INTO openings (demo_letter_id, ciphertext, nonce)
+        INSERT INTO openings (letter_id, ciphertext, nonce)
         VALUES (${id}, ${Buffer.alloc(0)}, ${goodNonce})
       `,
     ).rejects.toThrow(/openings_ciphertext_len/);
@@ -228,7 +227,7 @@ describeDb("sealed-letter schema (integration)", () => {
     // A nonce that is not 12 bytes is rejected.
     await expect(
       sql`
-        INSERT INTO openings (demo_letter_id, ciphertext, nonce)
+        INSERT INTO openings (letter_id, ciphertext, nonce)
         VALUES (${id}, ${goodCipher}, ${Buffer.alloc(11)})
       `,
     ).rejects.toThrow(/openings_nonce_len/);
@@ -258,98 +257,43 @@ describeDb("sealed-letter schema (integration)", () => {
     ).resolves.toBeDefined();
   });
 
-  // --- R4.8 demo_letters.kind CHECK ------------------------------------------
+  // --- R4.9 openings letter_id NOT NULL and opened_at default ---------------
 
-  it("accepts kind='persona' and 'live' and rejects any other kind on demo_letters", async () => {
-    const hash = "a".repeat(64);
-    const secret = Buffer.from(freshSecret());
-    const sealed = new Date("2024-01-01T00:00:00.000Z");
-    const opens = new Date("2024-02-01T00:00:00.000Z");
-
-    await expect(
-      sql`
-        INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-        VALUES (${freshLetterId()}, ${"{}"}, ${hash}, ${sealed}, ${opens}, ${secret}, ${"persona"})
-      `,
-    ).resolves.toBeDefined();
-
-    await expect(
-      sql`
-        INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-        VALUES (${freshLetterId()}, ${"{}"}, ${hash}, ${sealed}, ${opens}, ${secret}, ${"other"})
-      `,
-    ).rejects.toThrow(/demo_letters_kind/);
-  });
-
-  // --- R4.8 demo_letters live 30-second lock CHECK ---------------------------
-
-  it("accepts a live demo letter only when it opens exactly 30 seconds after sealing", async () => {
-    const hash = "a".repeat(64);
-    const secret = Buffer.from(freshSecret());
-    const sealed = new Date("2024-01-01T00:00:00.000Z");
-
-    // Opens one month later: rejected by the live-lock CHECK.
-    await expect(
-      sql`
-        INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-        VALUES (${freshLetterId()}, ${"{}"}, ${hash}, ${sealed}, ${new Date("2024-02-01T00:00:00.000Z")}, ${secret}, ${"live"})
-      `,
-    ).rejects.toThrow(/demo_letters_live_lock/);
-
-    // Opens exactly 30 seconds later: accepted.
-    await expect(
-      sql`
-        INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-        VALUES (${freshLetterId()}, ${"{}"}, ${hash}, ${sealed}, ${new Date("2024-01-01T00:00:30.000Z")}, ${secret}, ${"live"})
-      `,
-    ).resolves.toBeDefined();
-  });
-
-  // --- R4.9 openings exactly-one-letter CHECK and opened_at default ----------
-
-  it("rejects an opening with both or neither letter reference and accepts exactly one", async () => {
-    const { id: demoId } = await storeValidPersona();
-
-    // Insert a real letter to reference in the both-set case.
-    const realId = freshLetterId();
-    await sql`
-      INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
-      VALUES (${realId}, ${"{}"}, ${"a".repeat(64)}, ${new Date("2026-01-01T00:00:00.000Z")}, ${new Date("2026-06-01T00:00:00.000Z")}, ${Buffer.from(freshSecret())})
-    `;
-
+  it("rejects an opening with no letter reference and accepts one with a letter", async () => {
+    const { id } = await storeValidLetter();
     const cipher = Buffer.alloc(16, 1);
     const nonce = Buffer.alloc(12, 2);
 
-    // Neither set: rejected.
+    // No letter_id: rejected by the NOT NULL constraint.
     await expect(
       sql`
         INSERT INTO openings (ciphertext, nonce)
         VALUES (${cipher}, ${nonce})
       `,
-    ).rejects.toThrow(/openings_exactly_one_letter/);
+    ).rejects.toThrow(/letter_id/);
 
-    // Both set: rejected.
+    // A letter_id that names no letter: rejected by the foreign key.
     await expect(
       sql`
-        INSERT INTO openings (letter_id, demo_letter_id, ciphertext, nonce)
-        VALUES (${realId}, ${demoId}, ${cipher}, ${nonce})
+        INSERT INTO openings (letter_id, ciphertext, nonce)
+        VALUES (${freshLetterId()}, ${cipher}, ${nonce})
       `,
-    ).rejects.toThrow(/openings_exactly_one_letter/);
+    ).rejects.toThrow(/openings_letter_id_letters_id_fk/);
 
-    // Exactly one set: accepted.
+    // A real letter: accepted.
     await expect(
       sql`
-        INSERT INTO openings (demo_letter_id, ciphertext, nonce)
-        VALUES (${demoId}, ${cipher}, ${nonce})
+        INSERT INTO openings (letter_id, ciphertext, nonce)
+        VALUES (${id}, ${cipher}, ${nonce})
       `,
     ).resolves.toBeDefined();
   });
 
   it("defaults opened_at to now()", async () => {
-    const { id } = await storeValidPersona();
+    const { id } = await storeValidLetter();
     const before = new Date();
     const rows = await sql<{ opened_at: Date }[]>`
-      INSERT INTO openings (demo_letter_id, ciphertext, nonce)
+      INSERT INTO openings (letter_id, ciphertext, nonce)
       VALUES (${id}, ${Buffer.alloc(16, 5)}, ${Buffer.alloc(12, 6)})
       RETURNING opened_at
     `;
@@ -361,14 +305,14 @@ describeDb("sealed-letter schema (integration)", () => {
 
   // --- R4.x FK indexes exist -------------------------------------------------
 
-  it("has btree indexes on both openings foreign keys", async () => {
+  it("has a btree index on the openings letter_id foreign key", async () => {
     const rows = await sql<{ indexname: string }[]>`
       SELECT indexname FROM pg_indexes
       WHERE schemaname = 'public' AND tablename = 'openings'
     `;
     const names = rows.map((r) => r.indexname);
     expect(names).toContain("openings_letter_id_idx");
-    expect(names).toContain("openings_demo_letter_id_idx");
+    expect(names).not.toContain("openings_demo_letter_id_idx");
   });
 
   // --- R4.x immutability triggers: UPDATE, DELETE, TRUNCATE all raise --------
@@ -394,26 +338,10 @@ describeDb("sealed-letter schema (integration)", () => {
     );
   });
 
-  it("forbids UPDATE, DELETE and TRUNCATE on demo_letters", async () => {
-    const { id } = await storeValidPersona();
-
-    await expect(
-      sql`UPDATE demo_letters SET envelope = ${"{\"x\":1}"} WHERE id = ${id}`,
-    ).rejects.toThrow(/sealed records are immutable/);
-    await expect(
-      sql`DELETE FROM demo_letters WHERE id = ${id}`,
-    ).rejects.toThrow(/sealed records are immutable/);
-    // `openings` references `demo_letters`, so truncate both together (see the
-    // letters case): the FK check passes and the trigger is what raises.
-    await expect(sql`TRUNCATE demo_letters, openings`).rejects.toThrow(
-      /sealed records are immutable/,
-    );
-  });
-
   it("forbids UPDATE, DELETE and TRUNCATE on openings", async () => {
-    const { id } = await storeValidPersona();
+    const { id } = await storeValidLetter();
     const rows = await sql<{ id: string }[]>`
-      INSERT INTO openings (demo_letter_id, ciphertext, nonce)
+      INSERT INTO openings (letter_id, ciphertext, nonce)
       VALUES (${id}, ${Buffer.alloc(16, 3)}, ${Buffer.alloc(12, 4)})
       RETURNING id
     `;

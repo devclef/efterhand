@@ -1,8 +1,7 @@
 // End-to-end integration test: seal, store, open, record answers, prove
 // immutability (spec 02-sealed-letters, Task 5; design.md; crypto.md).
 //
-// Unlike the browser-only crypto unit tests and the schema/store integration
-// test, this suite exercises the WHOLE round trip against a real Postgres: it
+// Unlike the browser-only crypto unit tests and the schema integration test, this suite exercises the WHOLE round trip against a real Postgres: it
 // seals a v1 payload in the test (as the browser would), stores it through
 // a direct insert into `letters`, reads it back through the exported route handlers,
 // releases the server secret, verifies the envelope hash, decrypts, and asserts
@@ -443,6 +442,14 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
       stored,
     );
     expect(decrypted).toEqual(answers);
+
+    // The stored row references the letter by `letter_id` alone: migration
+    // 0004 dropped `demo_letter_id` (issue 41).
+    const [fullRow] = await sql<Record<string, unknown>[]>`
+      SELECT * FROM openings WHERE letter_id = ${sealed.letterId}
+    `;
+    expect(fullRow.letter_id).toBe(sealed.letterId);
+    expect(fullRow).not.toHaveProperty("demo_letter_id");
   });
 
   // --- Step 5: immutability triggers. Every sealed table carries a
