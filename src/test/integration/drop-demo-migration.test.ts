@@ -130,6 +130,38 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
     return new Map(rows.map((r) => [r.column_name, r.is_nullable]));
   }
 
+  /**
+   * Every non-internal trigger on `letters` and `openings`, as
+   * "table.trigger", sorted. Includes the TRUNCATE triggers.
+   */
+  async function sealedTableTriggers(sql: Sql): Promise<string[]> {
+    const rows = await sql<{ name: string }[]>`
+      SELECT c.relname || '.' || t.tgname AS name
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE NOT t.tgisinternal
+        AND n.nspname = 'public'
+        AND c.relname IN ('letters', 'openings')
+      ORDER BY name
+    `;
+    return rows.map((r) => r.name);
+  }
+
+  /** Triggers left behind on, or named for, the dropped demo tables. */
+  async function demoTriggers(sql: Sql): Promise<string[]> {
+    const rows = await sql<{ name: string }[]>`
+      SELECT c.relname || '.' || t.tgname AS name
+      FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      WHERE NOT t.tgisinternal
+        AND (c.relname IN ('demo_letters', 'demo_letter_drafts')
+             OR t.tgname LIKE 'demo%')
+      ORDER BY name
+    `;
+    return rows.map((r) => r.name);
+  }
+
   async function userTriggers(sql: Sql): Promise<string[]> {
     const rows = await sql<{ tgname: string }[]>`
       SELECT tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY tgname
@@ -148,7 +180,7 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
     const id = freshLetterId();
     await sql`
       INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
-      VALUES (${id}, ${"{}"}, ${HASH}, ${new Date("2026-01-01T00:00:00.000Z")}, ${new Date("2026-06-01T00:00:00.000Z")}, ${freshSecret()})
+      VALUES (${id}, ${"{}"}, ${HASH}, ${"2026-01-01T00:00:00.000Z"}::timestamptz, ${"2026-06-01T00:00:00.000Z"}::timestamptz, ${freshSecret()})
     `;
     return id;
   }
@@ -157,7 +189,7 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
     const id = freshLetterId();
     await sql`
       INSERT INTO demo_letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, kind)
-      VALUES (${id}, ${"{}"}, ${HASH}, ${new Date("2024-01-01T00:00:00.000Z")}, ${new Date("2024-02-01T00:00:00.000Z")}, ${freshSecret()}, ${"persona"})
+      VALUES (${id}, ${"{}"}, ${HASH}, ${"2024-01-01T00:00:00.000Z"}::timestamptz, ${"2024-02-01T00:00:00.000Z"}::timestamptz, ${freshSecret()}, ${"persona"})
     `;
     return id;
   }
@@ -165,7 +197,21 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
   it("(a) on an empty database leaves no demo tables or column and makes letter_id NOT NULL", async () => {
     const sql = await scratchDb();
     try {
+      // Stop at 0003 first to record every trigger on letters and openings.
+      await migrateWith(sql, partialFolder);
+      const sealedTriggersAt0003 = await sealedTableTriggers(sql);
+      expect(sealedTriggersAt0003).toEqual(
+        expect.arrayContaining([
+          "letters.letters_forbid_change",
+          "letters.letters_forbid_truncate",
+          "openings.openings_forbid_change",
+          "openings.openings_forbid_truncate",
+        ]),
+      );
+      expect(await demoTriggers(sql)).not.toEqual([]);
+
       await migrateWith(sql, MIGRATIONS);
+      expect(await appliedMigrations(sql)).toBe(5);
 
       expect(await tableExists(sql, "demo_letters")).toBe(false);
       expect(await tableExists(sql, "demo_letter_drafts")).toBe(false);
@@ -185,12 +231,10 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
         "openings_exactly_one_letter",
       );
 
-      expect(await userTriggers(sql)).toEqual([
-        "letters_forbid_change",
-        "letters_forbid_truncate",
-        "openings_forbid_change",
-        "openings_forbid_truncate",
-      ]);
+      // Every trigger on letters and openings is kept, and none is left on
+      // the dropped demo tables.
+      expect(await sealedTableTriggers(sql)).toEqual(sealedTriggersAt0003);
+      expect(await demoTriggers(sql)).toEqual([]);
     } finally {
       await sql.end({ timeout: 5 });
     }
