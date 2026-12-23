@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REVEAL_COPY } from "./copy";
-import { TAMPER_COPY } from "./tamper/tamper-copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { UI_COPY } from "@/components/ui/copy";
@@ -718,25 +717,33 @@ describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
   });
 });
 
-// Change (spec 13, task 2): OpeningFlow passes `flow.tamperSource` to Reveal for
-// persona mode only. Reason: the Tamper_Control belongs to the persona Read step
-// and must not appear on the Testify step (A1.1) or the loading and sealed
-// views. These tests guard the selector's view for those states.
-describe("OpeningFlow Tamper_Control absence (spec 13 A1.1, A1.3)", () => {
-  it("renders no Tamper_Control on the Testify step (recall) in persona mode", () => {
-    const html = render({
-      tag: "recall",
-      opened: OPENED,
-      drafts: DRAFTS,
-      invalid: [],
-    });
-    expect(html).not.toContain(TAMPER_COPY.button);
-  });
+// The integrity check on a real letter stays after the tamper showpiece went
+// (issue #32): a letter that fails it says so and shows nothing from inside.
+describe("OpeningFlow: a real letter that fails its check", () => {
+  const FAILURES: readonly [string, FlowState, string][] = [
+    ["tampered", { tag: "open_failed", kind: "tampered" }, REVEAL_COPY.tampered],
+    ["verification_failed", { tag: "verification_failed" }, REVEAL_COPY.verificationFailed],
+  ];
 
-  it("renders no Tamper_Control while loading", () => {
-    expect(render({ tag: "loading" })).not.toContain(TAMPER_COPY.button);
+  it.each(FAILURES)("%s shows its message and no letter content", (_name, state, message) => {
+    setState(state);
+    const html = renderToStaticMarkup(
+      createElement(OpeningFlow, {
+        letterId: "letter-1",
+        personaName: "Your letter",
+        mode: "live",
+      }),
+    );
+    expect(html).toContain(esc(message));
+    expect(html).not.toContain("data-letter-text");
+    expect(html).not.toContain(OPENED.payload.recall_questions[0].text);
+    for (const needle of SEALED_PAYLOAD_STRINGS) {
+      expect(html).not.toContain(needle);
+    }
   });
+});
 
+describe("OpeningFlow region focus target", () => {
   it("keeps the region a -1 tab stop on the Testify step (A1.3)", () => {
     const html = render({
       tag: "recall",

@@ -17,8 +17,6 @@ import { SealLine } from "./SealLine";
 import { EndCard } from "./EndCard";
 import { sealedAnswerOf, sealedLabelOf, testimonyTextOf } from "./receipts";
 import { formatCalendarDate, formatLetterDate, browserTimeZone } from "@/components/ui/letter-date";
-import { TamperControl } from "./tamper/TamperControl";
-import type { TamperSource } from "./tamper/tamper-run";
 import { Close, type CloseProps } from "@/components/ceremony/close/Close";
 import { SealBreak } from "@/components/ceremony/seal/SealBreak";
 import { sealPlacement } from "@/components/ceremony/seal/seal-placement";
@@ -192,12 +190,6 @@ export type RevealProps = {
    * aria-hidden Ghost. Omitted or null, the Seal_Group stays where it was.
    */
   marksSlot?: HTMLElement | null;
-  /**
-   * The Tamper_Control's source (spec 13, A2.7). OpeningFlow passes
-   * `flow.tamperSource`. Used only for a persona letter's Read step; a live or
-   * real letter never renders the control. Omitted, no control is rendered.
-   */
-  tamperSource?: () => TamperSource | null;
 };
 
 /**
@@ -254,7 +246,6 @@ function RevealBody({
   heldSlot = null,
   marksSlot = null,
   figures,
-  tamperSource,
 }: RevealBodyProps) {
   // The local-view context lets stage 1's SealBreak report its `sealing` flag
   // up to CeremonyRoot, so `stageFor(state, local)` resolves `seal` while a
@@ -652,11 +643,6 @@ function RevealBody({
               <SealLine
                 envelopeHash={opened.envelopeHash}
                 letterKind={letterKind}
-                tamper={
-                  isPersona && tamperSource !== undefined ? (
-                    <TamperControl getSource={tamperSource} />
-                  ) : undefined
-                }
               />
               {/* Close (R12.9) shows once the figures have settled. FiguresFadeUp
                   reports `settled` when its clock ends or Skip ends it, so Close

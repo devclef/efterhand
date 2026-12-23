@@ -145,7 +145,7 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     expect(row).toContain(REVEAL_COPY.fingerprintDemo);
   });
 
-  it("shows the seal line on a live letter too, with no tamper control", () => {
+  it("shows the seal line on a live letter too", () => {
     const html = renderReveal({
       stage: 2,
       letterKind: "live",
@@ -153,7 +153,6 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
       close: { kind: "live", demo2On: true } as unknown as RevealProps["close"],
     });
     expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
-    expect(html).not.toContain("Try to tamper with it");
   });
 
   it("lays the row out as a single flex line, with no judgement colour", () => {
@@ -172,43 +171,21 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
   });
 });
 
-// Change (spec 13, task 2): Reveal passes the Tamper_Control into the Fingerprint
-// slot for a persona letter only, from the `tamperSource` prop. Reason: the
-// control is for persona letters on the Read step (A1.1, A1.2). The tests below
-// check the persona placement and that live and real letters never get it.
-describe("Reveal Tamper_Control placement (spec 13 A1.1, A1.2)", () => {
-  it("renders the control on a persona letter's Read step, beside the seal verdict", () => {
+// The tamper showpiece is gone (issue #32). A real letter's receipts end with the
+// intact line and the fingerprint, and offer nothing that runs on a changed copy.
+describe("Reveal: a real letter has no tamper showpiece (issue #32)", () => {
+  it.each([2, 3] as const)("renders no tamper control or result at stage %i", (stage) => {
     const html = renderReveal({
-      letterKind: "persona",
-      tamperSource: () => null,
-    });
-    expect(html).toContain("Try to tamper with it");
-    expect(html).toContain('data-seal-line=""');
-    expect(html.indexOf("Try to tamper with it")).toBeGreaterThan(
-      html.indexOf('data-seal-line=""'),
-    );
-  });
-
-  it("renders no control when no tamperSource is passed", () => {
-    const html = renderReveal({ letterKind: "persona" });
-    expect(html).not.toContain("Try to tamper with it");
-  });
-
-  it("renders no control for a live letter (A1.2)", () => {
-    const html = renderReveal({
-      letterKind: "live",
-      variant: "live",
-      tamperSource: () => null,
-    });
-    expect(html).not.toContain("Try to tamper with it");
-  });
-
-  it("renders no control for a real letter (A1.2)", () => {
-    const html = renderReveal({
+      stage,
       letterKind: "real",
       variant: "live",
-      tamperSource: () => null,
+      close: { kind: "real" },
     });
-    expect(html).not.toContain("Try to tamper with it");
+    // The receipts are really on the page, so the absence below means something.
+    expect(html).toContain(LETTER);
+    expect(sealRowHtml(html)).toContain(REVEAL_COPY.sealIntact);
+    expect(html).not.toContain("data-tamper");
+    expect(html).not.toMatch(/tamper/i);
+    expect(sealRowHtml(html)).not.toContain("<button");
   });
 });

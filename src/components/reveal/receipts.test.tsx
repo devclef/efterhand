@@ -156,31 +156,6 @@ describe("SealLine (spec 15 R12.6)", () => {
     expect(html).toContain(REVEAL_COPY.fingerprintShow);
   });
 
-  it("holds the tamper control for a persona, after the disclosure", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealLine, {
-        envelopeHash: HASH,
-        letterKind: "persona",
-        tamper: createElement("p", null, "TAMPER_SLOT"),
-      }),
-    );
-    expect(html).toContain("TAMPER_SLOT");
-    expect(html.indexOf("TAMPER_SLOT")).toBeGreaterThan(
-      html.indexOf("</details>"),
-    );
-  });
-
-  it("drops the tamper control for a live letter", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealLine, {
-        envelopeHash: HASH,
-        letterKind: "live",
-        tamper: createElement("p", null, "TAMPER_SLOT"),
-      }),
-    );
-    expect(html).not.toContain("TAMPER_SLOT");
-  });
-
   it("renders nothing for a malformed hash", () => {
     const html = renderToStaticMarkup(
       createElement(SealLine, {

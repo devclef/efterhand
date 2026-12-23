@@ -650,7 +650,6 @@ function selectView(
           seal={seal}
           heldSlot={heldSlot}
           marksSlot={marksSlot}
-          tamperSource={mode === "persona" ? flow.tamperSource : undefined}
           personaNow={mode === "persona" ? personaNow : undefined}
           variant={mode}
           letterKind={
