@@ -41,9 +41,11 @@ export const REVEAL_COPY = {
   /** Body for the still-sealed state. `{date}` is the opening date. */
   sealedBody: "This letter is still sealed. It opens on {date}.",
 
-  /** The countdown line in the still-sealed state, filled in from the time remaining. */
-  sealedRemainingSeconds:
-    "Time remaining: {minutes} minutes and {seconds} seconds.",
+  /**
+   * The time left in the still-sealed state. `{remaining}` is the text of
+   * `formatRemaining`, for example "3 months and 4 days".
+   */
+  sealedRemaining: "It opens in {remaining}.",
 
   /** The control that retries after the countdown reaches zero. */
   sealedRetry: "Try again",

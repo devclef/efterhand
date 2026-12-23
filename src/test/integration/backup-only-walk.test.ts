@@ -374,8 +374,11 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
       await sealWithKey(page);
       await backupCardKey(page).catch(() => "");
 
-      const bodyText = (await page.locator("body").textContent()) ?? "";
-      const match = /\/l\/([A-Za-z0-9_-]+)/.exec(bodyText);
+      // Read from the link's own element: in the whole page's text the link runs
+      // straight into the "Copy link" button, which would lengthen the letter ID.
+      const link = page.locator("[data-live-link]");
+      const linkText = (await link.count()) > 0 ? await link.first().textContent() : "";
+      const match = /\/l\/([A-Za-z0-9_-]+)$/.exec((linkText ?? "").trim());
       if (match === null) {
         const message = describeCheck(
           mode,
@@ -395,9 +398,8 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
       const letterText = (await page.locator("body").textContent()) ?? "";
-      const hasCountdown = /\b\d+\s*(days?|hours?|minutes?|seconds?)\b/i.test(
-        letterText,
-      );
+      const hasCountdown =
+        /\b\d+\s*(months?|days?|hours?|minutes?|seconds?)\b/i.test(letterText);
       const leaksLetter =
         letterText.includes(WALK_LETTER) || letterText.includes(WALK_ANSWER);
       const ok = hasCountdown && !leaksLetter;
