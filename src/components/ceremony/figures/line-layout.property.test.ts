@@ -13,6 +13,7 @@ import {
 } from "../constants";
 import { LABEL_FONT_REM, STATIC_REM_PX } from "./tick-leader";
 import {
+  LAYOUT_EPSILON_PX,
   layoutNumberLine,
   type LineLayout,
   type LineLayoutInput,
@@ -187,56 +188,148 @@ describe("layoutNumberLine properties (Number_Line layout)", () => {
   });
 
   // Feature: 21-last-walk, Property 5: Up and down are laid out alike
+  //
+  // Up and down differ only in which way the line runs from Then to At
+  // opening. Mirroring every position (p becomes 1 - p) turns an up into a
+  // down and keeps every label's own width, so it must give the mirror image:
+  // the same row for each role, the same rows and the same height.
+  //
+  // Swapping the Then and At opening values (widths travel with their value)
+  // also turns an up into a down, but it changes which box is placed first.
+  // Then and At opening still keep their rows, because the gap test is
+  // symmetric. The reader's label may not: it is tested against whichever box
+  // now sits in row 0, so its row follows where the boxes are, not the
+  // direction (see the fixed examples below).
   it("Property 5: up and down are laid out alike (R8.8)", () => {
     // Validates: Requirement 8.8
     fc.assert(
       fc.property(inputArb, (input) => {
-        // Swap the then and now values, and their widths with them, so each
-        // value keeps its own label. Rows are read per role: Then, At opening
-        // and the reader's label. The role fixes the placement order, so the
-        // rows follow the role, never the direction of the change.
-        const swapped: LineLayoutInput = {
-          positions: {
-            then: input.positions.now,
-            now: input.positions.then,
-            ...(input.positions.remembered === undefined
-              ? {}
-              : { remembered: input.positions.remembered }),
-          },
-          labelWidths: {
-            then: input.labelWidths.now,
-            now: input.labelWidths.then,
-            ...(input.labelWidths.answer === undefined
-              ? {}
-              : { answer: input.labelWidths.answer }),
-          },
-          lineWidth: input.lineWidth,
-        };
+        // At a gap exactly on the least gap, float noise from 1 - p decides
+        // the row. That is a tie, not a direction, so it is left out.
+        fc.pre(!hasTieAtLeastGap(input));
+
         const original = layoutNumberLine(input);
-        const mirrored = layoutNumberLine(swapped);
+        const mirrored = layoutNumberLine(mirror(input));
+        const line = input.lineWidth;
 
         expect(mirrored.then.row).toBe(original.then.row);
         expect(mirrored.now.row).toBe(original.now.row);
+        expect(mirrored.answer?.row).toBe(original.answer?.row);
         expect(mirrored.rows).toBe(original.rows);
         expect(mirrored.heightPx).toBeCloseTo(original.heightPx, 9);
-        expect(mirrored.answer?.row).toBe(original.answer?.row);
-
-        // Each label is still over its own value's tick.
-        expect(mirrored.then.tickX).toBeCloseTo(
-          swapped.positions.then * input.lineWidth,
-          9,
-        );
-        expect(mirrored.now.tickX).toBeCloseTo(
-          swapped.positions.now * input.lineWidth,
-          9,
-        );
-
-        // The output has the same fields whichever way the value moved.
+        placedLabels(original).forEach((label, index) => {
+          const image = placedLabels(mirrored)[index];
+          expect(image.x).toBeCloseTo(line - label.x - label.width, 6);
+          expect(image.tickX).toBeCloseTo(line - label.tickX, 6);
+        });
         expect(Object.keys(mirrored).sort()).toEqual(
+          Object.keys(original).sort(),
+        );
+
+        // Swapping the two values keeps the rows of Then and At opening.
+        const swapped = layoutNumberLine(swap(input));
+        expect(swapped.then.row).toBe(original.then.row);
+        expect(swapped.now.row).toBe(original.now.row);
+        expect(swapped.then.tickX).toBeCloseTo(input.positions.now * line, 9);
+        expect(swapped.now.tickX).toBeCloseTo(input.positions.then * line, 9);
+        expect(Object.keys(swapped).sort()).toEqual(
           Object.keys(original).sort(),
         );
       }),
       { numRuns: RUNS },
     );
   });
+
+  // The fast-check counterexample (seed -183861891) for the old swap form of
+  // Property 5. The reader's label is 11.99 px from the label in row 0, right
+  // on the least gap less LAYOUT_EPSILON_PX, and the two widths differ only
+  // by float noise (24 and 24.000000000000014). Then and At opening keep
+  // their rows; the mirror keeps every row.
+  it("Property 5 example: a tie on the least gap", () => {
+    const input: LineLayoutInput = {
+      positions: { then: 0, now: 0, remembered: 0.38550200803212836 },
+      labelWidths: {
+        then: 24,
+        now: 24.000000000000014,
+        answer: 119.99999999999991,
+      },
+      lineWidth: 249,
+    };
+    const original = layoutNumberLine(input);
+    const swapped = layoutNumberLine(swap(input));
+    expect(swapped.then.row).toBe(original.then.row);
+    expect(swapped.now.row).toBe(original.now.row);
+  });
+
+  // Without float noise: a narrow Then label and a wide At opening label on
+  // one spot. Swapping the values puts the wide box in row 0, so the reader's
+  // label moves to row 1. Mirroring keeps it in row 0, as in the up case.
+  it("Property 5 example: the reader's row follows the boxes, not the direction", () => {
+    const input: LineLayoutInput = {
+      positions: { then: 0, now: 0, remembered: 60 / 249 },
+      labelWidths: { then: 24, now: 120, answer: 30 },
+      lineWidth: 249,
+    };
+    const original = layoutNumberLine(input);
+    expect([original.then.row, original.now.row]).toEqual([0, 1]);
+    expect(original.answer?.row).toBe(0);
+
+    const mirrored = layoutNumberLine(mirror(input));
+    expect(mirrored.then.row).toBe(0);
+    expect(mirrored.now.row).toBe(1);
+    expect(mirrored.answer?.row).toBe(0);
+    expect(mirrored.rows).toBe(original.rows);
+
+    const swapped = layoutNumberLine(swap(input));
+    expect([swapped.then.row, swapped.now.row]).toEqual([0, 1]);
+    expect(swapped.answer?.row).toBe(1);
+  });
 });
+
+// Every position p becomes 1 - p. Each role keeps its own width.
+function mirror(input: LineLayoutInput): LineLayoutInput {
+  const { positions } = input;
+  return {
+    ...input,
+    positions: {
+      then: 1 - positions.then,
+      now: 1 - positions.now,
+      ...(positions.remembered === undefined
+        ? {}
+        : { remembered: 1 - positions.remembered }),
+    },
+  };
+}
+
+// The Then and At opening values change places, each with its own width.
+function swap(input: LineLayoutInput): LineLayoutInput {
+  return {
+    ...input,
+    positions: {
+      ...input.positions,
+      then: input.positions.now,
+      now: input.positions.then,
+    },
+    labelWidths: {
+      ...input.labelWidths,
+      then: input.labelWidths.now,
+      now: input.labelWidths.then,
+    },
+  };
+}
+
+// True when two labels sit within float noise of the least-gap threshold
+// (LINE_LABEL_GAP_PX less LAYOUT_EPSILON_PX), on either side of each other.
+function hasTieAtLeastGap(input: LineLayoutInput): boolean {
+  const threshold = LINE_LABEL_GAP_PX - LAYOUT_EPSILON_PX;
+  const labels = placedLabels(layoutNumberLine(input));
+  for (let i = 0; i < labels.length; i += 1) {
+    for (let j = i + 1; j < labels.length; j += 1) {
+      const a = labels[i];
+      const b = labels[j];
+      const gaps = [b.x - (a.x + a.width), a.x - (b.x + b.width)];
+      if (gaps.some((gap) => Math.abs(gap - threshold) < 1e-6)) return true;
+    }
+  }
+  return false;
+}
