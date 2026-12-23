@@ -17,7 +17,10 @@ import type { FigureFile } from "@/lib/figures/types";
 
 import { SourceError } from "./errors";
 import {
+  ColumnMovedError,
   FETCH_TIMEOUT_MS,
+  REASON_MAX_CHARS,
+  reasonWithGaps,
   runFetchJob,
   seedRowsFromFigureFile,
   type FetchJobDeps,
@@ -27,6 +30,7 @@ import {
   type SeriesAdapter,
 } from "./fetch-job";
 import type { FreshSeries } from "./refresh";
+import type { SourceGap } from "./types";
 
 const IDS = CATALOGUE.map((s) => s.metric.id);
 const URL_OK = "https://www.eia.gov/dnav/pet/hist/fixture-series";
@@ -618,6 +622,132 @@ describe("Property 22: exit status and isolation per series", () => {
         },
       ),
       { numRuns: 60 },
+    );
+  });
+});
+
+// --- Column moved and source gaps (issue 21) ---------------------------------
+//
+// FIXTURES: stub adapters with the clearly-fake BASE points; the gap periods
+// are invented dates, not a publisher's record.
+
+describe("runFetchJob: a moved Bulletin column", () => {
+  it("fails only that series, with the token in the run row and the log line", async () => {
+    const store = new MemoryStore();
+    const adapters = {
+      ...allGood(),
+      "eu-petrol-euro95": async (): Promise<FreshSeries> => {
+        throw new ColumnMovedError("EU_price_with_tax_euro95", "C", "E");
+      },
+    };
+    const { deps: d, lines } = deps(store, adapters);
+    const result = await runFetchJob(d);
+
+    const token = "column moved: EU_price_with_tax_euro95 catalogue C found E";
+    const run = store.runs.find((r) => r.metricId === "eu-petrol-euro95");
+    expect(run?.outcome).toBe("failed");
+    expect(run?.reason).toBe(token);
+    expect(lines).toContain(
+      `fetch-figures eu-petrol-euro95 failed added=0 revisions=0 reason=${token}`,
+    );
+    expect(store.figures.some((f) => f.metricId === "eu-petrol-euro95")).toBe(false);
+    for (const id of IDS.filter((i) => i !== "eu-petrol-euro95")) {
+      expect(store.runs.find((r) => r.metricId === id)?.outcome).toBe("stored");
+    }
+    expect(result.exitCode).toBe(1);
+  });
+});
+
+describe("runFetchJob: source gaps in the run row", () => {
+  function withGaps(gaps: SourceGap[]): Record<string, SeriesAdapter> {
+    return {
+      ...allGood(),
+      "us-diesel": async () => ({ ...fresh("us-diesel", BASE), gaps }),
+    };
+  }
+
+  it("records the count and periods of a stored series' gaps", async () => {
+    const store = new MemoryStore();
+    const { deps: d, lines } = deps(
+      store,
+      withGaps([
+        { period: "2026-11-03", reason: "no_number" },
+        { period: "2026-11-10", reason: "not_a_number" },
+      ]),
+    );
+    await runFetchJob(d);
+
+    const reason = "none; gaps=2: 2026-11-03 no_number, 2026-11-10 not_a_number";
+    expect(store.runs.find((r) => r.metricId === "us-diesel")?.reason).toBe(reason);
+    expect(lines).toContain(
+      `fetch-figures us-diesel stored added=2 revisions=0 reason=${reason}`,
+    );
+  });
+
+  it("adds gaps to `no new period` too", async () => {
+    const store = await seededStore();
+    const { deps: d } = deps(
+      store,
+      withGaps([{ period: "2026-11-03", reason: "no_number" }]),
+      { runStartedAt: RUN_AT(T2) },
+    );
+    await runFetchJob(d);
+
+    const runs = store.runs.filter((r) => r.metricId === "us-diesel");
+    expect(runs.at(-1)?.reason).toBe("no new period; gaps=1: 2026-11-03 no_number");
+  });
+
+  it("keeps a long gap list within 200 chars and keeps the whole count", async () => {
+    const gaps: SourceGap[] = Array.from({ length: 40 }, (_, i) => ({
+      period: `2025-${String((i % 12) + 1).padStart(2, "0")}-0${(i % 9) + 1}`,
+      reason: i % 2 === 0 ? "no_number" : "not_a_number",
+    }));
+    const store = new MemoryStore();
+    await runFetchJob(deps(store, withGaps(gaps)).deps);
+
+    const reason = store.runs.find((r) => r.metricId === "us-diesel")?.reason ?? "";
+    expect(reason.length).toBeLessThanOrEqual(REASON_MAX_CHARS);
+    expect(reason.startsWith("none; gaps=40: 2025-01-01 no_number, ")).toBe(true);
+    expect(reason.endsWith(", ...")).toBe(true);
+  });
+
+  it("a failed series keeps its failure reason, without gaps", async () => {
+    const store = new MemoryStore();
+    store.failWrites.add("us-diesel");
+    await runFetchJob(
+      deps(store, withGaps([{ period: "2026-11-03", reason: "no_number" }])).deps,
+    );
+
+    expect(store.runs.find((r) => r.metricId === "us-diesel")?.reason).toBe("database");
+  });
+
+  it("no gaps, or an empty list, leaves today's reason unchanged", async () => {
+    const store = new MemoryStore();
+    await runFetchJob(deps(store, withGaps([])).deps);
+
+    for (const run of store.runs) expect(run.reason).toBe("none");
+  });
+});
+
+describe("reasonWithGaps", () => {
+  it("fits for any gap list and always keeps the count", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom("none", "no new period"),
+        fc.array(
+          fc.record({
+            period: fc.constantFrom("2026-11-03", "2024-02-29", "2023-06-05"),
+            reason: fc.constantFrom("no_number" as const, "not_a_number" as const),
+          }),
+          { maxLength: 300 },
+        ),
+        (base, gaps) => {
+          const text = reasonWithGaps(base, gaps);
+          expect(text.length).toBeLessThanOrEqual(REASON_MAX_CHARS);
+          if (gaps.length === 0) expect(text).toBe(base);
+          else expect(text.startsWith(`${base}; gaps=${gaps.length}`)).toBe(true);
+        },
+      ),
     );
   });
 });

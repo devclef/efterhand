@@ -19,6 +19,7 @@
 import { CATALOGUE, loadFigureFile } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
 
+import { COVERAGE_START } from "./coverage-start";
 import { validateFreshSeries } from "./validate";
 import type { SourceFigure } from "./types";
 
@@ -341,7 +342,7 @@ export function mergeRefresh(
  */
 const FIGURE_FILE_NOTE =
   "Official weekly fuel prices from the U.S. EIA and the European Commission " +
-  "Weekly Oil Bulletin, from 2023-06-01. Written by scripts/prefetch-figures; " +
+  `Weekly Oil Bulletin, from ${COVERAGE_START}. Written by scripts/prefetch-figures; ` +
   "existing figures are never changed.";
 
 /**
