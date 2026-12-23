@@ -131,10 +131,11 @@ describe("POST /api/letters/prepare: Client_Limit", () => {
     expect(createDraftSpy).not.toHaveBeenCalled();
   });
 
-  it("a request without the forwarding header is never limited", async () => {
-    for (let i = 0; i < 25; i++) {
+  it("requests without the forwarding header share one key and are limited", async () => {
+    for (let i = 0; i < 20; i++) {
       expect((await POST(new Request(URL_UNDER_TEST, { method: "POST" }))).status).toBe(201);
     }
+    expect((await POST(new Request(URL_UNDER_TEST, { method: "POST" }))).status).toBe(429);
   });
 
   it("a different key still prepares after one key is limited", async () => {

@@ -335,10 +335,11 @@ describe("POST /api/letters/seal: Client_Limit", () => {
     expect(storeRealLetterSpy).not.toHaveBeenCalled();
   });
 
-  it("a request without the forwarding header is never limited", async () => {
-    for (let i = 0; i < 6; i++) {
+  it("requests without the forwarding header share one key and are limited", async () => {
+    for (let i = 0; i < 5; i++) {
       expect((await POST(await sealFrom())).status).toBe(201);
     }
+    expect((await POST(await sealFrom())).status).toBe(429);
   });
 
   it("a different key still seals after one key is limited", async () => {
