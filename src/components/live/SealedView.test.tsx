@@ -17,7 +17,38 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { formatLocalDateTime } from "./format";
 import { startRemainingTimer } from "./remaining-timer";
+import { INITIAL_KEEP_GATE, type KeepGateState } from "./seal-step/keep-gate";
 import { copyText, SealedView, type SealedState, type SealedViewProps } from "./SealedView";
+
+// Static markup cannot press a control, so a test sets the gate state the view
+// starts from, and the leave guard's argument is recorded. The presses
+// themselves run in seal-step/keep-walk.test.ts.
+const keepStub = vi.hoisted(() => ({
+  gate: null as KeepGateState | null,
+  guard: [] as boolean[],
+}));
+
+vi.mock("./seal-step/keep-gate", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./seal-step/keep-gate")>();
+  return {
+    ...actual,
+    get INITIAL_KEEP_GATE() {
+      return keepStub.gate ?? actual.INITIAL_KEEP_GATE;
+    },
+  };
+});
+
+vi.mock("./seal-step/leave-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./seal-step/leave-guard")>()),
+  useLeaveGuard: (active: boolean) => {
+    keepStub.guard.push(active);
+  },
+}));
+
+afterEach(() => {
+  keepStub.gate = null;
+  keepStub.guard = [];
+});
 
 const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123letterid00";
@@ -386,6 +417,88 @@ describe("SealedView — backup key card offer (R21.3, R21.4)", () => {
     expect(html).not.toContain("data-live-backup-card");
     expect(html).not.toContain("data-live-key");
     expect(html).not.toContain(KEY_TEXT);
+  });
+});
+
+describe("SealedView — the finish gate for a held backup key", () => {
+  const KEY_TEXT = "3ABC-DEFG-HJKM-NPQR-STVW-XYZ0-12A";
+  const HELD = ["backup", "both"] as const;
+
+  function renderGate(
+    factors: SealedState["factors"],
+    gate: Partial<KeepGateState> = {},
+    overrides: Partial<SealedViewProps> = {},
+  ): string {
+    keepStub.gate = { ...INITIAL_KEEP_GATE, ...gate };
+    keepStub.guard = [];
+    return renderHtml({
+      state: sealed({ factors }),
+      getBackupKeyText: () => KEY_TEXT,
+      nowMs: atOpening,
+      ...overrides,
+    });
+  }
+
+  it.each(HELD)("asks for the card first and shows no key text (%s)", (factors) => {
+    const html = renderGate(factors);
+    expect(html).toContain(LIVE_COPY.keepOpenFirst);
+    expect(html).toContain("data-live-backup-offer");
+    expect(html).not.toContain("data-live-keep-confirm");
+    expect(html).not.toContain("data-live-backup-card");
+    for (const group of KEY_TEXT.split("-")) expect(html).not.toContain(group);
+    expect(html).not.toContain("#k=");
+  });
+
+  it.each(HELD)("shows the card, then the checkbox, once opened (%s)", (factors) => {
+    const html = renderGate(factors, { cardOpened: true });
+    expect(html).not.toContain("data-live-backup-offer");
+    const card = html.indexOf("data-live-backup-card");
+    expect(card).toBeGreaterThan(-1);
+    // The gate is after the end of the printed card, in a group print hides.
+    const afterCard = html.slice(html.indexOf("</section>", card));
+    expect(afterCard).toMatch(/^<\/section><\/div><div class="[^"]*noPrint/);
+    expect(afterCard).toContain("data-live-keep-confirm");
+  });
+
+  it.each(HELD)("guards the page until the key is confirmed (%s)", (factors) => {
+    const opened = { cardOpened: true };
+    const ticked = { cardOpened: true, confirmed: true };
+    for (const [gate, active] of [
+      [{}, true],
+      [opened, true],
+      [ticked, false],
+      [{ ...ticked, finished: true }, false],
+    ] as const) {
+      renderGate(factors, gate);
+      expect(keepStub.guard, JSON.stringify(gate)).toEqual([active]);
+    }
+  });
+
+  it.each(HELD)("withholds Go to your letter until the key is confirmed (%s)", (factors) => {
+    for (const gate of [{}, { cardOpened: true }]) {
+      const html = renderGate(factors, gate);
+      expect(html).toContain('data-live-countdown="done"');
+      expect(html).not.toContain("data-live-goto");
+      expect(html).not.toContain(`href="/l/${LETTER_ID}"`);
+    }
+    for (const finished of [false, true]) {
+      expect(renderGate(factors, { cardOpened: true, confirmed: true, finished })).toContain(
+        "data-live-goto",
+      );
+    }
+  });
+
+  it.each([
+    ["a passkey-only letter", "passkey", KEY_TEXT],
+    ["a backup-only letter whose key is not held", "backup", null],
+    ["a both letter whose key is not held", "both", null],
+    ["a both letter with an empty key", "both", ""],
+  ] as const)("has no gate, no prompt and an open link for %s", (_name, factors, key) => {
+    const html = renderGate(factors, {}, { getBackupKeyText: () => key });
+    expect(keepStub.guard).toEqual([false]);
+    expect(html).not.toContain("data-live-keep-");
+    expect(html).not.toContain(LIVE_COPY.keepFinish);
+    expect(html).toContain("data-live-goto");
   });
 });
 

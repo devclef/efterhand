@@ -481,16 +481,26 @@ describe("SealPage asks before unsaved writing is lost", () => {
     expect(guardFor({ tag: "write" }, INITIAL_WRITE_DRAFT)).toBe(false);
   });
 
-  it("does not guard once the letter is sealed", () => {
-    const sealed: SealState = {
-      tag: "sealed",
-      letterId: "letter-1",
-      sealedAt: "2026-11-16T10:00:00.000Z",
-      opensAt: "2027-02-16T00:00:00.000Z",
-      offsetMs: 0,
-      factors: "both",
-      envelopeHash: "a".repeat(64),
-    };
+  const sealed: Extract<SealState, { tag: "sealed" }> = {
+    tag: "sealed",
+    letterId: "letter-1",
+    sealedAt: "2026-11-16T10:00:00.000Z",
+    opensAt: "2027-02-16T00:00:00.000Z",
+    offsetMs: 0,
+    factors: "passkey",
+    envelopeHash: "a".repeat(64),
+  };
+
+  it("does not guard once a passkey-only letter is sealed", () => {
     expect(guardFor(sealed)).toBe(false);
+    expect(guardStub.active).not.toContain(true);
+  });
+
+  it("hands over to the Keep step's guard on the first sealed render with a held key", () => {
+    for (const factors of ["backup", "both"] as const) {
+      expect(guardFor({ ...sealed, factors }), factors).toBe(true);
+      // The page's own draft guard is off. Only the Keep step's is on.
+      expect(guardStub.active, factors).toEqual([false, true]);
+    }
   });
 });

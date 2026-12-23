@@ -233,6 +233,17 @@ export const LIVE_COPY = {
   backupCardWhat: "This card opens your letter on its own after the opening date.",
   backupCardKeep: "Keep it somewhere safe, like a house key.",
   backupCardShow: "Show my backup key card",
+  /** The Keep step's finish gate, for a letter sealed with the backup key only. */
+  keepWarningOnlyKey: `This key is the only way to open this letter. A lost key means a lost letter. ${BRAND.name} cannot recover it.`,
+  keepConfirmOnlyKey:
+    "I have saved or printed this key. I understand it is the only way to open this letter.",
+  /** The same gate for a letter sealed with a passkey and a backup key. */
+  keepWarningBoth: `This key opens the letter if you lose your passkey. If you lose both, the letter can never be opened. ${BRAND.name} cannot recover it.`,
+  keepConfirmBoth:
+    "I have saved or printed this key. I understand it opens this letter if I lose my passkey.",
+  keepOpenFirst: "Open your backup key card first. Then save the key or print the card.",
+  keepFinish: "Finish",
+  keepFinished: "This page can be closed now. It cannot show the key again after that.",
   backupCardKeyLabel: "Your backup key",
   backupCardQrHint: "Scan this code to open the letter link with your backup key.",
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */
