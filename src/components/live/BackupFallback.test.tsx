@@ -69,6 +69,13 @@ describe("BackupFallback markup", () => {
     expect(txt).toContain(LIVE_COPY.copyKey);
   });
 
+  it("mounts one empty status line and no clear button on first render", () => {
+    const html = renderHtml();
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
+    expect(html).not.toContain(LIVE_COPY.keyClear);
+  });
+
   it("disables the seal control until the checkbox is ticked", () => {
     const html = renderHtml();
     expect(html).toMatch(/<button[^>]*\bdisabled\b[^>]*>[^<]*Seal with this key/);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
 import { BackupKeyCard } from "./BackupKeyCard";
 import { LIVE_COPY, REAL_COPY } from "./copy";
@@ -9,8 +9,14 @@ import { formatLocalDateTime, formatRemaining } from "./format";
 import { goToLetterReady } from "./clock";
 import styles from "./live.module.css";
 import { startRemainingTimer } from "./remaining-timer";
+import { copyText } from "./seal-step/clipboard";
+import { INITIAL_KEEP_GATE, keepGateReducer, keepNeedsLeaveGuard } from "./seal-step/keep-gate";
+import { KeepConfirm } from "./seal-step/KeepConfirm";
+import { useLeaveGuard } from "./seal-step/leave-guard";
 import { SealedKeepsakes } from "./SealedKeepsakes";
 import type { SealState } from "./seal-machine";
+
+export { copyText };
 
 /**
  * The sealed view, the Keep step of the Seal_Page (spec 06-lock-and-unlock,
@@ -31,8 +37,12 @@ import type { SealState } from "./seal-machine";
  *    note. A second status line, empty until Copy is pressed, says whether the
  *    link was copied;
  *  - once the opening time has passed, "Go to your letter" (a next/link to the
- *    RELATIVE path `/l/${letterId}`, never built from APP_ORIGIN);
+ *    RELATIVE path `/l/${letterId}`, never built from APP_ORIGIN). It is
+ *    withheld while a held backup key is not confirmed as kept, because a
+ *    next/link leaves the page without a browser prompt and drops the key;
  *  - for a letter with a backup key, the backup-key reminder and the card offer;
+ *  - while that key is held, the finish gate (KeepConfirm). Until the writer
+ *    confirms the key was kept, the browser asks before the page is left;
  *  - the keepsakes (SealedKeepsakes): the printable letter card and the
  *    calendar download. Their controls are outside the `.noPrint` group, so a
  *    print shows the card and nothing else.
@@ -61,23 +71,6 @@ export interface SealedViewProps {
   getBackupKeyText?: () => string | null;
 }
 
-/**
- * Copies `text` and says whether it worked. False when the browser has no
- * clipboard (as on a page without HTTPS), refuses the write, or throws.
- */
-export async function copyText(
-  clipboard: Pick<Clipboard, "writeText"> | undefined,
-  text: string,
-): Promise<boolean> {
-  if (!clipboard) return false;
-  try {
-    await clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function SealedView({
   state,
   appOrigin,
@@ -85,7 +78,7 @@ export function SealedView({
   getBackupKeyText = () => null,
 }: SealedViewProps) {
   const opensAtMs = Date.parse(state.opensAt);
-  const [showBackupCard, setShowBackupCard] = useState(false);
+  const [gate, sendGate] = useReducer(keepGateReducer, INITIAL_KEEP_GATE);
   const nowRef = useRef(nowMs);
   nowRef.current = nowMs;
 
@@ -111,11 +104,14 @@ export function SealedView({
 
   const linkText = `${appOrigin}/l/${state.letterId}`;
   const relativeHref = `/l/${state.letterId}`;
-  const showKeyReminder = state.factors === "backup" || state.factors === "both";
+  const keyFactors = state.factors === "passkey" ? null : state.factors;
   // The card is offered only for a letter with a Backup_Wrap, and only while
   // the printed key is still held. A passkey-only letter has no key to show.
   const backupKeyText = getBackupKeyText();
-  const offerBackupCard = showKeyReminder && backupKeyText !== null && backupKeyText.length > 0;
+  const offerBackupCard =
+    keyFactors !== null && backupKeyText !== null && backupKeyText.length > 0;
+  const keyNotConfirmed = offerBackupCard && keepNeedsLeaveGuard(gate);
+  useLeaveGuard(keyNotConfirmed);
   const opensText = LIVE_COPY.opensAt.replace("{time}", formatLocalDateTime(state.opensAt));
 
   async function onCopyLink(): Promise<void> {
@@ -154,7 +150,7 @@ export function SealedView({
           {copyStatus}
         </p>
 
-        {done ? (
+        {done && !keyNotConfirmed ? (
           <div className={styles.actions}>
             <Link href={relativeHref} className={styles.primary} data-live-goto>
               {LIVE_COPY.goToLetter}
@@ -163,7 +159,7 @@ export function SealedView({
         ) : null}
 
         <p className={styles.hint}>{LIVE_COPY.keepLink}</p>
-        {showKeyReminder ? <p className={styles.intro}>{LIVE_COPY.keyReminder}</p> : null}
+        {keyFactors !== null ? <p className={styles.intro}>{LIVE_COPY.keyReminder}</p> : null}
       </div>
 
       <SealedKeepsakes
@@ -173,27 +169,37 @@ export function SealedView({
         envelopeHash={state.envelopeHash}
       />
 
-      {offerBackupCard && backupKeyText !== null ? (
-        showBackupCard ? (
-          <div className={styles.backupCard}>
-            <BackupKeyCard
-              letterId={state.letterId}
-              appOrigin={appOrigin}
-              keyText={backupKeyText}
+      {offerBackupCard ? (
+        <>
+          {gate.cardOpened ? (
+            <div className={styles.backupCard}>
+              <BackupKeyCard
+                letterId={state.letterId}
+                appOrigin={appOrigin}
+                keyText={backupKeyText}
+              />
+            </div>
+          ) : (
+            <div className={`${styles.backupOffer} ${styles.noPrint}`}>
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => sendGate({ type: "CARD_OPENED" })}
+                data-live-backup-offer
+              >
+                {LIVE_COPY.backupCardShow}
+              </button>
+            </div>
+          )}
+          <div className={styles.noPrint}>
+            <KeepConfirm
+              gate={gate}
+              factors={keyFactors}
+              onConfirmChange={(confirmed) => sendGate({ type: "CONFIRM_CHANGED", confirmed })}
+              onFinish={() => sendGate({ type: "FINISHED" })}
             />
           </div>
-        ) : (
-          <div className={`${styles.backupOffer} ${styles.noPrint}`}>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => setShowBackupCard(true)}
-              data-live-backup-offer
-            >
-              {LIVE_COPY.backupCardShow}
-            </button>
-          </div>
-        )
+        </>
       ) : null}
     </div>
   );

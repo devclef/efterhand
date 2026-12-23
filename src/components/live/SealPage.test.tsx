@@ -75,7 +75,33 @@ vi.mock("./stepper/LiveStepper", async (importOriginal) => {
   };
 });
 
+// The leave guard's argument is recorded, since effects do not run in SSR. The
+// starting draft is set per test. Left null, the page starts with its own.
+const guardStub = vi.hoisted(() => ({
+  active: [] as boolean[],
+  draft: null as import("./write-draft").WriteDraft | null,
+}));
+
+vi.mock("./seal-step/leave-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./seal-step/leave-guard")>()),
+  useLeaveGuard: (active: boolean) => {
+    guardStub.active.push(active);
+  },
+}));
+
+vi.mock("./stepper/live-steps", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./stepper/live-steps")>();
+  return {
+    ...actual,
+    initialStepperState: (step?: import("./stepper/live-steps").StepperStep) => {
+      const state = actual.initialStepperState(step);
+      return guardStub.draft === null ? state : { ...state, draft: guardStub.draft };
+    },
+  };
+});
+
 import { SealPage } from "./SealPage";
+import { INITIAL_WRITE_DRAFT } from "./write-draft";
 
 describe("SealPage on first load", () => {
   it("puts the Write step's occasion control inside the data-seal-mode root", () => {
@@ -404,5 +430,77 @@ describe("SealPage Not now drops the frozen figures (spec 20, Part A)", () => {
   it("moves focus to the step heading in a frame after Not now from the Seal step", () => {
     expect(body).toContain("window.requestAnimationFrame");
     expect(body).toContain("[data-step-heading]");
+  });
+});
+
+describe("SealPage asks before unsaved writing is lost", () => {
+  const written = { ...INITIAL_WRITE_DRAFT, text: "Dear me" };
+
+  /** The value the page passes to useLeaveGuard on its first render. */
+  function guardFor(state: SealState, draft = written): boolean | undefined {
+    flowStub.state = state;
+    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
+    guardStub.draft = draft;
+    guardStub.active = [];
+    renderToStaticMarkup(
+      createElement(SealPage, {
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
+      }),
+    );
+    return guardStub.active.at(-1);
+  }
+
+  afterEach(() => {
+    flowStub.state = { tag: "write" };
+    flowStub.keyText = null;
+    pageStub.step = null;
+    guardStub.draft = null;
+    guardStub.active = [];
+  });
+
+  it("guards a written draft on Write and on Press the seal", () => {
+    for (const step of ["write", "seal"] as const) {
+      pageStub.step = step;
+      expect(guardFor({ tag: "write" }), step).toBe(true);
+    }
+  });
+
+  it("guards a written draft on every failure and fallback screen", () => {
+    pageStub.step = "seal";
+    const states: SealState[] = [
+      { tag: "cancelled" },
+      { tag: "failed", kind: "network", passkeyCreated: false },
+      { tag: "cannot_lock", passkeyCreated: false },
+      { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
+    ];
+    for (const state of states) expect(guardFor(state), state.tag).toBe(true);
+  });
+
+  it("does not guard an untouched draft", () => {
+    expect(guardFor({ tag: "write" }, INITIAL_WRITE_DRAFT)).toBe(false);
+  });
+
+  const sealed: Extract<SealState, { tag: "sealed" }> = {
+    tag: "sealed",
+    letterId: "letter-1",
+    sealedAt: "2026-11-16T10:00:00.000Z",
+    opensAt: "2027-02-16T00:00:00.000Z",
+    offsetMs: 0,
+    factors: "passkey",
+    envelopeHash: "a".repeat(64),
+  };
+
+  it("does not guard once a passkey-only letter is sealed", () => {
+    expect(guardFor(sealed)).toBe(false);
+    expect(guardStub.active).not.toContain(true);
+  });
+
+  it("hands over to the Keep step's guard on the first sealed render with a held key", () => {
+    for (const factors of ["backup", "both"] as const) {
+      expect(guardFor({ ...sealed, factors }), factors).toBe(true);
+      // The page's own draft guard is off. Only the Keep step's is on.
+      expect(guardStub.active, factors).toEqual([false, true]);
+    }
   });
 });

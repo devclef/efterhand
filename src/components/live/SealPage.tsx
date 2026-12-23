@@ -27,6 +27,7 @@ import {
   type TouchedState,
 } from "./touched";
 import { figureLimit } from "./form";
+import { hasUnsavedWriting, useLeaveGuard } from "./seal-step/leave-guard";
 import { LiveStepper, type StepView } from "./stepper/LiveStepper";
 import {
   initialStepperState,
@@ -196,6 +197,10 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const flow = useSealFlow(sealDeps, draft);
   const { state } = flow;
   const flowCreatePress = flow.onCreatePress;
+
+  // Until the seal is stored, the draft is held only in this page, on every
+  // step and failure screen, so the browser asks before it is lost.
+  useLeaveGuard(state.tag !== "sealed" && hasUnsavedWriting(writeDraft));
 
   // The Create_Press is the seal control's press. It freezes the figures as
   // they are on that press. A press the flow refuses (crypto not loaded, or the

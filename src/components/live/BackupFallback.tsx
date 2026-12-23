@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { LIVE_COPY } from "./copy";
 import styles from "./live.module.css";
+import { clearClipboard, copyText } from "./seal-step/clipboard";
+import { KeyCopyStatus, type KeyCopyResult } from "./seal-step/KeyCopyStatus";
 
 /**
  * The backup-key screen for the Seal_Page (spec 06-lock-and-unlock,
@@ -14,6 +16,8 @@ import styles from "./live.module.css";
  * It shows:
  *
  *  - the key from formatBackupKey, in groups of four, with a Copy control;
+ *  - a status line, empty until Copy is pressed, that says whether the key was
+ *    copied. While the key may be on the clipboard, a button offers to clear it;
  *  - the fallbackWarning text, plainly worded;
  *  - an "I have saved this key" checkbox;
  *  - a seal control, disabled until the checkbox is ticked;
@@ -22,7 +26,8 @@ import styles from "./live.module.css";
  * The key arrives as text from the flow. It is never logged and never sent to
  * the server. Sealing uses the key bytes held in the flow's ref. This component
  * only renders the printed form. Copy uses the browser clipboard and nothing
- * else.
+ * else, and the clipboard is only written, never read. Copying or clearing says
+ * nothing about whether the key was saved, so neither touches the checkbox.
  *
  * Every reader string comes from LIVE_COPY (R19.1).
  */
@@ -59,7 +64,9 @@ export function BackupFallback({
   focusOnMount = false,
 }: BackupFallbackProps) {
   const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyResult, setCopyResult] = useState<KeyCopyResult>("idle");
+  const [onClipboard, setOnClipboard] = useState(false);
+  const copyRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -68,11 +75,24 @@ export function BackupFallback({
     return () => cancelAnimationFrame(frame);
   }, [focusOnMount]);
 
-  function onCopy(): void {
-    void navigator.clipboard?.writeText(keyText).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+  async function onCopy(): Promise<void> {
+    // Emptied first, so a second press with the same result is announced again.
+    setCopyResult("idle");
+    const copied = await copyText(navigator.clipboard, keyText);
+    // After a failed copy, a key copied earlier may still be there.
+    if (copied) setOnClipboard(true);
+    setCopyResult(copied ? "copied" : "copyFailed");
+  }
+
+  async function onClear(): Promise<void> {
+    setCopyResult("idle");
+    const cleared = await clearClipboard(navigator.clipboard);
+    if (cleared) {
+      // The clear button is about to go, so focus moves while it is still here.
+      copyRef.current?.focus();
+      setOnClipboard(false);
+    }
+    setCopyResult(cleared ? "cleared" : "clearFailed");
   }
 
   return (
@@ -98,10 +118,21 @@ export function BackupFallback({
         ))}
       </div>
       <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={onCopy}>
-          {copied ? LIVE_COPY.copied : LIVE_COPY.copyKey}
+        <button
+          ref={copyRef}
+          type="button"
+          className={styles.secondary}
+          onClick={() => void onCopy()}
+          data-live-copy-key
+        >
+          {LIVE_COPY.copyKey}
         </button>
       </div>
+      <KeyCopyStatus
+        result={copyResult}
+        onClipboard={onClipboard}
+        onClear={() => void onClear()}
+      />
 
       <div className={styles.warning}>
         <p>{LIVE_COPY.fallbackWarning}</p>
