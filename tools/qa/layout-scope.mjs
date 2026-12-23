@@ -7,16 +7,26 @@
 // The parts of the site a run can be limited to with --stages. Every section of
 // the check belongs to one group (some sections are split by page). A run
 // without --stages runs every group.
+// The opening walks open fake QA letters that tools/qa/qa-letters.mjs seals into
+// the real letters table of a throwaway database (issue #39).
 export const STAGE_GROUPS = {
   landing: "the landing page /: the scene, the Emergence, sealed and error stages, the hero rows and its Soil strip",
-  demo: "/demo: the persona cards, the persona seals, the demo rows and its Soil strip",
-  persona: "the persona letters: the Maya and Tomás walks from recall to the close, Show everything, the fastest path, the persona rows and the persona receipts",
-  live: "/demo/live: Write, Press the seal, the Top_Bar steps, the desk rows and the live receipts",
+  seal: "the sealing flow: Write, Press the seal, the Top_Bar steps, the desk rows and the sealed letter's receipts",
+  opening: "the opening flow on /l/<id> with QA letters: the still-sealed countdown, unlock with the backup key, Remember, the break and the receipts, with figures and without",
   "letter-page": "/l/<id>: the letter page an unknown id renders",
 };
 export const ALL_STAGE_GROUPS = Object.keys(STAGE_GROUPS);
 
-// "persona,live" -> ["persona", "live"]. Throws on an unknown or empty group.
+// Groups an older run could name. They are gone with the demos (issue #39), so
+// --stages names the groups that replace them instead of a plain "unknown".
+export const RETIRED_STAGE_GROUPS = ["demo", "persona", "live"];
+
+// The message for a retired group. Pure, so tests check the wording.
+export function retiredStageMessage(group) {
+  return `--stages: the stage group "${group}" was removed with the demos; use ${ALL_STAGE_GROUPS.join(", ")}`;
+}
+
+// "seal,opening" -> ["seal", "opening"]. Throws on an unknown, retired or empty group.
 export function parseStages(value) {
   const groups = String(value ?? "")
     .split(",")
@@ -24,6 +34,7 @@ export function parseStages(value) {
     .filter(Boolean);
   if (groups.length === 0) throw new Error(`--stages needs at least one of ${ALL_STAGE_GROUPS.join(",")}`);
   for (const g of groups) {
+    if (RETIRED_STAGE_GROUPS.includes(g)) throw new Error(retiredStageMessage(g));
     if (!(g in STAGE_GROUPS)) throw new Error(`--stages: unknown stage group "${g}" (known: ${ALL_STAGE_GROUPS.join(",")})`);
   }
   return [...new Set(groups)];

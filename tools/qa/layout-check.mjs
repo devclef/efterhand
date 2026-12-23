@@ -2,8 +2,16 @@
 // Revenant layout check (spec 07 and spec 08, design.md "QA browser steps").
 // Owner-only: tools/** is not an agent path.
 //
+// Opening walks (issue #39): with --seed-letters, the check seals fake QA letters
+// into the real letters table of the database DATABASE_URL names (it must be a
+// throwaway test or qa database; tools/qa/qa-letters.mjs refuses any other) and
+// walks them on /l/<id>: the still-sealed countdown, unlock with the backup key,
+// Remember, the break and the receipts, with figures and without. The demo pages
+// and the persona letters are no longer walked.
+//
 // One command walks the judge journey in headless Chromium at each size, runs
-// the box and geometry checks (F1, F2, G1 to G3, D1, E1, T0), the spec 08
+// the box and geometry checks (F1, F2, G1, G2; G3, D1, E1 and T0 read the old pick-up
+// stage and were retired with the persona walks, issue #39), the spec 08
 // checks (N1, W1, X1, B1, L1, R1, LG1 and the polish rows T2, FT1; spec 15 rows NB1, GC1, DL1, PV1) and
 // the neutrality and data rules (NT1, NT2), and prints one line per result. It
 // is the only copy of those check snippets. design.md points here.
@@ -43,12 +51,8 @@
 //                             figures button, and has one after Tab and Enter.
 //   CTA1  landing-ctas        /: [data-cta="primary"] and [data-cta="secondary"] in view at the
 //                             top; the primary links to /demo.
-//   DX1   demo-cards-in-view  /demo at the Desktop_Sizes and the Wide_Size: every persona open
-//                             link in view at the top.
-//   U9    persona-seal-size   /demo at 1440x900 and 390x844: every [data-persona-seal] at least
-//                             96 px wide and inside its persona card; no sideways scroll.
-//                             Additive (issue #425): no existing layout-check row or test
-//                             was changed or retired by this row.
+//   DX1, U9               retired with the /demo walks (issue #39): they measured the persona
+//                             cards and seals on /demo. Their pure verdicts stay exported.
 //   U8    break-seal-size    Break the seal at 1440x900 and 390x844: the [data-seal-target] svg is
 //                             at least 160 px (1440) and 120 px (390) wide, and the seal, the
 //                             Break the seal hold control ([data-seal-button]) and any Skip
@@ -66,31 +70,31 @@
 //                             bottom of <main> (or the soil strip if lower) to the footer's first text
 //                             line, is at most 64 px. At 360x640 the footer sits below all content, with
 //                             no overlap (issue #199). Always a BLOCKER (spec 21 requirement 5).
-//   P1    press-envelope      /demo/live seal step at 1440x900 and 390x844: the Press_Envelope is the
+//   P1    press-envelope      /seal Press the seal step at 1440x900 and 390x844: the Press_Envelope is the
 //                             largest element, a focusable button of at least 44x44 px, and the
 //                             Press_Envelope and at most one Seal_Button inside [data-press-column]
 //                             are the orange controls. The Warning_Text does not move during a short hold
 //                             that sends nothing (spec 13 P1.1 to P1.4 as the failure messages name).
-//   T1    wait-envelope      Wait step (after a passkey seal, so reached by Live_Walk, not here): the
-//                             Sealed_Envelope_View and countdown inside the First_Viewport, and the
-//                             Keep_Section top at or below the view bottom (spec 13 T1.2, T1.3).
+//   T1    wait-envelope      the 30-second demo's Wait step: the Sealed_Envelope_View and countdown
+//                             inside the First_Viewport, and the Keep_Section top at or below the view
+//                             bottom (spec 13 T1.2, T1.3). /seal has no Wait step, so it is a note.
 //   TG2   wait-ghost          the same Wait step: the risen ghost box does not intersect the
-//                             Keep_Section (spec 13 T2.2). Row ID TG2 because T2 is the tick row.
-//   W     write-step          /demo/live Write step at 1440x900 and 390x844: Letter_Field top and
+//                             Keep_Section (spec 13 T2.2). Row ID TG2 because T2 is the tick row. A note.
+//   W     write-step          /seal Write step at 1440x900 and 390x844: Letter_Field top and
 //                             question row heights (spec 13 W1.3, W4.4). The column and paper widths,
 //                             Occasion heights and receipt row heights were retired (see W1, W4, W11, W12).
-//   W8    heading-offset      /demo/live after the step change to Press the seal: the Step_Heading
+//   W8    heading-offset      /seal after the step change to Press the seal: the Step_Heading
 //                             box at least 16 px below the Top_Bar (spec 13 W8.2).
 //   LF1   landing-halves      / at 1440x900: each section with an h2 has content reaching past 60 %
 //                             of its width (spec 13 F1.4). Row ID LF1 because F1 is the fit row.
 //   LF2   ritual-cards        / at 1440x900 (wide rules) and 390x844 (one column): ritual card padding,
 //                             text width, gaps and body text, and no clipped text (spec 13 F2.1 to F2.3).
-//   F3    persona-remember     persona Remember step at 1440x900: the fictional notice clear of the
-//                             Step_Indicator labels, question, answer and continue control in the
-//                             viewport (spec 13 F3.1, F3.2). The notice count was retired: B1.4 counts it.
-//   F4    live-remember       live Remember step (after a passkey seal, so reached by Live_Walk): Ghost
-//                             inside the viewport, verdict 16 px below the Top_Bar, Ghost clear of the
-//                             question, answer and verdict (spec 13 F4.1 to F4.3).
+//   F3    persona-remember     retired with the persona walks (issue #39): it measured the persona's
+//                             fictional notice, which a QA letter does not have. f3Failures stays exported.
+//   F4    live-remember       the 30-second demo's live Remember step: Ghost inside the viewport, verdict
+//                             16 px below the Top_Bar, Ghost clear of the question, answer and verdict
+//                             (spec 13 F4.1 to F4.3). /seal has no such step, so it is a note; the
+//                             opening walks read Remember.
 //   HW1   hero-wide           2560x1440: the / h1 font size is at least 1.5 times its 1366x800 size.
 //   ST1   step-indicator      persona intact to close: [data-step-indicator] present; one
 //                             aria-current="step" from recall on; 1 line at 600 px and wider,
@@ -102,7 +106,7 @@
 //   FONT1 fonts-loaded        the sans face loaded and on <body> on every page; the serif face
 //                             loaded and on the Letter_Text where the letter shows (runFontCheck,
 //                             exported). FONT2 fonts-sans-ui: every h1 to h3 and button in sans.
-// Spec 12 Write-step checks (spec 12 design.md "W1.6: viewport arithmetic"), on /demo/live.
+// Spec 12 Write-step checks (spec 12 design.md "W1.6: viewport arithmetic"), on /seal.
 // They replace the spec 11 L3 thresholds, which needed every primary control, Next
 // included, in view at phone sizes. Next's bottom is printed as a note, never asserted.
 //   W1.6  write-step        at 1440x900: the Letter_Field shows 10 lines in view, its top is
@@ -143,15 +147,14 @@
 //                             [data-ghost] and [data-seal-group].
 //   CF1   card-fit            every [data-card] and [data-stage-panel]: height minus its
 //                             children's union at most 48 px, and it holds a non-control.
-//   FP1   fastest-path        a fresh Maya page, pressing only [data-primary-control] (the
-//                             button inside a wrapper) to [data-figures-heading]: at most
-//                             2 + questions presses. A note on builds with the pick-up, or
-//                             where the empty field leaves the button disabled.
+//   FP1                   retired with the persona walks (issue #39): it pressed only primary
+//                             controls from recall to the figures, which needs a sample answer in
+//                             the field. A real letter has none, so the button starts disabled.
 // The persona walk works before and after spec 10 tasks 5 and 9: it presses "Pick up
 // the letter" only when the build shows it, keeps a prefilled field, fills an empty one,
 // and presses "Next question" and "Record my answers" with the mouse.
 //
-// Spec 14 Q1.1 desk rows (design.md "Layout rows"), on /demo/live at DESK_SIZES:
+// Spec 14 Q1.1 desk rows (design.md "Layout rows"), on /seal at DESK_SIZES:
 //   S1    step-track        the six Step_Track dots, labels, hairlines, one current, phone text
 //   S2.2  step-change       Step_Track 16 to 48 px under the Top_Bar 1,000 ms after Fold
 //   S2.3  step-focus        focus on [data-step-heading], no scroll drift after the change
@@ -176,8 +179,8 @@
 //   GC1   ghost-column       recall at 360x640 and 390x844: the [data-ghost] box is inside
 //                            the viewport (unclipped) and its centre is within 8 px of the
 //                            viewport centre (tone.md: the ghost is part of the column).
-//   DL1   one-demo-label     /demo and each persona recall: exactly one "Demo" text leaf,
-//                            the Top_Bar chip counted.
+//   DL1   no-demo-label      each QA letter's recall: no "Demo" text leaf, the Top_Bar
+//                            chip counted (spec 15 wanted one on /demo and the personas).
 //   PV1   primary-in-view    recall (Remember) at 360x640, 390x844 and 1440x900: the
 //                            [data-primary-control] button is inside the viewport. Press the
 //                            seal, Wait, Unlock and Break the seal are measured by the Live_Walk
@@ -188,26 +191,26 @@
 //
 // Spec 16 rows (spec 16 requirement 17.3, task 15), at 1440x900 and 390x844. Like the
 // spec 15 rows they block on any failure, with no --require (checkSpec16Rows):
-//   R10.1 receipts-order     Maya's Receipts step and live step 6 (receiptsOrderFailures): question
+//   R10.1 receipts-order     the QA figures letter's Receipts step (receiptsOrderFailures): question
 //                            pairs, figure cards, the seal line and the end card top to bottom,
 //                            the open letter beside the receipts rather than after the figures,
 //                            no fold control on the page, and the letter text visible.
-//   R10.6 live-column        live step 6 (splitColumnFailures): the record column (the union of the
-//                            non-letter blocks) and the letter column side by side, tops level,
-//                            each at least 280 px wide, the pair centred within 1 px of the
-//                            viewport centre, and the record column within 1 px of Maya's
-//                            receipts column width.
-//   R14.3 passkey-warning    live Press the seal, after the step scroll and before any reader
+//   R10.6 live-column        retired with /demo/live (issue #39): it read the receipts of the
+//                            30-second demo letter. A letter sealed on /seal opens months later, so
+//                            no run reaches its receipts. splitColumnFailures stays exported.
+//   R14.3 passkey-warning    Press the seal on /seal, after the step scroll and before any reader
 //                            action: [data-warning-text] unfolded, inside the layout viewport,
 //                            its bottom above the wax top. Calm off and on.
 //   R5.4  hero-lines         /: at 1440x900 "Memory drifts with time." on one line box (5.4);
 //                            at 390x844 no headline line holds one word (5.5). Calm off and on.
-// R10.6 seals a real live demo letter with a virtual passkey (CTAP2 with PRF) and waits out
-// the 30-second lock, so it needs the app's database and RP_ID set to the --url host.
+// The seal walks run on /seal (issue #39): Write, Press the seal with a Chrome DevTools virtual
+// authenticator that supports PRF (or the backup key only), and Keep. /seal shows the flow only
+// when the server runs with REAL_SEALING=on and RP_ID set to the --url host, and sealing needs
+// the app's database. The walks never use Simulated_Mode or any /demo route.
 //
 // Spec 20 Part D readings (spec 20 design "QA browser steps", c to g). They run on the receipts
-// of Maya and of live step 6 in every build. S20.long runs at 1280x800 with a 5,000-character
-// letter and needs [data-receipts-layout="split"], else it reports "missing".
+// of the QA figures letter. S20.long read the 30-second demo letter's receipts and was retired
+// with /demo/live (issue #39); longLetterFailures stays exported.
 //   S20.c column-placement   900 px and wider: the letter column starts right of the record column,
 //                            tops level within 1 px. Narrower: no two blocks sit side by side.
 //   S20.d letter-sticks      900 px and wider only: after scrolling to the end, the letter column top
@@ -221,11 +224,11 @@
 //   S20.g figure-accent      no figure text is drawn in --accent.
 //   S20.long long-letter     the letter column has tabindex 0, End scrolls it, and the last
 //                            character comes into view.
-//   S20.w split-width        Maya's receipts at 1280x800, 1440x900 and 1920x1080, scrolled to the end:
+//   S20.w split-width        the QA figures letter's receipts at 1280x800, 1440x900 and 1920x1080, scrolled to the end:
 //                            the record column and the letter column are each at least 420 px wide,
 //                            no element of the record column reaches into the letter column, and the
-//                            end-card heading fits its card (scrollWidth <= clientWidth, box inside
-//                            the card). Runs once, with the first spec 16 size.
+//                            end-card heading, if there is one (a real letter has none), fits its card
+//                            (scrollWidth <= clientWidth, box inside the card). Runs once, with the first spec 16 size.
 //
 // FR1   script-focus-outline  (GitHub issue #577, tools/qa/layout-rules-17.mjs) at 1440x900 and 390x844,
 //                            on every step the walk shoots: a script-focused non-control draws no
@@ -236,8 +239,8 @@
 //                            at 390x844 and 360x640: every visible text element meets WCAG 2.2 AA
 //                            contrast on the surface it is painted on (4.5:1, or 3:1 for large text).
 //                            Read on Press the seal, Remember (after question 1), Break the seal
-//                            (the marks step), Receipts (the close step) and the landing, and on Wait
-//                            at 1440x900 and 390x844. A walk that does not reach Press the seal or Wait
+//                            (the marks step), Receipts (the close step) and the landing, and on Keep
+//                            at 1440x900 and 390x844. A walk that does not reach Press the seal or Keep
 //                            is itself a CT1 BLOCKER, never a note, so an unreachable page cannot pass. Always a
 //                            BLOCKER, with no --require. Spec 17 requirements 2.3, 2.7 and 2.10.
 //
@@ -260,8 +263,8 @@
 //
 // CW1   content-column-width  (GitHub issue #581, tools/qa/layout-rules-17.mjs)
 //                            at 390x844 and 360x640: the [data-content-column] content box is at least
-//                            viewport minus 48 px. Read on every step shot() captures, on Press the seal,
-//                            and beside the R10.6 live-receipts comparison. A page with no column is
+//                            viewport minus 48 px. Read on every step shot() captures and on Press the
+//                            seal. A page with no column is
 //                            skipped. Any failing reading is a BLOCKER.
 //
 // SF1   panel-fills-surface   (GitHub issue #587, tools/qa/layout-rules-17.mjs) on Press the seal at
@@ -282,8 +285,11 @@
 //   npm run layout-check -- --url http://localhost:3000 --require BO1,BC1,FV1
 //
 // Options:
-//   --url <origin>      Required. The running app. Start it first, with a database
-//                       that has the demo personas (see docs/agent-loop.md).
+//   --url <origin>      Required. The running app. Start it first, with its migrations run.
+//   --seed-letters      Seal fresh QA letters (tools/qa/qa-letters.mjs) into the database
+//                       DATABASE_URL names, which must be the app's own throwaway test or
+//                       qa database, and run the opening walks on them. Without it the
+//                       opening rows are notes.
 //   --sizes <WxH,...>   Viewports. Default 1366x800,1280x800,360x640,390x844,2560x1440
 //                       (the spec 09 Evidence_Sizes).
 //   --all-sizes         The seven spec 07 sizes plus 1366x800 and 390x844. Used for the polish pass.
@@ -320,8 +326,8 @@
 // run against a built app in the task that wrote this list. QA confirms them with
 // `npm run layout-check`.
 //
-//   DL1   one-demo-label         labels=2 on /demo, want one
-//         suspected file:        src/components/ceremony/scene/TopBar.tsx and src/app/demo/page.tsx
+//   DL1   no-demo-label          labels=1 on a QA letter's recall, want none
+//         suspected file:        src/components/ceremony/scene/TopBar.tsx
 //   PV1   primary-in-view        at 360x640 the primary control is outside the viewport
 //         suspected file:        src/components/ceremony/recall/RecallPager.tsx
 //
@@ -433,7 +439,7 @@ const ALL_SIZES = ["360x640", "390x844", "1024x768", "1280x720", "1280x800", "13
 // Spec 09 (design.md "Owner patches", q). Only these IDs are accepted by --require.
 const SPEC09_CHECKS = ["BO1", "BC1", "RS1", "GZ1", "FV1", "CTA1", "DX1", "HW1", "ST1", "RC1", "PH1", "PH2", "PH3", "PH4", "PH5", "PH6", "PH7", "FONT1", "FONT2"];
 // Spec 10 (spec 10 design.md "Owner patches", ad). Also accepted by --require.
-const SPEC10_CHECKS = ["TK1", "SI1", "GT1", "FC1", "ET1", "SG1", "AL1", "CF1", "FP1"];
+const SPEC10_CHECKS = ["TK1", "SI1", "GT1", "FC1", "ET1", "SG1", "AL1", "CF1"];
 const REQUIRABLE_CHECKS = [...SPEC09_CHECKS, ...SPEC10_CHECKS];
 const TK1_AXIS_TOL_PX = 0.5;
 // The label gap TK1 measures: the tick-to-label distance and the minimum gap between
@@ -443,8 +449,6 @@ const SI1_ITEMS = 4;
 const SI1_LINES_PHONE_MAX = 2;
 const SG1_GAP_MAX_PX = 24;
 const CF1_SLACK_MAX_PX = 48;
-const FP1_MAX_PRESSES = 12;
-const FP1_WAIT_STEPS = 15;
 // The walk waits this long after load for recall or a "Pick up the letter" button.
 const FIRST_STAGE_WAIT_MS = 15000;
 // The walk's answer for an empty text field (an Author_Question, spec 10 task 7 on).
@@ -470,7 +474,7 @@ const PH6_SIZE = "390x844";
 const PH6_SCREENS = 3;
 const ST_LINES_PHONE_MAX = 2;
 // Spec 12 W1.6 and W1.7 (design.md "W1.6: viewport arithmetic"). The Write step is
-// the first card of /demo/live. Lines are counted only where the whole line is in
+// the first card of /seal. Lines are counted only where the whole line is in
 // the window. Next is reported, not asserted, at 1440x900 and at the phone sizes.
 const WRITE_CARD = '[data-card="live-step-write"]';
 const W16_SIZE = "1440x900";
@@ -503,17 +507,38 @@ const GC1_CENTRE_TOL_PX = 8;
 // The text of the Top_Bar's Demo chip (scene/copy.ts) and of the DemoLabel (demo/copy.ts).
 const SPEC15_DEMO_LABEL = "Demo";
 const MAIN_RULE_SIZE = "1280x800";
-const TOP_BAR_SIZE = "360x640";
-const TOP_BAR_MAX_PX = 96;
 const WAIT_MS = 8000;
-const PERSONA_PATH = "/demo/personas/us-maya";
-// Both personas are walked, because spec 09 QA checks name both. Maya's stages
-// and shots keep their spec 07 names; Tomás's carry the "eu-tomas/" prefix.
-// Tomás's answers follow the unit the recall question shows (spec 09 C8 changes it).
-const PERSONAS = [
-  { key: "us-maya", path: PERSONA_PATH, prefix: "", answers: () => ["3.20", "3.90"] },
-  { key: "eu-tomas", path: "/demo/personas/eu-tomas", prefix: "eu-tomas/", answers: (text) => (/1,000 litres/.test(text) ? ["1850", "1700"] : ["1.85", "1.70"]) },
+// The landing's old start link, still followed by the landing's Emergence stages
+// until the landing stops linking to /demo. No opening walk uses it.
+const LANDING_DEMO_LETTER = "/demo/personas/us-maya";
+// The opening walks (issue #39) open fake QA letters that tools/qa/qa-letters.mjs
+// seals into the real letters table, fresh for every walk, so the per-letter
+// openings limit never runs out. The figures letter keeps the old first walk's
+// stage names (no prefix); the letter without figures carries "qa-questions/".
+// `route` is the label the page checks use for /l/<id> (routeKind reads it).
+const OPENING_ROUTE = "/l/<qa-letter>";
+// `via` is how the walk presses the figures button: the mouse, or Tab and Enter, so
+// FV1 reads both cases at every size (the two persona walks did the same).
+// `authorQuestions` says the fixture holds questions the author wrote.
+const FIGURES_HEADING = "[data-figures-heading]";
+const AUTHOR_HEADING = "[data-author-testimony-heading]";
+/**
+ * The heading "Skip to the receipts" focuses from the marks Stage: the author's own questions
+ * come first when the letter has any, else the figures (focusTargetFor in ceremony/stages.ts).
+ * @param {{ authorQuestions: boolean }} letter
+ */
+export function skipFocusHeading({ authorQuestions }) {
+  return authorQuestions ? AUTHOR_HEADING : FIGURES_HEADING;
+}
+const OPENING_WALKS = [
+  { key: "qa-figures", fixture: "figures", prefix: "", figures: true, authorQuestions: true, via: "mouse", answers: () => ["Remembered for the QA walk", "12"] },
+  { key: "qa-figures-keyboard", fixture: "figures", prefix: "qa-figures-keyboard/", figures: true, authorQuestions: true, via: "keyboard", answers: () => ["Remembered for the QA walk", "12"] },
+  { key: "qa-questions", fixture: "questions", prefix: "qa-questions/", figures: false, authorQuestions: true, via: "mouse", answers: () => ["Remembered for the QA walk", "Remembered again"] },
 ];
+// The opening rows (T1.6, T2.1, T2.5, GC1, R1.2, R2.2, R3, R6.1) read the two letters once each.
+const OPENING_ROW_WALKS = OPENING_WALKS.filter((p) => p.key !== "qa-figures-keyboard");
+const UNLOCK_WITH_KEY = "Unlock with this key";
+const QA_LETTERS_NOTE = "no QA letter: run with --seed-letters and DATABASE_URL naming a throwaway test or qa database";
 const PICK_UP = "Pick up the letter";
 const NEXT = "Next question";
 const RECORD = "Record my answers";
@@ -529,8 +554,30 @@ const LANDING_START = /Open Maya/;
 const LANDING_HOOK = '[data-cta="primary"]';
 const SHOW_ALL = "Show everything";
 const SHOW_ALL_LABEL = /^(Show everything|Skip to the receipts)$/;
-const LIVE_PATH = "/demo/live";
-const LIVE_UNREACHED = "created, confirming, sealing, sealed, the wait, unlock, remember and receipts";
+// The seal walks (issue #39) run on /seal, the real sealing flow: Write, Press the seal and
+// Keep. /seal shows the flow only when the app server runs with REAL_SEALING=on, which
+// tools/qa/layout-gate.mjs and tools/qa/layout-baseline.mjs set on the server they start.
+// The walks never turn on Simulated_Mode and never open a /demo route.
+const SEAL_PATH = "/seal";
+const SEAL_UNREACHED = "the passkey prompt, sealing and Keep";
+// A real letter opens at least 3 months after sealing. The walks pick a day a year away,
+// as YYYY-MM-DD for the date field, so the earliest-date rule passes in any time zone.
+export function sealWalkOpensOn(nowMs = Date.now()) {
+  const d = new Date(nowMs);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+// The seal routes allow a few seals per client per hour (rate-limit.ts). Each sealing walk
+// sends its own X-Forwarded-For from TEST-NET-2 (198.51.100.0/24, RFC 5737), so the walks of
+// one run do not use up one client's seals. The limits in the app stay as they are.
+let sealClientCount = 0;
+export function sealWalkClient(n) {
+  return `198.51.100.${(n % 254) + 1}`;
+}
+async function asOwnSealClient(page) {
+  sealClientCount += 1;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": sealWalkClient(sealClientCount) });
+}
 const SEALED_BODY = JSON.stringify({ status: "sealed", opensAt: "2099-01-01T00:00:00.000Z" });
 
 // ---------------------------------------------------------------------------
@@ -635,59 +682,6 @@ const G2 = () => {
   return g ? g.left + g.width / 2 : null;
 };
 
-// G3 (R8.14, R6.18): wordmark and headline line up, even side margins, Soil full width.
-const G3 = () => {
-  const wm = document.querySelector("[data-wordmark]")?.getBoundingClientRect();
-  const h1 = document.querySelector("h1")?.getBoundingClientRect();
-  const last = document.querySelector("[data-topbar-last]")?.getBoundingClientRect();
-  const soil = document.querySelector("[data-soil-strip]")?.getBoundingClientRect();
-  if (!wm || !last || !soil) return null;
-  return {
-    leftMargin: wm.left,
-    rightMargin: innerWidth - last.right,
-    headlineLeft: h1 ? h1.left : null,
-    soilLeft: soil.left,
-    soilRight: soil.right,
-    windowWidth: innerWidth,
-  };
-};
-
-// D1 (R6.16): the highest drawn canvas row over 3 s, against the ceiling.
-const D1 = async () => {
-  const c = document.querySelector("[data-soil-canvas]");
-  if (!c) return null;
-  const ctx = c.getContext("2d");
-  const k = c.width / c.getBoundingClientRect().width;
-  const bar = document.querySelector("header").getBoundingClientRect().bottom;
-  const h1 = document.querySelector("[data-scene-ceiling]")?.getBoundingClientRect().bottom ?? 0;
-  const ceiling = Math.max(bar, h1) + 8 - c.getBoundingClientRect().top;
-  let highest = Infinity;
-  for (let i = 0; i < 30; i++) {
-    const rows = Math.max(1, Math.floor(ceiling * k));
-    const d = ctx.getImageData(0, 0, c.width, rows).data;
-    for (let p = 3; p < d.length; p += 4) {
-      if (d[p] > 0) {
-        highest = Math.min(highest, Math.floor((p >> 2) / c.width) / k);
-        break;
-      }
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  return { ceiling, drawnAboveCeiling: highest !== Infinity, highest: highest === Infinity ? null : highest };
-};
-
-// E1 (R8.8): each Envelope_Front date on one line.
-const E1 = () =>
-  [...document.querySelectorAll("[data-date]")].map((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
-    return { text: el.textContent, lines: tops.size };
-  });
-
-// T0 (R8.1): the Top_Bar height in CSS px.
-const T0 = () => document.querySelector("header")?.getBoundingClientRect().height ?? null;
-
 // ---------------------------------------------------------------------------
 // Spec 08 page-side measures (spec 08 design.md "Owner patches", a). Each returns
 // { missing: true } when the element it measures is not on this build, so the
@@ -695,8 +689,8 @@ const T0 = () => document.querySelector("header")?.getBoundingClientRect().heigh
 // ---------------------------------------------------------------------------
 
 // N1 (R2, R27.2): focus and position of the Figures_Heading.
-const N1_READ = () => {
-  const heading = document.querySelector("[data-figures-heading]");
+const N1_READ = (selector) => {
+  const heading = document.querySelector(selector);
   if (!heading) return { missing: true };
   const bar = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
   return {
@@ -1083,18 +1077,6 @@ const H27_READ = () => {
   return { missing: false, items };
 };
 
-// DX1 (B2.4): every persona open link on /demo inside the viewport at the top.
-const DX1_READ = () => {
-  const links = [...document.querySelectorAll('a[href^="/demo/personas/"]')];
-  if (!links.length) return { missing: true };
-  return {
-    missing: false,
-    links: links.map((a) => {
-      const r = a.getBoundingClientRect();
-      return { href: a.getAttribute("href"), bottom: r.bottom, right: r.right, inView: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth };
-    }),
-  };
-};
 
 // HW1 (B4.1): the h1 font size in px.
 const HW1_READ = () => {
@@ -1373,26 +1355,6 @@ const CF1_READ = () => {
   }
   return { missing: false, cards: out };
 };
-// FP1 (C5.12): mark the control a judge presses next, or return null. A
-// [data-primary-control] that is a button or link is pressed itself; a wrapper
-// (the recall answer row holds the field and its button) has its enabled button
-// pressed. A press-and-hold target with no button inside is skipped.
-const FP1_TARGET = () => {
-  for (const old of document.querySelectorAll("[data-fp1-target]")) old.removeAttribute("data-fp1-target");
-  const visible = (el) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true }));
-  };
-  for (const c of document.querySelectorAll("[data-primary-control]")) {
-    if (!visible(c)) continue;
-    const el = c.matches("button, a[href]") ? c : [...c.querySelectorAll("button, a[href]")].find((b) => visible(b));
-    if (!el) continue;
-    if (el.disabled || el.getAttribute("aria-disabled") === "true") return { blocked: (el.textContent.trim() || el.tagName).slice(0, 30) };
-    el.setAttribute("data-fp1-target", "");
-    return { label: (el.textContent.trim() || el.tagName).slice(0, 30) };
-  }
-  return null;
-};
 // PH1 on / (P1.1): headline, Hero_Sentence, both calls to action and the Landing_Ghost
 // in the first viewport. The Hero_Sentence is [data-hero-sentence], else the first
 // paragraph in a [data-block] after the h1.
@@ -1431,7 +1393,7 @@ const PH1_STAGE_SCROLL = () => {
 };
 
 // W1.6 and W1.7 (spec 12): the Write step's Letter_Field, Occasion chips and Next on
-// /demo/live. Returns { missing: true } when the Write card or its field is absent.
+// /seal. Returns { missing: true } when the Write card or its field is absent.
 // Lines in view are counted from the field's top, down to the window bottom.
 const WRITE_READ = (cardSelector) => {
   const card = document.querySelector(cardSelector);
@@ -1461,7 +1423,7 @@ const WRITE_READ = (cardSelector) => {
   };
 };
 
-// PH1 on the persona page and /demo/live: every visible [data-primary-control] in view.
+// PH1 on the persona page and /seal: every visible [data-primary-control] in view.
 const PH1_CONTROLS = () => {
   const els = [...document.querySelectorAll("[data-primary-control]")].filter((el) => {
     const r = el.getBoundingClientRect();
@@ -1668,7 +1630,7 @@ async function settle(page, maxMs = 5000) {
 export const DEFAULT_JOBS = 4;
 
 export function parseArgs(argv) {
-  const opts = { url: null, sizes: DEFAULT_SIZES, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null };
+  const opts = { url: null, sizes: DEFAULT_SIZES, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null, seedLetters: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const take = () => {
@@ -1687,6 +1649,7 @@ export function parseArgs(argv) {
     else if (arg === "--quiet") opts.quiet = true;
     else if (arg === "--baseline") opts.baseline = take();
     else if (arg === "--save-blockers") opts.saveBlockers = take();
+    else if (arg === "--seed-letters") opts.seedLetters = true;
     else if (arg === "--jobs") {
       const raw = take();
       const n = Number(raw);
@@ -1762,6 +1725,26 @@ export function quietKeeps(line) {
 
 async function stageOf(page) {
   return page.evaluate(() => document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") ?? null);
+}
+
+// The data-ceremony stages "Break the seal" may lead to. A letter with figures shows the letter
+// stage, then the figures. A letter without figures has no figures Stage and may open on the close.
+export function stagesAfterBreak(figures) {
+  return figures ? ["letter"] : ["letter", "close"];
+}
+
+// Waits until data-ceremony is one of names. Returns the stage reached, or null on timeout.
+async function waitForAnyStage(page, names, timeout = WAIT_MS) {
+  try {
+    await page.waitForFunction(
+      (ns) => ns.includes(document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony")),
+      names,
+      { timeout },
+    );
+    return await stageOf(page);
+  } catch {
+    return null;
+  }
 }
 
 async function waitForStage(page, name, timeout = WAIT_MS) {
@@ -1898,7 +1881,9 @@ const GO1_READ = () => {
 };
 
 // GO1 on the Remember step: reads at the start, scrolls to the bottom and reads again, then puts the
-// scroll back. Every overlap is a BLOCKER. A missing Ghost box fails too (goFailures says so).
+// scroll back. Every overlap is a BLOCKER. The walks run on /l/<id>, where OpeningFlow draws no
+// Ghost for a real letter (it mounts the Ghost only for the removed persona pages), so a page with
+// no [data-ghost-box] gets a note and only its Soil strip is tested; it is not a layout blocker.
 async function checkGo1(page, ctx, label) {
   const startY = await page.evaluate(() => window.scrollY);
   // The Soil strip is read with each text reading: its rect is in viewport coordinates, so the
@@ -1910,12 +1895,14 @@ async function checkGo1(page, ctx, label) {
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), startY);
   let count = 0;
   for (const [where, reading] of readings) {
-    for (const f of goFailures(reading)) {
+    for (const f of goFailures(reading, { ghostRequired: false })) {
       count += 1;
       ctx.rep.add("blocker", "GO1", `${f.message} (${label}, ${where})`, f.check);
     }
   }
-  if (count === 0) ctx.rep.add("ok", "GO1", `no text or control overlaps the Ghost (${label}, at the start and scrolled to the bottom)`);
+  const drawn = readings.some(([, reading]) => reading.ghost !== null);
+  if (!drawn) ctx.rep.add("note", "GO1", `no Ghost drawn on this page, so only the Soil strip is measured (${label})`, "ghost-overlap");
+  if (count === 0) ctx.rep.add("ok", "GO1", `no text or control overlaps ${drawn ? "the Ghost" : "the Soil strip"} (${label}, at the start and scrolled to the bottom)`);
 }
 
 // GO1 on Break the seal (marks stage) at GO1_BREAK_SIZES, including the Soil strip overlap.
@@ -1945,16 +1932,22 @@ async function checkRememberGhost(page, ctx, label) {
   return checkGhostBody(page, ctx);
 }
 
+// The stage names the /seal checks set before their rows, so a row says which seal walk made it
+// (Press the seal with P1, Press the seal for contrast, or Keep) and never carries the stage of the
+// walk that ran before it, such as "fastest path".
+export const SEAL_STAGES = { press: "seal/press", contrast: "seal/contrast", keep: "seal/keep" };
+
 // CT1 and SF1/TT1 on Press the seal. checkPressEnvelope (P1) measures only the sizes in SEAL_MIN_PX, so this
-// walks /demo/live to the seal step at every CT1 and SF1_TT1 size, with the same text and Next presses.
+// walks /seal to the seal step at every CT1 and SF1_TT1 size, with the same text and Next presses.
 // checkCt1, checkCw1 and checkSf1Tt1 each keep their own size gate, so a size runs only the checks it owns.
-async function checkPressContrast(context, ctx) {
+export async function checkPressContrast(context, ctx) {
+  ctx.rep.stage(SEAL_STAGES.contrast);
   if (!CT1_SIZES.includes(ctx.size) && !SF1_TT1_SIZES.includes(ctx.size)) return;
   const page = await newPage(context);
   try {
-    const res = await page.goto(`${ctx.base}/demo/live`, { waitUntil: "load" });
+    const res = await page.goto(`${ctx.base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
-      ctx.rep.add("note", "CT1", `/demo/live answered HTTP ${res?.status() ?? "none"}; Press the seal not read for contrast`);
+      ctx.rep.add("note", "CT1", `/seal answered HTTP ${res?.status() ?? "none"}; Press the seal not read for contrast`);
       return;
     }
     // The same walk the Wait rules use: letter, answers, then the fold button. Without Press the
@@ -1993,21 +1986,28 @@ export async function checkSf1Tt1(page, ctx) {
   if (tt.length === 0) ctx.rep.add("ok", "TT1", `press target wax mark meets the size floor at ${ctx.size}`);
 }
 
-// UQ1 (one Demo label and one wax seal), CT1 (text contrast) and SF1 (Seal panel fill) on the Wait
-// step (GitHub issue #589). Wait comes after a passkey seal, so this walks /demo/live through the
-// virtual passkey to the sealed step, with reduced motion so the press is one click. It runs only at
-// WAIT_RULE_SIZES. Each failure is a BLOCKER.
+// UQ1 (one Demo label and one wax seal), CT1 (text contrast) and SF1 (Seal panel fill) on the sealed
+// step (GitHub issue #589). On /seal that step is Keep, after the seal is stored, so this walks /seal
+// to the sealed step, with reduced motion so the press is one click. It runs only at
+// WAIT_RULE_SIZES. Each failure is a BLOCKER. The row IDs and names keep their Wait wording.
 export const WAIT_RULE_SIZES = ["1440x900", "390x844"];
 
-// The Wait_Step paths. Each one walks /demo/live to the sealed step, then reads WH1 on arrival.
+// UQ1 on Keep: the [data-wax-seal] marks the Keep step of /seal renders. The sealed view
+// ([data-card="live-sealed"]) draws no seal of its own; its one drawn seal is on the letter card.
+// That card's <section> carries data-wax-seal while it shows the seal, and the WaxSeal <svg> inside
+// it carries data-wax-seal too, so one drawn seal is two marks. The backup key card has no seal.
+// Want 2: a third mark is a second seal drawn on the step, and 1 or 0 means the card lost its seal.
+export const KEEP_UQ1_SEALS = 2;
+
+// The sealed-step paths. Each one walks /seal to Keep, then reads WH1 on arrival. The passkey
+// paths use a Chrome DevTools virtual authenticator (CTAP2 with PRF), never Simulated_Mode.
 // The card column says how the Backup_Key_Card is opened after that reading:
-//   none  the virtual passkey, backup card skipped (no card to open)
-//   offer the virtual passkey, backup card chosen, then [data-live-backup-offer] pressed
-//   open  Simulated_Mode: the card is open from the first Wait render, so there is no offer
+//   none  backup card skipped, or sealed with the backup key only (no offer pressed)
+//   offer backup card chosen, then [data-live-backup-offer] pressed
 const WAIT_PATHS = [
   { label: "the virtual passkey walk", passkey: true, card: "none", drive: driveWaitPasskey },
   { label: "the virtual passkey walk with the backup card", passkey: true, card: "offer", drive: driveWaitVirtualCard },
-  { label: "Simulated_Mode", passkey: false, card: "open", drive: driveWaitSimulated },
+  { label: "the backup key only walk", passkey: false, card: "none", drive: driveWaitBackupOnly },
 ];
 
 // Presses the passkey seal and the passkey setting press, then waits for the sealed step.
@@ -2026,24 +2026,28 @@ async function openBackupCard(page) {
 }
 
 async function driveWaitPasskey(page) {
+  await fillOpeningDate(page);
   await page.locator('[data-backup-card="skip"]').first().click({ timeout: WAIT_MS });
   await sleep(300);
   await pressPasskeySeal(page);
 }
 
 async function driveWaitVirtualCard(page) {
+  await fillOpeningDate(page);
   await page.locator('[data-backup-card="card"]').first().click({ timeout: WAIT_MS });
   await sleep(300);
   await pressPasskeySeal(page);
 }
 
-async function driveWaitSimulated(page) {
-  await page.locator("[data-simulate-control] input").check({ timeout: WAIT_MS });
-  await page.locator('[data-backup-card="card"]').first().click({ timeout: WAIT_MS });
-  await sleep(300);
-  await page.locator("[data-seal-button]").click({ timeout: WAIT_MS });
-  await sleep(300);
-  await page.locator("[data-seal-button]").click({ timeout: WAIT_MS });
+// Seals with the backup key only, before any passkey prompt: the fallback screen, its "I have
+// saved this key" box, then "Seal with this key".
+async function driveWaitBackupOnly(page) {
+  await fillOpeningDate(page);
+  await page.locator("[data-backup-only-start]").first().click({ timeout: WAIT_MS });
+  const fallback = page.locator('[data-live-fallback="backup"]').first();
+  await fallback.waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await fallback.locator('input[type="checkbox"]').first().check({ timeout: WAIT_MS });
+  await fallback.getByRole("button", { name: "Seal with this key", exact: true }).click({ timeout: WAIT_MS });
   await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
 }
 
@@ -2112,7 +2116,7 @@ async function waitForWaitHeading(page) {
 }
 
 async function walkWaitPath(browser, ctx, path) {
-  const header = `UQ1, CT1 and SF1 on the Wait step at ${ctx.size}`;
+  const header = `UQ1, CT1 and SF1 on the Keep step at ${ctx.size}`;
   ctx.rep.log(path.passkey && path.label === WAIT_PATHS[0].label ? header : `${header} through ${path.label}`);
   const context = await browser.newContext({ viewport: { width: ctx.w, height: ctx.h }, reducedMotion: "reduce" });
   try {
@@ -2125,10 +2129,11 @@ async function walkWaitPath(browser, ctx, path) {
           options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true },
         });
       }
-      // A walk that does not reach Wait fails all three rules. As a guard() note it hid the
-      // D2 regression: the gate's server had no RP_ID, /demo/live showed its unavailable state,
-      // and CT1, UQ1 and SF1 on Wait never measured anything.
+      // A walk that does not reach Keep fails all its rules. As a guard() note it hid the
+      // D2 regression: the gate's server had no RP_ID, the sealing page showed its unavailable
+      // state, and CT1, UQ1 and SF1 on the sealed step never measured anything.
       try {
+        await asOwnSealClient(page);
         await s16LiveToSeal(page, ctx.base, { figure: false });
         await path.drive(page);
       } catch (error) {
@@ -2148,7 +2153,7 @@ async function walkWaitPath(browser, ctx, path) {
         const shown = dom ? ` (Keep buttons: ${JSON.stringify(dom.keepButtons)}; backup-card markers: ${dom.backupCards}; backup key cards: ${dom.backupCard})` : "";
         const why = `${lines[0]}${cause.length ? ` [${cause.join("; ")}]` : ""} (data-live-step=${where ?? "none"})${shown}`;
         for (const [id, check] of [["UQ1", "unique-demo-label-and-seal"], ["CT1", "text-contrast"], ["SF1", "panel-fills-surface"], ["WH1", "wait-heading-focus"]]) {
-          ctx.rep.add("blocker", id, `${id} the Wait step was not reached at ${ctx.size}, so nothing was measured: ${why}. Want: the virtual-passkey walk reaches [data-live-step="sealed"].`, check);
+          ctx.rep.add("blocker", id, `${id} the Keep step was not reached at ${ctx.size}, so nothing was measured: ${why}. Want: the walk reaches [data-live-step="sealed"].`, check);
         }
         return;
       }
@@ -2157,25 +2162,27 @@ async function walkWaitPath(browser, ctx, path) {
 
       // WH1 reads the step on arrival, before a reader opens the backup card. Opening the card
       // moves focus to its own control and scrolls the page; that is a later action, not the
-      // Wait_Step arrival the row checks.
+      // Keep step arrival the row checks.
       const wh = wh1Failures(await readWh1Reading(page));
       for (const f of wh) ctx.rep.add("blocker", "WH1", f.message, f.check);
-      if (wh.length === 0) ctx.rep.add("ok", "WH1", `one h1 holds focus and no h2 sits above the step on the Wait step at ${ctx.size}`);
+      if (wh.length === 0) ctx.rep.add("ok", "WH1", `one h1 holds focus and no h2 sits above the step on the Keep step at ${ctx.size}`);
 
       if (path.card === "offer") await openBackupCard(page);
       await sleep(300);
 
-      const uq = uqFailures(await readUq1Reading(page));
+      // A letter sealed on /seal is real, so its Keep step shows no Demo label. The seal count is
+      // KEEP_UQ1_SEALS: see there for why one drawn seal reads as two marks.
+      const uq = uqFailures(await readUq1Reading(page), { wantDemoLabels: 0, wantSeals: KEEP_UQ1_SEALS });
       for (const f of uq) ctx.rep.add("blocker", "UQ1", f.message, f.check);
-      if (uq.length === 0) ctx.rep.add("ok", "UQ1", `one Demo label and one wax seal on the Wait step at ${ctx.size}`);
+      if (uq.length === 0) ctx.rep.add("ok", "UQ1", `no Demo label and one drawn wax seal (${KEEP_UQ1_SEALS} [data-wax-seal] marks) on the Keep step at ${ctx.size}`);
 
       const ct = await readCt1Failures(page);
       for (const f of ct) ctx.rep.add("blocker", "CT1", `${f.selector} "${f.text}" needs ${f.required}:1 contrast: ${f.reason}`, "text-contrast");
-      if (ct.length === 0) ctx.rep.add("ok", "CT1", `text meets contrast on the Wait step at ${ctx.size}`);
+      if (ct.length === 0) ctx.rep.add("ok", "CT1", `text meets contrast on the Keep step at ${ctx.size}`);
 
       const sf = sfFailures(await readSf1Reading(page));
       for (const f of sf) ctx.rep.add("blocker", "SF1", f.message, f.check);
-      if (sf.length === 0) ctx.rep.add("ok", "SF1", `Seal panel fills its surface on the Wait step at ${ctx.size}`);
+      if (sf.length === 0) ctx.rep.add("ok", "SF1", `Seal panel fills its surface on the Keep step at ${ctx.size}`);
     } finally {
       await page.close();
     }
@@ -2184,7 +2191,8 @@ async function walkWaitPath(browser, ctx, path) {
   }
 }
 
-async function checkWaitRules(browser, ctx) {
+export async function checkWaitRules(browser, ctx) {
+  ctx.rep.stage(SEAL_STAGES.keep);
   if (!WAIT_RULE_SIZES.includes(ctx.size)) return;
   for (const path of WAIT_PATHS) await walkWaitPath(browser, ctx, path);
 }
@@ -2275,38 +2283,9 @@ async function checkGhostCentre(page, ctx, stage) {
   else ctx.rep.add("ok", "G2", `Ghost centre x ${centre.toFixed(1)} px, same as ${ctx.g2Ref ?? "intact"}`);
 }
 
-async function checkFrame(page, ctx) {
-  const g = await page.evaluate(G3);
-  if (g === null) return;
-  const problems = [];
-  if (g.headlineLeft !== null && Math.abs(g.headlineLeft - g.leftMargin) > 1) problems.push(`headline left ${g.headlineLeft.toFixed(1)} px, wordmark ${g.leftMargin.toFixed(1)} px`);
-  if (Math.abs(g.rightMargin - g.leftMargin) > 1) problems.push(`margins ${g.leftMargin.toFixed(0)} px and ${g.rightMargin.toFixed(0)} px`);
-  if (g.soilLeft !== 0 || Math.abs(g.soilRight - g.windowWidth) > 1) problems.push("Soil does not run the full window width");
-  if (problems.length) ctx.rep.add("polish", "G3", problems.join("; "));
-  else ctx.rep.add("ok", "G3", `frame aligned: margins ${g.leftMargin.toFixed(0)} px each side`);
-}
 
-async function checkDust(page, ctx) {
-  const r = await page.evaluate(D1);
-  if (r === null) return;
-  if (r.drawnAboveCeiling) ctx.rep.add("polish", "D1", `dust drawn ${r.highest.toFixed(1)} px, above the ceiling ${r.ceiling.toFixed(1)} px`);
-  else ctx.rep.add("ok", "D1", `no dust above the ceiling (${r.ceiling.toFixed(1)} px)`);
-}
 
-async function checkDates(page, ctx) {
-  const dates = await page.evaluate(E1);
-  const wrapped = dates.filter((d) => d.lines !== 1);
-  if (wrapped.length) ctx.rep.add("polish", "E1", `date wraps onto ${wrapped[0].lines} lines: "${wrapped[0].text}"`);
-  else if (dates.length) ctx.rep.add("ok", "E1", `${dates.length} date(s) on one line`);
-}
 
-async function checkTopBar(page, ctx) {
-  if (ctx.size !== TOP_BAR_SIZE) return;
-  const height = await page.evaluate(T0);
-  if (height === null) return;
-  if (height > TOP_BAR_MAX_PX) ctx.rep.add("polish", "T0", `Top_Bar ${height.toFixed(1)} px tall (limit ${TOP_BAR_MAX_PX} px at 360 wide)`);
-  else ctx.rep.add("ok", "T0", `Top_Bar ${height.toFixed(1)} px tall`);
-}
 
 async function checkNeutrality(page, ctx) {
   const r = await page.evaluate(NEUTRALITY);
@@ -2493,9 +2472,12 @@ export function gc1Failures({ ghost, w }) {
   return out;
 }
 
-// DL1: exactly one "Demo" label on the page, the Top_Bar chip counted.
-export function dl1Failures({ count }) {
-  return count === 1 ? [] : [`DL1 ${count} "Demo" labels, want one`];
+// DL1: the number of "Demo" labels on the page, the Top_Bar chip counted. Spec 15 wanted
+// one on the demo pages. A real letter (the QA letters on /l/<id>) wants none: product.md
+// allows no demo wording on the real path.
+export function dl1Failures({ count, want = 1 }) {
+  if (count === want) return [];
+  return [`DL1 ${count} "Demo" labels, want ${want === 0 ? "none" : want === 1 ? "one" : want}`];
 }
 
 // PV1: the primary control sits inside the viewport.
@@ -2578,13 +2560,9 @@ async function checkNoDirtBand(page, ctx) {
   report(ctx, verdictRow("NB1", "no-dirt-band", nb1Failures({ count: r.dirt }), `dirt=${r.dirt} viewport=${ctx.size}`, "no dirt class or [data-dirt]"));
 }
 
-// DL1 on /demo, where the chip and the DemoLabel would both show.
-async function checkDemoLabel(page, ctx) {
-  const r = await page.evaluate(SPEC15_READ, { demoLabel: SPEC15_DEMO_LABEL });
-  report(ctx, verdictRow("DL1", "one-demo-label", dl1Failures({ count: r.demoLabels }), `labels=${r.demoLabels} viewport=${ctx.size}`, "one Demo label"));
-}
 
-// GC1, PV1 and DL1 on the persona Remember step (recall), reached by checkPersonaRows.
+// GC1, PV1 and DL1 on a QA letter's Remember step (recall), reached by checkOpeningRows.
+// DL1 wants no "Demo" label there, since the QA letters are real letters.
 async function checkRecallRows15(page, ctx) {
   const r = await page.evaluate(SPEC15_READ, { demoLabel: SPEC15_DEMO_LABEL });
   const detail = `viewport=${ctx.size}`;
@@ -2592,12 +2570,13 @@ async function checkRecallRows15(page, ctx) {
     report(ctx, r.ghost ? verdictRow("GC1", "ghost-column", gc1Failures({ ghost: r.ghost, w: ctx.w }), detail, `ghost inside the viewport, centre within ${GC1_CENTRE_TOL_PX} px`) : missingRow("GC1", "ghost-column", "no [data-ghost] on recall"));
   }
   report(ctx, r.button ? verdictRow("PV1", "primary-in-view", pv1Failures({ button: r.button, w: ctx.w, h: ctx.h }), detail, "the primary control inside the viewport") : missingRow("PV1", "primary-in-view", "no [data-primary-control] on recall"));
-  report(ctx, verdictRow("DL1", "one-demo-label", dl1Failures({ count: r.demoLabels }), `labels=${r.demoLabels} ${detail}`, "one Demo label"));
+  report(ctx, verdictRow("DL1", "no-demo-label", dl1Failures({ count: r.demoLabels, want: 0 }), `labels=${r.demoLabels} ${detail}`, "no Demo label"));
 }
 
 // N1: after the control press, read once at FOCUS_SETTLE_MS (R2.2's limit), then
 // again FOCUS_SETTLE_MS after the close Stage, and compare the heading top.
-async function checkNumbersFocus(page, ctx, via, shotName = null) {
+// `heading` is the selector the press must focus.
+async function checkNumbersFocus(page, ctx, via, { shotName = null, heading = FIGURES_HEADING } = {}) {
   const began = Date.now();
   // The figures shot: the fade-up settles to close about 780 ms after the press,
   // before the first read at about 1,000 ms, so the shot is taken first, as a
@@ -2611,21 +2590,21 @@ async function checkNumbersFocus(page, ctx, via, shotName = null) {
     ctx.rep.add("ok", "shot", `${file} at data-ceremony "${stageNow}", scrollY ${Math.round(await page.evaluate(() => window.scrollY))}`);
   }
   await sleep(Math.max(0, FOCUS_SETTLE_MS - 100 - (Date.now() - began)));
-  const first = await page.evaluate(N1_READ);
+  const first = await page.evaluate(N1_READ, heading);
   if (first.missing) {
-    ctx.rep.add("note", "N1", `not on this build: no [data-figures-heading] (after "${via}")`, "numbers-focus");
+    ctx.rep.add("note", "N1", `not on this build: no ${heading} (after "${via}")`, "numbers-focus");
     return false;
   }
   await waitForStage(page, "close", 12000);
   await sleep(FOCUS_SETTLE_MS);
-  const second = await page.evaluate(N1_READ);
+  const second = await page.evaluate(N1_READ, heading);
   const drift = Math.abs(second.top - first.top);
   const problems = [];
   if (!first.focused || !second.focused) problems.push(`active=${second.focused ? first.active : second.active}`);
   if (first.top < first.barBottom) problems.push("top above the Top_Bar");
   if (first.top >= first.viewportHeight) problems.push("top below the viewport");
   if (drift > FOCUS_DRIFT_MAX_PX) problems.push(`moved ${drift.toFixed(1)}px`);
-  const detail = `via="${via}" focused=${first.focused}/${second.focused} top=${first.top.toFixed(1)}px (${first.stage}) then ${second.top.toFixed(1)}px (${second.stage}) barBottom=${first.barBottom.toFixed(1)}px viewport=${first.viewportHeight}px drift=${drift.toFixed(1)}px threshold=focused, barBottom<=top<viewport, drift<=${FOCUS_DRIFT_MAX_PX}px${problems.length ? ` (${problems.join("; ")})` : ""}`;
+  const detail = `via="${via}" heading=${heading} focused=${first.focused}/${second.focused} top=${first.top.toFixed(1)}px (${first.stage}) then ${second.top.toFixed(1)}px (${second.stage}) barBottom=${first.barBottom.toFixed(1)}px viewport=${first.viewportHeight}px drift=${drift.toFixed(1)}px threshold=focused, barBottom<=top<viewport, drift<=${FOCUS_DRIFT_MAX_PX}px${problems.length ? ` (${problems.join("; ")})` : ""}`;
   ctx.rep.add(problems.length ? "blocker" : "ok", "N1", detail, "numbers-focus");
   return true;
 }
@@ -2652,15 +2631,16 @@ function routeKind(route) {
   const path = route.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   if (path === "/") return "landing";
   if (path === "/demo") return "index";
-  if (path === LIVE_PATH) return "live";
-  if (path.startsWith("/demo/personas/")) return "persona";
+  if (path === SEAL_PATH) return "seal";
+  // A QA letter in the opening flow gets the letter checks the persona pages had.
+  if (path.startsWith("/demo/personas/") || path.startsWith("/l/<")) return "persona";
   return "other";
 }
 
 /**
  * The phone checks PH1 to PH7 (spec 09 design.md "Owner patches", q), for the
  * page as it is now. `size` is "WxH"; `route` is the page's path, for example
- * "/", "/demo/live" or "/demo/personas/us-maya". At 600 px and wider it returns
+ * "/", "/seal" or "/demo/personas/us-maya". At 600 px and wider it returns
  * []. Returns one { id, name, status: "pass"|"fail"|"missing", detail } per check
  * that applies; detail holds the measured values and threshold=. The page's
  * scroll position is restored before it returns. Exported for the Journey_Check.
@@ -2676,13 +2656,13 @@ export async function runPhoneChecks(page, size, route) {
   const out = [];
   try {
     // PH1 first-viewport.
-    if (kind === "landing" || kind === "live" || kind === "persona") {
+    if (kind === "landing" || kind === "seal" || kind === "persona") {
       let r;
       let where = "scrollY 0";
       if (kind === "landing") {
         await toTop();
         r = await page.evaluate(PH1_LANDING);
-      } else if (kind === "live") {
+      } else if (kind === "seal") {
         // W1.6: the Write step's field top and its first 6 lines are in view. Next is not asserted here (W1.7 reads its reach).
         await toTop();
         const w6 = await page.evaluate(WRITE_READ, WRITE_CARD);
@@ -2699,7 +2679,7 @@ export async function runPhoneChecks(page, size, route) {
         where = `scrollY ${Math.round(await page.evaluate(() => window.scrollY))} (top of [data-stage-content])`;
       }
       const parts = r.items.map((i) => `${i.name}=${px(i.top)}..${px(i.bottom)}${i.inView ? "" : "(out)"}`);
-      const threshold = kind === "live" ? `threshold=field top and ${W16_LINES_PHONE} lines inside viewport (W1.6), Next not asserted` : "threshold=inside viewport";
+      const threshold = kind === "seal" ? `threshold=field top and ${W16_LINES_PHONE} lines inside viewport (W1.6), Next not asserted` : "threshold=inside viewport";
       const detail = `${parts.join(" ")}${r.missing.length ? ` missing=${r.missing.join(",")}` : ""} viewport=${w}x${h} at ${where} ${threshold}`;
       out.push(result("PH1", "first-viewport", r.missing.length ? "missing" : r.items.every((i) => i.inView) ? "pass" : "fail", detail));
     }
@@ -2907,16 +2887,6 @@ async function checkRitualRow(page, ctx) {
   ctx.rep.add(verdict.ok ? "ok" : "blocker", "H2.7", verdict.ok ? detail : `${detail} (expected one row of ${H27_ITEMS})`, "ritual");
 }
 
-async function checkDemoCards(page, ctx) {
-  if (!DESKTOP_SIZES.includes(ctx.size) && ctx.size !== WIDE_SIZE) return;
-  const r = await page.evaluate(DX1_READ);
-  if (r.missing) {
-    report(ctx, result("DX1", "demo-cards-in-view", "missing", "no persona link on /demo"));
-    return;
-  }
-  const parts = r.links.map((l) => `${l.href}=bottom ${px(l.bottom)}${l.inView ? "" : "(out)"}`);
-  report(ctx, result("DX1", "demo-cards-in-view", r.links.every((l) => l.inView) ? "pass" : "fail", `${parts.join(" ")} viewport=${ctx.w}x${ctx.h} threshold=inside viewport at scrollY 0`));
-}
 
 // HW1: at the Wide_Size, compare with the 1366x800 headline. The run stores the
 // 1366x800 size when it walks that size; otherwise it opens / there once.
@@ -3099,69 +3069,6 @@ async function checkCardFit(page, ctx) {
   const worst = Math.max(...r.cards.map((c) => c.slack));
   report(ctx, result("CF1", "card-fit", bad.length ? "fail" : "pass", `cards=${r.cards.length} worstSlack=${worst.toFixed(1)}px${bad.length ? ` (${bad.slice(0, 3).map((c) => `${c.name} height=${px(c.height)} content=${px(c.union)}${c.content ? "" : " controls only"}`).join("; ")})` : ""} threshold=height minus content<=${CF1_SLACK_MAX_PX}px, holds a non-control`));
 }
-// FP1: a fresh persona page, pressing only [data-primary-control] from load to the
-// Figures_Heading. Each press stores a Recall_Record in the local database, as the
-// main walk does.
-async function checkFastestPath(context, ctx, p) {
-  ctx.rep.stage(`${p.prefix}fastest path`);
-  const page = await newPage(context);
-  try {
-    await page.goto(`${ctx.base}${p.path}`, { waitUntil: "load" });
-    const first = await reachRecall(page);
-    if (first !== "recall") {
-      report(ctx, result("FP1", "fastest-path", "missing", first === "pickup" ? `this build needs a "${PICK_UP}" press before recall; FP1 reads only a recall reached on load` : "recall not reached"));
-      return;
-    }
-    const counter = await page.evaluate(() => document.querySelector('[data-fit="counter"]')?.textContent ?? "");
-    const total = Number((/of\s+(\d+)/i.exec(counter) ?? [])[1]) || null;
-    const limit = total === null ? null : 2 + total;
-    const pressed = [];
-    let reached = false;
-    let stuck = null;
-    for (let i = 0; i < FP1_MAX_PRESSES; i += 1) {
-      let target = null;
-      for (let t = 0; t < FP1_WAIT_STEPS; t += 1) {
-        if ((await page.locator("[data-figures-heading]").count()) > 0) {
-          reached = true;
-          break;
-        }
-        target = await page.evaluate(FP1_TARGET);
-        if (target?.label) break;
-        await sleep(400);
-      }
-      if (reached) break;
-      if (!target?.label) {
-        stuck = { stage: await stageOf(page), blocked: target?.blocked ?? null };
-        break;
-      }
-      await page.locator("[data-fp1-target]").first().click({ timeout: WAIT_MS });
-      pressed.push(target.label);
-      await sleep(600);
-    }
-    if (!reached && (await page.locator("[data-figures-heading]").count()) > 0) reached = true;
-    const path = pressed.map((l) => `"${l}"`).join(" > ") || "none";
-    if (!reached && stuck?.blocked && stuck.stage === "recall") {
-      report(ctx, result("FP1", "fastest-path", "missing", `"${stuck.blocked}" is disabled with the field as it loads (no Sample_Answer on this build); presses=${pressed.length} path=${path}`));
-      return;
-    }
-    const ok = reached && limit !== null && pressed.length <= limit;
-    report(ctx, result("FP1", "fastest-path", ok ? "pass" : "fail", `questions=${total ?? "unknown"} presses=${pressed.length} reachedFiguresHeading=${reached}${stuck ? ` stoppedAt=${stuck.stage}${stuck.blocked ? ` ("${stuck.blocked}" disabled)` : ""}` : ""} path=${path} threshold=<=${limit ?? "2+questions"} presses to [data-figures-heading]`));
-  } finally {
-    await page.close();
-  }
-}
-// The first of the recall Stage or a "Pick up the letter" button, after load.
-// Builds before spec 10 task 5 show the button; later builds open on recall.
-async function reachRecall(page, timeout = FIRST_STAGE_WAIT_MS) {
-  const pickUp = page.getByRole("button", { name: PICK_UP, exact: true });
-  const until = Date.now() + timeout;
-  while (Date.now() < until) {
-    if ((await stageOf(page)) === "recall") return "recall";
-    if ((await pickUp.count()) > 0 && (await pickUp.first().isVisible())) return "pickup";
-    await sleep(200);
-  }
-  return null;
-}
 // Answers every recall question. A field that holds a value (a Sample_Answer) is
 // kept; an empty one gets the walk's answer. The primary control is pressed with
 // the mouse, never Enter, since Enter adds a line break in a text field.
@@ -3334,7 +3241,7 @@ async function fromLanding(context, ctx, stage, handler, settleMs) {
     // From task 9 the primary call to action opens /demo; the walk then opens Maya's letter from there.
     await sleep(300);
     if (new URL(page.url()).pathname.replace(/\/+$/, "") === "/demo") {
-      await page.locator(`a[href="${PERSONA_PATH}"]`).first().click({ timeout: WAIT_MS });
+      await page.locator(`a[href="${LANDING_DEMO_LETTER}"]`).first().click({ timeout: WAIT_MS });
     }
     await sleep(settleMs);
     const got = await stageOf(page);
@@ -3355,46 +3262,110 @@ async function fromLanding(context, ctx, stage, handler, settleMs) {
   }
 }
 
-// /demo: the index must link to Maya's letter, so the judge can reach the persona.
-async function index(context, ctx) {
-  ctx.rep.stage("index");
-  const page = await newPage(context);
+// Seals a fresh set of QA letters (tools/qa/qa-letters.mjs) into the database
+// DATABASE_URL names and returns the one for `fixture`, with its backup key. The
+// helper refuses a database whose name has no "test" or "qa". Without
+// --seed-letters it throws NotOnBuild, so a guarded row prints a note.
+// main() turns it on with --seed-letters; every section reads the same flag.
+// With --seed-letters, any other failure is also kept in `failures`. main() then ends
+// the run as INCOMPLETE with exit 3, whatever the caller does with the error, so a gate
+// that could not measure the opening rows never passes.
+export const qaSeed = { on: false, failures: new Set() };
+const sealQaLetters = async (options) => (await import("./qa-letters.mjs")).writeQaLetters(options);
+export async function qaLetter(ctx, fixture, write = sealQaLetters) {
+  if (!qaSeed.on) throw new NotOnBuild(QA_LETTERS_NOTE);
   try {
-    const res = await page.goto(`${ctx.base}/demo`, { waitUntil: "load" });
+    const got = await write({ databaseUrl: process.env.DATABASE_URL });
+    const letter = got.letters.find((l) => l.fixture === fixture);
+    if (!letter) throw new Error(`the QA helper sealed no "${fixture}" letter`);
+    return { ...letter, backupKey: got.backupKey };
+  } catch (error) {
+    qaSeed.failures.add(`the QA letters could not be sealed: ${String(error.message || error.code || error).split("\n")[0]}`);
+    throw error;
+  }
+}
+
+// Opens a QA letter on /l/<id>, unlocks it with its backup key and waits for the
+// recall Stage. `atUnlock` runs on the unlock step, before the key is given.
+// Returns null, or the reason the letter did not reach recall.
+async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
+  const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
+  if (!res || res.status() !== 200) return `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"}`;
+  const field = page.locator("#unlock-backup-key").first();
+  try {
+    await field.waitFor({ state: "visible", timeout: FIRST_STAGE_WAIT_MS });
+  } catch {
+    return `no backup key field (#unlock-backup-key) on ${OPENING_ROUTE} within ${FIRST_STAGE_WAIT_MS / 1000} s`;
+  }
+  await atUnlock();
+  await field.fill(letter.backupKey);
+  await page.getByRole("button", { name: UNLOCK_WITH_KEY, exact: true }).first().click({ timeout: WAIT_MS });
+  if (!(await waitForStage(page, "recall", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
+  return null;
+}
+
+// The still-sealed letter: only the opening date and the countdown, no unlock step.
+async function stillSealed(context, ctx) {
+  ctx.rep.stage("still sealed");
+  let letter;
+  try {
+    letter = await qaLetter(ctx, "still-sealed");
+  } catch (error) {
+    ctx.rep.add("note", "walk", `still sealed not reached: ${String(error.message ?? error).split("\n")[0]}`);
+    return;
+  }
+  const page = await newPage(context);
+  ctx.persona = "qa-still-sealed";
+  try {
+    const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
-      ctx.rep.add("note", "index", `/demo answered HTTP ${res?.status() ?? "none"}; skipped`);
+      ctx.rep.add("blocker", "walk", `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"} for a still-sealed letter`);
       return;
     }
-    await sleep(800);
-    await shot(page, ctx, "index");
-    for (const persona of PERSONAS) {
-      const link = await page.locator(`a[href="${persona.path}"]`).count();
-      if (link === 0) ctx.rep.add("blocker", "walk", `/demo has no link to ${persona.path}, so the judge cannot reach the letter`);
-      else ctx.rep.add("ok", "walk", `/demo links to ${persona.path}`);
+    // A page that is still loading or shows an error has no unlock step either.
+    if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
+      ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
+      return;
     }
-    await guard(ctx, "DL1", () => checkDemoLabel(page, ctx));
+    await sleep(1500);
+    const unlock = await page.locator("#unlock-backup-key").count();
+    if (unlock > 0) ctx.rep.add("blocker", "walk", "a still-sealed letter shows the backup key field before its opening date");
+    else ctx.rep.add("ok", "walk", "the still-sealed letter shows no unlock step");
+    await shot(page, ctx, "still sealed");
+    await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+    await guard(ctx, "F2", () => checkSoil(page, ctx));
     await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-    await guard(ctx, "DX1", () => checkDemoCards(page, ctx));
-    await checkEveryPage(page, ctx, "/demo", { fonts: true });
+    await guard(ctx, "FT1", () => checkFooter(page, ctx));
+    await guard(ctx, "CF1", () => checkCardFit(page, ctx));
+    await checkEveryPage(page, ctx, OPENING_ROUTE, { fonts: true });
   } finally {
+    ctx.persona = undefined;
     await page.close();
   }
 }
 
-// The persona walk: intact, recall (two questions), marks, seal (when built), letter, figures, close.
-// Maya's walk presses the figures button with the mouse and Tomás's with Tab and
-// Enter, so FV1 reads both cases at every size.
-async function persona(context, ctx, p, via) {
+// The opening walk: unlock with the backup key, recall, marks, seal, letter, figures (when the
+// letter has them), close. The figures letter presses the figures button with the mouse and
+// the letter without figures moves on with Tab and Enter, so FV1 reads both cases.
+async function opening(context, ctx, p, via) {
+  ctx.rep.stage(`${p.prefix}unlock`);
+  let letter;
+  try {
+    letter = await qaLetter(ctx, p.fixture);
+  } catch (error) {
+    ctx.rep.add("note", "walk", `${p.key} walk not run: ${String(error.message ?? error).split("\n")[0]}`);
+    return;
+  }
   const page = await newPage(context);
   ctx.persona = p.key;
   ctx.ghostHook = false;
   ctx.intactCentre = null;
   ctx.pickedUp = false;
-  ctx.g2Ref = "intact";
+  ctx.g2Ref = "recall";
   try {
-    await personaWalk(page, ctx, p, via);
+    await openingWalk(page, ctx, p, letter, via);
   } catch (error) {
-    // Once the persona page is open, an error that stops the walk means the judge cannot finish the flow.
+    // Once the letter page is open, an error that stops the walk means the reader cannot finish the flow.
     const where = ctx.stage ? ` at the ${ctx.stage} stage` : "";
     ctx.rep.add("blocker", "walk", `the flow stopped${where}: ${String(error.message ?? error).split("\n")[0]}`);
   } finally {
@@ -3403,62 +3374,33 @@ async function persona(context, ctx, p, via) {
   }
 }
 
-async function personaWalk(page, ctx, p, via) {
+async function openingWalk(page, ctx, p, letter, via) {
   const S = (stage) => `${p.prefix}${stage}`;
-  const route = p.path;
-  ctx.rep.stage(S("intact"));
-  const res = await page.goto(`${ctx.base}${p.path}`, { waitUntil: "load" });
-  if (!res || res.status() !== 200) {
-    ctx.rep.add("blocker", "walk", `${p.path} answered HTTP ${res?.status() ?? "none"}; the flow cannot be finished`);
-    return;
-  }
-  const loadY = await page.evaluate(() => window.scrollY);
-  // Spec 10 ad: builds before task 5 show "Pick up the letter"; later builds open on recall.
-  const first = await reachRecall(page);
-  if (first === null) {
-    ctx.rep.add("blocker", "walk", `no "${PICK_UP}" button and no recall stage on ${p.path} within ${FIRST_STAGE_WAIT_MS / 1000} s; the flow cannot be finished`);
-    return;
-  }
-  ctx.pickedUp = first === "pickup";
-  ctx.g2Ref = ctx.pickedUp ? "intact" : "recall";
-  if (ctx.pickedUp) {
-    const pickUp = page.getByRole("button", { name: PICK_UP, exact: true });
-    await sleep(2600); // the Ghost's rise (900 ms delay + 1500 ms) settles before the box checks
-    await shot(page, ctx, S("intact"));
+  const route = OPENING_ROUTE;
+  let loadY = 0;
+  const notOpened = await openToRecall(page, ctx, letter, async () => {
+    await sleep(800);
+    await shot(page, ctx, S("unlock"));
+    await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
     await guard(ctx, "F2", () => checkSoil(page, ctx));
-    await guard(ctx, "G1", () => checkGhostBody(page, ctx));
-    await guard(ctx, "G2", () => checkGhostCentre(page, ctx, "intact"));
-    await guard(ctx, "G3", () => checkFrame(page, ctx));
-    await guard(ctx, "E1", () => checkDates(page, ctx));
-    await guard(ctx, "T0", () => checkTopBar(page, ctx));
-    await guard(ctx, "BTN", () => checkMainButton(page, ctx, PICK_UP, true));
-    await guard(ctx, "D1", () => checkDust(page, ctx));
-    await guard(ctx, "NB1", () => checkNoDirtBand(page, ctx));
     await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-    await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "intact"));
-    await guard(ctx, "GT1", () => checkGhostText(page, ctx));
     await guard(ctx, "CF1", () => checkCardFit(page, ctx));
-    await guard(ctx, "GZ1", async () => {
-      if (await page.evaluate(() => !!document.querySelector("[data-ghost]"))) ctx.ghostHook = true;
-    });
     await checkEveryPage(page, ctx, route, { fonts: true });
-    // Pick up the letter: the recall stage.
-    await pickUp.click();
-    if (!(await waitForStage(page, "recall"))) {
-      ctx.rep.add("blocker", "walk", `"${PICK_UP}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`);
-      return;
-    }
+    loadY = await page.evaluate(() => window.scrollY);
+  });
+  if (notOpened) {
+    ctx.rep.add("blocker", "walk", `${notOpened}; the flow cannot be finished`);
+    return;
   }
+  // The unlock step comes before recall, so there is no pick-up press.
   ctx.rep.stage(S("recall"));
-  if (!ctx.pickedUp) {
-    ctx.rep.add("ok", "walk", "recall reached on load, with no pick-up press");
-    await sleep(500);
-  }
+  ctx.rep.add("ok", "walk", "recall reached after the backup key unlock");
+  await sleep(500);
   await guard(ctx, "FC1", () => checkLoadFocus(page, ctx, loadY));
   // The handed layout starts moving a frame after the stage changes, so wait before settling.
-  await sleep(ctx.pickedUp ? 1500 : 2600);
+  await sleep(2600);
   await settle(page);
-  // R1 reads the page as the judge first sees it, before anything scrolls.
+  // R1 reads the page as the reader first sees it, before anything scrolls.
   await guard(ctx, "R1", () => checkRecallInView(page, ctx));
   await shot(page, ctx, S("recall"));
   await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
@@ -3474,17 +3416,14 @@ async function personaWalk(page, ctx, p, via) {
   await guard(ctx, "G2", () => checkGhostCentre(page, ctx, "recall"));
   await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
   await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "recall"));
-  await guard(ctx, "F3", () => checkPersonaTestify(page, ctx));
   await guard(ctx, "SI1", () => checkStepFit(page, ctx));
   await guard(ctx, "GT1", () => checkGhostText(page, ctx, { replacedByGo1: true }));
   await guard(ctx, "CF1", () => checkCardFit(page, ctx));
-  if (!ctx.pickedUp) {
-    await guard(ctx, "GZ1", async () => {
-      if (await page.evaluate(() => !!document.querySelector("[data-ghost]"))) ctx.ghostHook = true;
-    });
-  }
-  await checkEveryPage(page, ctx, route, { fonts: !ctx.pickedUp });
-  const answers = p.answers(await page.evaluate(() => document.body.innerText));
+  await guard(ctx, "GZ1", async () => {
+    if (await page.evaluate(() => !!document.querySelector("[data-ghost]"))) ctx.ghostHook = true;
+  });
+  await checkEveryPage(page, ctx, route, { fonts: true });
+  const answers = p.answers();
   const problem = await answerAll(page, answers, async (i, control) => {
     // CT1 after question 1 is answered: question 2 is on screen, so Previous question exists.
     if (i === 1) await guard(ctx, "CT1", () => checkCt1(page, ctx));
@@ -3559,73 +3498,87 @@ async function personaWalk(page, ctx, p, via) {
     return;
   }
   await breakButton.click();
-  if (!(await waitForStage(page, "letter"))) {
-    ctx.rep.add("blocker", "walk", `"${BREAK_SEAL}" does not reach the letter stage (data-ceremony is ${await stageOf(page)})`);
+  // A letter with figures must reach the letter stage. A letter without figures may go straight
+  // to the close (the receipts with the letter beside them), so close is accepted there too.
+  const afterBreak = stagesAfterBreak(p.figures);
+  const reached = await waitForAnyStage(page, afterBreak);
+  if (!reached) {
+    ctx.rep.add("blocker", "walk", `"${BREAK_SEAL}" does not reach the ${afterBreak.join(" or ")} stage (data-ceremony is ${await stageOf(page)})`);
     return;
   }
-  ctx.rep.stage(S("letter"));
-  await sleep(2300);
-  await shot(page, ctx, S("letter"));
-  await guard(ctx, "F2", () => checkSoil(page, ctx));
-  await guard(ctx, "W1", () => checkLetterWidth(page, ctx));
-  await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
-  // The letter is long by design, so the figures button sits below it and is not held to the 1280x800 rule.
-  const figures = await figuresButton(page);
-  if (figures) await guard(ctx, "BTN", () => checkMainButton(page, ctx, figures));
-  await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-  await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
-  await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "letter"));
-  await guard(ctx, "SI1", () => checkStepFit(page, ctx));
-  await guard(ctx, "GT1", () => checkGhostText(page, ctx));
-  await guard(ctx, "CF1", () => checkCardFit(page, ctx));
-  await checkEveryPage(page, ctx, route, { fonts: true });
-
-  // Figures: [data-advance="figures"], else "See the numbers" or "See the receipts".
-  if (!figures) {
-    ctx.rep.add("blocker", "walk", `no ${FIGURES_HOOK} and no "See the numbers" or "See the receipts" button after the letter; the flow cannot be finished`);
-    return;
-  }
-  if (via === "keyboard") {
-    if (!(await tabTo(page, figures.loc))) {
-      ctx.rep.add("note", "FV1", `Tab did not reach "${figures.label}"; pressed with the mouse instead`, "heading-focus-ring");
-      via = "mouse";
-      await figures.loc.click();
-    } else {
-      await page.keyboard.press("Enter");
-    }
+  if (reached === "close") {
+    ctx.rep.add("ok", "walk", `"${BREAK_SEAL}" leads to the close on a letter without figures (no letter stage)`);
   } else {
-    await figures.loc.click();
-  }
-  await sleep(100);
-  const figuresStage = await stageOf(page);
-  if (figuresStage === "letter") {
-    await sleep(400);
-    if ((await stageOf(page)) === "letter") {
-      ctx.rep.add("blocker", "walk", `"${figures.label}" does nothing (still in the letter stage)`);
+    ctx.rep.stage(S("letter"));
+    await sleep(2300);
+    await shot(page, ctx, S("letter"));
+    await guard(ctx, "F2", () => checkSoil(page, ctx));
+    await guard(ctx, "W1", () => checkLetterWidth(page, ctx));
+    await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+    // The letter is long by design, so the figures button sits below it and is not held to the 1280x800 rule.
+    const figures = await figuresButton(page);
+    if (figures) await guard(ctx, "BTN", () => checkMainButton(page, ctx, figures));
+    await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+    await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
+    await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "letter"));
+    await guard(ctx, "SI1", () => checkStepFit(page, ctx));
+    await guard(ctx, "GT1", () => checkGhostText(page, ctx));
+    await guard(ctx, "CF1", () => checkCardFit(page, ctx));
+    await checkEveryPage(page, ctx, route, { fonts: true });
+
+    // Figures: [data-advance="figures"], else "See the numbers" or "See the receipts".
+    // A letter without figures has no figures Stage; its button (if any) leads to the close.
+    if (!figures && p.figures) {
+      ctx.rep.add("blocker", "walk", `no ${FIGURES_HOOK} and no "See the numbers" or "See the receipts" button after the letter; the flow cannot be finished`);
       return;
     }
+    if (figures) {
+      if (via === "keyboard") {
+        if (!(await tabTo(page, figures.loc))) {
+          ctx.rep.add("note", "FV1", `Tab did not reach "${figures.label}"; pressed with the mouse instead`, "heading-focus-ring");
+          via = "mouse";
+          await figures.loc.click();
+        } else {
+          await page.keyboard.press("Enter");
+        }
+      } else {
+        await figures.loc.click();
+      }
+      await sleep(100);
+      if ((await stageOf(page)) === "letter") {
+        await sleep(400);
+        if ((await stageOf(page)) === "letter") {
+          ctx.rep.add("blocker", "walk", `"${figures.label}" does nothing (still in the letter stage)`);
+          return;
+        }
+      }
+    } else {
+      ctx.rep.add("ok", "walk", "no figures button on a letter without figures");
+    }
+    if (p.figures) {
+      ctx.rep.stage(S("figures"));
+      ctx.rep.add("ok", "walk", `figures reached (data-ceremony is ${await stageOf(page)})`);
+      // N1 reads where the press landed the reader, so nothing scrolls before it.
+      let headingFound = false;
+      await guard(ctx, "N1", async () => {
+        headingFound = await checkNumbersFocus(page, ctx, figures.label, { shotName: S("figures") });
+      });
+      ctx.hasFiguresHeading = headingFound;
+      await guard(ctx, "FV1", () => checkHeadingRing(page, ctx, via));
+      await guard(ctx, "F2", () => checkSoil(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
+    }
   }
-  ctx.rep.stage(S("figures"));
-  ctx.rep.add("ok", "walk", `figures reached (data-ceremony is ${await stageOf(page)})`);
-  // N1 reads where the press landed the judge, so nothing scrolls before it.
-  let headingFound = false;
-  await guard(ctx, "N1", async () => {
-    headingFound = await checkNumbersFocus(page, ctx, figures.label, S("figures"));
-  });
-  if (p.key === PERSONAS[0].key) ctx.hasFiguresHeading = headingFound;
-  await guard(ctx, "FV1", () => checkHeadingRing(page, ctx, via));
-  await guard(ctx, "F2", () => checkSoil(page, ctx));
-  await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-  await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
 
   // Close.
-  if (await waitForStage(page, "close", 12000)) {
+  if (reached === "close" || (await waitForStage(page, "close", 12000))) {
     ctx.rep.stage(S("close"));
     await sleep(1000);
     // RC1 reads where the figures button left the judge, before anything scrolls.
     await guard(ctx, "RC1", () => checkReceiptsInView(page, ctx));
-    await guard(ctx, "B1", () => checkFigureBoxes(page, ctx));
-    await guard(ctx, "L1", () => checkLineLabels(page, ctx));
+    if (p.figures) await guard(ctx, "B1", () => checkFigureBoxes(page, ctx));
+    if (p.figures) await guard(ctx, "L1", () => checkLineLabels(page, ctx));
     await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
     await shot(page, ctx, S("close"));
     await guard(ctx, "CT1", () => checkCt1(page, ctx));
@@ -3635,7 +3588,7 @@ async function personaWalk(page, ctx, p, via) {
     await guard(ctx, "GZ1", () => checkGhostGone(page, ctx, false));
     await guard(ctx, "ST1", () => checkStepIndicator(page, ctx, "close"));
     await guard(ctx, "SI1", () => checkStepFit(page, ctx));
-    await guard(ctx, "TK1", () => checkTickOnAxis(page, ctx));
+    if (p.figures) await guard(ctx, "TK1", () => checkTickOnAxis(page, ctx));
     await guard(ctx, "CF1", () => checkCardFit(page, ctx));
     await guard(ctx, "FONT2", async () => {
       const r = await page.evaluate(FONT2_READ);
@@ -3657,23 +3610,18 @@ async function showAll(context, ctx) {
   }
   const page = await newPage(context);
   try {
-    await page.goto(`${ctx.base}${PERSONA_PATH}`, { waitUntil: "load" });
-    // As the main walk (spec 10 ad): press "Pick up the letter" only where this build shows it.
-    const first = await reachRecall(page);
-    if (first === null) throw new Error("neither recall nor a pick-up button");
-    if (first === "pickup") {
-      await page.getByRole("button", { name: PICK_UP, exact: true }).click({ timeout: WAIT_MS });
-      if (!(await waitForStage(page, "recall"))) throw new Error("recall not reached");
-    }
+    const letter = await qaLetter(ctx, OPENING_WALKS[0].fixture);
+    const opened = await openToRecall(page, ctx, letter);
+    if (opened) throw new Error(opened);
     await sleep(1500);
-    const problem = await answerAll(page, PERSONAS[0].answers(""));
+    const problem = await answerAll(page, OPENING_WALKS[0].answers());
     if (problem) throw new Error(problem);
     if (!(await waitForStage(page, "marks"))) throw new Error("marks not reached");
     await sleep(1500);
     const showAllControl = page.getByRole("button", { name: SHOW_ALL_LABEL }).or(page.getByRole("link", { name: SHOW_ALL_LABEL })).first();
     const label = (await showAllControl.textContent({ timeout: WAIT_MS }))?.trim() || SHOW_ALL;
     await showAllControl.click({ timeout: WAIT_MS });
-    await guard(ctx, "N1", () => checkNumbersFocus(page, ctx, label));
+    await guard(ctx, "N1", () => checkNumbersFocus(page, ctx, label, { heading: skipFocusHeading(OPENING_WALKS[0]) }));
   } catch (error) {
     ctx.rep.add("note", "N1", `"${SHOW_ALL}" or "Skip to the receipts" walk not finished: ${String(error.message ?? error).split("\n")[0]}`, "numbers-focus");
   } finally {
@@ -3681,13 +3629,13 @@ async function showAll(context, ctx) {
   }
 }
 
-// W1.6 and W1.7 (spec 12 design.md "W1.6: viewport arithmetic") on /demo/live at
+// W1.6 and W1.7 (spec 12 design.md "W1.6: viewport arithmetic") on /seal at
 // the Write step. The phone field rule (PH1) runs through checkPhone. Failures are
 // BLOCKERs, like the spec 08 checks: the Write step must fit the thresholds on every run.
 async function checkWriteStep(page, ctx) {
   const r = await page.evaluate(WRITE_READ, WRITE_CARD);
   if (r.missing) {
-    ctx.rep.add("note", "W1.6", `no Write card with a Letter_Field on /demo/live (${WRITE_CARD})`, "write-step");
+    ctx.rep.add("note", "W1.6", `no Write card with a Letter_Field on /seal (${WRITE_CARD})`, "write-step");
     return;
   }
   const next = r.next ? `Next=${px(r.next.top)}..${px(r.next.bottom)} (note, not asserted)` : "Next not found (note)";
@@ -3727,7 +3675,7 @@ export function write17Failures(r) {
 // X1 on the other letter pages (R27.4). /l/[id] needs a sealed live letter, which
 // this walk does not create, so it measures the page an unknown id renders.
 async function otherPages(context, ctx) {
-  for (const [stage, path, group] of [["live", "/demo/live", "live"], ["letter-page", "/l/layoutcheck-unknown-id", "letter-page"]]) {
+  for (const [stage, path, group] of [["seal", SEAL_PATH, "seal"], ["letter-page", "/l/layoutcheck-unknown-id", "letter-page"]]) {
     if (!sectionRuns({ group }, ctx.scope)) continue;
     ctx.rep.stage(stage);
     const page = await newPage(context);
@@ -3739,23 +3687,20 @@ async function otherPages(context, ctx) {
       await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
       await guard(ctx, "FT1", () => checkFooter(page, ctx));
       await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
-      if (path === LIVE_PATH) {
+      if (path === SEAL_PATH) {
         await guard(ctx, "W1.6", () => checkWriteStep(page, ctx));
-        // Only the steps before the first passkey prompt are reachable here.
+        // Only the steps before the first passkey prompt are reachable here; the Keep walks seal.
         const step = await page.evaluate(() => document.querySelector("[data-live-step]")?.getAttribute("data-live-step") ?? null);
-        ctx.rep.add(step ? "ok" : "note", "walk", step ? `/demo/live step "${step}" reached` : "no [data-live-step] on /demo/live");
+        ctx.rep.add(step ? "ok" : "note", "walk", step ? `/seal step "${step}" reached` : "no [data-live-step] on /seal");
       }
       await checkEveryPage(page, ctx, path, { fonts: true });
-      if (path === LIVE_PATH) ctx.rep.add("note", "live", `not reached: ${LIVE_UNREACHED} (they need a passkey)`);
+      if (path === SEAL_PATH) ctx.rep.add("note", "seal", `not reached on this page: ${SEAL_UNREACHED} (the UQ1 walks seal and measure Keep)`);
     } finally {
       await page.close();
     }
   }
 }
 
-// U9 (persona seal size): the sizes at which /demo is measured for the seal row. They are
-// not in the walked sizes, so the row runs its own pass.
-const U9_SIZES = ["1440x900", "390x844"];
 const U9_SEAL_MIN_PX = 96;
 
 // U9: a seal width passes at 96 px and above. Pure, so unit tests use it without a browser.
@@ -3781,55 +3726,7 @@ export function personaSealVerdict({ seals, scrollWidth, clientWidth }) {
   return { count: seals.length, problems, ok: seals.length > 0 && problems.length === 0 };
 }
 
-// U9: every [data-persona-seal] with its box and its containing card (the persona link),
-// and the page widths.
-const U9_READ = () => {
-  const rect = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
-  return {
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-    seals: [...document.querySelectorAll("[data-persona-seal]")].map((el) => {
-      const r = el.getBoundingClientRect();
-      const card = el.closest("a") ?? el.parentElement;
-      return { width: r.width, rect: rect(r), card: card ? rect(card.getBoundingClientRect()) : null };
-    }),
-  };
-};
 
-async function checkPersonaSealRow(browser, base, size, rep, required) {
-  const [w, h] = parseSize(size);
-  const context = await browser.newContext({ viewport: { width: w, height: h } });
-  const ctx = { size, w, h, base, rep, stage: null, required, memo: {}, ghostHook: false };
-  rep.setContext(ctx);
-  rep.log(`\n==== ${size} (U9) ====`);
-  try {
-    rep.stage("demo-seals");
-    const page = await newPage(context);
-    try {
-      const res = await page.goto(`${base}/demo`, { waitUntil: "load" });
-      if (!res || res.status() !== 200) {
-        rep.add("note", "U9", `/demo answered HTTP ${res?.status() ?? "none"}; seal row not measured`, "persona-seal-size");
-        return;
-      }
-      await sleep(800);
-      const r = await page.evaluate(U9_READ);
-      if (r.seals.length === 0) {
-        rep.add("note", "U9", `no [data-persona-seal] on /demo at ${size}`, "persona-seal-size");
-        return;
-      }
-      const verdict = personaSealVerdict(r);
-      const widths = r.seals.map((s) => `${s.width.toFixed(1)}px`).join(" ");
-      const detail = `seals=${verdict.count} widths=${widths} viewport=${size} threshold=width>=${U9_SEAL_MIN_PX}px, inside its card, no sideways scroll${verdict.problems.length ? ` (${verdict.problems.join("; ")})` : ""}`;
-      rep.add(verdict.ok ? "ok" : "blocker", "U9", detail, "persona-seal-size");
-    } finally {
-      await page.close();
-    }
-  } catch (error) {
-    rep.add("note", "U9", `could not run: ${String(error.message ?? error).split("\n")[0]}`, "persona-seal-size");
-  } finally {
-    await context.close();
-  }
-}
 
 // U8 (spec 13 U8.1 to U8.3), LS1 (spec 13 L1.1 to L1.3) and P1 (spec 13 P1.1 to P1.4).
 // Each failure message names its requirement ID. The minimums are set for the two
@@ -3936,7 +3833,7 @@ const LS1_READ = () => {
   return { seal: seal ? box(seal) : null, h1: h1 ? box(h1) : null, cta: cta ? box(cta) : null };
 };
 
-// P1: the seal step of /demo/live. The Press_Envelope is the button with data-seal-pose.
+// P1: the seal step of /seal. The Press_Envelope is the button with data-seal-pose.
 // Orange means the --wax or --accent token, read from the background or border colour of a
 // control or of one of its descendants. Largest means the largest visible leaf (or the
 // press itself), so a wrapper box never counts.
@@ -4059,15 +3956,16 @@ async function checkLandingHolds(page, ctx) {
   report(ctx, result("HC1", "hero-holds", problems.length ? "fail" : "pass", detail));
 }
 
-// P1: a fresh /demo/live, the text typed and Next pressed until the seal step, then one
+// P1: a fresh /seal, the text typed and Next pressed until the seal step, then one
 // short hold on the Press_Envelope that is released before full progress.
-async function checkPressEnvelope(context, ctx) {
+export async function checkPressEnvelope(context, ctx) {
+  ctx.rep.stage(SEAL_STAGES.press);
   if (sealMinPx(ctx.w) === null) return;
   const page = await newPage(context);
   try {
-    const res = await page.goto(`${ctx.base}/demo/live`, { waitUntil: "load" });
+    const res = await page.goto(`${ctx.base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
-      report(ctx, result("P1", "press-envelope", "missing", `/demo/live answered HTTP ${res?.status() ?? "none"}; Press_Envelope not measured`));
+      report(ctx, result("P1", "press-envelope", "missing", `/seal answered HTTP ${res?.status() ?? "none"}; Press_Envelope not measured`));
       return;
     }
     if (await present(page.locator("textarea"))) await page.locator("textarea").first().fill(P1_LIVE_TEXT).catch(() => {});
@@ -4094,7 +3992,7 @@ async function checkPressEnvelope(context, ctx) {
     await guard(ctx, "T1", () => checkLiveStages(page, ctx));
     const r = await page.evaluate(P1_READ);
     if (r.missing) {
-      report(ctx, result("P1", "press-envelope", "missing", "not on this build: no Press_Envelope on the seal step of /demo/live"));
+      report(ctx, result("P1", "press-envelope", "missing", "not on this build: no Press_Envelope on the seal step of /seal"));
       return;
     }
     if (r.accentTokens === 0) {
@@ -4357,28 +4255,6 @@ const LF2_READ = () => {
   return { missing: false, items };
 };
 
-// F3: the persona Remember step. The notice is the first visible paragraph that says it is
-// fictional. The control to go on is the last visible button.
-const F3_READ = () => {
-  const box = (el) => {
-    const r = el.getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-  };
-  const visible = (el) => el.getClientRects().length > 0;
-  const fictional = [...document.querySelectorAll("p")].filter((p) => visible(p) && (p.textContent || "").includes("is fictional"));
-  const question = document.querySelector("[data-stage-heading]");
-  const answer = [...document.querySelectorAll("[data-recall-reader] textarea, [data-recall-reader] input")].find(visible);
-  const buttons = [...document.querySelectorAll("button")].filter(visible);
-  const cont = buttons.length ? buttons[buttons.length - 1] : null;
-  return {
-    notice: fictional.length ? box(fictional[0]) : null,
-    labels: [...document.querySelectorAll("[data-step-indicator] li")].filter(visible).map(box),
-    question: question && visible(question) ? box(question) : null,
-    answer: answer ? box(answer) : null,
-    cont: cont ? box(cont) : null,
-    contText: cont ? (cont.textContent || "").trim().slice(0, 40) : "",
-  };
-};
 
 // T1, TG2 and F4: the Wait step and the live Remember step. Both exist only after a passkey
 // seal, so a page without them returns null for each.
@@ -4456,11 +4332,12 @@ async function checkHeadingOffset(page, ctx, label = "the step change") {
   report(ctx, w8Row({ label, viewport: ctx.size, r }));
 }
 
-// T1, TG2 and F4 need the Wait and live Remember steps, which come after a passkey seal. This
-// check reads them if the page is there and reports missing otherwise (Live_Walk measures them).
+// T1, TG2 and F4 read the 30-second demo's Wait and live Remember steps. /seal has neither: its
+// sealed step is Keep, and a real letter opens months later, so the opening walks read Remember.
+// This check reads them if the page has them and reports missing otherwise.
 async function checkLiveStages(page, ctx) {
   const r = await page.evaluate(LIVE_STAGE_READ);
-  const unreached = "not reached: the Wait and live Remember steps come after a passkey seal, which this check does not make; Live_Walk measures them";
+  const unreached = "not on /seal: its sealed step is Keep, with no Wait countdown or live Remember step; the opening walks read Remember";
   if (!r.wait) {
     report(ctx, result("T1", "wait-envelope", "missing", unreached));
     report(ctx, result("TG2", "wait-ghost", "missing", unreached));
@@ -4523,17 +4400,6 @@ async function checkRitualCards(page, ctx) {
   report(ctx, result("LF2", "ritual-cards", problems.length ? "fail" : "pass", detail));
 }
 
-async function checkPersonaTestify(page, ctx) {
-  if (ctx.size !== H27_SIZE) return;
-  const r = await page.evaluate(F3_READ);
-  if (!r.notice) {
-    report(ctx, result("F3", "persona-remember", "missing", "no fictional notice on the Remember step to measure"));
-    return;
-  }
-  const problems = f3Failures({ w: ctx.w, h: ctx.h, notice: r.notice, labels: r.labels, question: r.question, answer: r.answer, cont: r.cont });
-  const detail = `notice=${px(r.notice.top)}..${px(r.notice.bottom)} labels=${r.labels.length} question=${r.question ? px(r.question.bottom) : "n/a"} continue="${r.contText}" viewport=${ctx.size} threshold=notice clear of the step labels, question, answer and continue control inside the viewport${problems.length ? ` (${problems.join("; ")})` : ""}`;
-  report(ctx, result("F3", "persona-remember", problems.length ? "fail" : "pass", detail));
-}
 
 // ---------------------------------------------------------------------------
 // Q1.1 desk rows (spec 14 design, "Layout rows"). Each row reads the design's
@@ -5099,10 +4965,6 @@ export function splitColumnFailures({ record, letter, width, centre, viewportCen
 const S20_TOL_PX = 1;
 const S20_STICK_MAX_PX = 32;
 const S20_WIDE_PX = 900;
-const S20_LONG_SIZE = "1280x800";
-const S20_LONG_LENGTH = 5000;
-const S20_LONG_TAIL = " The last line of this letter is here.";
-const S20_LONG_LETTER = "A letter that is long enough to scroll inside its own column. ".repeat(100).slice(0, S20_LONG_LENGTH - S20_LONG_TAIL.length) + S20_LONG_TAIL;
 
 /**
  * S20.c: at 900 px and wider the letter column starts right of the record column and its top is
@@ -5202,11 +5064,14 @@ const S20_SPLIT_MIN_PX = 420;
 /**
  * S20.w: on the persona receipts at 1280 px and wider, each column is at least 420 px wide, no
  * record element reaches into the letter column, and the end-card heading fits its card.
+ * A real letter's end card has no heading (Close() draws nothing for kind "real"), so its run
+ * passes headingRequired: false. A heading that is there is measured either way.
  * Boxes are { left, right } in px; `intrusions` lists record elements whose right edge passes the
  * letter column's left edge, each { label, right }.
  * @param {{ split: boolean, record: { left: number, right: number } | null, letter: { left: number, right: number } | null, intrusions: { label: string, right: number }[], heading: { scrollWidth: number, clientWidth: number, left: number, right: number } | null, card: { left: number, right: number } | null }} args
+ * @param {{ headingRequired?: boolean }} [options]
  */
-export function splitWidthFailures({ split, record, letter, intrusions, heading, card }) {
+export function splitWidthFailures({ split, record, letter, intrusions, heading, card }, { headingRequired = true } = {}) {
   if (!split) return ['S20.w no [data-receipts-layout="split"] on the receipts'];
   if (!record || !letter) return ["S20.w no record or letter column to measure"];
   const out = [];
@@ -5218,7 +5083,7 @@ export function splitWidthFailures({ split, record, letter, intrusions, heading,
     out.push(`S20.w ${i.label} ends at ${Math.round(i.right)} px, inside the letter column from ${Math.round(letter.left)} px`);
   }
   if (!heading || !card) {
-    out.push("S20.w no end-card heading ([data-close-line]) to measure");
+    if (headingRequired) out.push("S20.w no end-card heading ([data-close-line]) to measure");
     return out;
   }
   if (heading.scrollWidth > heading.clientWidth) {
@@ -5398,9 +5263,9 @@ async function checkDeskRows(browser, base, size, rep, required) {
     const page = await newPage(context);
     try {
       rep.stage("write");
-      const res = await page.goto(`${base}${LIVE_PATH}`, { waitUntil: "load" });
+      const res = await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
       if (!res || res.status() !== 200) {
-        rep.add("note", "desk", `${LIVE_PATH} answered HTTP ${res?.status() ?? "none"}; desk rows not measured`);
+        rep.add("note", "desk", `${SEAL_PATH} answered HTTP ${res?.status() ?? "none"}; desk rows not measured`);
         return;
       }
       await page.evaluate(() => document.fonts.ready);
@@ -5411,7 +5276,7 @@ async function checkDeskRows(browser, base, size, rep, required) {
       await guard(ctx, "W5.2", () => checkRuledBaseline(context, ctx));
       if (SEAL_SIZES.includes(size)) {
         await guard(ctx, "S2", async () => {
-          await need(page.locator("#live-letter"), "#live-letter on /demo/live");
+          await need(page.locator("#live-letter"), "#live-letter on /seal");
           await page.fill("#live-letter", DESK_LETTER);
           await checkStepChange(page, ctx);
         });
@@ -5428,7 +5293,7 @@ async function checkDeskRows(browser, base, size, rep, required) {
   }
 }
 
-// W5.2 on /demo/live: the ruled-line baseline gap of the Letter_Field, before and after an internal scroll.
+// W5.2 on /seal: the ruled-line baseline gap of the Letter_Field, before and after an internal scroll.
 // Runs on a fresh page so the Write-step rows keep their own state. The field is filled with
 // W52_LINES short lines, which is more than the field shows, so it scrolls inside itself.
 const W52_LINES = 60;
@@ -5480,7 +5345,7 @@ const W52_READ = () => {
 // three lines at the top of the visible field are measured. Each gap is the signed distance from
 // the baseline to the nearest rule (ruleGapPx), checked with baselineGapOk.
 export function w52Row({ viewport, raw }) {
-  if (raw.missing) return result("W5.2", "ruled-baseline", "missing", "not on this build: no #live-letter on /demo/live");
+  if (raw.missing) return result("W5.2", "ruled-baseline", "missing", "not on this build: no #live-letter on /seal");
   if (!raw.scrollable) return result("W5.2", "ruled-baseline", "missing", `not measured at viewport=${viewport}: the Letter_Field did not scroll inside itself with ${W52_LINES} lines`);
   const at = (i) => ({ line: i + 1, gap: ruleGapPx(raw.baselines[i], raw.offset, raw.lineHeight) });
   const first = Math.ceil(raw.scrollAfter / raw.lineHeight);
@@ -5494,13 +5359,13 @@ export function w52Row({ viewport, raw }) {
   return result("W5.2", "ruled-baseline", problems.length ? "fail" : "pass", `${detail} threshold=${threshold}${problems.length ? ` (${problems.join("; ")})` : ""}`);
 }
 
-// Opens a fresh /demo/live page, fills the Letter_Field with W52_LINES lines and reports W5.2.
+// Opens a fresh /seal page, fills the Letter_Field with W52_LINES lines and reports W5.2.
 async function checkRuledBaseline(context, ctx) {
   const page = await newPage(context);
   try {
-    const res = await page.goto(`${ctx.base}${LIVE_PATH}`, { waitUntil: "load" });
+    const res = await page.goto(`${ctx.base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
-      report(ctx, result("W5.2", "ruled-baseline", "missing", `${LIVE_PATH} answered HTTP ${res?.status() ?? "none"}; not measured`));
+      report(ctx, result("W5.2", "ruled-baseline", "missing", `${SEAL_PATH} answered HTTP ${res?.status() ?? "none"}; not measured`));
       return;
     }
     await page.evaluate(() => document.fonts.ready);
@@ -6100,26 +5965,6 @@ const B21_READ = () => {
   return { strip: s ? { left: s.left, top: s.top, right: s.right, bottom: s.bottom } : null, texts };
 };
 
-const D_READ = () => {
-  const rect = (el) => {
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { left: r.left, width: r.width };
-  };
-  const card = document.querySelector("[data-live-entry-card]");
-  const wordmark = document.querySelector("[data-wordmark]");
-  const personaLink = document.querySelector("a[href^='/demo/personas/']");
-  const personaCard = personaLink ? personaLink.closest("article, li, div") : null;
-  const cs = card ? getComputedStyle(card) : null;
-  const pcs = personaCard ? getComputedStyle(personaCard) : null;
-  return {
-    card: card ? { ...rect(card), border: cs.borderTopColor } : null,
-    wordmarkLeft: wordmark ? rect(wordmark).left : null,
-    personaCard: personaCard ? { ...rect(personaCard), border: pcs.borderTopColor } : null,
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  };
-};
 
 // --- Row runners, part 2 ----------------------------------------------------
 
@@ -6236,8 +6081,8 @@ async function checkWriteRows(page, ctx) {
   await runX21Controls(page, ctx);
 }
 
-// T1.6, T2.1 and T2.5 on the persona recall stage at 390x844, and R1.2, R2.2, R3 and R6.1 after the reveal.
-async function checkPersonaRows(browser, base, p, size, rep, required) {
+// T1.6, T2.1 and T2.5 on a QA letter's recall stage at 390x844, and R1.2, R2.2, R3 and R6.1 after the reveal.
+async function checkOpeningRows(browser, base, p, size, rep, required) {
   const [w, h] = parseSize(size);
   const context = await browser.newContext({ viewport: { width: w, height: h } });
   const ctx = { size, w, h, base, rep, stage: null, required, memo: {}, ghostHook: false, persona: p.key };
@@ -6246,33 +6091,35 @@ async function checkPersonaRows(browser, base, p, size, rep, required) {
   const page = await newPage(context);
   try {
     rep.stage(`${p.key}-recall`);
-    const res = await page.goto(`${base}${p.path}`, { waitUntil: "load" });
-    if (!res || res.status() !== 200) {
-      rep.add("note", "persona", `${p.path} answered HTTP ${res?.status() ?? "none"}; rows not measured`);
+    let letter;
+    try {
+      letter = await qaLetter(ctx, p.fixture);
+    } catch (error) {
+      rep.add("note", "opening", `rows not measured: ${String(error.message ?? error).split("\n")[0]}`);
       return;
     }
-    const first = await reachRecall(page);
-    if (first === "pickup") {
-      await page.getByRole("button", { name: PICK_UP, exact: true }).click({ timeout: WAIT_MS });
-      await waitForStage(page, "recall");
+    const opened = await openToRecall(page, ctx, letter);
+    if (opened) {
+      rep.add("note", "opening", `${opened}; rows not measured`);
+      return;
     }
     await sleep(1500);
     await guard(ctx, "GC1", () => checkRecallRows15(page, ctx));
     if (w === 390) {
       const t = await page.evaluate(T_READ);
-      report(ctx, verdictRow("T1.6", "recall-viewport", t16Failures({ parts: t.parts, w: t.w, h: t.h }), `persona=${p.key} viewport=${ctx.size}`, "counter, question, Answer_Field and main button inside the First_Viewport"));
+      report(ctx, verdictRow("T1.6", "recall-viewport", t16Failures({ parts: t.parts, w: t.w, h: t.h }), `letter=${p.key} viewport=${ctx.size}`, "counter, question, Answer_Field and main button inside the First_Viewport"));
       if (t.hasNote) {
-        report(ctx, verdictRow("T2.5", "sample-note-viewport", t.noteRect && t.noteRect.bottom <= t.h && t.noteRect.top >= 0 ? [] : ["T2.5 Sample_Note is outside the First_Viewport"], `persona=${p.key} viewport=${ctx.size}`, "a figure question's Sample_Note inside the First_Viewport"));
+        report(ctx, verdictRow("T2.5", "sample-note-viewport", t.noteRect && t.noteRect.bottom <= t.h && t.noteRect.top >= 0 ? [] : ["T2.5 Sample_Note is outside the First_Viewport"], `letter=${p.key} viewport=${ctx.size}`, "a figure question's Sample_Note inside the First_Viewport"));
       } else {
         report(ctx, result("T2.5", "sample-note-viewport", "missing", `${p.key} recall shows a text question first; the figure question is not reached by this check`));
       }
-      report(ctx, verdictRow("T2.1", "question-part-order", t21Failures({ order: t.order }), `persona=${p.key} order=${t.order.join(",")}`, "question, Sample_Note, Answer_Field and main button in that DOM order"));
+      report(ctx, verdictRow("T2.1", "question-part-order", t21Failures({ order: t.order }), `letter=${p.key} order=${t.order.join(",")}`, "question, Sample_Note, Answer_Field and main button in that DOM order"));
     }
     await guard(ctx, "B1.5", async () => {
       if (w === 390 || w === 360) {
         const b = await page.evaluate(B_READ);
-        report(ctx, verdictRow("B1.5", "persona-bar", b.barHeight === null ? ["B1.5 no Top_Bar to measure"] : b15Failures({ barHeight: b.barHeight }), `bar=${num(b.barHeight, 0)}px viewport=${ctx.size}`, "Top_Bar at most 96 px on the persona page"));
-        report(ctx, verdictRow("B1.4", "persona-notice", b14Failures({ count: b.noticeCount, inBar: b.noticeInBar }), `notices=${b.noticeCount} viewport=${ctx.size}`, "the persona notice once, inside the Top_Bar"));
+        // B1.4 (the persona notice) left with the persona letters; a QA letter has no notice.
+        report(ctx, verdictRow("B1.5", "persona-bar", b.barHeight === null ? ["B1.5 no Top_Bar to measure"] : b15Failures({ barHeight: b.barHeight }), `bar=${num(b.barHeight, 0)}px viewport=${ctx.size}`, "Top_Bar at most 96 px on the letter page"));
       }
     });
 
@@ -6288,7 +6135,7 @@ async function checkPersonaRows(browser, base, p, size, rep, required) {
       await sleep(800);
       const t = await page.evaluate(T_READ);
       const length = (await field.inputValue()).length;
-      report(ctx, verdictRow("T1.6", "recall-viewport-200", t16LongAnswerFailures({ length, parts: t.parts, w: t.w, h: t.h }), `persona=${p.key} length=${length} viewport=${ctx.size}`, `200-character answer; counter, question, Answer_Field and main button inside the First_Viewport`));
+      report(ctx, verdictRow("T1.6", "recall-viewport-200", t16LongAnswerFailures({ length, parts: t.parts, w: t.w, h: t.h }), `letter=${p.key} length=${length} viewport=${ctx.size}`, `200-character answer; counter, question, Answer_Field and main button inside the First_Viewport`));
     });
 
     if (w === 1440) {
@@ -6300,17 +6147,17 @@ async function checkPersonaRows(browser, base, p, size, rep, required) {
       if (r.lines.length === 0) report(ctx, missingRow("R2.2", "crease-lines", "no [data-letter-text]"));
       else report(ctx, verdictRow("R2.2", "crease-lines", r22Failures({ creases: r.creases, lines: r.lines }), `creases=${r.creases.length} lines=${r.lines.length} viewport=${ctx.size}`, "no [data-crease] meets a letter line"));
       report(ctx, r.controls.length ? verdictRow("R3", "reveal-actions", r3Failures({ controls: r.controls }), `controls=${r.controls.length} viewport=${ctx.size}`, "two outlined white controls, 1px border at 3:1 against their surface") : missingRow("R3", "reveal-actions", "no reveal action buttons"));
-      report(ctx, r.labels.length ? verdictRow("R6.1", "line-labels", r61Failures({ labels: r.labels }), `labels=${r.labels.length} persona=${p.key}`, "no line label meets another, 6 px apart in one row") : missingRow("R6.1", "line-labels", `no [data-line-label] on ${p.key}`));
+      report(ctx, r.labels.length ? verdictRow("R6.1", "line-labels", r61Failures({ labels: r.labels }), `labels=${r.labels.length} letter=${p.key}`, "no line label meets another, 6 px apart in one row") : missingRow("R6.1", "line-labels", `no [data-line-label] on ${p.key}`));
     }
   } catch (error) {
-    rep.add("note", "persona", `could not run: ${String(error.message ?? error).split("\n")[0]}`);
+    rep.add("note", "opening", `could not run: ${String(error.message ?? error).split("\n")[0]}`);
   } finally {
     await page.close();
     await context.close();
   }
 }
 
-// B1.2 on /demo/live: the Top_Bar slots across the Write and Seal steps at the Phone sizes.
+// B1.2 on /seal: the Top_Bar slots across the Write and Seal steps at the Phone sizes.
 // Pure helpers first, so tests can call them without a browser.
 
 // The text for each [data-answer-input], in page order. The Write step needs every
@@ -6331,16 +6178,16 @@ export function topBarSealStepNote(found) {
 async function checkTopBarSteps(browser, base, size, rep, required) {
   const [w, h] = parseSize(size);
   const context = await browser.newContext({ viewport: { width: w, height: h } });
-  const ctx = { size, w, h, base, rep, stage: "live", required, memo: {}, ghostHook: false };
+  const ctx = { size, w, h, base, rep, stage: "seal", required, memo: {}, ghostHook: false };
   rep.setContext(ctx);
   try {
     const page = await newPage(context);
-    const res = await page.goto(`${base}${LIVE_PATH}`, { waitUntil: "load" });
+    const res = await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) return;
     await page.evaluate(() => document.fonts.ready);
     await sleep(500);
     const steps = [{ label: "write", ...(await page.evaluate(B_READ)) }];
-    await need(page.locator("#live-letter"), "#live-letter on /demo/live; the B1.2 Top_Bar rows are not measured");
+    await need(page.locator("#live-letter"), "#live-letter on /seal; the B1.2 Top_Bar rows are not measured");
     await page.fill("#live-letter", DESK_LETTER);
     const answers = page.locator("[data-answer-input]");
     const answerTexts = fillAnswerTexts(await answers.count());
@@ -6362,7 +6209,7 @@ async function checkTopBarSteps(browser, base, size, rep, required) {
         const name = `topbar-skip-${skip}`;
         const reached = steps.filter((s) => s.skipDisabled === (skip === "disabled")).map((s) => s.label);
         if (!reached.length) {
-          report(ctx, missingRow("B1.2", name, `no step on /demo/live with Skip ${skip}`));
+          report(ctx, missingRow("B1.2", name, `no step on /seal with Skip ${skip}`));
         } else {
           report(ctx, verdictRow("B1.2", name, b12Failures({ steps, skip }), `skip=${skip} steps=${reached.join(",")} viewport=${ctx.size}`, "each Top_Bar slot keeps its x and width (1 px) and the bar its height"));
         }
@@ -6376,7 +6223,8 @@ async function checkTopBarSteps(browser, base, size, rep, required) {
 
 // B2.1 on the listed pages at top, half and end scroll. Desktop size.
 export const SOIL_SIZE = "1440x900";
-export const SOIL_PAGES = [["/", "landing"], ["/demo", "demo"], [PERSONA_PATH, "persona"], [LIVE_PATH, "live"]];
+// OPENING_ROUTE is a fresh QA letter without figures, read on its recall stage.
+export const SOIL_PAGES = [["/", "landing"], [OPENING_ROUTE, "opening"], [SEAL_PATH, "seal"]];
 
 async function checkSoilStrips(browser, base, rep, required, scope = {}) {
   const size = SOIL_SIZE;
@@ -6389,10 +6237,23 @@ async function checkSoilStrips(browser, base, rep, required, scope = {}) {
     for (const path of pages) {
       const page = await newPage(context);
       try {
-        const res = await page.goto(`${base}${path}`, { waitUntil: "load" });
-        if (!res || res.status() !== 200) {
-          rep.add("note", "B2.1", `${path} answered HTTP ${res?.status() ?? "none"}; not measured`);
-          continue;
+        if (path === OPENING_ROUTE) {
+          let problem;
+          try {
+            problem = await openToRecall(page, ctx, await qaLetter(ctx, "questions"));
+          } catch (error) {
+            problem = String(error.message ?? error).split("\n")[0];
+          }
+          if (problem) {
+            rep.add("note", "B2.1", `${path} not measured: ${problem}`);
+            continue;
+          }
+        } else {
+          const res = await page.goto(`${base}${path}`, { waitUntil: "load" });
+          if (!res || res.status() !== 200) {
+            rep.add("note", "B2.1", `${path} answered HTTP ${res?.status() ?? "none"}; not measured`);
+            continue;
+          }
         }
         await page.evaluate(() => document.fonts.ready);
         await sleep(600);
@@ -6419,48 +6280,18 @@ async function checkSoilStrips(browser, base, rep, required, scope = {}) {
   }
 }
 
-// D1.1 to D1.3 on /demo. Each row prints SKIP when the live entry card is absent (group D not merged).
-async function checkDemoRows(browser, base, size, rep, required) {
-  const [w, h] = parseSize(size);
-  const context = await browser.newContext({ viewport: { width: w, height: h } });
-  const ctx = { size, w, h, base, rep, stage: "demo", required, memo: {}, ghostHook: false };
-  rep.setContext(ctx);
-  try {
-    const page = await newPage(context);
-    const res = await page.goto(`${base}/demo`, { waitUntil: "load" });
-    if (!res || res.status() !== 200) return;
-    await page.evaluate(() => document.fonts.ready);
-    await sleep(500);
-    const d = await page.evaluate(D_READ);
-    if (!d.card) {
-      for (const id of ["D1.1", "D1.2", "D1.3"]) report(ctx, result(id, "demo-page", "missing", "SKIP: no [data-live-entry-card] (group D not merged)"));
-    } else {
-      const problems = d1Failures(d);
-      const names = { "D1.1": "demo-lineup", "D1.2": "demo-card", "D1.3": "demo-scroll" };
-      for (const id of Object.keys(names)) {
-        const own = problems.filter((m) => m.startsWith(id));
-        report(ctx, verdictRow(id, names[id], own, `viewport=${ctx.size}`, id === "D1.1" ? "card left edge on the wordmark" : id === "D1.2" ? "card width and border match a persona card" : "no horizontal scroll on /demo"));
-      }
-    }
-    await page.close();
-  } finally {
-    await context.close();
-  }
-}
 
 // --- TB1: one Top_Bar on every route and state (spec 21 Requirement 5, A3) ---
 // The reader opens each route of Requirement 5.1 at each TB1 size and reads the Top_Bar boxes for
-// tb1Failures (tools/qa/layout-rules-17.mjs). /l/<id> uses a live demo letter sealed with a virtual
-// passkey and is read at unlock and at Remember. Every failure is a BLOCKER.
+// tb1Failures (tools/qa/layout-rules-17.mjs). /l/<id> uses fresh QA letters (tools/qa/qa-letters.mjs):
+// a still-sealed one, and one read at unlock and at Remember. Every failure is a BLOCKER.
 export const TB1_SIZES = ["1440x900", "390x844"];
 // [route, state]. A static route has no state; the state names the Requirement 5.1 stage it was read at.
 const TB1_STATIC = [
   ["/", null],
-  ["/demo", null],
-  [LIVE_PATH, "write"],
+  [SEAL_PATH, "write"],
   ["/seal", null],
   ["/how-it-is-sealed", null],
-  [PERSONA_PATH, "first stage"],
 ];
 
 const TB1_READ = () => {
@@ -6522,52 +6353,38 @@ async function tb1StaticReadings(context, base, size, rep) {
   return out;
 }
 
-// Seals a live demo letter with a virtual passkey (the walk of s16LiveReceipts), waits out the
-// 30-second lock and reads /l/<id> at unlock and at Remember.
-async function tb1LetterReadings(context, base, size, rep) {
+// Reads /l/<id> on a still-sealed QA letter, then on an openable one at unlock and at Remember.
+async function tb1LetterReadings(context, ctx, size) {
   const out = [];
-  const page = await newPage(context);
+  const sealed = await qaLetter(ctx, "still-sealed");
+  const waiting = await newPage(context);
   try {
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("WebAuthn.enable");
-    await cdp.send("WebAuthn.addVirtualAuthenticator", {
-      options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true },
-    });
-    await s16LiveToSeal(page, base, { figure: false });
-    await page.locator('[data-backup-card="skip"]').first().click({ timeout: WAIT_MS });
-    await sleep(300);
-    await page.getByRole("button", { name: "Press the seal", exact: true }).click({ timeout: WAIT_MS });
-    await page.locator('[data-press-mode="setting"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    await page.locator('[data-press-mode="setting"]').click({ timeout: WAIT_MS });
-    await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    const link = page.locator('a[href^="/l/"]').first();
-    const href = (await link.count()) > 0 ? await link.getAttribute("href") : null;
-    await sleep(S16_LOCK_WAIT_MS);
-    if (!href) {
-      rep.add("note", "TB1", `no /l/<id> link on the sealed step at ${size}; the letter page is not measured`, "topbar-layout");
-      return out;
+    const res = await waiting.goto(`${ctx.base}${sealed.link}`, { waitUntil: "load" });
+    if (res && res.status() === 200) {
+      await waiting.evaluate(() => document.fonts.ready);
+      await sleep(800);
+      out.push(await readTb1(waiting, "/l/<id>", "still sealed", size));
+    } else {
+      ctx.rep.add("note", "TB1", `the still-sealed ${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"} at ${size}; not measured`, "topbar-layout");
     }
-    const letter = await newPage(context);
-    try {
-      const res = await letter.goto(`${base}${href}`, { waitUntil: "load" });
-      if (!res || res.status() !== 200) {
-        rep.add("note", "TB1", `${href} answered HTTP ${res?.status() ?? "none"} at ${size}; not measured`, "topbar-layout");
-        return out;
-      }
+  } finally {
+    await waiting.close();
+  }
+  const letter = await newPage(context);
+  try {
+    const problem = await openToRecall(letter, ctx, await qaLetter(ctx, "questions"), async () => {
       await letter.evaluate(() => document.fonts.ready);
       await sleep(800);
       out.push(await readTb1(letter, "/l/<id>", "unlock", size));
-      const open = letter.getByRole("button", { name: "Open your letter", exact: true });
-      if ((await open.count()) > 0) await open.click({ timeout: S16_STEP_MS });
-      await letter.getByRole("button", { name: /unlock with your passkey/i }).click({ timeout: S16_STEP_MS });
-      await letter.locator('[data-ceremony="recall"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-      await sleep(800);
-      out.push(await readTb1(letter, "/l/<id>", "remember", size));
-    } finally {
-      await letter.close();
+    });
+    if (problem) {
+      ctx.rep.add("note", "TB1", `${problem} at ${size}; Remember is not measured`, "topbar-layout");
+      return out;
     }
+    await sleep(800);
+    out.push(await readTb1(letter, "/l/<id>", "remember", size));
   } finally {
-    await page.close();
+    await letter.close();
   }
   return out;
 }
@@ -6580,9 +6397,9 @@ async function checkTb1(browser, base, size, rep, required) {
   try {
     const readings = await tb1StaticReadings(context, base, size, rep);
     try {
-      readings.push(...(await tb1LetterReadings(context, base, size, rep)));
+      readings.push(...(await tb1LetterReadings(context, ctx, size)));
     } catch (error) {
-      rep.add("note", "TB1", `the live letter could not be sealed at ${size}, so /l/<id> is not measured: ${String(error.message ?? error).split("\n")[0]}`, "topbar-layout");
+      rep.add("note", "TB1", `no QA letter at ${size}, so /l/<id> is not measured: ${String(error.message ?? error).split("\n")[0]}`, "topbar-layout");
     }
     const failures = tb1Failures(readings);
     if (failures.length === 0) {
@@ -6597,14 +6414,13 @@ async function checkTb1(browser, base, size, rep, required) {
 // --- Spec 16 row runner (17.3) ---------------------------------------------
 // The rows of 17.3 at 1440x900 and 390x844. Each fails as a BLOCKER, with no --require.
 // 5.4/5.5 and 14.3 run with Calm off and on (reduced motion emulated). 10.1 runs on the
-// Maya Receipts step and on live step 6. 10.6 seals a live letter with a virtual passkey
-// (CTAP2, PRF), waits out the 30-second lock and opens it, so it needs the database.
+// receipts of the QA figures letter. 14.3 reads Press the seal on /seal. A letter sealed on
+// /seal opens at least 3 months later, so its receipts are never reached in a run: 10.6 and
+// S20.long read the 30-second demo letter's receipts and were retired with it (issue #39).
 
 const S16_SIZES = ["1440x900", "390x844"];
 const TOP_BAR_STEP_SIZES = ["360x640", "390x844"];
-const DEMO_ROW_SIZES = ["1440x900", "390x844"];
-const PERSONA_ROW_SIZES = ["360x640", "390x844", "1440x900"];
-const S16_LOCK_WAIT_MS = 31000;
+const OPENING_ROW_SIZES = ["360x640", "390x844", "1440x900"];
 const S16_STEP_MS = 30000;
 const S16_LETTER = "A letter for the spec 16 layout rows.";
 
@@ -6723,13 +6539,13 @@ async function s16Hero(context, ctx, base) {
   }
 }
 
-// Write step to Press the seal on /demo/live: letter, every question answered, optionally one
+// Write step to Press the seal on /seal: letter, every question answered, optionally one
 // public price ticked, then the fold. Returns once the Seal step is shown and its scroll is done.
 async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
-  await page.goto(`${base}${LIVE_PATH}`, { waitUntil: "load" });
-  // The Write step is in the server HTML. A page without any live step (no RP_ID, or a build
-  // before the live demo) has nothing to wait for.
-  await need(page.locator("[data-live-step]"), `[data-live-step] on ${LIVE_PATH}`);
+  await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
+  // The Write step is in the server HTML. A page without any seal step (no RP_ID, or a server
+  // without REAL_SEALING=on, which shows the not-found page) has nothing to wait for.
+  await need(page.locator("[data-live-step]"), `[data-live-step] on ${SEAL_PATH}`);
   await page.locator('[data-live-step="write"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
   await page.evaluate(() => document.fonts.ready);
   await page.fill("#live-letter", letter);
@@ -6745,6 +6561,29 @@ async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
   await page.locator("[data-fold-button]").first().click();
   await page.locator("[data-seal-step]").first().waitFor({ state: "visible", timeout: S16_STEP_MS });
   await sleep(1200);
+}
+
+// What a run against `url` must fix before the seal walks can measure /seal, from the HTML
+// /seal served, or null when the sealing flow is there. Pure, so tests check it.
+export function sealSetupWarning(html, url) {
+  const start = `Start the app with REAL_SEALING=on RP_ID=localhost APP_ORIGIN=${url}.`;
+  if (html.includes('id="live-unavailable-heading"')) {
+    return `${SEAL_PATH} says sealing is not available on this server (no RP_ID), so the seal rows are not measured. ${start}`;
+  }
+  if (!html.includes('data-seal-mode="real"')) {
+    return `${SEAL_PATH} does not show the sealing flow (REAL_SEALING is not on), so the seal rows are not measured. ${start}`;
+  }
+  return null;
+}
+
+// Press the seal on /seal asks for the opening date before the seal can be pressed. Picks the
+// day sealWalkOpensOn gives. Only the walks that press the seal call it, so the rows that read
+// Press the seal on arrival (R14.3, P1, CT1, SF1, TT1) read it before any reader action.
+async function fillOpeningDate(page) {
+  const field = page.locator("[data-seal-step] #real-opens-on").first();
+  await need(field, `#real-opens-on on the Press the seal step of ${SEAL_PATH}`);
+  await field.fill(sealWalkOpensOn());
+  await sleep(300);
 }
 
 function s16Warning(ctx, r) {
@@ -6834,18 +6673,14 @@ async function checkRf1(page, ctx, label) {
   report(ctx, verdictRow("RF1", "receipts-read", failures, `on=${label} cards=${read.length} viewport=${ctx.size}`, "labels on the line's width, no figure line ending in a middot, each label on its tick, labels 12 px apart, formula above Source, under 16 px below the lowest label"));
 }
 
-// Maya or Tomás: Remember, Break the seal with the button, then See the receipts. Returns the
-// [data-receipts] read, or throws when a step is not reached.
-async function s16PersonaReceipts(page, base, persona = PERSONAS[0]) {
-  await page.goto(`${base}${persona.path}`, { waitUntil: "load" });
-  const first = await reachRecall(page);
-  if (first === null) throw new Error("neither recall nor a pick-up button");
-  if (first === "pickup") {
-    await page.getByRole("button", { name: PICK_UP, exact: true }).click({ timeout: WAIT_MS });
-    if (!(await waitForStage(page, "recall"))) throw new Error("recall not reached");
-  }
+// A fresh QA letter with figures: unlock with the backup key, Remember, Break the seal with the
+// button, then See the receipts. Returns the [data-receipts] read, or throws when a step is not reached.
+async function s16OpeningReceipts(page, base, p = OPENING_WALKS[0]) {
+  const ctx = { base };
+  const opened = await openToRecall(page, ctx, await qaLetter(ctx, p.fixture));
+  if (opened) throw new Error(opened);
   await sleep(800);
-  const problem = await answerAll(page, persona.answers(await page.evaluate(() => document.body.innerText)));
+  const problem = await answerAll(page, p.answers());
   if (problem) throw new Error(problem);
   if (!(await waitForStage(page, "marks"))) throw new Error("Break the seal not reached");
   await sleep(800);
@@ -6866,64 +6701,6 @@ async function s16BreakAndReceipts(page) {
   const read = await page.evaluate(RECEIPTS_READ);
   if (read) read.s20 = await page.evaluate(S20_READ);
   return read;
-}
-
-// Live Remember: every question answered (text, number or a scale control), then on.
-async function s16LiveRemember(page) {
-  const recall = page.locator('[data-ceremony="recall"]');
-  for (let i = 0; i < 12; i += 1) {
-    if ((await stageOf(page)) !== "recall") return;
-    // A figure question's field is text with a decimal keypad; an author question's is a textarea.
-    const numberField = recall.locator('input[inputmode="decimal"], input[type="number"]').first();
-    const textField = recall.locator("textarea").first();
-    if ((await numberField.count()) > 0) await numberField.fill("12");
-    else if ((await textField.count()) > 0) await textField.fill(`Remembered ${i + 1}`);
-    else await recall.locator('button[aria-label]:not([aria-label*="motion" i])').first().click();
-    const next = recall.getByRole("button", { name: /^(next question|next|continue)$/i }).first();
-    if ((await next.count()) > 0) await next.click();
-    else await recall.getByRole("button", { name: /break the seal|record|submit|save/i }).first().click();
-    await sleep(400);
-  }
-  throw new Error("more than 12 questions on the live Remember step");
-}
-
-async function s16LiveReceipts(context, page, base, read, letter = S16_LETTER) {
-  let step = "virtual passkey";
-  try {
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("WebAuthn.enable");
-    await cdp.send("WebAuthn.addVirtualAuthenticator", {
-      options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true },
-    });
-    step = "write";
-    await s16LiveToSeal(page, base, { figure: true, letter });
-    read.warning = await page.evaluate(WARNING_READ);
-    step = "backup choice";
-    await page.locator('[data-backup-card="skip"]').first().click({ timeout: WAIT_MS });
-    await sleep(300);
-    // Calm is on in this context, so the press is one click, not a hold.
-    step = "first press";
-    await page.getByRole("button", { name: "Press the seal", exact: true }).click({ timeout: WAIT_MS });
-    await page.locator('[data-press-mode="setting"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    step = "setting press";
-    await page.locator('[data-press-mode="setting"]').click({ timeout: WAIT_MS });
-    await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    step = "wait";
-    await sleep(S16_LOCK_WAIT_MS);
-    step = "open and unlock";
-    await page.getByRole("button", { name: "Open your letter", exact: true }).click({ timeout: S16_STEP_MS });
-    await page.getByRole("button", { name: /unlock with your passkey/i }).click({ timeout: S16_STEP_MS });
-    await page.locator('[data-ceremony="recall"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    step = "remember";
-    await s16LiveRemember(page);
-    await page.locator('[data-ceremony="marks"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
-    await sleep(800);
-    step = "break the seal and receipts";
-    return await s16BreakAndReceipts(page);
-  } catch (error) {
-    if (error instanceof NotOnBuild) throw new NotOnBuild(`live step "${step}": ${error.message}`);
-    throw new Error(`live step "${step}": ${String(error.message ?? error).split("\n")[0]}`);
-  }
 }
 
 // Spec 20 page-side reads. S20_SPY is an init script: it counts animate calls whose target is on
@@ -6994,36 +6771,6 @@ const S20_STICK_READ = () => {
   };
 };
 
-const S20_LONG_BEFORE = () => {
-  const col = document.querySelector("[data-letter-stage]");
-  if (!col) return null;
-  return { tabindex: col.getAttribute("tabindex"), overflowing: col.scrollHeight > col.clientHeight + 1, scrollTop: col.scrollTop };
-};
-
-const S20_LONG_AFTER = () => {
-  const col = document.querySelector("[data-letter-stage]");
-  const text = col ? col.querySelector("[data-letter-text]") : null;
-  if (!col) return null;
-  let last = null;
-  if (text) {
-    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if ((n.textContent ?? "").length > 0) last = n;
-    }
-  }
-  let lastCharVisible = false;
-  if (last) {
-    const len = (last.textContent ?? "").length;
-    const range = document.createRange();
-    range.setStart(last, len - 1);
-    range.setEnd(last, len);
-    const r = range.getBoundingClientRect();
-    const c = col.getBoundingClientRect();
-    lastCharVisible = r.width > 0 && r.top >= c.top - S20_TOL_PX && r.bottom <= c.bottom + S20_TOL_PX && r.top >= 0 && r.bottom <= window.innerHeight + S20_TOL_PX;
-  }
-  return { scrollTop: col.scrollTop, lastCharVisible };
-};
-
 /**
  * The Spec 20 readings on one receipts read. `reduced` says the run used reduced motion. The
  * wide-width S20.d reading scrolls the page to its end, so it runs last.
@@ -7040,7 +6787,12 @@ async function s20Readings(page, ctx, r, { reduced, where }) {
   }
   const s = r.s20;
   const at = `${where} viewport=${ctx.size}`;
-  report(ctx, verdictRow("S20.c", "column-placement", placementFailures({ w: ctx.w, record: r.record, letter: r.letter, blocks: r.blocks }), `${at} record=${num(r.record?.left, 0)}..${num(r.record?.right, 0)} letter=${num(r.letter?.left, 0)}..${num(r.letter?.right, 0)}`, ctx.w >= S20_WIDE_PX ? "letter column right of the record column, tops level within 1 px" : "no two blocks side by side in one column"));
+  // The letter column is sticky, so its top is its place in the layout only at scrollY 0. The
+  // reads above were taken where "See the receipts" landed the reader.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(400);
+  const p = (await page.evaluate(RECEIPTS_READ)) ?? r;
+  report(ctx, verdictRow("S20.c", "column-placement", placementFailures({ w: ctx.w, record: p.record, letter: p.letter, blocks: p.blocks }), `${at} record=${num(p.record?.left, 0)}..${num(p.record?.right, 0)} letter=${num(p.letter?.left, 0)}..${num(p.letter?.right, 0)}`, ctx.w >= S20_WIDE_PX ? "letter column right of the record column, tops level within 1 px" : "no two blocks side by side in one column"));
   report(ctx, verdictRow(motionId, motionName, letterMotionFailures({ reduced, calls: s.calls, nodeKept: s.nodeKept, animations: s.animations }), `${at} animate calls=${s.calls ?? "n/a"} animations after move=${s.animations} node kept=${s.nodeKept}`, reduced ? "no animate call and no animation on the letter" : "at most one animate call on the letter; the same letter node 2,000 ms after the move"));
   report(ctx, verdictRow("S20.e", "focus-in-view", focusHeadingFailures({ top: s.headingTop, bottom: s.headingBottom, barBottom: s.barBottom, viewportH: s.viewportH }), `${at} heading=${num(s.headingTop, 0)}..${num(s.headingBottom, 0)} bar bottom=${num(s.barBottom, 0)}`, "Figures_Heading between the Top_Bar and the viewport bottom, 1 s after the move"));
   report(ctx, verdictRow("S20.g", "figure-accent", figureAccentFailures({ accent: s.accent, colours: s.colours }), `${at} figure text colours=${s.colours.length} accent=${s.accent ?? "none"}`, "no figure value, change line, period or label in --accent"));
@@ -7052,33 +6804,6 @@ async function s20Readings(page, ctx, r, { reduced, where }) {
   await sleep(400);
   const d = await page.evaluate(S20_STICK_READ);
   report(ctx, verdictRow("S20.d", "letter-sticks", stickyFailures(d), `letter top=${num(d.top, 0)} bar bottom=${num(d.barBottom, 0)} area bottom=${num(d.areaBottom, 0)} letter bottom=${num(d.letterBottom, 0)} ${at}`, "letter top 0 to 32 px under the Top_Bar, unless the receipts end has reached the letter bottom"));
-}
-
-/** S20.long: focus the letter column, press End, then read whether the last character shows. */
-async function s20LongLetter(page, ctx, r) {
-  if (!r) {
-    report(ctx, missingRow("S20.long", "long-letter", "no [data-receipts] on live step 6"));
-    return;
-  }
-  if (!r.split) {
-    report(ctx, missingRow("S20.long", "long-letter", 'no [data-receipts-layout="split"] on live step 6'));
-    return;
-  }
-  const before = await page.evaluate(S20_LONG_BEFORE);
-  if (!before) {
-    report(ctx, missingRow("S20.long", "long-letter", "no [data-letter-stage] on live step 6"));
-    return;
-  }
-  await page.locator("[data-letter-stage]").first().focus();
-  await page.keyboard.press("End");
-  await sleep(400);
-  const after = await page.evaluate(S20_LONG_AFTER);
-  report(ctx, verdictRow("S20.long", "long-letter", longLetterFailures({
-    tabindex: before.tabindex,
-    overflowing: before.overflowing,
-    scrolledBy: after ? after.scrollTop - before.scrollTop : 0,
-    lastCharVisible: after ? after.lastCharVisible : false,
-  }), `${LIVE_PATH} ${S20_LONG_SIZE} letter=${S20_LONG_LENGTH} tabindex=${before.tabindex ?? "none"} overflowing=${before.overflowing} viewport=${ctx.size}`, "tabindex 0, the column scrolls by End, the last character in view"));
 }
 
 // S20.w read, after a scroll to the end. The record column is every receipts block other than the
@@ -7124,7 +6849,7 @@ const S20_SPLIT_READ = () => {
     card: cb ? { left: cb.left, right: cb.right } : null,
   };
 };
-/** S20.w: Maya's receipts at each S20_SPLIT_SIZES size, reduced motion, scrolled to the end. */
+/** S20.w: the QA figures letter's receipts at each S20_SPLIT_SIZES size, reduced motion, scrolled to the end. */
 async function s20SplitRun(browser, base, rep, required) {
   for (const size of S20_SPLIT_SIZES) {
     const [w, h] = parseSize(size);
@@ -7133,13 +6858,13 @@ async function s20SplitRun(browser, base, rep, required) {
     const ctx = s16Ctx(rep, size, required, true);
     rep.setContext(ctx);
     rep.log(`\n==== ${size} (spec 20 split width) ====`);
-    ctx.rep.stage("us-maya receipts split width");
+    ctx.rep.stage("qa-figures receipts split width");
     try {
       const page = await newPage(context);
       try {
-        const r = await s16PersonaReceipts(page, base);
+        const r = await s16OpeningReceipts(page, base);
         if (!r) {
-          report(ctx, missingRow("S20.w", "split-width", `no [data-receipts] on ${PERSONA_PATH}`));
+          report(ctx, missingRow("S20.w", "split-width", `no [data-receipts] on ${OPENING_ROUTE}`));
           continue;
         }
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -7147,7 +6872,7 @@ async function s20SplitRun(browser, base, rep, required) {
         const d = await page.evaluate(S20_SPLIT_READ);
         const cols = d && d.record && d.letter ? `record=${num(d.record.left, 0)}..${num(d.record.right, 0)} letter=${num(d.letter.left, 0)}..${num(d.letter.right, 0)}` : "no columns";
         const head = d && d.heading ? `heading scroll=${d.heading.scrollWidth} client=${d.heading.clientWidth}` : "no heading";
-        report(ctx, verdictRow("S20.w", "split-width", d ? splitWidthFailures(d) : ["S20.w no [data-receipts] to read"], `${PERSONA_PATH} ${cols} ${head} viewport=${size}`, `each column at least ${S20_SPLIT_MIN_PX} px, no record element in the letter column, the end-card heading inside its card`));
+        report(ctx, verdictRow("S20.w", "split-width", d ? splitWidthFailures(d, { headingRequired: false }) : ["S20.w no [data-receipts] to read"], `${OPENING_ROUTE} ${cols} ${head} viewport=${size}`, `each column at least ${S20_SPLIT_MIN_PX} px, no record element in the letter column, an end-card heading, if any, inside its card`));
       } finally {
         await page.close();
       }
@@ -7156,33 +6881,10 @@ async function s20SplitRun(browser, base, rep, required) {
     }
   }
 }
-/** The 1280x800 run with the 5,000-character letter: the live receipts, reduced motion. */
-async function s20LongRun(browser, base, rep, required) {
-  const [w, h] = parseSize(S20_LONG_SIZE);
-  const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
-  await context.addInitScript(S20_SPY);
-  const ctx = s16Ctx(rep, S20_LONG_SIZE, required, true);
-  rep.setContext(ctx);
-  rep.log(`\n==== ${S20_LONG_SIZE} (spec 20 Part D, long letter) ====`);
-  try {
-    const page = await newPage(context);
-    try {
-      const r = await s16LiveReceipts(context, page, base, { warning: null }, S20_LONG_LETTER);
-      await s20LongLetter(page, ctx, r);
-      await s20Readings(page, ctx, r, { reduced: true, where: `${LIVE_PATH} long letter` });
-    } finally {
-      await page.close();
-    }
-  } finally {
-    await context.close();
-  }
-}
-
 async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
   const runs = (group) => sectionRuns({ group }, scope);
   const [w, h] = parseSize(size);
   rep.log(`\n==== ${size} (spec 16 rows of 17.3) ====`);
-  let personaWidth = null;
   for (const calm of [false, true]) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: calm ? "reduce" : "no-preference" });
     await context.addInitScript(S20_SPY);
@@ -7190,86 +6892,46 @@ async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
     rep.setContext(ctx);
     try {
       if (runs("landing")) await guard(ctx, "R5.4", () => s16Hero(context, ctx, base));
+      // R14.3 on Press the seal of /seal, with Calm off and on.
+      if (runs("seal")) await guard(ctx, "R14.3", async () => {
+        ctx.rep.stage(`seal calm=${calm ? "on" : "off"}`);
+        const page = await newPage(context);
+        try {
+          await s16LiveToSeal(page, base, { figure: false });
+          s16Warning(ctx, await page.evaluate(WARNING_READ));
+        } finally {
+          await page.close();
+        }
+      });
       if (!calm) {
-        // Spec 20 full-motion readings (S20.f) on Maya's receipts.
-        if (runs("persona")) await guard(ctx, "S20.f", async () => {
-          ctx.rep.stage("us-maya receipts calm=off");
+        // Spec 20 full-motion readings (S20.f) on the QA figures letter's receipts.
+        if (runs("opening")) await guard(ctx, "S20.f", async () => {
+          ctx.rep.stage("qa-figures receipts calm=off");
           const page = await newPage(context);
           try {
-            const r = await s16PersonaReceipts(page, base);
-            await s20Readings(page, ctx, r, { reduced: false, where: PERSONA_PATH });
-          } finally {
-            await page.close();
-          }
-        });
-        if (runs("live")) await guard(ctx, "R14.3", async () => {
-          ctx.rep.stage("seal calm=off");
-          const page = await newPage(context);
-          try {
-            await s16LiveToSeal(page, base, { figure: false });
-            s16Warning(ctx, await page.evaluate(WARNING_READ));
+            const r = await s16OpeningReceipts(page, base);
+            await s20Readings(page, ctx, r, { reduced: false, where: OPENING_ROUTE });
           } finally {
             await page.close();
           }
         });
         continue;
       }
-      // R10.6 compares the live column with the persona one, so live runs R10.1 too.
-      if (runs(["persona", "live"])) await guard(ctx, "R10.1", async () => {
-        ctx.rep.stage("us-maya receipts");
+      if (runs("opening")) await guard(ctx, "R10.1", async () => {
+        ctx.rep.stage("qa-figures receipts");
         const page = await newPage(context);
         try {
-          const r = await s16PersonaReceipts(page, base);
-          personaWidth = r ? r.width : null;
-          s16Order(ctx, PERSONA_PATH, r);
-          await checkRf1(page, ctx, "persona Maya");
+          const r = await s16OpeningReceipts(page, base);
+          s16Order(ctx, OPENING_ROUTE, r);
+          await checkRf1(page, ctx, "opening qa-figures");
+          // Last: it scrolls the page. This context uses reduced motion (S20.f-reduced).
+          await s20Readings(page, ctx, r, { reduced: true, where: OPENING_ROUTE });
         } finally {
           await page.close();
         }
       });
-      // Tomás's receipts (the second persona) get the same RF1 reading.
-      if (runs("persona")) await guard(ctx, "RF1", async () => {
-        ctx.rep.stage("eu-tomas receipts");
-        const page = await newPage(context);
-        try {
-          await s16PersonaReceipts(page, base, PERSONAS[1]);
-          await checkRf1(page, ctx, "persona Tomas");
-        } finally {
-          await page.close();
-        }
-      });
-      if (runs("live")) await guard(ctx, "R10.6", async () => {
-        ctx.rep.stage("live seal to receipts calm=on");
-        const page = await newPage(context);
-        try {
-          // 14.3 with Calm on is read on the way, before the backup choice.
-          const read = { warning: null };
-          const r = await s16LiveReceipts(context, page, base, read);
-          if (read.warning) s16Warning(ctx, read.warning);
-          s16Order(ctx, LIVE_PATH, r);
-          if (!r) {
-            report(ctx, missingRow("R10.6", "live-column", "no [data-receipts] on live step 6"));
-            return;
-          }
-          await checkRf1(page, ctx, "live");
-          await s20Readings(page, ctx, r, { reduced: true, where: LIVE_PATH });
-          // CW1 reads the live receipts column beside the R10.6 comparison.
-          await guard(ctx, "CW1", () => checkCw1(page, ctx));
-          const failures = r.letter
-            ? splitColumnFailures({ record: r.record, letter: r.letter, width: r.width, centre: r.centre, viewportCentre: r.viewportCentre, personaWidth })
-            : ["10.6 no letter column on live step 6"];
-          report(ctx, verdictRow("R10.6", "live-column", failures, `split=${r.split} centre=${num(r.centre)} viewport centre=${num(r.viewportCentre)} width=${num(r.width)} persona=${personaWidth === null ? "n/a" : num(personaWidth)} viewport=${ctx.size}`, "record and letter columns side by side, tops level, each centred on the viewport within 1 px and the record column as wide as the persona receipts column within 1 px"));
-        } finally {
-          await page.close();
-        }
-      });
-      // The long-letter run is 1280x800 whatever the size; it runs once, with the first size.
-      if (calm && runs("live") && size === S16_SIZES[0]) {
-        await guard(ctx, "S20.long", () => s20LongRun(browser, base, rep, required));
-        rep.setContext(ctx);
-      }
       // The split-width run has its own sizes; it runs once, with the first size.
-      if (calm && runs("persona") && size === S16_SIZES[0]) {
+      if (calm && runs("opening") && size === S16_SIZES[0]) {
         await guard(ctx, "S20.w", () => s20SplitRun(browser, base, rep, required));
         rep.setContext(ctx);
       }
@@ -7290,16 +6952,14 @@ async function runSize(browser, base, size, opts, rep) {
   rep.log(`\n==== ${size} ====`);
   try {
     if (runs("landing")) await guard(ctx, "walk", () => landing(context, ctx));
-    if (runs("demo")) await guard(ctx, "walk", () => index(context, ctx));
-    if (runs("persona")) {
-      await guard(ctx, "walk", () => persona(context, ctx, PERSONAS[0], "mouse"));
-      await guard(ctx, "walk", () => persona(context, ctx, PERSONAS[1], "keyboard"));
+    if (runs("opening")) {
+      await guard(ctx, "walk", () => stillSealed(context, ctx));
+      for (const p of OPENING_WALKS) await guard(ctx, "walk", () => opening(context, ctx, p, p.via));
       await guard(ctx, "walk", () => showAll(context, ctx));
-      await guard(ctx, "FP1", () => checkFastestPath(context, ctx, PERSONAS[0]));
     }
-    if (runs("live")) await guard(ctx, "P1", () => checkPressEnvelope(context, ctx));
-    if (runs("live")) await guard(ctx, "CT1", () => checkPressContrast(context, ctx));
-    if (runs("live")) await guard(ctx, "UQ1", () => checkWaitRules(browser, ctx));
+    if (runs("seal")) await guard(ctx, "P1", () => checkPressEnvelope(context, ctx));
+    if (runs("seal")) await guard(ctx, "CT1", () => checkPressContrast(context, ctx));
+    if (runs("seal")) await guard(ctx, "UQ1", () => checkWaitRules(browser, ctx));
     await guard(ctx, "walk", () => otherPages(context, ctx));
   } finally {
     await context.close();
@@ -7307,7 +6967,7 @@ async function runSize(browser, base, size, opts, rep) {
 }
 
 function printUsage() {
-  console.log(`Usage: npm run layout-check -- --url <origin> [--sizes WxH,WxH] [--all-sizes] [--only-sizes WxH,WxH] [--stages ${ALL_STAGE_GROUPS.join(",")}] [--require ID,ID] [--baseline <file>|main] [--save-blockers <file>] [--quiet] [--jobs N] [--shots <dir>] [--chromium <path>]`);
+  console.log(`Usage: npm run layout-check -- --url <origin> [--sizes WxH,WxH] [--all-sizes] [--only-sizes WxH,WxH] [--stages ${ALL_STAGE_GROUPS.join(",")}] [--require ID,ID] [--baseline <file>|main] [--save-blockers <file>] [--seed-letters] [--quiet] [--jobs N] [--shots <dir>] [--chromium <path>]`);
 }
 
 // The sections of a run, in the order the output prints them. `groups` are the
@@ -7317,16 +6977,14 @@ export function planSections(opts) {
   const scope = { stages: opts.stages ?? null, onlySizes: opts.onlySizes ?? null };
   const all = [];
   for (const size of opts.sizes) all.push({ kind: "walk", name: `walk ${size}`, label: "walk", size, groups: ALL_STAGE_GROUPS });
-  for (const size of U9_SIZES) all.push({ kind: "u9", name: `U9 ${size}`, label: "U9", size, groups: ["demo"] });
-  for (const size of DESK_SIZES) all.push({ kind: "desk", name: `desk rows ${size}`, label: "desk", size, groups: ["live"] });
-  for (const size of TOP_BAR_STEP_SIZES) all.push({ kind: "topbar", name: `Top_Bar steps ${size}`, label: "B1.2", size, groups: ["live"] });
+  for (const size of DESK_SIZES) all.push({ kind: "desk", name: `desk rows ${size}`, label: "desk", size, groups: ["seal"] });
+  for (const size of TOP_BAR_STEP_SIZES) all.push({ kind: "topbar", name: `Top_Bar steps ${size}`, label: "B1.2", size, groups: ["seal"] });
   for (const size of TB1_SIZES) all.push({ kind: "tb1", name: `TB1 ${size}`, label: "TB1", size, groups: ALL_STAGE_GROUPS });
-  for (const size of DEMO_ROW_SIZES) all.push({ kind: "demo", name: `demo rows ${size}`, label: "D1", size, groups: ["demo"] });
-  for (const size of PERSONA_ROW_SIZES) {
-    for (const p of PERSONAS) all.push({ kind: "personaRows", name: `${p.key} rows ${size}`, label: "persona", size, persona: p, groups: ["persona"] });
+  for (const size of OPENING_ROW_SIZES) {
+    for (const p of OPENING_ROW_WALKS) all.push({ kind: "openingRows", name: `${p.key} rows ${size}`, label: "opening", size, opening: p, groups: ["opening"] });
   }
   all.push({ kind: "soil", name: `Soil strips ${SOIL_SIZE}`, label: "B2.1", size: SOIL_SIZE, groups: SOIL_PAGES.map(([, g]) => g) });
-  for (const size of S16_SIZES) all.push({ kind: "s16", name: `spec 16 rows ${size}`, label: "R10", size, groups: ["landing", "persona", "live"] });
+  for (const size of S16_SIZES) all.push({ kind: "s16", name: `spec 16 rows ${size}`, label: "R10", size, groups: ["landing", "opening", "seal"] });
   // The walk's size list is already cut to --only-sizes by parseArgs.
   return all.filter((s) => sectionRuns({ group: s.groups, size: s.kind === "walk" ? null : s.size }, scope));
 }
@@ -7336,12 +6994,10 @@ function sectionRunner(section, opts) {
   const { size } = section;
   switch (section.kind) {
     case "walk": return (browser, rep) => runSize(browser, opts.url, size, opts, rep);
-    case "u9": return (browser, rep) => checkPersonaSealRow(browser, opts.url, size, rep, opts.required);
     case "desk": return (browser, rep) => checkDeskRows(browser, opts.url, size, rep, opts.required);
     case "topbar": return (browser, rep) => checkTopBarSteps(browser, opts.url, size, rep, opts.required);
     case "tb1": return (browser, rep) => checkTb1(browser, opts.url, size, rep, opts.required);
-    case "demo": return (browser, rep) => checkDemoRows(browser, opts.url, size, rep, opts.required);
-    case "personaRows": return (browser, rep) => checkPersonaRows(browser, opts.url, section.persona, size, rep, opts.required);
+    case "openingRows": return (browser, rep) => checkOpeningRows(browser, opts.url, section.opening, size, rep, opts.required);
     case "soil": return (browser, rep) => checkSoilStrips(browser, opts.url, rep, opts.required, scope);
     case "s16": return (browser, rep) => checkSpec16Rows(browser, opts.url, size, rep, opts.required, scope);
     default: throw new Error(`unknown section ${section.kind}`);
@@ -7396,6 +7052,7 @@ async function main() {
     printUsage();
     return 0;
   }
+  qaSeed.on = opts.seedLetters;
 
   try {
     const res = await fetch(opts.url, { redirect: "manual" });
@@ -7405,18 +7062,22 @@ async function main() {
     return 2;
   }
 
-  // /demo/live renders its "not available on this server" panel when the app runs without
-  // RP_ID. Every live row is then a note, so the run says so in its summary.
+  // /seal shows the not-found page without REAL_SEALING=on and its "not available on this
+  // server" panel without RP_ID. The seal rows then fail or are notes, so the summary says why.
   let setupWarning = null;
-  if (sectionRuns({ group: "live" }, { stages: opts.stages })) {
+  if (sectionRuns({ group: "seal" }, { stages: opts.stages })) {
     try {
-      const res = await fetch(`${opts.url}${LIVE_PATH}`);
-      if ((await res.text()).includes('id="live-unavailable-heading"')) {
-        setupWarning = `${LIVE_PATH} says sealing is not available on this server, so the live rows are not measured. Start the app with RP_ID=localhost APP_ORIGIN=${opts.url}.`;
-      }
+      const res = await fetch(`${opts.url}${SEAL_PATH}`);
+      setupWarning = sealSetupWarning(await res.text(), opts.url);
     } catch {
       // The walk reports a page that does not load.
     }
+  }
+
+  // The opening walks need QA letters. Without --seed-letters every opening row is a note.
+  if (sectionRuns({ group: "opening" }, { stages: opts.stages }) && !opts.seedLetters) {
+    const note = `the opening walks are not measured: ${QA_LETTERS_NOTE}.`;
+    setupWarning = setupWarning ? `${setupWarning} Also, ${note}` : note;
   }
 
   const executablePath = opts.chromium ?? process.env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
@@ -7572,6 +7233,7 @@ async function main() {
     rows.push(...r.rep.rows);
     if (r.incomplete) incomplete.push(r.incomplete);
   }
+  incomplete.push(...qaSeed.failures);
 
   out("\nSections (seconds):", false);
   for (let i = 0; i < sections.length; i++) out(`  ${sections[i].name}: ${results[i] ? (results[i].ms / 1000).toFixed(1) : "not run"}`, false);

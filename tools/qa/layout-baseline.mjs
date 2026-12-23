@@ -27,8 +27,11 @@
 // Killing the caller does not stop the build. A second caller sees the build in progress
 // and only waits. The build extracts the commit with `git archive`, runs npm ci (when the
 // lockfile changed) and npm run build, starts a throwaway Postgres (docker run), migrates,
-// seals the personas, fetches figures, starts the app with RP_ID=localhost so /demo/live
-// works, runs the full check (every default size and stage group) and keeps the result.
+// fetches figures, starts the app with RP_ID=localhost and REAL_SEALING=on so /seal works, runs the full
+// check (every default size and stage group, with --seed-letters so the check seals fresh
+// QA letters from tools/qa/qa-letters.mjs into the throwaway database) and keeps the result.
+// No persona letters are sealed. The database is named efterhand_qa, so the QA letter
+// helper's name rule (it must contain "test" or "qa") lets it write there.
 // The builder records the app's process group and the container name in the lock directory;
 // whoever takes over a stale lock removes them, and any `*.json.tmp-<pid>` of a dead pid.
 
@@ -46,6 +49,9 @@ import { readBlockersFile } from "./layout-scope.mjs";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const CHECK_SCRIPT = join(HERE, "layout-check.mjs");
 const SCOPE_SCRIPT = join(HERE, "layout-scope.mjs");
+const LETTERS_SCRIPT = join(HERE, "qa-letters.mjs");
+// The throwaway database. Its name passes the QA letter helper's test/qa rule.
+export const BASELINE_DB = "efterhand_qa";
 const LOCK_WAIT_MS = 45 * 60 * 1000;
 const APP_WAIT_MS = 90 * 1000;
 const FETCH_FIGURES_MS = 5 * 60 * 1000;
@@ -129,8 +135,8 @@ export function locateBaseline({ base = null, cwd = process.cwd(), env = process
     ? git(root, ["rev-parse", "--verify", `${base}^{commit}`])
     : git(root, ["merge-base", "HEAD", "origin/main"]);
   const key = treeKey(root, commit);
-  const scripts = [CHECK_SCRIPT, SCOPE_SCRIPT].map((p) => git(root, ["hash-object", p]));
-  const mainScripts = ["tools/qa/layout-check.mjs", "tools/qa/layout-scope.mjs"].map((p) => gitOrNull(root, ["rev-parse", `${commit}:${p}`]));
+  const scripts = [CHECK_SCRIPT, SCOPE_SCRIPT, LETTERS_SCRIPT].map((p) => git(root, ["hash-object", p]));
+  const mainScripts = ["tools/qa/layout-check.mjs", "tools/qa/layout-scope.mjs", "tools/qa/qa-letters.mjs"].map((p) => gitOrNull(root, ["rev-parse", `${commit}:${p}`]));
   const dir = baselineDir(env);
   const file = join(dir, baselineName({ key, scripts, mainScripts }));
   return { root, commit, key, dir, file, cached: existsSync(file) };
@@ -416,28 +422,28 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
   const previousHandler = signalHandler;
   signalHandler = onSignal;
   try {
-    setStage(dir, "throwaway Postgres, migrations, personas, figures");
-    log("throwaway Postgres, migrations, personas, figures");
+    setStage(dir, "throwaway Postgres, migrations, figures");
+    log("throwaway Postgres, migrations, figures");
     recordState(dir, { container });
-    await must("docker run", run("docker", ["run", "-d", "--rm", "--name", container, "-e", "POSTGRES_PASSWORD=baseline", "-e", "POSTGRES_DB=revenant", "-p", "127.0.0.1::5432", PG_IMAGE], { cwd: work, logFile }));
+    await must("docker run", run("docker", ["run", "-d", "--rm", "--name", container, "-e", "POSTGRES_PASSWORD=baseline", "-e", `POSTGRES_DB=${BASELINE_DB}`, "-p", "127.0.0.1::5432", PG_IMAGE], { cwd: work, logFile }));
     const mapped = spawnSync("docker", ["port", container, "5432/tcp"], { encoding: "utf8" }).stdout.trim().split("\n")[0];
     const pgPort = mapped.split(":").pop();
     if (!/^\d+$/.test(pgPort)) throw new Error(`docker port gave "${mapped}"`);
-    const dbEnv = { ...env, DATABASE_URL: `postgres://postgres:baseline@127.0.0.1:${pgPort}/revenant` };
+    const dbEnv = { ...env, DATABASE_URL: `postgres://postgres:baseline@127.0.0.1:${pgPort}/${BASELINE_DB}` };
     let migrated = false;
     for (let i = 0; i < 30 && !migrated; i++) {
-      const ready = spawnSync("docker", ["exec", container, "pg_isready", "-U", "postgres", "-d", "revenant"], { stdio: "ignore" }).status === 0;
+      const ready = spawnSync("docker", ["exec", container, "pg_isready", "-U", "postgres", "-d", BASELINE_DB], { stdio: "ignore" }).status === 0;
       if (ready) migrated = (await run("npm", ["run", "db:migrate"], { cwd: work, env: dbEnv, logFile })) === 0;
       if (!migrated) await sleep(1000);
     }
     if (!migrated) throw new Error("npm run db:migrate failed against the throwaway Postgres");
-    await must("npm run seal-personas", run("npm", ["run", "seal-personas"], { cwd: work, env: dbEnv, logFile }));
     const figures = (await run("npm", ["run", "fetch-figures"], { cwd: work, env: dbEnv, logFile, timeoutMs: FETCH_FIGURES_MS })) === 0 ? "fetched" : "fetch-figures failed";
 
     const port = await freePort();
     const url = `http://localhost:${port}`;
-    const appEnv = { ...dbEnv, PORT: String(port), RP_ID: "localhost", APP_ORIGIN: url };
-    appendFileSync(logFile, `\n$ npm start (PORT=${port} RP_ID=localhost APP_ORIGIN=${url})\n`);
+    // REAL_SEALING=on only on this QA server, so the seal walks can measure /seal (issue #39).
+    const appEnv = { ...dbEnv, PORT: String(port), RP_ID: "localhost", APP_ORIGIN: url, REAL_SEALING: "on" };
+    appendFileSync(logFile, `\n$ npm start (PORT=${port} RP_ID=localhost APP_ORIGIN=${url} REAL_SEALING=on)\n`);
     setStage(dir, "starting the app");
     app = spawn("npm", ["start"], { cwd: work, env: appEnv, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     recordState(dir, { appPgid: app.pid });
@@ -447,7 +453,7 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
     let up = false;
     while (!up && Date.now() < until && app.exitCode === null) {
       try {
-        const res = await fetch(`${url}/demo`);
+        const res = await fetch(`${url}/api/health`);
         await res.body?.cancel();
         up = res.status === 200;
       } catch {
@@ -455,12 +461,13 @@ async function buildBaseline({ root, commit, key, dir, file, log }) {
       }
       if (!up) await sleep(500);
     }
-    if (!up) throw new Error(`the main build did not answer at ${url}/demo within ${APP_WAIT_MS / 1000} s`);
+    if (!up) throw new Error(`the main build did not answer at ${url}/api/health within ${APP_WAIT_MS / 1000} s`);
 
     setStage(dir, "layout check of main (every size and stage group)");
     log(`full layout check of main on ${url}`);
     const shots = join(dir, `shots-${key.slice(0, 12)}`);
-    const code = await run(process.execPath, [CHECK_SCRIPT, "--url", url, "--shots", shots, "--save-blockers", tmp, "--quiet"], { cwd: root, logFile });
+    // The check seals its QA letters into the throwaway database, so it gets DATABASE_URL.
+    const code = await run(process.execPath, [CHECK_SCRIPT, "--url", url, "--shots", shots, "--save-blockers", tmp, "--quiet", "--seed-letters"], { cwd: root, env: dbEnv, logFile });
     if (code !== 0 && code !== 1) throw new Error(`the layout check of main did not finish (exit ${code})`);
     const data = readBlockersFile(JSON.parse(readFileSync(tmp, "utf8")));
     data.commit = commit;

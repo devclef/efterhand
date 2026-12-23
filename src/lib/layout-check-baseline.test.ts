@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { makeReport, parseArgs, planSections, quietKeeps } from "../../tools/qa/layout-check.mjs";
-import { baselineName } from "../../tools/qa/layout-baseline.mjs";
+import { BASELINE_DB, baselineName } from "../../tools/qa/layout-baseline.mjs";
+import { assertQaDatabaseUrl } from "../../tools/qa/qa-letters.mjs";
 import {
   ALL_STAGE_GROUPS,
+  RETIRED_STAGE_GROUPS,
+  STAGE_GROUPS,
   baselineGaps,
   blockerKey,
   blockersFile,
@@ -38,11 +43,16 @@ describe("parseArgs", () => {
     expect(opts.jobs).toBe(4);
     expect(opts.baseline).toBeNull();
     expect(opts.saveBlockers).toBeNull();
+    expect(opts.seedLetters).toBe(false);
+  });
+
+  it("reads --seed-letters", () => {
+    expect(parseArgs([...URL_ARGS, "--seed-letters"]).seedLetters).toBe(true);
   });
 
   it("reads --stages, --only-sizes, --quiet, --jobs, --baseline and --save-blockers", () => {
-    const opts = parseArgs([...URL_ARGS, "--stages", "persona, live", "--only-sizes", "1280x800,1440x900,390x844", "--quiet", "--jobs", "2", "--baseline", "main", "--save-blockers", "out/b.json"]);
-    expect(opts.stages).toEqual(["persona", "live"]);
+    const opts = parseArgs([...URL_ARGS, "--stages", "opening, seal", "--only-sizes", "1280x800,1440x900,390x844", "--quiet", "--jobs", "2", "--baseline", "main", "--save-blockers", "out/b.json"]);
+    expect(opts.stages).toEqual(["opening", "seal"]);
     expect(opts.onlySizes).toEqual(["1280x800", "1440x900", "390x844"]);
     expect(opts.quiet).toBe(true);
     expect(opts.jobs).toBe(2);
@@ -66,7 +76,7 @@ describe("parseArgs", () => {
 
 describe("parseStages and parseSizeList", () => {
   it("lowercases, trims and drops repeats", () => {
-    expect(parseStages(" Live,live ,persona")).toEqual(["live", "persona"]);
+    expect(parseStages(" Seal,seal ,opening")).toEqual(["seal", "opening"]);
     expect(parseSizeList("390x844, 1280x800")).toEqual(["390x844", "1280x800"]);
   });
 
@@ -76,19 +86,41 @@ describe("parseStages and parseSizeList", () => {
   });
 });
 
+describe("stage groups after the demos (issue #39)", () => {
+  it("has the opening group beside landing, seal and letter-page, and no demo, persona or live group", () => {
+    expect(ALL_STAGE_GROUPS).toEqual(["landing", "seal", "opening", "letter-page"]);
+    expect(STAGE_GROUPS.opening).toMatch(/still-sealed/);
+    for (const g of ["demo", "persona", "live"]) expect(ALL_STAGE_GROUPS).not.toContain(g);
+    expect(RETIRED_STAGE_GROUPS).toEqual(["demo", "persona", "live"]);
+  });
+
+  for (const old of ["demo", "persona", "live"]) {
+    it(`rejects --stages ${old} with a message that names the new groups`, () => {
+      expect(() => parseStages(old)).toThrow(new RegExp(`"${old}" was removed with the demos; use landing, seal, opening, letter-page`));
+      expect(() => parseArgs([...URL_ARGS, "--stages", `landing,${old}`])).toThrow(/use landing, seal, opening, letter-page/);
+    });
+  }
+
+  it("keeps landing and letter-page", () => {
+    expect(parseStages("landing,letter-page")).toEqual(["landing", "letter-page"]);
+  });
+});
+
 describe("planSections", () => {
   it("runs every section of the old run, in the old order, by default", () => {
     const names = planSections(parseArgs(URL_ARGS)).map((s: { name: string }) => s.name);
     expect(names.slice(0, 5)).toEqual(["walk 1366x800", "walk 1280x800", "walk 360x640", "walk 390x844", "walk 2560x1440"]);
-    expect(names).toContain("U9 1440x900");
     expect(names).toContain("desk rows 1055x900");
     expect(names).toContain("Top_Bar steps 360x640");
-    expect(names).toContain("eu-tomas rows 360x640");
+    expect(names).toContain("qa-figures rows 360x640");
+    expect(names).toContain("qa-questions rows 1440x900");
     expect(names.at(-3)).toBe("Soil strips 1440x900");
     expect(names.slice(-2)).toEqual(["spec 16 rows 1440x900", "spec 16 rows 390x844"]);
     expect(names).toContain("TB1 1440x900");
     expect(names).toContain("TB1 390x844");
-    expect(names).toHaveLength(5 + 2 + 4 + 2 + 2 + 2 + 6 + 1 + 2);
+    // No section reads /demo or a persona letter any more.
+    expect(names.some((n: string) => /^U9 |^demo rows |us-maya|eu-tomas/.test(n))).toBe(false);
+    expect(names).toHaveLength(5 + 4 + 2 + 2 + 6 + 1 + 2);
   });
 
   it("keeps one desktop and one phone size for the dev run", () => {
@@ -97,17 +129,28 @@ describe("planSections", () => {
   });
 
   it("keeps only the sections of the chosen stage groups", () => {
-    const names = planSections(parseArgs([...URL_ARGS, "--stages", "demo", "--only-sizes", "1440x900,390x844"])).map((s: { name: string }) => s.name);
-    expect(names).toEqual(["walk 390x844", "U9 1440x900", "U9 390x844", "TB1 1440x900", "TB1 390x844", "demo rows 1440x900", "demo rows 390x844", "Soil strips 1440x900"]);
+    const names = planSections(parseArgs([...URL_ARGS, "--stages", "opening", "--only-sizes", "1440x900,390x844"])).map((s: { name: string }) => s.name);
+    expect(names).toEqual([
+      "walk 390x844",
+      "TB1 1440x900",
+      "TB1 390x844",
+      "qa-figures rows 390x844",
+      "qa-questions rows 390x844",
+      "qa-figures rows 1440x900",
+      "qa-questions rows 1440x900",
+      "Soil strips 1440x900",
+      "spec 16 rows 1440x900",
+      "spec 16 rows 390x844",
+    ]);
   });
 });
 
 describe("sectionRuns", () => {
   it("runs a section when one of its groups is chosen and its size is kept", () => {
-    expect(sectionRuns({ group: ["persona", "live"], size: "390x844" }, { stages: ["live"], onlySizes: ["390x844"] })).toBe(true);
-    expect(sectionRuns({ group: "demo", size: "390x844" }, { stages: ["live"] })).toBe(false);
-    expect(sectionRuns({ group: "live", size: "1055x900" }, { onlySizes: ["1440x900"] })).toBe(false);
-    expect(sectionRuns({ group: "live", size: "1055x900" }, {})).toBe(true);
+    expect(sectionRuns({ group: ["opening", "seal"], size: "390x844" }, { stages: ["seal"], onlySizes: ["390x844"] })).toBe(true);
+    expect(sectionRuns({ group: "opening", size: "390x844" }, { stages: ["seal"] })).toBe(false);
+    expect(sectionRuns({ group: "seal", size: "1055x900" }, { onlySizes: ["1440x900"] })).toBe(false);
+    expect(sectionRuns({ group: "seal", size: "1055x900" }, {})).toBe(true);
   });
 });
 
@@ -186,12 +229,12 @@ describe("baselineGaps", () => {
   const full = { sizes: ["1366x800", "1280x800", "360x640", "390x844", "2560x1440"], onlySizes: null, stages: null };
 
   it("finds no gap for a scoped run inside the full baseline", () => {
-    expect(baselineGaps(full, { sizes: ["1280x800", "390x844"], onlySizes: ["1280x800", "1440x900", "390x844"], stages: ["live"] })).toEqual([]);
+    expect(baselineGaps(full, { sizes: ["1280x800", "390x844"], onlySizes: ["1280x800", "1440x900", "390x844"], stages: ["seal"] })).toEqual([]);
   });
 
   it("names walk sizes, stage groups and filtered sizes the baseline did not cover", () => {
     expect(baselineGaps(full, { sizes: ["1024x768"], onlySizes: null, stages: null })).toEqual(["walk sizes 1024x768"]);
-    expect(baselineGaps({ ...full, stages: ["live"] }, { sizes: [], onlySizes: null, stages: ALL_STAGE_GROUPS })).toEqual(["stage groups landing,demo,persona,letter-page"]);
+    expect(baselineGaps({ ...full, stages: ["seal"] }, { sizes: [], onlySizes: null, stages: ALL_STAGE_GROUPS })).toEqual(["stage groups landing,opening,letter-page"]);
     expect(baselineGaps({ ...full, onlySizes: ["390x844"] }, { sizes: [], onlySizes: null, stages: null })).toHaveLength(1);
   });
 });
@@ -259,5 +302,26 @@ describe("baselineName", () => {
 
   it("rejects something that is not a cache key", () => {
     expect(() => baselineName({ key: "main", scripts: [], mainScripts: [] })).toThrow(/not a cache key/);
+  });
+});
+
+describe("the layout gate without the persona letters (issue #39)", () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+
+  for (const file of ["layout-gate.mjs", "layout-baseline.mjs", "layout-check.mjs"]) {
+    it(`tools/qa/${file} never runs seal-personas`, () => {
+      expect(read(`../../tools/qa/${file}`)).not.toContain("seal-personas");
+    });
+  }
+
+  it("seals QA letters into a baseline database the helper accepts", () => {
+    expect(assertQaDatabaseUrl(`postgres://u:p@db.example.invalid:5432/${BASELINE_DB}`)).toBe(BASELINE_DB);
+    expect(read("../../tools/qa/layout-baseline.mjs")).toContain('"--seed-letters"');
+  });
+
+  it("walks no persona letter and no /demo page in the opening group", () => {
+    const source = read("../../tools/qa/layout-check.mjs");
+    expect(source).not.toMatch(/PERSONAS\b|PERSONA_PATH|"\/demo\/personas\/eu-tomas"/);
+    expect(source).toContain('runs("opening")');
   });
 });

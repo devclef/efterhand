@@ -32,7 +32,8 @@
 //   lcFailures(reading)           LC1 failures for one reading; [] when the columns are coherent.
 //   lcTrackFailures(reading)      LC1 failures for the step track gap; [] when the first line under it is clear.
 //   rectGap(a, b)                 distance in px between two rects that do not overlap; 0 when they touch.
-//   uqFailures(reading)           UQ1 failures for one reading; [] when one Demo label and one wax seal show.
+//   uqFailures(reading, opts)     UQ1 failures for one reading; [] when one wax seal and opts.wantDemoLabels
+//                                 Demo labels show (default one; the /seal walk wants none).
 //   readUq1Reading(page)          reads visible Demo labels (plus the Top_Bar chip) and wax seals on the Wait step.
 //
 // LC1 (GitHub issue #585, spec 17 D7): the Seal group sits at most 64 px right of the figures column and
@@ -254,20 +255,24 @@ export function rectOverlap(a, b) {
  * the page has no strip. When soil is absent or null the Soil check is skipped; a measured soil
  * rect is tested against every text line. Each failure names the layer (text or control), the element
  * label and the overlap in px. A missing Ghost box or a missing rect fails as "no measurement", so a
- * check never passes silently.
+ * check never passes silently. A missing Ghost box skips only the Ghost overlap: the Soil strip is
+ * still tested against every text line, so a page with no Ghost drawn still gets its Soil reading.
+ * With { ghostRequired: false } a page that draws no Ghost (ghost null) has no Ghost to overlap, so
+ * that is not a failure; the caller reports it as a note. A Ghost rect that is present but not a
+ * measurement still fails.
  */
-export function goFailures(reading) {
+export function goFailures(reading, { ghostRequired = true } = {}) {
   const ghost = reading?.ghost ?? null;
-  if (!isMeasuredRect(ghost)) {
-    return [{ id: "GO1", check: "ghost-overlap", layer: null, message: "GO1 no [data-ghost-box] rect to measure." }];
-  }
+  const hasGhost = isMeasuredRect(ghost);
+  const failures = hasGhost || (!ghostRequired && ghost === null)
+    ? []
+    : [{ id: "GO1", check: "ghost-overlap", layer: null, message: "GO1 no [data-ghost-box] rect to measure." }];
 
   const soil = reading?.soil ?? null;
   const layers = [
     { layer: "text", items: Array.isArray(reading?.text) ? reading.text : [] },
     { layer: "control", items: Array.isArray(reading?.controls) ? reading.controls : [] },
   ];
-  const failures = [];
   for (const { layer, items } of layers) {
     for (const item of items) {
       const label = String(item?.label ?? "").trim().slice(0, 80) || layer;
@@ -275,7 +280,7 @@ export function goFailures(reading) {
         failures.push({ id: "GO1", check: "ghost-overlap", layer, message: `GO1 no measurement for ${layer} "${label}".` });
         continue;
       }
-      const overlap = rectOverlap(item.rect, ghost);
+      const overlap = hasGhost ? rectOverlap(item.rect, ghost) : null;
       if (overlap) {
         failures.push({
           id: "GO1",
@@ -510,7 +515,7 @@ export function sfFailures(reading) {
   const creamRun = reading?.creamRun;
   const measured = [panelWidth, surfaceWidth, creamRun].every((value) => typeof value === "number" && Number.isFinite(value));
   if (!measured) {
-    return [{ id: "SF1", check: "panel-fills-surface", message: "SF1 no [data-seal-step] or [data-live-wait] panel, surface or cream row to measure." }];
+    return [{ id: "SF1", check: "panel-fills-surface", message: 'SF1 no [data-seal-step], [data-live-wait] or [data-card="live-sealed"] panel, surface or cream row to measure.' }];
   }
 
   const failures = [];
@@ -538,7 +543,20 @@ export function sfFailures(reading) {
 const READ_SF1 = () => {
   // Press the seal's panel, or on the Wait step the Wait panel ([data-live-wait]).
   const panel = document.querySelector("[data-seal-step]") ?? document.querySelector("[data-live-wait]");
-  if (!panel) return null;
+  // The Keep step of /seal has neither: its panel is the sealed view, [data-card="live-sealed"], a
+  // paper panel centred in the step by design. That attribute is on the panel itself, so
+  // closest("[data-card]") would make the panel its own surface and always pass. Measure it like
+  // the Wait panel instead: against its parent, for a cream strip beside it, with no width test.
+  if (!panel) {
+    const keep = document.querySelector('[data-card="live-sealed"]');
+    const parent = keep?.parentElement;
+    if (!keep || !parent) return null;
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+    };
+    return { onCard: false, panel: box(keep), surface: box(parent), viewport: { width: window.innerWidth, height: window.innerHeight } };
+  }
   const card = panel.closest("[data-card]");
   const surface = card ?? panel.parentElement;
   if (!surface) return null;
@@ -673,10 +691,12 @@ export async function readTt1Reading(page) {
 export const UQ1_WANT = 1;
 
 /**
- * UQ1 failures for one reading. An empty array means exactly one Demo label and exactly one wax seal
- * are visible. Each failure names the count, what was counted and the count wanted.
+ * UQ1 failures for one reading. An empty array means exactly `wantDemoLabels` Demo labels (one by
+ * default; none on a real letter sealed on /seal) and exactly `wantSeals` [data-wax-seal] marks (one by
+ * default) are visible. Each failure
+ * names the count, what was counted and the count wanted.
  */
-export function uqFailures(reading) {
+export function uqFailures(reading, { wantDemoLabels = UQ1_WANT, wantSeals = UQ1_WANT } = {}) {
   const demoLabels = reading?.demoLabels;
   const seals = reading?.seals;
   const measured = [demoLabels, seals].every((value) => typeof value === "number" && Number.isFinite(value));
@@ -685,18 +705,18 @@ export function uqFailures(reading) {
   }
 
   const failures = [];
-  if (demoLabels !== UQ1_WANT) {
+  if (demoLabels !== wantDemoLabels) {
     failures.push({
       id: "UQ1",
       check: "unique-demo-label",
-      message: `UQ1 ${demoLabels} visible "Demo" labels, want ${UQ1_WANT}.`,
+      message: `UQ1 ${demoLabels} visible "Demo" labels, want ${wantDemoLabels}.`,
     });
   }
-  if (seals !== UQ1_WANT) {
+  if (seals !== wantSeals) {
     failures.push({
       id: "UQ1",
       check: "unique-wax-seal",
-      message: `UQ1 ${seals} visible wax seals in the first viewport, want ${UQ1_WANT}.`,
+      message: `UQ1 ${seals} visible wax seals in the first viewport, want ${wantSeals}.`,
     });
   }
   return failures;
