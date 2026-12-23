@@ -1,7 +1,8 @@
 // Guard: the persona sealing script is gone (issue 41).
 //
 // package.json must not build or run seal-personas, and none of its source
-// files may be left in scripts/.
+// files may be left in scripts/. The one exception is the build placeholder
+// described below, which issue 42 removes.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -18,18 +19,54 @@ interface PackageJson {
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as PackageJson;
 const scripts = pkg.scripts ?? {};
 
+// Until issue 42 removes the Dockerfile's COPY of dist/seal-personas.mjs,
+// the build script writes a placeholder at that path so the image still
+// builds. This is the only mention of seal-personas allowed in package.json,
+// and the placeholder must refuse to run: it imports nothing, seals nothing,
+// prints that persona sealing was removed and exits with code 1. Issue 42
+// removes the placeholder step and this exception with it.
+const PLACEHOLDER_STEP =
+  "node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});" +
+  "fs.writeFileSync('dist/seal-personas.mjs','console.error(\\'Persona sealing was removed from Efterhand. " +
+  "This script seals nothing.\\');\\nprocess.exit(1);\\n')\"";
+
+/** The JavaScript source the placeholder step writes, as it will be on disk. */
+function placeholderSource(): string {
+  const match = /writeFileSync\('dist\/seal-personas\.mjs','(.*)'\)/.exec(PLACEHOLDER_STEP);
+  if (!match) throw new Error("placeholder step has no writeFileSync");
+  return match[1].replace(/\\'/g, "'").replace(/\\n/g, "\n");
+}
+
 describe("package.json does not name seal-personas", () => {
   it("has a build script to check", () => {
     expect(typeof scripts.build).toBe("string");
   });
 
-  it("the build script does not name seal-personas", () => {
-    expect(scripts.build).not.toContain("seal-personas");
+  it("the build script names seal-personas only in the placeholder step", () => {
+    const steps = (scripts.build ?? "").split(" && ");
+    expect(steps).toEqual([
+      "next build",
+      PLACEHOLDER_STEP,
+      "node scripts/fetch-figures.build.mjs",
+    ]);
+    const others = steps.filter((step) => step !== PLACEHOLDER_STEP);
+    expect(others.filter((step) => step.includes("seal-personas"))).toEqual([]);
   });
 
-  it("no script is named seal-personas or runs it", () => {
+  it("the placeholder imports nothing, seals nothing and exits with code 1", () => {
+    const source = placeholderSource();
+    expect(source).toBe(
+      "console.error('Persona sealing was removed from Efterhand. This script seals nothing.');\n" +
+        "process.exit(1);\n",
+    );
+    expect(source).not.toMatch(/\bimport\b|\brequire\b|fetch|seal\(/);
+  });
+
+  it("no other script is named seal-personas or runs it", () => {
     const hits = Object.entries(scripts).filter(
-      ([name, command]) => name.includes("seal-personas") || command.includes("seal-personas"),
+      ([name, command]) =>
+        name.includes("seal-personas") ||
+        (name !== "build" && command.includes("seal-personas")),
     );
     expect(hits).toEqual([]);
   });
