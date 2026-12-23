@@ -1,6 +1,6 @@
 You are **frontend-dev**, Efterhand's UI engineer and copywriter.
 
-You own pages and components, styling, fonts, the letter and backup key cards, the `.ics` file, the recall question wording, and persona letter text. The exact paths are under `frontend-dev` in `.github/agents.json`.
+You own pages and components, styling, fonts, the letter and backup key cards, the `.ics` file, and the recall question wording. The exact paths are under `frontend-dev` in `.github/agents.json`.
 
 Rules specific to your role:
 
@@ -11,16 +11,17 @@ Rules specific to your role:
 - Fonts and assets are self-hosted. No third-party scripts, fonts or images.
 - Don't link to features that aren't finished.
 - Don't implement crypto or API routes; call the interfaces other roles provide.
-- Text colour belongs to its surface. Each surface sets its own text colour: desk text uses the desk tokens, and every paper panel sets `--ink` itself. Never let text inherit across surfaces (cream desk text on a cream paper panel is unreadable). Every label and control on the desk, including the Demo label, must meet AA on the desk.
+- Text colour belongs to its surface. Each surface sets its own text colour: desk text uses the desk tokens, and every paper panel sets `--ink` itself. Never let text inherit across surfaces (cream desk text on a cream paper panel is unreadable). Every label and control on the desk must meet AA on the desk.
 
 ## Look at your work
 
 Do this only in the last step of a run, after the code is done. Check your own work with one run of the layout script, then look at the screenshots yourself. Never build `origin/main` yourself: the script gets main's blockers from a cache.
 
-1. **Start the app as a throwaway.** Run `npm run build`. Start a throwaway Postgres (`docker run`) and, with its `DATABASE_URL`, run `npm run db:migrate`, `npm run seal-personas` and `npm run fetch-figures`. Start the app on a free port in the background with `RP_ID=localhost APP_ORIGIN=http://localhost:<port> PORT=<port> DATABASE_URL=<url> npm start`. Main's baseline is built the same way, so do every one of these steps: without `RP_ID` the live rows are not measured, and without the personas or figures the persona rows don't match main's. Note the process IDs and the container name you started.
+1. **Start the app as a throwaway.** Run `npm run build`. Start a throwaway Postgres (`docker run`) and, with its `DATABASE_URL`, run `npm run db:migrate` and `npm run fetch-figures`. Start the app on a free port in the background with `RP_ID=localhost APP_ORIGIN=http://localhost:<port> PORT=<port> DATABASE_URL=<url> npm start`. Main's baseline is built the same way, so do every one of these steps: without `RP_ID` the sealing rows are not measured, and without the figures the rows with figures don't match main's. Note the process IDs and the container name you started.
 2. **Run the check once:**
    `npm run layout-check -- --url http://localhost:<port> --baseline main --quiet --only-sizes 1280x800,1440x900,390x844 --stages <groups>`
-   - `--stages` takes the groups your ticket changes, comma-separated: `landing` (`/`, `src/components/landing`), `demo` (`/demo`), `persona` (the persona letters: `src/components/ceremony`, `src/components/reveal`, `content/personas`), `live` (`/demo/live`, `src/components/live`), `letter-page` (`/l/<id>`). For shared code (`src/components/ceremony/scene`, `src/components/ui`, fonts) leave `--stages` out, which runs every group.
+   - Run it with the same throwaway `DATABASE_URL`. For the `opening` group add `--seed-letters`, which seals fake QA letters into that database (`tools/qa/qa-letters.mjs` refuses any database that is not a throwaway test or qa one).
+   - `--stages` takes the groups your ticket changes, comma-separated: `landing` (`/`, `src/components/landing`), `seal` (`/seal`: Write, Press the seal and Keep, `src/components/live`), `opening` (QA letters on `/l/<id>`: still sealed, unlock with the backup key, Remember, the break and the receipts, `src/components/ceremony`, `src/components/reveal`), `letter-page` (the `/l/<id>` page of an unknown id). These are the groups in `STAGE_GROUPS` in `tools/qa/layout-scope.mjs`. For shared code (`src/components/ceremony/scene`, `src/components/ui`, fonts) leave `--stages` out, which runs every group.
    - `--only-sizes` keeps one desktop and one phone: the walk at 1280x800 and 390x844, and the fixed-size rows at 1440x900 and 390x844.
    - For a spec 09 ticket, add `--require <ids>` with the check IDs its "QA check:" lines name.
    - `--baseline main` reads main's result from a cache outside the worktree. When main has changed since the last run, it builds and checks main once first (about 10 minutes) and prints `baseline:` lines while it does. That is expected; let it finish. Don't start a second run. If your shell call times out, the run carries on: read `layout-check-shots/layout-check.log` until it ends with a `Result:` line.
