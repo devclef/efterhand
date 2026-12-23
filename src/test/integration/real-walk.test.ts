@@ -4,7 +4,7 @@
  * Serves the local build with REAL_SEALING=on and RP_ID=localhost against a
  * throwaway Postgres container, then drives the real sealing flow in headless
  * Chromium with a virtual passkey. The walk goes Write, then Press the seal, then
- * Keep. It also checks the landing page's real-seal link, and saves the QA_Shots
+ * Keep. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
  * under `qa-shots/real-walk/`.
  *
  * How to run by hand:
@@ -33,7 +33,6 @@ import {
   checkRectInside,
   databaseCommandEnv,
   launchWalkBrowser,
-  parseCssColor,
   removeTestPostgres,
   startTestPostgres,
   type BoxRect,
@@ -315,26 +314,25 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
   );
 
   it.each(LANDING_SIZES.map((size) => [`${size.width}x${size.height}`, size] as const))(
-    "keeps the real-seal link inside its box and in order at %s",
+    "shows the Accent button to /seal, and keeps the actions in order, at %s",
     async (_label, size) => {
       if (!browser) throw new Error("The browser did not start.");
       const context = await browser.newContext({ viewport: size });
       try {
         const page = await context.newPage();
         await page.goto(`${BASE_URL}/`);
-        const seal = page.locator("p[data-real-seal]");
-        await seal.waitFor({ state: "visible" });
-        const link = page.locator('p[data-real-seal] a[href="/seal"]');
-
-        const sealBox = await rectOf(seal);
-        const linkBox = await rectOf(link);
-        const inside = checkRectInside("Real_Seal_Link", linkBox, sealBox);
+        const button = page.locator('a[data-cta="primary"][href="/seal"]');
+        await button.waitFor({ state: "visible" });
+        expect(await button.count()).toBe(1);
+        const inside = checkRectInside("Accent button", await rectOf(button), {
+          top: 0,
+          right: size.width,
+          bottom: Infinity,
+          left: 0,
+        });
         expect(inside.ok, inside.message).toBe(true);
 
-        const background = await seal.evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(parseCssColor(background)?.a, `the .realSeal background ${background} is opaque`).toBe(1);
-
-        // The CTAs and the link keep their order: the same visible actions, in the same
+        // The calls to action keep their order: the same visible actions, in the same
         // document order, at every width.
         const order = await page.evaluate(() =>
           Array.from(document.querySelectorAll("a[href], button"))
@@ -344,7 +342,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
             })
             .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()),
         );
-        expect(order).toContain(LANDING_COPY.realSealLink);
+        expect(order).toContain(LANDING_COPY.primaryCta);
         if (landingOrder === null) {
           landingOrder = order;
         } else {

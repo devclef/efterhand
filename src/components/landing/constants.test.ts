@@ -30,10 +30,6 @@ describe("landing constants", () => {
     );
   });
 
-  it("does not define FLOW_MINUTES until the owner's B1.7 timings are known", () => {
-    expect(C).not.toHaveProperty("FLOW_MINUTES");
-  });
-
   it("uses the same breakpoints in the stylesheet", () => {
     expect(CSS).toContain(`@media (min-width: ${C.LANDING_WIDE_MIN_PX}px)`);
     expect(CSS).toContain("@media (min-width: 600px)");

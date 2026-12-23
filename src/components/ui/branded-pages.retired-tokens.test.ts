@@ -14,10 +14,6 @@ const root = resolve(here, "../../..");
 
 /** Files changed by spec 09 tasks 1 to 3, relative to the repository root. */
 const CHANGED_FILES = [
-  "src/app/demo/page.module.css",
-  "src/app/demo/page.tsx",
-  "src/app/demo/personas/[key]/not-found.tsx",
-  "src/app/demo/personas/[key]/not-found.test.tsx",
   "src/app/l/[id]/not-found.tsx",
   "src/app/l/[id]/not-found.test.tsx",
   "src/components/ceremony/ASSETS.md",
@@ -29,10 +25,6 @@ const CHANGED_FILES = [
   "src/components/ceremony/seal/SealBreak.tsx",
   "src/components/ceremony/seal/cracks.ts",
   "src/components/demo/DemoLabel.module.css",
-  "src/components/demo/LiveEntry.module.css",
-  "src/components/demo/PersonaCard.module.css",
-  "src/components/demo/PersonaCard.test.tsx",
-  "src/components/demo/PersonaCard.tsx",
   "src/components/demo/copy.ts",
   "src/components/live/copy.ts",
   "src/components/reveal/Reveal.marks.test.tsx",

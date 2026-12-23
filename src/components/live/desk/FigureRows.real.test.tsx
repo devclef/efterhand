@@ -60,19 +60,16 @@ const panel = (overrides: Partial<ReceiptPanelProps> = {}) =>
   );
 
 describe("FigureRows with no figures to offer", () => {
-  it("demo mode links to the demo persona letters", () => {
+  it("demo mode shows its plain no-figures line with no link", () => {
     const html = figureRows();
-    expect(html).toContain('href="/demo"');
-    expect(html).toContain(LIVE_COPY.figuresNoneLink);
+    expect(html).toContain(LIVE_COPY.figuresNoneAvailable);
+    expect(html).not.toContain("<a");
   });
 
   it("real mode shows the plain no-figures line with no link", () => {
     const html = figureRows({ real: true });
     expect(html).toContain(REAL_COPY.figuresNoneAvailable);
     expect(html).not.toContain("<a");
-    expect(html).not.toContain('href="/demo"');
-    expect(html).not.toContain(LIVE_COPY.figuresNoneLink);
-    expect(html).not.toContain("{link}");
   });
 
   it("the receipt card passes real mode through to the figure rows", () => {
@@ -81,8 +78,8 @@ describe("FigureRows with no figures to offer", () => {
     expect(html).not.toContain('href="/demo"');
   });
 
-  it("the receipt card keeps the demo link in demo mode", () => {
-    expect(panel()).toContain('href="/demo"');
+  it("the receipt card shows the demo line in demo mode", () => {
+    expect(panel()).toContain(LIVE_COPY.figuresNoneAvailable);
   });
 });
 

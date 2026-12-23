@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import paper from "@/components/ui/paper.module.css";
-import { DEMO_COPY } from "@/components/demo/copy";
+import { UI_COPY } from "@/components/ui/copy";
 import { REVEAL_COPY } from "./copy";
 import { LIVE_COPY } from "@/components/live/copy";
 import styles from "./reveal.module.css";
@@ -28,13 +28,11 @@ import styles from "./reveal.module.css";
  *
  * Retry vs back:
  *   - `unreachable` is transient, so it offers "Try again" (dispatches `START`,
- *     which the reducer accepts in the `unreachable` state) alongside the link
- *     back to the demo letters.
- *   - every other kind is terminal: the only honest next step is to go back and
- *     choose another demo letter, so only the "back to the demo letters" link
- *     is shown. The copy for each already names that action (R15.4).
+ *     which the reducer accepts in the `unreachable` state) alongside the links.
+ *   - every other kind is terminal, so only the links are shown: the home page,
+ *     which the copy for each names (R15.4), and /seal.
  *
- * Every string comes from copy.ts here or the demo copy module; no inline
+ * Every string comes from copy.ts here or the live and ui copy; no inline
  * literal lives in this component (R15.1).
  */
 
@@ -85,7 +83,10 @@ export function FlowError({ kind, onRetry }: FlowErrorProps) {
         </button>
       ) : null}
       <p>
-        <Link href="/demo">{DEMO_COPY.backToDemo}</Link>
+        <Link href="/">{UI_COPY.branded.homeLink}</Link>
+      </p>
+      <p>
+        <Link href="/seal">{UI_COPY.branded.sealLink}</Link>
       </p>
     </section>
   );

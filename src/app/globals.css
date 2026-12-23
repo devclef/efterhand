@@ -219,9 +219,8 @@ hr {
 
 /*
  * Below 1440 px the Ghost's body starts closer to the text column. Keep the
- * first headline line clear of it and keep the calls to action and the quiet
- * real-seal link above the Soil at 1280x800 and 1366x768. At 1440x900 the
- * larger type and the regular 1.5rem rhythm already clear both.
+ * first headline line clear of it and keep the calls to action above
+ * the Soil at 1280x800 and 1366x768. At 1440x900 the larger type and the regular 1.5rem rhythm already clear both.
  */
 @media (min-width: 900px) and (max-width: 1439px) {
   section[data-landing-hero] {
@@ -236,14 +235,14 @@ hr {
 /*
  * Below 900 px the Ghost is hidden, but the landing backdrop still renders
  * through the narrow column. Anchor it to the Scene's top so the Soil stays at
- * its designed viewport position instead of following the hero's height (the
- * quiet real-seal link makes the hero taller). Below 380 px the Soil then lies
- * under the envelope and the calls to action follow it in the normal flow.
+ * its designed viewport position instead of following the hero's height.
+ * Below 380 px the Soil then lies under the envelope and the calls to action
+ * follow it in the normal flow.
  *
  * From 380 px to 599 px the Soil at 69vh would fall between the envelope and
  * the calls to action (582..650 px at 390x844). Placing the buttons below it
  * left a 112 px band under the envelope (PH2, limit 64 px). Instead the calls
- * to action and the quiet real-seal link stay in the normal flow under the
+ * to action stay in the normal flow under the
  * envelope (spec 21 R6.3: envelope above the buttons), and the backdrop is
  * anchored to the hero's bottom so the Soil sits 1rem under the last control.
  * The hero's bottom padding reserves the Soil band plus 1rem on each side, so

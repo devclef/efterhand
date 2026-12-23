@@ -183,7 +183,7 @@ describe("X1.5: WriteForm keys by section", () => {
   });
 });
 
-describe("X1.6: no Demo 1 or Demo 2 in Our_Copy on /demo/live and /demo", () => {
+describe("X1.6: no Demo 1 or Demo 2 in Our_Copy on /demo/live", () => {
   const copyModules: Record<string, unknown> = {
     LIVE_COPY,
     REAL_COPY,

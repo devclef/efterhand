@@ -111,10 +111,6 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 
-  it("holds the Demo_Index card link", () => {
-    expect(DEMO_COPY.openLetterFor).toBe("Open {name}'s letter");
-  });
-
   it("holds the close line, close link, close note and restart", () => {
     expect(CEREMONY_COPY.closeLine).toBe(
       "What you remembered sits beside the record. What lies between them is yours to read.",

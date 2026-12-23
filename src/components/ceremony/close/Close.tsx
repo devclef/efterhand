@@ -8,8 +8,7 @@
 // - `persona`: the judge's closing items, in order: a heading, the Demo_2_On
 //   link to /demo/live (only while demo2On), a small note, and "Start over" to
 //   the same persona. Every string comes from CEREMONY_COPY (R15.1).
-// - `live`: the spec 06 R18.6 note and link, rendered unchanged by
-//   LiveLockNote (R15.6, R17.11).
+// - `live`: the spec 06 R18.6 note, rendered by LiveLockNote (R15.6, R17.11).
 //
 // Every link is at least 44 px tall and keyboard reachable with a focus ring
 // (R15.4, R19.6).
@@ -30,11 +29,7 @@ export type CloseProps =
        */
       hasFigures?: boolean;
     }
-  | {
-      kind: "live";
-      /** True when the letter holds at least one official figure (spec 06). */
-      hasFigures?: boolean;
-    }
+  | { kind: "live" }
   | { kind: "real" };
 
 /** Where the Demo_2_On link leads: the passkey demo's seal page. */
@@ -47,7 +42,7 @@ export function startOverHref(personaKey: string): string {
 
 export function Close(props: CloseProps) {
   if (props.kind === "live") {
-    return <LiveLockNote hasOfficialFigures={props.hasFigures === true} />;
+    return <LiveLockNote />;
   }
   if (props.kind === "real") {
     // A Real_Letter gets no close: no 30-second note and no demo links (spec 08, R24.11).

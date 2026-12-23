@@ -8,7 +8,7 @@
  * (neutrality.md): no party, policy, candidate or judgement, and each sentence
  * reads the same to any reader. Warnings about a lost passkey or key stay plain.
  *
- * `{name}` marks a value filled in at render time. The Demo_Index entry sits in
+ * `{name}` marks a value filled in at render time. The "Demo" label sits in
  * src/components/demo/copy.ts, not here.
  *
  * Hard constraints checked by copy.test.ts: no "!", no sentence over 25 words,
@@ -40,9 +40,7 @@ export const LIVE_COPY = {
   figuresHint: "Choose up to {max}.",
   /** Shown instead of any range when no figure can be sealed (A4.1). */
   figuresNoneAvailable:
-    "No figure can be sealed right now. Try again later, or {link}.",
-  /** The text of the `{link}` in figuresNoneAvailable; it links to /demo. */
-  figuresNoneLink: "open a persona letter in the demo",
+    "No figure can be sealed right now. Try again later.",
   /** The singular hint, used when the stated maximum is 1 (A4.3). */
   figuresHintOne: "You can choose 1.",
   figuresTooManyOne: "Choose no more than 1 figure.",
@@ -139,7 +137,7 @@ export const LIVE_COPY = {
   /** The field message while no Backup_Choice is selected (P7.2). */
   backupChoiceUnchosen: "Choose one option for the backup key first.",
   unavailable:
-    "Sealing your own letter is not available on this server. Go back to the demo.",
+    "Sealing your own letter is not available on this server. Go back to the home page.",
   cannotLockTitle: "This device cannot lock a letter with a passkey",
   cannotLockBody:
     "Your letter has not been sealed, and none of its text was sent to Revenant. Seal it with a backup key instead.",
@@ -150,7 +148,7 @@ export const LIVE_COPY = {
   passkeyDeleteNote:
     'If your device created a passkey named "Revenant demo", you can delete it from your passkey manager.',
   fallbackButton: "Seal with a backup key instead",
-  backToDemo: "Back to the demo",
+  backToHome: "Back to the home page",
   cancelledTitle: "Nothing was sealed",
   cancelledBody:
     "You closed the prompt, or it timed out. Your letter is still here.",
@@ -212,9 +210,6 @@ export const LIVE_COPY = {
   sealedOn: "Sealed on {sealedAt}",
   /** The Close note after a live letter's reveal. */
   lockNote: "This letter was locked for 30 seconds.",
-  /** Shown with the link only when the letter holds official figures. */
-  lockNoteComparison: "For a longer comparison, open a persona letter.",
-  lockNoteLink: "Open a persona letter",
   /** Heading of the /l/[id] not-found page. */
   letterNotFoundTitle: "No letter here",
 

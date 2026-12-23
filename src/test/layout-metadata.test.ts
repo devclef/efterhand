@@ -61,14 +61,14 @@ describe("root layout metadata", () => {
   it("resolves Open Graph url and image to absolute URLs on APP_ORIGIN", async () => {
     process.env[ORIGIN_ENV] = "https://revenant.devclef.se";
     const meta = await loadMetadata();
-    const og = pageMetadata({ title: "Demo", description: "d" }, "/demo")
+    const og = pageMetadata({ title: "Seal", description: "d" }, "/seal")
       .openGraph;
     const base = meta.metadataBase as URL;
 
     const url = new URL(og?.url as string, base).href;
     const image = new URL((og?.images as string[])[0], base).href;
 
-    expect(url).toBe("https://revenant.devclef.se/demo");
+    expect(url).toBe("https://revenant.devclef.se/seal");
     expect(image.startsWith("https://revenant.devclef.se/")).toBe(true);
     expect(image).toBe("https://revenant.devclef.se/opengraph-image");
   });

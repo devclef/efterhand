@@ -94,9 +94,7 @@ describe("Property 5: the picker never states a zero limit", () => {
           expect(html).toContain(LIVE_COPY.figuresHintOne);
           expect(html).not.toContain("between 1 and");
         } else if (max === 0) {
-          expect(html).toContain(
-            LIVE_COPY.figuresNoneAvailable.split("{link}")[0],
-          );
+          expect(html).toContain(LIVE_COPY.figuresNoneAvailable);
           expect(html).not.toContain(LIVE_COPY.figuresHintOne);
           expect(html).not.toContain("between 1 and");
           expect(html).not.toContain("no more than");
@@ -121,12 +119,11 @@ describe("Property 5: the picker never states a zero limit", () => {
 });
 
 describe("pickerHint against the picker copy", () => {
-  it("shows the none message with a link to /demo and no range", () => {
+  it("shows the none message with no link and no range", () => {
     const html = renderPicker(0);
 
     expect(html).toContain("No figure can be sealed right now.");
-    expect(html).toContain('href="/demo"');
-    expect(html).toContain(LIVE_COPY.figuresNoneLink);
+    expect(html).not.toContain("<a");
     expect(html).not.toContain("between");
   });
 });

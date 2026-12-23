@@ -9,8 +9,6 @@ import {
   WALK_MATRIX,
   matrixRun,
   matrixShotNames,
-  TAMPER_MATRIX,
-  tamperShotNames,
   walkEnabled,
 } from "./live-walk-matrix";
 
@@ -172,40 +170,11 @@ describe("live-walk.test.ts with WALK unset", () => {
   }, 240_000);
 });
 
-describe("TAMPER_MATRIX (persona tamper runs)", () => {
-  it("has four runs: both widths, motion on and reduced", () => {
-    expect(TAMPER_MATRIX.map((e) => [e.width, e.reduced])).toEqual([
-      [1440, false],
-      [1440, true],
-      [390, false],
-      [390, true],
-    ]);
-  });
-
-  it("gives every run a unique id", () => {
-    const ids = TAMPER_MATRIX.map((e) => e.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("names one tamper Step_Shot, numbered 19 and with -reduced when reduced", () => {
-    expect(tamperShotNames(TAMPER_MATRIX[0])).toEqual([
-      "live-19-tamper-1440x900.png",
-    ]);
-    expect(tamperShotNames(TAMPER_MATRIX[1])).toEqual([
-      "live-19-tamper-1440x900-reduced.png",
-    ]);
-    expect(tamperShotNames(TAMPER_MATRIX[3])).toEqual([
-      "live-19-tamper-390x844-reduced.png",
-    ]);
-  });
-});
-
-describe("full walk plan includes the new steps", () => {
-  it("lists press-held, setting and tamper in the Step_Shot names", () => {
+describe("full walk plan includes the press steps", () => {
+  it("lists press-held and setting in the Step_Shot names", () => {
     const names = matrixShotNames(WALK_MATRIX[0]);
     expect(names.some((n) => n.includes("-press-held-"))).toBe(true);
     expect(names.some((n) => n.includes("-setting-"))).toBe(true);
-    expect(names.some((n) => n.includes("-tamper-"))).toBe(true);
   });
 });
 
@@ -243,7 +212,7 @@ describe("KEYBOARD_MATRIX_ENTRY (the keyboard seal run, Q1.3)", () => {
 });
 
 describe("Step_Shot numbering in the matrix (Q1.3)", () => {
-  it("numbers the one-figure desktop run 01 to 19 in WALK_STEP_NAMES order", () => {
+  it("numbers the one-figure desktop run 01 to 17 in WALK_STEP_NAMES order", () => {
     const entry = WALK_MATRIX.find((e) => e.id === "1440x900-one-figure");
     expect(entry).toBeDefined();
     const orders = matrixShotNames(entry!).map((name) => name.slice(0, 7));

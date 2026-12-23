@@ -16,7 +16,6 @@ export default function NotFound() {
     <BrandedPage
       heading={UI_COPY.notFound.heading}
       body={UI_COPY.notFound.body}
-      link={{ href: "/demo/live", label: UI_COPY.notFound.sealLink }}
     />
   );
 }

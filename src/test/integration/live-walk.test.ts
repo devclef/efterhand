@@ -5,9 +5,8 @@
  * virtual WebAuthn authenticator that reports PRF support. The live runs come
  * from WALK_MATRIX (each width, with no figure or one figure, motion on and
  * reduced), plus the Seal_Button and Skip_Link breaks at 1440 and one Space-key
- * run. The persona runs walk Maya's Read step and press the Tamper_Control
- * (TAMPER_MATRIX). Step_Shots are saved under `qa-shots/live-walk/`. The matrix
- * is in `live-walk-matrix.ts` and the checks are in `live-walk-helpers.ts`.
+ * run. Step_Shots are saved under `qa-shots/live-walk/`. The matrix is in
+ * `live-walk-matrix.ts` and the checks are in `live-walk-helpers.ts`.
  *
  * Product failures are not test failures. The walk records each one with its
  * step, the expected result, the observed result and the suspected file, and
@@ -26,7 +25,7 @@
  * It needs headless Chromium, so it cannot run in CI without a browser. Without
  * WALK=1 the suites are skipped and exit 0.
  */
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { chromium, type BrowserContext, type Page } from "playwright-core";
@@ -36,7 +35,6 @@ import { LIVE_COPY } from "../../components/live/copy";
 import { DESK_COPY } from "../../components/live/desk/copy";
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
 import { PRESS_COPY } from "../../components/live/press/copy";
-import { TAMPER_COPY } from "../../components/reveal/tamper/tamper-copy";
 
 import {
   BREAK_METHODS,
@@ -51,7 +49,6 @@ import {
   breakSealMinWidth,
   checkAccentButtonCount,
   checkBreakSealSize,
-  checkDemoSeals,
   checkEarlyRelease,
   checkFigureRowsNoAccent,
   checkGhostClearOfKeep,
@@ -62,28 +59,18 @@ import {
   checkPressStatusLine,
   checkQuickPressAddsNone,
   checkQuickPressNotMade,
-  checkTrackNames,
   LIVE_TRACK_NAMES,
-  PERSONA_TRACK_NAMES,
-  buildReceiptsReport,
-  checkPersonaDateStrings,
-  checkSealedForDemoLine,
-  checkWalkLetterText,
-  expectedPersonaDates,
-  FUEL_PERSONA_KEYS,
   checkRunShots,
   checkSealMarks,
   checkSealOrangeButtons,
   checkStepHeadingClearOfTopBar,
   checkStepSnapshot,
   checkStepTrackClearOfTopBar,
-  checkTamperRunNoPasskey,
   checkTestifyKinds,
   checkTopbarSlotStable,
   checkUnansweredFold,
   countPasskeyCalls,
   defectsFromChecks,
-  findSealedForDemoLine,
   missingShotDefect,
   RECORD_SHOT_PREFIX,
   recordStepResult,
@@ -96,7 +83,6 @@ import {
   type BreakMethod,
   type ClippedSample,
   type ContrastSample,
-  type DemoSeal,
   type FigureRowPaint,
   type OrangeButton,
   type PageSnapshot,
@@ -107,13 +93,10 @@ import {
   type StepCheck,
   type WalkDefect,
   type WalkStepName,
-  type PersonaDateRow,
-  type ReceiptFigureRead,
   type WalkStepResult,
 } from "./live-walk-helpers";
 import {
   KEYBOARD_MATRIX_ENTRY,
-  TAMPER_MATRIX,
   WALK_MATRIX,
   matrixRun,
   walkEnabled,
@@ -127,8 +110,6 @@ const LETTER_TEXT =
 /** The question the walk writes after pressing "Write my own". */
 const WALK_OWN_QUESTION =
   "What did you hope for the year ahead, the day you sealed this?";
-/** The persona whose seal and tamper control the walk checks (spec 13, Q1.4, A1). */
-const PERSONA_KEY = "us-maya";
 /** A fixed wait for the 30-second demo lock, plus a margin. */
 const LOCK_WAIT_MS = 31_000;
 const STEP_TIMEOUT_MS = 30_000;
@@ -142,8 +123,8 @@ const HOLD_MS = 2_500;
 const SEAL_HOLD_WAIT_MS = SEAL_PRESS_HOLD_MS + 200;
 /** Folder for the Step_Shots of the walk. Git-ignored. */
 const LIVE_WALK_SHOTS = path.resolve("qa-shots", "live-walk");
-/** Q1.4 pages: each one must show its seal in the server HTML with JavaScript off. */
-const NO_JS_PATHS = ["/", "/demo", `/demo/personas/${PERSONA_KEY}`] as const;
+/** Q1.4 page: it must show its seal in the server HTML with JavaScript off. */
+const NO_JS_PATHS = ["/"] as const;
 
 type Cdp = Awaited<ReturnType<BrowserContext["newCDPSession"]>>;
 
@@ -161,7 +142,7 @@ type WalkContext = {
  */
 type WalkAction = (ctx: WalkContext, checks: StepCheck[]) => Promise<string>;
 
-/** One run: the width, motion, figure, break method, keyboard flag and persona flag. */
+/** One run: the width, motion, figure, break method and keyboard flag. */
 type WalkRun = {
   size: { width: number; height: number };
   reduced: boolean;
@@ -170,8 +151,6 @@ type WalkRun = {
   method: BreakMethod;
   /** True for the keyboard run: the seal is pressed with Space. */
   keyboard: boolean;
-  /** True for the persona runs: no letter, no passkey, the Read step and Tamper_Control. */
-  persona: boolean;
 };
 
 /**
@@ -676,7 +655,7 @@ function reportRun(
     ...notes,
   ];
   const reachedNote = `Stages reached: ${walk.reached.join(", ") || "none"}.`;
-  const header = `Run: ${runLabel(run)}${run.persona ? " (persona)" : ""}. ${reachedNote}`;
+  const header = `Run: ${runLabel(run)}. ${reachedNote}`;
   console.log(
     [
       "For task 19 (product findings. The walk does not fail on these.)",
@@ -908,10 +887,8 @@ async function readBreakSealBox(page: Page): Promise<BoxRect | null> {
 }
 
 /**
- * Q1.4 and U9. Loads `/`, `/demo`, the persona page and the walk's `/l/<id>` with
- * JavaScript disabled, then checks the seal markers in the HTML. Then, with
- * JavaScript on, measures the persona seals on `/demo` (U9). Runs after a live
- * walk, at the same viewport.
+ * Q1.4. Loads `/` and the walk's `/l/<id>` with JavaScript disabled, then checks
+ * the seal markers in the HTML. Runs after a live walk, at the same viewport.
  */
 async function checkSealPages(
   size: { width: number; height: number },
@@ -959,32 +936,6 @@ async function checkSealPages(
       }
     } finally {
       await noJs.close();
-    }
-
-    const withJs = await browser.newContext({ viewport: size });
-    try {
-      const page = await withJs.newPage();
-      await page.goto(`${BASE_URL}/demo`, {
-        waitUntil: "load",
-        timeout: STEP_TIMEOUT_MS,
-      });
-      const seals = (await page.evaluate(() =>
-        Array.from(
-          document.querySelectorAll<SVGSVGElement>("svg[data-seal-hash]"),
-        ).map((svg) => ({
-          width: svg.getBoundingClientRect().width,
-          coarse: svg.getAttribute("data-coarse"),
-        })),
-      )) as DemoSeal[];
-      checks.push(checkDemoSeals(seals));
-    } catch (error) {
-      checks.push({
-        ok: false,
-        expected: "U9: the persona seals on /demo are measured",
-        message: `FAIL /demo: ${errorMessage(error)}`,
-      });
-    } finally {
-      await withJs.close();
     }
   } finally {
     await browser.close();
@@ -1087,8 +1038,8 @@ async function runWalk(
           const snapshot = await readPage(ctx, fresh);
           checks.push(
             ...checkStepSnapshot(stage.step, snapshot, {
-              letterText: run.persona ? undefined : LETTER_TEXT,
-              track: run.persona ? PERSONA_TRACK_NAMES : LIVE_TRACK_NAMES,
+              letterText: LETTER_TEXT,
+              track: LIVE_TRACK_NAMES,
             }),
           );
           // Q1.2 and Q1.4 layout rules, read on every step change. A rule whose
@@ -1643,78 +1594,12 @@ function liveStages(run: WalkRun): StageAction[] {
   ];
 }
 
-/**
- * The persona stages (A1). Persona-read opens Maya's letter, answers each
- * question, breaks the seal and waits for the Tamper_Control on the Read step.
- * Tamper presses the control and checks that no passkey prompt was made.
- */
-function personaStages(): StageAction[] {
-  return [
-    {
-      step: "persona-read",
-      act: async (c) => {
-        await c.page.goto(`${BASE_URL}/demo/personas/${PERSONA_KEY}`);
-        const tamper = c.page.getByRole("button", {
-          name: TAMPER_COPY.button,
-          exact: true,
-        });
-        const advance = c.page
-          .getByRole("button", {
-            name: /^(see the receipts|next|continue|close)$/i,
-          })
-          .first();
-        const counters: (string | null)[] = [];
-        for (let guard = 0; guard < 12; guard += 1) {
-          if (
-            (await tamper.count()) > 0 &&
-            (await tamper.first().isVisible())
-          ) {
-            return "Read step reached. Tamper_Control visible.";
-          }
-          const stage = await currentStage(c.page);
-          if (stage === "recall") {
-            await answerEveryQuestion(c, counters);
-          } else if (stage === "marks") {
-            await breakSeal(c, "button");
-          } else if ((await advance.count()) > 0) {
-            await advance.click();
-            await c.page.waitForTimeout(300);
-          } else {
-            await c.page.waitForTimeout(300);
-          }
-        }
-        throw new Error(
-          "The Tamper_Control was not reached on the persona page.",
-        );
-      },
-    },
-    {
-      step: "tamper",
-      act: async (c, checks) => {
-        const tamper = c.page.getByRole("button", {
-          name: TAMPER_COPY.button,
-          exact: true,
-        });
-        // A1: opening the Tamper_Control makes no passkey prompt, before or after the press.
-        checks.push(checkTamperRunNoPasskey(await readPasskeyCounts(c.page)));
-        await tamper.first().click();
-        await c.page
-          .locator("[data-tamper-result]")
-          .waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
-        checks.push(checkTamperRunNoPasskey(await readPasskeyCounts(c.page)));
-        return "Tamper_Control pressed and its result shown.";
-      },
-    },
-  ];
-}
-
 /** Every live run: the eight WALK_MATRIX entries, the Seal_Button and Skip_Link breaks at each width, and the Space-key run. */
 const LIVE_RUNS: readonly WalkRun[] = [
   ...WALK_MATRIX.map((entry) => ({
     ...matrixRun(entry),
     method: "hold" as BreakMethod,
     keyboard: false,
-    persona: false,
   })),
   ...WALK_SIZES.flatMap((size) =>
     BREAK_METHODS.filter((method) => method !== "hold").map((method) => ({
@@ -1723,8 +1608,7 @@ const LIVE_RUNS: readonly WalkRun[] = [
       figure: false,
       method,
       keyboard: false,
-      persona: false,
-    })),
+      })),
   ),
   {
     size: {
@@ -1735,7 +1619,6 @@ const LIVE_RUNS: readonly WalkRun[] = [
     figure: false,
     method: "hold",
     keyboard: true,
-    persona: false,
   },
 ];
 
@@ -1749,16 +1632,6 @@ function trackDefects(walk: WalkResult): string[] {
       ),
     );
 }
-
-/** Every persona run: each width, with motion on and reduced (TAMPER_MATRIX). */
-const PERSONA_RUNS: readonly WalkRun[] = TAMPER_MATRIX.map((entry) => ({
-  size: { width: entry.width, height: entry.height },
-  reduced: entry.reduced,
-  figure: false,
-  method: "hold" as BreakMethod,
-  keyboard: false,
-  persona: true,
-}));
 
 describe.skipIf(!walkEnabled(process.env))("live walk", () => {
   it.each(LIVE_RUNS.map((run) => [runLabel(run), run] as const))(
@@ -1782,320 +1655,3 @@ describe.skipIf(!walkEnabled(process.env))("live walk", () => {
     VIEWPORT_TIMEOUT_MS,
   );
 });
-
-describe.skipIf(!walkEnabled(process.env))("live walk: persona tamper", () => {
-  it.each(PERSONA_RUNS.map((run) => [runLabel(run), run] as const))(
-    "walks Maya's Read step and the Tamper_Control: %s",
-    async (_label, run) => {
-      const runStartMs = Date.now();
-      const walk = await runWalk(run, personaStages());
-      reportRun(run, walk, runStartMs, []);
-      expect(walk.rows.length).toBeGreaterThan(0);
-    },
-    VIEWPORT_TIMEOUT_MS,
-  );
-});
-
-/** The personas whose step tracks are walked (spec 16, 17.1), with the track each shows (2.1). */
-const TRACK_PERSONAS = [
-  { key: "us-maya", names: PERSONA_TRACK_NAMES },
-  { key: "eu-tomas", names: PERSONA_TRACK_NAMES },
-  { key: "us-priya", names: PERSONA_TRACK_NAMES.slice(0, 3) },
-] as const;
-
-/** The Step_Track names and phone line of the first visible track on the page. */
-async function readTrack(
-  page: Page,
-): Promise<{ names: string[] | null; phone: string | null }> {
-  return page.evaluate(() => {
-    const track = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-step-track]"),
-    ).find((el) => el.getClientRects().length > 0);
-    if (!track) return { names: null, phone: null };
-    const phone = track.querySelector<HTMLElement>(":scope > p");
-    return {
-      names: Array.from(track.querySelectorAll("ol > li")).map(
-        (li) => li.textContent?.trim() ?? "",
-      ),
-      phone:
-        phone && phone.getClientRects().length > 0
-          ? (phone.textContent?.trim() ?? null)
-          : null,
-    };
-  });
-}
-
-/** A persona entry from content/personas/personas.json, as far as the walk reads it. */
-type PersonaEntry = PersonaDateRow & {
-  letter_id: string;
-  metrics: { metric_id: string }[];
-};
-
-/** The persona entry for one key. Throws when the key is not in personas.json. */
-function readPersona(key: string): PersonaEntry {
-  const file = JSON.parse(
-    readFileSync(path.resolve("content/personas/personas.json"), "utf8"),
-  ) as { personas: PersonaEntry[] };
-  const row = file.personas.find((persona) => persona.key === key);
-  if (!row) throw new Error(`No persona ${key} in personas.json`);
-  return row;
-}
-
-/**
- * The UTC instant of a provenance date ("retrieved" followed by a day, short
- * month and year) as an ISO string, or null when the line has no readable date.
- */
-function retrievedIso(text: string): string | null {
-  const match = /retrieved\s+(\d{1,2}\s+[A-Za-z]+\.?\s+\d{4})/.exec(text);
-  if (!match) return null;
-  const ms = Date.parse(`${match[1].replace(/\.$/, "")} UTC`);
-  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
-}
-
-/**
- * The `sealedAt` the server serves for a persona letter, read from its header in
- * `GET /api/letters/<id>`. Null when the response is not openable or has no
- * readable `sealedAt`.
- */
-async function servedSealedAt(letterId: string): Promise<string | null> {
-  const response = await fetch(`${BASE_URL}/api/letters/${letterId}`);
-  if (!response.ok) return null;
-  const body = (await response.json()) as {
-    envelope?: { sealedAt?: unknown };
-  };
-  const sealedAt = body.envelope?.sealedAt;
-  return typeof sealedAt === "string" ? sealedAt : null;
-}
-
-/**
- * The receipt figures on the page, in card order, read for the receipts report.
- * `metricIds` is the persona's metric order from personas.json. The returned
- * `problems` name what could not be read, so nothing is filled in by hand.
- */
-async function readReceiptFigures(
-  page: Page,
-  metricIds: readonly string[],
-): Promise<{ figures: ReceiptFigureRead[]; problems: string[] }> {
-  const cards = (await page.evaluate(() =>
-    Array.from(document.querySelectorAll("[data-receipt-card]")).map(
-      (card) => {
-        const row = (role: "then" | "now") => {
-          const el = card.querySelector(`[data-receipt-row="${role}"]`);
-          if (!el) return null;
-          return {
-            value:
-              el.querySelector("[data-role]")?.textContent?.trim() ?? "",
-            period:
-              el.querySelector('[class*="period"]')?.textContent?.trim() ?? "",
-            text: el.textContent ?? "",
-          };
-        };
-        return { then: row("then"), now: row("now") };
-      },
-    ),
-  )) as {
-    then: { value: string; period: string; text: string } | null;
-    now: { value: string; period: string; text: string } | null;
-  }[];
-
-  const problems: string[] = [];
-  if (cards.length !== metricIds.length) {
-    problems.push(
-      `${cards.length} receipt card(s) on the receipts step, expected ${metricIds.length}`,
-    );
-  }
-  const figures: ReceiptFigureRead[] = [];
-  cards.forEach((card, index) => {
-    const metricId = metricIds[index] ?? `card-${index + 1}`;
-    if (!card.then || !card.now) {
-      problems.push(`${metricId}: the Then or Now row is not on the page`);
-      return;
-    }
-    const thenAt = retrievedIso(card.then.text);
-    const nowAt = retrievedIso(card.now.text);
-    if (!thenAt || !nowAt) {
-      problems.push(`${metricId}: a retrieved date could not be read`);
-      return;
-    }
-    figures.push({
-      metricId,
-      then: { value: card.then.value, period: card.then.period, retrievedAt: thenAt },
-      atOpening: { value: card.now.value, period: card.now.period, retrievedAt: nowAt },
-    });
-  });
-  return { figures, problems };
-}
-
-/** What one persona walk from Remember to its last step found. */
-type PersonaTrackResult = {
-  /** One line per stage: its Step_Track check. */
-  seen: string[];
-  /** Failures the test asserts: Step_Track, persona dates, stale letter text and the sealed-for-demo line. */
-  failures: string[];
-  /** Product findings from the step-1 helpers at each stop. Reported, not asserted. */
-  findings: string[];
-  /** The receipts report lines for a fuel persona. */
-  report: string[];
-  /** True when the walk reached the last step: the figures or close stage, or the Read step of a letter with no figures. */
-  reachedLast: boolean;
-};
-
-/**
- * Walks one persona page from Remember to its last step. At each stage it reads
- * the Step_Track, runs the step-1 text checks on the page text, and on the
- * receipts step of a fuel persona reads the figures into the report builder.
- * A stage's date checks run at the Remember stop, the only stop where the copy
- * that carries the dates is confirmed (intro, memory line and opening date).
- */
-async function walkPersonaTrack(
-  page: Page,
-  key: string,
-  expected: readonly string[],
-): Promise<PersonaTrackResult> {
-  const row = readPersona(key);
-  const isFuel = FUEL_PERSONA_KEYS.has(key);
-  await page.goto(`${BASE_URL}/demo/personas/${key}`);
-  await page
-    .locator('[data-ceremony="recall"]')
-    .waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
-  const seen: string[] = [];
-  const failures: string[] = [];
-  const findings: string[] = [];
-  const report: string[] = [];
-  let reachedLast = false;
-  let last = "";
-  let sealedLine: string | null = null;
-  for (let guard = 0; guard < 30; guard += 1) {
-    await page.waitForTimeout(SETTLE_MS);
-    const stage = await currentStage(page);
-    if (stage !== last) {
-      const track = await readTrack(page);
-      const check = checkTrackNames(track.names, track.phone, expected);
-      seen.push(`${stage}: ${check.message}`);
-      if (!check.ok) failures.push(`${key} ${stage}: ${check.message}`);
-
-      const bodyText = await page.evaluate(() => document.body.innerText);
-      const stale = checkWalkLetterText([bodyText], `${key} ${stage}`);
-      if (!stale.ok) {
-        failures.push(stale.message);
-        findings.push(stale.message);
-      }
-      if (sealedLine === null) sealedLine = findSealedForDemoLine(bodyText);
-
-      if (stage === "recall") {
-        const dates = checkPersonaDateStrings(
-          expectedPersonaDates(row),
-          bodyText,
-          { written: true, memory: isFuel, opening: true },
-        );
-        if (!dates.ok) {
-          failures.push(dates.message);
-          findings.push(dates.message);
-        }
-      }
-      if (stage === "figures" && isFuel) {
-        const receipts = await readReceiptFigures(
-          page,
-          row.metrics.map((metric) => metric.metric_id),
-        );
-        findings.push(...receipts.problems.map((problem) => `${key} receipts: ${problem}`));
-        try {
-          report.push(...buildReceiptsReport(key, receipts.figures).lines);
-        } catch (error) {
-          findings.push(`${key} receipts: ${errorMessage(error)}`);
-        }
-      }
-      last = stage;
-    }
-    if (stage === "figures" || stage === "close") {
-      reachedLast = true;
-      break;
-    }
-    if (stage === "recall") {
-      const recall = page.locator('[data-ceremony="recall"]');
-      const decimal = recall.locator('input[inputmode="decimal"]').first();
-      if ((await decimal.count()) > 0 && !(await decimal.inputValue()).trim()) {
-        await decimal.fill("3");
-      }
-      const text = recall.locator("textarea").first();
-      if ((await text.count()) > 0 && !(await text.inputValue()).trim()) {
-        await text.fill("Walk answer");
-      }
-      await recall
-        .getByRole("button", {
-          name: /^(next question|record my answers|break the seal)$/i,
-        })
-        .first()
-        .click();
-    } else if (stage === "marks") {
-      await page.locator("[data-seal-button]").first().click();
-    } else if (stage === "letter") {
-      const next = page.locator('[data-advance="figures"]');
-      // A letter with no figures ends on the Read step. Only Priya has no figures,
-      // so a fuel persona with no advance control has not reached its last step.
-      if ((await next.count()) === 0) {
-        reachedLast = !isFuel;
-        break;
-      }
-      await next.first().click();
-    }
-  }
-  const sealed = checkSealedForDemoLine(
-    sealedLine,
-    await servedSealedAt(row.letter_id),
-  );
-  if (!sealed.ok) {
-    failures.push(`${key} sealed line: ${sealed.message}`);
-    findings.push(`${key} sealed line: ${sealed.message}`);
-  }
-  return { seen, failures, findings, report, reachedLast };
-}
-
-describe.skipIf(!walkEnabled(process.env))(
-  "live walk: persona step tracks (spec 16, 17.1)",
-  () => {
-    it.each(
-      TRACK_PERSONAS.flatMap((p) =>
-        WALK_SIZES.map(
-          (size) => [`${p.key} ${size.width}x${size.height}`, p, size] as const,
-        ),
-      ),
-    )(
-      "reads the step track from Remember to the last step: %s",
-      async (_label, p, size) => {
-        const browser = await chromium.launch({
-          headless: true,
-          executablePath: process.env.CHROMIUM_PATH || undefined,
-        });
-        try {
-          const context = await browser.newContext({ viewport: size });
-          const page = await context.newPage();
-          const result = await walkPersonaTrack(page, p.key, p.names);
-          const findingLines =
-            result.findings.length > 0
-              ? [
-                  "For task 19 (product findings. The walk does not fail on these.)",
-                  ...result.findings.map((line) => `- ${line}`),
-                ]
-              : [];
-          console.log(
-            [
-              `Persona track: ${p.key} ${size.width}x${size.height}`,
-              ...result.seen,
-              ...result.report,
-              ...findingLines,
-            ].join("\n"),
-          );
-          // A walk that stops before its last step fails, so a truncated walk never passes.
-          expect(result.seen.length).toBeGreaterThan(1);
-          expect(result.reachedLast).toBe(true);
-          expect(result.failures).toEqual([]);
-        } finally {
-          await browser.close();
-        }
-      },
-      VIEWPORT_TIMEOUT_MS,
-    );
-  },
-);
-

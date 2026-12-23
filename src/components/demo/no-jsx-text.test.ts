@@ -30,7 +30,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "..", "..");
 
 // The directories whose `.tsx` files render demo/ceremony markup. The ceremony
-// flow renders on the persona demo page, so its literals fall under the same
+// flow renders on `/demo/live`, so its literals fall under the same
 // R15.1 guard. `tsxFilesIn` is flat; the ceremony tree nests a `desk/`
 // subdirectory, so it is walked recursively by `tsxFilesUnder` below.
 const scannedDirs = [
@@ -73,7 +73,7 @@ function tsxFilesUnder(dir: string): string[] {
 
 const ceremonyFiles = tsxFilesUnder(ceremonyDir);
 
-// The app routes nest (`demo/personas/[key]`, `l/[id]`), so they are walked
+// The app routes nest (`demo/live`, `l/[id]`), so they are walked
 // recursively. The component folders are flat and walk the same way.
 const scannedFiles = [...scannedDirs.flatMap(tsxFilesUnder), ...ceremonyFiles];
 

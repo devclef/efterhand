@@ -130,11 +130,11 @@ describe("FigurePicker", () => {
     expect(html).not.toContain("between 1 and");
   });
 
-  it("shows the none message with a link to /demo and no list when nothing can be sealed", () => {
+  it("shows the none message with no link and no list when nothing can be sealed", () => {
     const html = render([]);
 
     expect(html).toContain("No figure can be sealed right now.");
-    expect(html).toContain('href="/demo"');
+    expect(html).not.toContain("<a");
     expect(html).not.toContain("<ul");
     expect(html).not.toContain("between 1 and");
   });

@@ -1,20 +1,20 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
-// One persona is enough: the Accent link needs a first persona, and the Ghost
-// does not depend on the persona list.
 // page.tsx imports feature-flags.ts, which imports `server-only`.
 vi.mock("server-only", () => ({}));
-
-vi.mock("@/lib/personas", () => ({
-  PERSONAS: [{ key: "us-maya", display_name: "Maya" }],
-}));
 
 import Home from "@/app/page";
 
 describe("landing Ghost in the server HTML (R9.15)", () => {
+  // The Accent link shows only while REAL_SEALING is on.
+  vi.stubEnv("REAL_SEALING", "on");
   const html = renderToStaticMarkup(createElement(Home));
+
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
 
   it("renders one Ghost, the backdrop Ghost, and no hero Ghost", () => {
     expect(html.match(/data-ghost-pit/g)).toHaveLength(1);
@@ -42,7 +42,7 @@ describe("landing Ghost in the server HTML (R9.15)", () => {
     const pitMarkup = html.slice(pitAt, pitEnd);
     expect(pitMarkup).toContain("data-landing-ghost-holds");
     expect(pitMarkup).toContain("data-landing-seal");
-    expect(pitMarkup).not.toContain('href="/demo"');
+    expect(pitMarkup).not.toContain('href="/seal"');
   });
 
   it("renders the landing seal twice in the markup, once held by the Ghost and once in the column", () => {
@@ -60,7 +60,7 @@ describe("landing Ghost in the server HTML (R9.15)", () => {
   it("places the Accent link inside the landing column, after the Ghost", () => {
     const columnAt = html.indexOf("data-landing-column");
     const pitAt = html.indexOf("data-ghost-pit");
-    const linkAt = html.indexOf('href="/demo"');
+    const linkAt = html.indexOf('href="/seal"');
     expect(columnAt).toBeGreaterThanOrEqual(0);
     expect(linkAt).toBeGreaterThan(columnAt);
     expect(linkAt).toBeGreaterThan(pitAt);

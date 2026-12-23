@@ -110,29 +110,3 @@
 .liveNote p:last-child {
   margin-bottom: 0;
 }
-
-/* Two classes (0,2,0) beat the scene's `.scene a` link colour (0,1,1). */
-.liveNote .liveNoteLink {
-  color: var(--text);
-}
-
-.liveNoteLink {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.liveNoteLink:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-
-/* Below 600 px the link is a 44 px touch target. min-height needs an inline-flex box. */
-@media (max-width: 599px) {
-  .liveNoteLink {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-}

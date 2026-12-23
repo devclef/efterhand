@@ -16,8 +16,8 @@ describe("landing copy tone and neutrality", () => {
     expect(strings.length).toBeGreaterThan(0);
   });
 
-  it("has the real seal link string", () => {
-    expect(LANDING_COPY.realSealLink).toBe("Seal a real letter");
+  it("has the primary call to action string", () => {
+    expect(LANDING_COPY.primaryCta).toBe("Seal a real letter");
     expect(strings).toContain("Seal a real letter");
   });
 

@@ -339,7 +339,7 @@ export function SealPage({ rpId, appOrigin, mode = "demo", rehearsal = false, de
     >
       {mode === "demo" ? (
         <p className={styles.backToDemo}>
-          <Link href="/demo">{LIVE_COPY.backToDemo}</Link>
+          <Link href="/">{LIVE_COPY.backToHome}</Link>
         </p>
       ) : null}
       <StageReportContext.Provider value={reportStage}>

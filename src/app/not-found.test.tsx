@@ -1,7 +1,7 @@
 // Feature: 09-demo-polish, A14 (branded not-found and error pages)
 //
 // Render tests for the app-level not-found page. It must show the 404 copy and
-// the branded body, link to /demo, and render no Soil_Canvas or crypto markup.
+// the branded body, link to / and /seal, and render no Soil_Canvas or crypto markup.
 
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -35,14 +35,10 @@ describe("app not-found page", () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
-  it("links to /demo", () => {
-    expect(html).toContain('href="/demo"');
-    expect(html).toContain(UI_COPY.branded.demoLink);
-  });
-
-  it("links to the live demo with the seal link text", () => {
-    expect(html).toContain('href="/demo/live"');
-    expect(html).toContain(UI_COPY.notFound.sealLink);
+  it("links to the home page and to /seal, and to no demo route", () => {
+    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
+    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+    expect(html).not.toContain('href="/demo');
   });
 
   it("renders the Top_Bar and not the Demo chip", () => {

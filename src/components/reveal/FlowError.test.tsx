@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FlowError, type FlowErrorKind } from "./FlowError";
 import { REVEAL_COPY } from "./copy";
 import { LIVE_COPY } from "@/components/live/copy";
-import { DEMO_COPY } from "@/components/demo/copy";
+import { UI_COPY } from "@/components/ui/copy";
 
 /**
  * Markup tests for the error view (design.md Error Handling, R7.6-R7.9).
@@ -16,10 +16,10 @@ import { DEMO_COPY } from "@/components/demo/copy";
  * - render its own distinct copy string (no two kinds share a message);
  * - render NO sealed payload field (a failed or tampered open shows nothing
  *   from the letter, R7.6-R7.9, data-integrity.md);
- * - always offer the way back to the demo letters.
+ * - always offer the home page and /seal.
  *
  * Only the transient `unreachable` kind offers a retry control; every other
- * kind is terminal and shows the back link alone.
+ * kind is terminal and shows the links alone.
  */
 
 const ALL_KINDS: FlowErrorKind[] = [
@@ -91,11 +91,18 @@ describe("FlowError markup", () => {
     }
   });
 
-  it("always offers the way back to the demo letters", () => {
+  it("always offers the home page and /seal", () => {
     for (const kind of ALL_KINDS) {
       const html = render(kind);
-      expect(html).toContain(DEMO_COPY.backToDemo);
-      expect(html).toContain('href="/demo"');
+      expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
+      expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+      expect(html).not.toContain('href="/demo');
+    }
+  });
+
+  it("names no example letter in any message", () => {
+    for (const kind of ALL_KINDS) {
+      expect(MESSAGE[kind]).not.toContain("demo letters");
     }
   });
 

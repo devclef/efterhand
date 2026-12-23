@@ -7,7 +7,7 @@ import { REVEAL_COPY } from "./copy";
 import { TAMPER_COPY } from "./tamper/tamper-copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
-import { DEMO_COPY } from "@/components/demo/copy";
+import { UI_COPY } from "@/components/ui/copy";
 import type {
   FlowState,
   Opened,
@@ -461,7 +461,7 @@ describe("OpeningFlow view selection", () => {
     ][]) {
       const html = render({ tag: "open_failed", kind });
       expect(html, `${kind} shows its copy`).toContain(esc(message));
-      expect(html).toContain(DEMO_COPY.backToDemo);
+      expect(html).toContain(UI_COPY.branded.homeLink);
       for (const needle of SEALED_PAYLOAD_STRINGS) {
         expect(html, `${kind} must not leak "${needle}"`).not.toContain(needle);
       }

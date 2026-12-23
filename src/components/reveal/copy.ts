@@ -93,7 +93,7 @@ export const REVEAL_COPY = {
 
   /** The letter record has not been placed yet (404). */
   notPlaced:
-    "This demo letter hasn't been placed yet. Try again later, or go back to the demo letters.",
+    "This demo letter hasn't been placed yet. Try again later, or go back to the home page.",
 
   /** The letter could not be reached (network, 5xx, other 4xx). */
   unreachable:
@@ -104,27 +104,27 @@ export const REVEAL_COPY = {
 
   /** The sealed hash did not match (verification_failed). */
   verificationFailed:
-    "This letter failed verification. Its contents may have changed since sealing, so they can't be trusted. Nothing from it is shown. Go back to the demo letters.",
+    "This letter failed verification. Its contents may have changed since sealing, so they can't be trusted. Nothing from it is shown. Go back to the home page.",
 
   /** The demo key did not open the letter (wrong_key). */
   wrongKey:
-    "The demo key did not open this letter. Nothing from it is shown. Go back to the demo letters and choose another.",
+    "The demo key did not open this letter. Nothing from it is shown. Go back to the home page.",
 
   /** The decrypted contents did not match their seal (tampered). */
   tampered:
-    "The sealed contents did not match their seal, so nothing from them is shown. Go back to the demo letters.",
+    "The sealed contents did not match their seal, so nothing from them is shown. Go back to the home page.",
 
   /** The letter is in a format this version can't read (unsupported_format). */
   unsupportedFormat:
-    "This letter was sealed in a format this version of Revenant can't read. Try again after the next update, or go back to the demo letters.",
+    "This letter was sealed in a format this version of Revenant can't read. Try again after the next update, or go back to the home page.",
 
   /** The letter opened but its contents are malformed (invalid_payload). */
   invalidPayload:
-    "This letter opened, but its contents are not in the expected form. Nothing from it is shown. Go back to the demo letters.",
+    "This letter opened, but its contents are not in the expected form. Nothing from it is shown. Go back to the home page.",
 
   /** The letter's record is incomplete (invalid_input). */
   invalidInput:
-    "This letter's record is incomplete, so it can't be opened. Go back to the demo letters.",
+    "This letter's record is incomplete, so it can't be opened. Go back to the home page.",
 
   // --- Recall step ---
 

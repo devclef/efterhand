@@ -10,6 +10,7 @@ import { DemoChipReportContext } from "@/components/ceremony/scene/DemoChipConte
 import { LIVE_COPY } from "@/components/live/copy";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { REVEAL_COPY } from "@/components/reveal/copy";
+import { UI_COPY } from "@/components/ui/copy";
 import { RETIRED_LETTER_IDS } from "@/lib/personas";
 
 // The effect toggle and the flow override are off unless a test turns them on.
@@ -227,11 +228,12 @@ describe("/l/[id] live flow reports the Demo chip", () => {
 });
 
 describe("/l/[id] not-found page", () => {
-  it("shows the letter-not-found copy and a link to /demo", () => {
+  it("shows the letter-not-found copy and links to / and /seal", () => {
     const markup = renderToStaticMarkup(createElement(LetterNotFound));
     expect(markup).toContain(
       LIVE_COPY.letterNotFound.replace(/'/g, "&#x27;"),
     );
-    expect(markup).toMatch(/href="\/demo"/);
+    expect(markup).toContain('href="/seal"');
+    expect(markup).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
   });
 });

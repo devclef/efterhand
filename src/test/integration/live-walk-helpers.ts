@@ -13,19 +13,11 @@ import { randomBytes } from "node:crypto";
 
 import { chromium, type Browser, type Page } from "playwright-core";
 
-import {
-  formatCalendarDate,
-  formatCalendarMonth,
-  formatLetterDate,
-  letterZoneFor,
-} from "@/components/ui/letter-date";
-
 /**
- * The nineteen steps of the walk, in order. `<step>` in a Step_Shot name is one of these.
+ * The seventeen steps of the walk, in order. `<step>` in a Step_Shot name is one of these.
  * The `write-*` steps cover the desk (occasion, receipt, failed receipt). The `seal-*`
  * steps wrap the backup choice on the Seal step, and `press-held` and `setting` come
- * after them. `persona-read` and `tamper` are the persona runs on the Read step, so
- * they follow the live walk; `tamper` is last.
+ * after them.
  */
 export const WALK_STEP_NAMES = [
   "write",
@@ -45,8 +37,6 @@ export const WALK_STEP_NAMES = [
   "letter",
   "figures",
   "close",
-  "persona-read",
-  "tamper",
 ] as const;
 
 export type WalkStepName = (typeof WALK_STEP_NAMES)[number];
@@ -301,8 +291,6 @@ export const STEP_SUSPECTED_FILES: Record<WalkStepName, string> = {
   letter: "src/components/ceremony/letter/",
   figures: "src/components/ceremony/figures/",
   close: "src/components/ceremony/close/",
-  "persona-read": "src/components/reveal/ReceiptCard.tsx",
-  tamper: "src/components/reveal/tamper/TamperControl.tsx",
 };
 
 /** One check's outcome. `expected` says what had to hold, so a defect can quote it. */
@@ -940,8 +928,8 @@ export function checkQuickPressNotMade(tag: string | null): StepCheck {
 }
 
 /**
- * The step names of spec 16, Requirement 2.1, for each track the walk reads.
- * `/demo/live` has six steps; a persona letter with figures has four.
+ * The step names of spec 16, Requirement 2.1, for the track the walk
+ * reads. `/demo/live` has six steps.
  */
 export const LIVE_TRACK_NAMES = [
   "Write",
@@ -949,12 +937,6 @@ export const LIVE_TRACK_NAMES = [
   "Wait",
   "Remember",
   "Break the seal",
-  "Receipts",
-] as const;
-export const PERSONA_TRACK_NAMES = [
-  "Remember",
-  "Break the seal",
-  "Read",
   "Receipts",
 ] as const;
 
@@ -1145,8 +1127,7 @@ export function checkSealMarks(
 /**
  * Q1.4: a page that draws a seal must have it in the server HTML, so it shows
  * with JavaScript off. The marker is `data-landing-seal` (the Landing_Seal on
- * `/`) or a `data-seal-hash` on an `svg` (the seals on `/demo`, the persona page
- * and `/l/[id]`).
+ * `/`) or a `data-seal-hash` on an `svg` (the seal on `/l/[id]`).
  */
 export function checkNoJsSeal(label: string, html: string): StepCheck {
   const expected = `Q1.4: ${label} shows a seal in the server HTML with JavaScript off`;
@@ -1196,71 +1177,6 @@ export function checkBreakSealSize(
     ok: false,
     expected,
     message: `FAIL the seal at Break the seal is ${width} px wide${inside ? "" : " and outside the viewport"}, expected at least ${minWidth} px inside the viewport`,
-  };
-}
-
-/** U9: each `/demo` persona seal is drawn at 96 CSS px. */
-export const DEMO_SEAL_SIZE = 96;
-
-/** U9: how many persona seals `/demo` draws. */
-export const DEMO_SEAL_COUNT = 3;
-
-/** One persona seal on `/demo`: its drawn width in CSS px and its `data-coarse`. */
-export type DemoSeal = { width: number; coarse: string | null };
-
-/**
- * U9: the three persona seals are each 96 CSS px wide (to within half a pixel),
- * and each has a different `data-coarse`, so they are told apart at a glance.
- */
-export function checkDemoSeals(seals: readonly DemoSeal[]): StepCheck {
-  const expected = `U9: ${DEMO_SEAL_COUNT} persona seals on /demo, each ${DEMO_SEAL_SIZE} px wide, with different data-coarse values`;
-  if (seals.length !== DEMO_SEAL_COUNT) {
-    return {
-      ok: false,
-      expected,
-      message: `FAIL /demo draws ${seals.length} seal(s), expected ${DEMO_SEAL_COUNT}`,
-    };
-  }
-  const wrongWidth = seals.filter(
-    (seal) => Math.abs(seal.width - DEMO_SEAL_SIZE) > 0.5,
-  );
-  if (wrongWidth.length > 0) {
-    return {
-      ok: false,
-      expected,
-      message: `FAIL ${wrongWidth.length} persona seal(s) on /demo not ${DEMO_SEAL_SIZE} px: ${wrongWidth
-        .map((seal) => `${seal.width} px`)
-        .join(", ")}`,
-    };
-  }
-  const coarse = seals.map((seal) => seal.coarse ?? "");
-  const distinct = new Set(coarse.filter((value) => value.length > 0));
-  if (
-    coarse.some((value) => value.length === 0) ||
-    distinct.size !== DEMO_SEAL_COUNT
-  ) {
-    return {
-      ok: false,
-      expected,
-      message: `FAIL the persona seals on /demo do not have ${DEMO_SEAL_COUNT} different data-coarse values`,
-    };
-  }
-  return { ok: true, expected, message: `PASS ${expected}` };
-}
-
-/**
- * The persona Tamper_Control run (A1, Q1.1 step `tamper`) makes no passkey
- * prompt. Any create or get call fails the run.
- */
-export function checkTamperRunNoPasskey(counts: PasskeyCounts): StepCheck {
-  const expected = "the persona tamper run makes no passkey prompt";
-  if (counts.total === 0) {
-    return { ok: true, expected, message: `PASS ${expected}` };
-  }
-  return {
-    ok: false,
-    expected,
-    message: `FAIL the persona tamper run made ${counts.total} passkey prompt(s)`,
   };
 }
 
@@ -1571,328 +1487,6 @@ export function checkTestifyKinds(input: {
     expected,
     message: `FAIL the Remember step answered ${input.authorAnswered} author question(s) and ${input.figureAnswered} figure question(s)`,
   };
-}
-
-/* ---------------------------------------------------------------------------
- * Persona walk checks (spec 18, Requirements 16.1 to 16.5). The Live_Walk reads
- * the page and passes the text it found in. These functions decide.
- * ------------------------------------------------------------------------- */
-
-/** The three persona slugs the Live_Walk visits, in walk order. */
-export const WALK_PERSONA_KEYS = ["us-maya", "eu-tomas", "us-priya"] as const;
-
-export type WalkPersonaKey = (typeof WALK_PERSONA_KEYS)[number];
-
-/** The fuel personas have a memory line and a receipts step with figures. Priya has neither. */
-export const FUEL_PERSONA_KEYS: ReadonlySet<string> = new Set([
-  "us-maya",
-  "eu-tomas",
-]);
-
-/** The fields of a Persona_List entry that the date checks read. */
-export type PersonaDateRow = {
-  key: string;
-  written_as_of: string;
-  opens_at: string;
-};
-
-/** The expected en-GB long date for a Persona_Dates value (`written_as_of` or `opens_at`). */
-export type PersonaDateExpectation = {
-  key: string;
-  /** The written-as-of date, long form (`letterDisclosure`). */
-  writtenAsOf: string;
-  /** The written-as-of month and year (the memory line, fuel personas only). */
-  memoryMonth: string;
-  /** The opening date, long form, from the date part of `opens_at` (`envelopeOpens`). */
-  opensOn: string;
-};
-
-/**
- * Format a Persona_List entry's dates with the `letter-date.ts` formatters. The
- * formatters return "" for an unreadable date, and the checks below fail on "".
- */
-export function expectedPersonaDates(
-  row: PersonaDateRow,
-): PersonaDateExpectation {
-  return {
-    key: row.key,
-    writtenAsOf: formatCalendarDate(row.written_as_of),
-    memoryMonth: formatCalendarMonth(row.written_as_of),
-    opensOn: formatLetterDate(
-      row.opens_at,
-      letterZoneFor("persona", row.opens_at, "UTC"),
-    ),
-  };
-}
-
-/** Which persona date strings a step shows. Only the flagged ones are checked. */
-export type PersonaDateSlots = {
-  written?: boolean;
-  memory?: boolean;
-  opening?: boolean;
-};
-
-/**
- * Check that a step's text contains each persona date its slots flag. A value
- * that `letter-date.ts` could not format fails, so an empty expectation never passes.
- */
-export function checkPersonaDateStrings(
-  expected: PersonaDateExpectation,
-  stepText: string,
-  shows: PersonaDateSlots,
-): StepCheck {
-  const required: { label: string; value: string }[] = [];
-  if (shows.written) {
-    required.push({ label: "written as of", value: expected.writtenAsOf });
-  }
-  if (shows.memory) {
-    required.push({ label: "memory month", value: expected.memoryMonth });
-  }
-  if (shows.opening) {
-    required.push({ label: "opens on", value: expected.opensOn });
-  }
-  const expectation = required.length
-    ? required.map((item) => `${item.label} "${item.value}"`).join(", ")
-    : "no persona date";
-  const unformatted = required.filter((item) => item.value === "");
-  if (unformatted.length > 0) {
-    return {
-      ok: false,
-      expected: expectation,
-      message: `FAIL ${expected.key}: letter-date.ts formatted no ${unformatted
-        .map((item) => item.label)
-        .join(", ")} from personas.json`,
-    };
-  }
-  const missing = required.filter((item) => !stepText.includes(item.value));
-  if (missing.length === 0) {
-    return {
-      ok: true,
-      expected: expectation,
-      message: `PASS ${expected.key} shows ${expectation}`,
-    };
-  }
-  return {
-    ok: false,
-    expected: expectation,
-    message: `FAIL ${expected.key} does not show ${missing
-      .map((item) => `${item.label} "${item.value}"`)
-      .join(", ")}`,
-  };
-}
-
-/** The approved sealed-for-demo wording (spec 18, Requirement 10.5). `{sealedAt}` is the date. */
-export const SEALED_FOR_DEMO_TEMPLATE =
-  "Sealed later, for this demo, on {sealedAt}.";
-
-/**
- * The sealed-for-demo line expected for a served header's `sealedAt`, with the
- * date in the en-GB long form (UTC, as personas are shown). Null when unreadable.
- */
-export function expectedSealedForDemoLine(sealedAt: string): string | null {
-  const date = formatLetterDate(sealedAt, { kind: "utc" });
-  return date === "" ? null : SEALED_FOR_DEMO_TEMPLATE.replace("{sealedAt}", date);
-}
-
-/**
- * Check the sealed-for-demo line on the page against the served header's
- * `sealedAt` and the approved wording. `line` is null when the page shows no such line.
- */
-export function checkSealedForDemoLine(
-  line: string | null,
-  headerSealedAt: string | null,
-): StepCheck {
-  const expected =
-    headerSealedAt === null ? null : expectedSealedForDemoLine(headerSealedAt);
-  if (expected === null) {
-    return {
-      ok: false,
-      expected: "a header sealedAt that parses",
-      message: "FAIL the served header has no readable sealedAt",
-    };
-  }
-  if (line === null) {
-    return {
-      ok: false,
-      expected: `"${expected}"`,
-      message: `FAIL no sealed-for-demo line on the page, expected "${expected}"`,
-    };
-  }
-  if (line.trim() === expected) {
-    return {
-      ok: true,
-      expected: `"${expected}"`,
-      message: `PASS sealed-for-demo line reads "${expected}"`,
-    };
-  }
-  return {
-    ok: false,
-    expected: `"${expected}"`,
-    message: `FAIL sealed-for-demo line reads "${line.trim()}", expected "${expected}"`,
-  };
-}
-
-/**
- * The sealed-for-demo line in the page text: the first line that starts with the
- * approved wording's lead-in (everything before `{sealedAt}`), trimmed. Null when
- * no line starts that way. The date is not checked here: `checkSealedForDemoLine` does that.
- */
-export function findSealedForDemoLine(bodyText: string): string | null {
-  const leadIn = SEALED_FOR_DEMO_TEMPLATE.split("{sealedAt}")[0];
-  const line = bodyText
-    .split("\n")
-    .map((text) => text.trim())
-    .find((text) => text.startsWith(leadIn));
-  return line ?? null;
-}
-
-/** Old_Persona_Date forms (spec 18 glossary). Each is matched as a whole token. */
-export const OLD_PERSONA_DATE_FORMS: readonly string[] = [
-  "2024-05-12",
-  "12 May 2024",
-  "12 May",
-  "May 2024",
-  "2024-11-05",
-  "2024-11-05T00:00:00.000Z",
-  "5 November 2024",
-  "5 Nov 2024",
-  "2024-06-09",
-  "2024-06-09T00:00:00.000Z",
-  "9 June 2024",
-  "9 Jun 2024",
-];
-
-/** Pre-reseal price strings, in the sign form and the "EUR" form the ticket uses. */
-export const PRE_RESEAL_PRICES: readonly string[] = [
-  "$3.64",
-  "$3.89",
-  "€1.79",
-  "€1.65",
-  "EUR 1.79",
-  "EUR 1.65",
-];
-
-/** Escape a literal for use inside a RegExp. */
-function escapeForRegExp(literal: string): string {
-  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Return the Old_Persona_Date forms and pre-reseal price strings found in `text`,
- * in list order. A term inside a longer number or word does not count
- * (so "15 Nov 2024" or "$3.640" do not match).
- */
-export function findStaleWalkText(text: string): string[] {
-  return [...OLD_PERSONA_DATE_FORMS, ...PRE_RESEAL_PRICES].filter((term) =>
-    new RegExp(`(?<![\\w.-])${escapeForRegExp(term)}(?![\\w-])`).test(text),
-  );
-}
-
-/**
- * Check letter text and Price_Lines (`texts`) for stale strings. `where` names
- * the step or the persona in the message, for example "us-maya letter text".
- */
-export function checkWalkLetterText(
-  texts: readonly string[],
-  where: string,
-): StepCheck {
-  const expected = "no Old_Persona_Date and no pre-reseal price string";
-  const found = new Set<string>();
-  for (const text of texts) {
-    for (const hit of findStaleWalkText(text)) found.add(hit);
-  }
-  if (found.size === 0) {
-    return {
-      ok: true,
-      expected,
-      message: `PASS ${where} has no Old_Persona_Date or pre-reseal price`,
-    };
-  }
-  return {
-    ok: false,
-    expected,
-    message: `FAIL ${where} shows ${[...found]
-      .map((term) => `"${term}"`)
-      .join(", ")}`,
-  };
-}
-
-/** One figure as the Live_Walk read it from the Receipts step. Values are already as shown. */
-export type ReceiptFigureRead = {
-  metricId: string;
-  then: { value: string; period: string; retrievedAt: string };
-  atOpening: { value: string; period: string; retrievedAt: string };
-};
-
-/** One line of the receipts report: a value and its period, for one side of one metric. */
-export type ReceiptsReportRow = {
-  metricId: string;
-  side: "then" | "at opening";
-  value: string;
-  period: string;
-};
-
-/** One "historical record, retrieved" date, read from `retrieved_at` (its date part). */
-export type ReceiptsRetrieved = {
-  metricId: string;
-  side: "then" | "at opening";
-  retrievedOn: string;
-};
-
-export type ReceiptsReport = {
-  persona: string;
-  rows: ReceiptsReportRow[];
-  retrieved: ReceiptsRetrieved[];
-  lines: string[];
-};
-
-/**
- * Build the receipts report for a fuel persona: four rows per metric (then value
- * and period, at-opening value and period) and one retrieved date per side. The
- * values are passed in as read from the page, so nothing is typed by hand.
- * Throws RangeError for a non-fuel persona or a `retrieved_at` without a date part.
- */
-export function buildReceiptsReport(
-  persona: string,
-  figures: readonly ReceiptFigureRead[],
-): ReceiptsReport {
-  if (!FUEL_PERSONA_KEYS.has(persona)) {
-    throw new RangeError(`buildReceiptsReport: ${persona} has no figures`);
-  }
-  const rows: ReceiptsReportRow[] = [];
-  const retrieved: ReceiptsRetrieved[] = [];
-  for (const figure of figures) {
-    const sides = [
-      { side: "then" as const, read: figure.then },
-      { side: "at opening" as const, read: figure.atOpening },
-    ];
-    for (const { side, read } of sides) {
-      const retrievedOn = read.retrievedAt.slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(retrievedOn)) {
-        throw new RangeError(
-          `buildReceiptsReport: retrieved_at has no date part: "${read.retrievedAt}"`,
-        );
-      }
-      rows.push({
-        metricId: figure.metricId,
-        side,
-        value: read.value,
-        period: read.period,
-      });
-      retrieved.push({ metricId: figure.metricId, side, retrievedOn });
-    }
-  }
-  const lines = [
-    ...rows.map(
-      (row) =>
-        `${persona} | ${row.metricId} | ${row.side} | ${row.value} | ${row.period}`,
-    ),
-    ...retrieved.map(
-      (item) =>
-        `${persona} | ${item.metricId} | ${item.side} | historical record, retrieved ${item.retrievedOn}`,
-    ),
-  ];
-  return { persona, rows, retrieved, lines };
 }
 
 /* ---------------------------------------------------------------------------

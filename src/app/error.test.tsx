@@ -47,6 +47,14 @@ describe("error page", () => {
     expect(html).toContain(UI_COPY.error.retry);
   });
 
+  it("offers the home page and /seal", () => {
+    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
+
+    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
+    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+    expect(html).not.toContain('href="/demo');
+  });
+
   it("never renders the error message or the digest", () => {
     const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
 

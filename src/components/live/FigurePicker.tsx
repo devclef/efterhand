@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { displayFigureValue } from "@/components/reveal/display-figure";
 import { shortNameFor } from "@/components/reveal/short-names";
 import { formatShortDate } from "@/components/ui/letter-date";
@@ -77,7 +75,7 @@ const GROUP_HEADING: Record<RegionGroup, string> = {
  *
  * A Fallback_Figure shows its own period and the retrieved date with the
  * Fallback_Note (spec 09, A1.8). With no series to offer, the picker shows the
- * none message and links to the demo, and states no range (A4.1, A4.2).
+ * none message and states no range (A4.1, A4.2).
  *
  * Controlled component: the parent owns the selection. Unchecked boxes are
  * disabled once the limit is reached, so the picker never holds more than the
@@ -95,18 +93,10 @@ export function FigurePicker({
   const hint = pickerHint(limit);
 
   if (hint.key === "none") {
-    const [before = "", after = ""] =
-      LIVE_COPY.figuresNoneAvailable.split("{link}");
     return (
       <fieldset className={styles.figures} data-card="live-figures">
         <legend className={styles.legend}>{LIVE_COPY.figuresLegend}</legend>
-        <p className={styles.hint}>
-          {before}
-          <Link href="/demo" className={styles.lockNoteLink}>
-            {LIVE_COPY.figuresNoneLink}
-          </Link>
-          {after}
-        </p>
+        <p className={styles.hint}>{LIVE_COPY.figuresNoneAvailable}</p>
       </fieldset>
     );
   }

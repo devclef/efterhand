@@ -129,7 +129,7 @@ const FORBIDDEN_VISIBLE = [
   /(?<!\d)30(?: seconds|-second)/i,
 ];
 const FORBIDDEN_MARKUP = [
-  'href="/demo"',
+  LIVE_COPY.backToHome,
   "data-demo-label",
   "data-live-rehearsal",
   LIVE_COPY.backupChoiceSkipHelp,
