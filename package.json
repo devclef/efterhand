@@ -47,7 +47,7 @@
     "eslint-config-next": "15.5.28",
     "playwright-core": "1.64.0-alpha-1790635538000",
     "typescript": "5.9.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   },
   "allowScripts": {
     "unrs-resolver": true,
