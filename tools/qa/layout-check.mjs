@@ -4733,12 +4733,6 @@ export function accentFailures(buttons) {
 
 // --- Browser reads ----------------------------------------------------------
 
-const Q11_RECT = (el) => {
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
-};
-
 const S1_READ = () => {
   const root = document.querySelector("[data-step-track]");
   if (!root) return null;
@@ -5635,7 +5629,7 @@ export function t21Failures({ order }) {
 }
 
 // R1.2: the letter column centre within 8 px of the Scene_Frame centre, at least 600 px wide.
-export function r12Failures({ column, frame, w, shiftPx }) {
+export function r12Failures({ column, frame, shiftPx }) {
   if (!column) return ["R1.2 no [data-letter-stage] to measure"];
   const out = [];
   if (!frame) out.push("R1.2 no [data-scene-frame] to centre against");
@@ -5746,8 +5740,6 @@ export function d1Failures({ wordmarkLeft, card, personaCard, scrollWidth, clien
 }
 
 // --- Browser reads, part 2 --------------------------------------------------
-
-const Q11_TEXT = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 const W2_READ = () => {
   const pick = (el) => {
@@ -6143,7 +6135,7 @@ async function checkOpeningRows(browser, base, p, size, rep, required) {
       if ((await show.count()) > 0) await show.click().catch(() => {});
       await sleep(1500);
       const r = await page.evaluate(R_READ);
-      report(ctx, r.column && !r.frame ? missingRow("R1.2", "letter-column", "no [data-scene-frame] to centre against") : verdictRow("R1.2", "letter-column", r.column ? r12Failures({ column: r.column, frame: r.frame, w: r.w, shiftPx: null }) : ["R1.2 no [data-letter-stage] to measure"], `column=${r.column ? num(r.column.width, 0) : "n/a"}px viewport=${ctx.size}`, "letter column centred on the Scene_Frame and at least 600 px wide"));
+      report(ctx, r.column && !r.frame ? missingRow("R1.2", "letter-column", "no [data-scene-frame] to centre against") : verdictRow("R1.2", "letter-column", r.column ? r12Failures({ column: r.column, frame: r.frame, shiftPx: null }) : ["R1.2 no [data-letter-stage] to measure"], `column=${r.column ? num(r.column.width, 0) : "n/a"}px viewport=${ctx.size}`, "letter column centred on the Scene_Frame and at least 600 px wide"));
       if (r.lines.length === 0) report(ctx, missingRow("R2.2", "crease-lines", "no [data-letter-text]"));
       else report(ctx, verdictRow("R2.2", "crease-lines", r22Failures({ creases: r.creases, lines: r.lines }), `creases=${r.creases.length} lines=${r.lines.length} viewport=${ctx.size}`, "no [data-crease] meets a letter line"));
       report(ctx, r.controls.length ? verdictRow("R3", "reveal-actions", r3Failures({ controls: r.controls }), `controls=${r.controls.length} viewport=${ctx.size}`, "two outlined white controls, 1px border at 3:1 against their surface") : missingRow("R3", "reveal-actions", "no reveal action buttons"));
