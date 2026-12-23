@@ -9,8 +9,6 @@
 //
 // The old-transition half of the property is pinned by the unchanged
 // opening-machine.test.ts and opening-machine.property.test.ts suites.
-//
-// Validates R17.3, R17.8, R17.14.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";

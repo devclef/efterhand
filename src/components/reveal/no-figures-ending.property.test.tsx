@@ -6,8 +6,6 @@
 // The rendered Reveal holds no "then and now" heading, no Receipt_Card, no
 // Number_Line, no figures heading and no "See the receipts" or "See the numbers"
 // control, and it makes no figures request.
-//
-// Validates spec 11 L5.1, L5.3, L5.4 and L5.5.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

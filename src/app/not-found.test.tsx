@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
+// Branded not-found and error pages
 //
 // Render tests for the app-level not-found page. It must show the 404 copy and
 // the branded body, link to / and /seal, and render no Soil_Canvas or crypto markup.

@@ -20,7 +20,7 @@
  *                           envelope Stage carries the "Bringing the letter into
  *                           the light." statement (`loading`), the key step
  *                           (`awaiting_key`) and the "Checking the seal."
- *                           statement (`openable` / `unlocking`). There is no pick-up step (spec 10 C1):
+ *                           statement (`openable` / `unlocking`). There is no pick-up step:
  *                           a letter that opens goes straight to `recall`.
  * - `recall`             -> `RecallStep` (answer the sealed questions).
  * - `submitting` /
@@ -240,8 +240,8 @@ type KeyEntry = {
 };
 
 /**
- * The sealing instant and zone for the recall counter's "sealed on" day (spec
- * 14, T1.2): the letter names its sealing day in the browser's zone.
+ * The sealing instant and zone for the recall counter's "sealed on" day:
+ * the letter names its sealing day in the browser's zone.
  */
 function writtenOnFor(sealedAt: string): { sealedAt: string; timeZone: string } {
   return { sealedAt, timeZone: browserTimeZone() };
@@ -311,7 +311,7 @@ function selectView(
     case "recall":
       // One RecallStep for recall, submitting and submit_failed, with the same
       // key, so the pager (and its question index) stays mounted across a failed
-      // post (R11.12).
+      // post.
       return (
         <RecallStep
           key="recall"

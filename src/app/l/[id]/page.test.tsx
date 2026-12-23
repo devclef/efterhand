@@ -48,8 +48,7 @@ vi.mock("@/components/reveal/useOpeningFlow", async (importOriginal) => {
 });
 
 /**
- * Tests for the Letter_Page server component at `/l/[id]` (spec 06 task 8,
- * R17.1). The page calls `notFound()` unless the segment is a letter ID, and
+ * Tests for the Letter_Page server component at `/l/[id]`. The page calls `notFound()` unless the segment is a letter ID, and
  * imports no crypto or database module. The fetch guard fails any request made
  * during render.
  */
@@ -92,11 +91,11 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(element);
     // LiveLetter renders nothing on the server. It reads the backup key from
     // the fragment in its mount effect and renders the flow after that, so the
-    // loading scene is absent from the static markup (R21.6).
+    // loading scene is absent from the static markup.
     expect(markup).not.toContain(
       REVEAL_COPY.loading.replace(/'/g, "&#x27;"),
     );
-    // No passkey control before the Server_Secret is released (R17.2).
+    // No passkey control before the Server_Secret is released.
     expect(markup).not.toContain(LIVE_COPY.unlockPasskey);
   });
 

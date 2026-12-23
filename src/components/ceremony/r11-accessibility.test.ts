@@ -1,4 +1,4 @@
-// Feature: 05-reveal-ceremony, R11 accessibility review (issue #103, task 2)
+// Accessibility review
 //
 // Tests for the accessibility rules applied across every Ceremony view:
 //

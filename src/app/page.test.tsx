@@ -14,7 +14,7 @@ import { COVEN_LINKS } from "@/components/landing/CovenStrip";
 vi.mock("server-only", () => ({}));
 
 /**
- * Markup tests for the B1 landing hero (spec 09, issue #256). Renders with
+ * Markup tests for the landing hero. Renders with
  * `renderToStaticMarkup` and `createElement`, no DOM library and no JSX.
  *
  * The How_Page and GitHub links live in the site footer, which the root layout
@@ -88,7 +88,7 @@ describe("landing page hero markup (B1)", () => {
   });
 
   it("renders no Ghost Envelope and no ghost-envelope marker", () => {
-    // The hero now draws the shared Envelope (issue #429), which carries
+    // The hero now draws the shared Envelope, which carries
     // data-envelope-state, so only the retired ghost marker is checked here.
     const html = render();
     expect(html).not.toContain("data-ghost-envelope");
@@ -207,7 +207,7 @@ describe("landing page render on / (H1)", () => {
   });
 });
 
-// H1 step 3: the describe was called "wrapper" when the sections sat in a
+// The describe was called "wrapper" when the sections sat in a
 // `landingBelow` div. They now go through SceneShell `below`, so it is renamed.
 describe("landing sections below the hero and heading colour (H1)", () => {
   beforeEach(() => {
@@ -304,7 +304,7 @@ describe("landing A4 integration in globals.css", () => {
       /@media \(max-width: 899\.98px\) \{\s*\[data-landing-backdrop\] > \[aria-hidden="true"\]:first-child\s*\{[^}]*top:\s*calc\(-1 \* 6rem\)/,
     );
     // 380-599 px: the Soil sits under the hero's last control, so the calls to
-    // action stay in the flow under the envelope (PH2, spec 21 R6.3).
+    // action stay in the flow under the envelope.
     const phone = css.slice(
       css.indexOf("@media (min-width: 380px) and (max-width: 599.98px)"),
     );

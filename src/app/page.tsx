@@ -37,7 +37,7 @@ const HERO_STYLE: CSSProperties = {
 
 /**
  * Landing page `/` (design.md "SceneShell, TopBar and the landing page",
- * "No JavaScript on `/`", spec 07 task 7, spec 09 B1). A server component: no
+ * "No JavaScript on `/`"). A server component: no
  * "use client", no crypto, no API or database import. It is the only route that
  * renders the Scene with `variant="landing"`.
  *

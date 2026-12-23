@@ -1,5 +1,3 @@
-// Feature: 09-demo-polish (C1.1, C1.2, P5.3)
-//
 // Render tests for the Persona_Intro: the content it shows, the question count
 // and the time line, and the stage rules in scene.module.css that show it in
 // emerging, sealed and intact and hide it after that.
@@ -105,7 +103,7 @@ describe("PersonaIntro stages (spec 09 C1, emerging and sealed)", () => {
   });
 });
 
-// P3.1 moves the written-as-of and opens lines to TestifyContext for the recall
+// The design moves the written-as-of and opens lines to TestifyContext for the recall
 // Stage. The content tests above use the `emerging` fixture,
 // so they check what the card shows before recall.
 describe("PersonaIntro lines by stage (spec 09 P3.1)", () => {

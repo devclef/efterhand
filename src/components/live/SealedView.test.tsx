@@ -1,5 +1,4 @@
-// Static-markup tests for SealedView (spec 06, Task 7; R15.13, R16.2–R16.5,
-// R19.1). Rendered with renderToStaticMarkup and createElement, as the other
+// Static-markup tests for SealedView. Rendered with renderToStaticMarkup and createElement, as the other
 // live static-markup tests do (SealFailure.test.tsx). The countdown is made
 // deterministic with a fixed `nowMs`, so the initial render shows an exact
 // number of seconds. The sealed view must show the sealed statement, the

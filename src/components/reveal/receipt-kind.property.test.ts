@@ -6,8 +6,6 @@
 // true if and only if a now figure exists, computeChange reports the pair
 // comparable and isSameFigure(then, now) is false. A Same_Figure gives
 // "same_period". A same-period pair with different values gives "not_comparable".
-//
-// Validates R7.1, R7.4, Q2.8.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";

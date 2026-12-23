@@ -2,7 +2,7 @@
 //
 // The landing hero, as a server component. It renders the Eyebrow, the
 // Tagline as the page's h1, the Hero_Sentence and the calls to action. It
-// makes no request and uses no storage (B2.3).
+// makes no request and uses no storage.
 //
 // The primary call to action is the only Accent button. It links to /seal and
 // shows only while REAL_SEALING is on, because /seal is not served otherwise.

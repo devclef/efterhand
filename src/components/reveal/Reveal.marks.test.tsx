@@ -134,7 +134,7 @@ describe("reveal marks stage: column markers and order", () => {
 
   it("puts the hint, Break the seal, then the Skip_Link in that order at stage 1", () => {
     const html = renderMarks(RECORD, { phone: false, stage: 1 });
-    // This payload has no figures, so the Skip_Link reads skipToLetter (C6.6).
+    // This payload has no figures, so the Skip_Link reads skipToLetter.
     const order = [
       html.indexOf('data-seal-group=""'),
       html.indexOf(CEREMONY_COPY.sealHint),
@@ -156,7 +156,7 @@ describe("reveal marks stage: column markers and order", () => {
  * The seal body for one pattern key: everything from the `width` attribute on,
  * so the class list `SealBreak` adds does not hide the pattern being compared.
  */
-/** The break seal's markup for the fixture's hash (the relief is drawn from `Opened.envelopeHash`, U5.3). */
+/** The break seal's markup for the fixture's hash (the relief is drawn from `Opened.envelopeHash`). */
 function sealMarkup(patternKey: string): string {
   const markup = renderToStaticMarkup(
     createElement(WaxSeal, { patternKey, hash: OPENED.envelopeHash, size: 64 }),
@@ -251,7 +251,7 @@ describe("reveal marks stage on the phone and the collapsed card (spec 09 P6, C3
 });
 
 /**
- * The stage 1 seal by width class (spec 09 C5.1, C5.2). The node tests cannot
+ * The stage 1 seal by width class. The node tests cannot
  * mount the held Envelope's DOM slot, so they show the placement before the
  * slot exists (the server render and the first client render). The rule that
  * moves the seal onto the Envelope is tested in `seal/seal-placement.test.ts`.

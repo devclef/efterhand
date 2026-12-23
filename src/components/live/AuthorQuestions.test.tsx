@@ -77,7 +77,7 @@ describe("AuthorQuestions rendering", () => {
     );
     expect(hint).toBeGreaterThan(-1);
     expect(hint).toBeGreaterThan(html.indexOf(LIVE_COPY.authorQuestionAdd));
-    // Above Next the step holds one hint line only (L3.5), so the
+    // Above Next the step holds one hint line only, so the
     // answer-in-letter line is not rendered.
     expect(html).not.toContain(
       "Answer them in your letter too, in your own words.",
@@ -132,7 +132,7 @@ describe("AuthorQuestions rendering", () => {
     expect(removes[0]).toContain(">Remove</button>");
     expect(removes[1]).toContain('aria-label="Remove question 2"');
     expect(removes[1]).toContain(">Remove</button>");
-    // The x icon from spec 12 W3 is gone.
+    // The old x icon is gone.
     expect(html).not.toContain('<span aria-hidden="true">x</span>');
     expect(html).not.toContain("removeIcon");
   });
@@ -200,7 +200,7 @@ describe("AuthorQuestions rendering", () => {
   });
 });
 
-// Spec 10, C2. Removing a row moves focus to the next row, or to Add a
+// Removing a row moves focus to the next row, or to Add a
 // question when the last row went. The rule is focusAfterRemove; the component
 // must use it on every remove, and the rendered Remove name stays exact.
 describe("AuthorQuestions remove focus (spec 10, C2)", () => {

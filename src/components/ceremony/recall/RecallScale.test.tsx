@@ -1,4 +1,4 @@
-// Feature: 05-reveal-ceremony, Task 8 (Recall_Scale component).
+// Recall_Scale component
 //
 // Properties 7 to 10 from design.md, plus the keyboard steps, the pointer
 // fallback (a try/catch around setPointerCapture) and the zoom step width. The
@@ -380,7 +380,7 @@ describe("markup", () => {
   });
 });
 
-// --- Unit ranges (spec 08 R7) -----------------------------------------------
+// --- Unit ranges -----------------------------------------------
 
 describe("the track uses the sealed unit's range", () => {
   it("USD per gallon draws the linear 0 to 10 track with ticks 0, 2, 4, 6, 8 and 10", () => {

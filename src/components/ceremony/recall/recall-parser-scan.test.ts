@@ -1,5 +1,5 @@
-// task 3 (issue #190): source scan for the recall
-// number parser (spec 08 design.md, "The Recall_Number_Parser", R32).
+// Source scan for the recall
+// number parser (design.md, "The Recall_Number_Parser").
 //
 // Only parse-number.ts may read what a reader typed into the recall number
 // field. Any other module under src/components/ceremony that parses a number

@@ -1,8 +1,8 @@
-// Feature: 09-demo-polish, task 16 (issue #263): the figure helpers behind the
+// the figure helpers behind the
 // Receipt_Card. FigureLine no longer renders a row; receiptFigureOf and
-// receiptSourceOf build the data that ReceiptCard draws (C3.1). These tests
-// keep the provenance label rules (R13.1-R13.4), the display rescale (R11.10)
-// and the source control (R11.2) that the old FigureLine markup tested.
+// receiptSourceOf build the data that ReceiptCard draws. These tests
+// keep the provenance label rules, the display rescale
+// and the source control that the old FigureLine markup tested.
 
 import { describe, expect, it } from "vitest";
 
@@ -76,7 +76,7 @@ describe("provenance labels (R13.1 to R13.4)", () => {
 describe("receiptFigureOf builds the Then and Now row (C3.1, R11.1 to R11.3)", () => {
   it("carries the value, unit, period, region and label of the figure", () => {
     const row = receiptFigureOf(OFFICIAL, "then");
-    // A USD per gallon figure is shown at display precision (P5.1).
+    // A USD per gallon figure is shown at display precision.
     expect(row.value).toBe("3.41");
     expect(row.unit).toBe("USD per gallon");
     expect(row.period).toBe(formatPeriod("2024-10", "U.S. city average"));

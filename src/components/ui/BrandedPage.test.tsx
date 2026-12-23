@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
+// Branded not-found and error pages
 //
 // Render tests for BrandedPage. They use renderToStaticMarkup in the node
 // environment, like the other markup tests. The motion and skip providers are

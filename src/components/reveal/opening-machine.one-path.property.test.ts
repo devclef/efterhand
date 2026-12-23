@@ -2,10 +2,8 @@
 //
 // Property: opening goes straight to Testify on one path. For any opened
 // payload, OPENED from `unlocking` gives `open_failed` with `invalid_payload`
-// when the payload has more than TEXT_ANSWERS_MAX text questions (C3.9).
+// when the payload has more than TEXT_ANSWERS_MAX text questions.
 // Otherwise it gives `recall` with one empty draft per question.
-//
-// Validates: Requirements C1.1, C1.2, C3.9.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";

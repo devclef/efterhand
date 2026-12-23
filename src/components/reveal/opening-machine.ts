@@ -206,7 +206,7 @@ function emptyDraft(): Draft {
 }
 
 /**
- * The one path into recall (spec 10 C1.2), from `unlocking`. It builds one empty
+ * The one path into recall, from `unlocking`. It builds one empty
  * draft per sealed question and moves straight to `recall`. The reader takes no
  * action in between.
  */

@@ -29,9 +29,9 @@ import {
   type LiveStep,
 } from "./live-steps";
 
-// Changed in issue #385: the seal break ("Break the seal") is a sixth step
+// The seal break ("Break the seal") is a sixth step
 // between Testify and See the receipts, so the stepper shows it until the seal
-// is broken. Spec 11 (L1.6) had five steps with no break step.
+// is broken. An earlier version had five steps with no break step.
 describe("step order and names", () => {
   it("lists the six steps in the order write, seal, wait, testify, break, receipts", () => {
     expect([...LIVE_STEPS]).toEqual([
@@ -103,7 +103,7 @@ describe("step order and names", () => {
   });
 });
 
-// Issue #385: stepForStage maps the reveal Stage to the Break and Receipts
+// StepForStage maps the reveal Stage to the Break and Receipts
 // steps. stepForFlowPhase no longer moves on reveal, so Break is reached from
 // the Stage (the seal break) and not from the flow phase.
 describe("stepForStage (issue #385)", () => {
@@ -187,7 +187,7 @@ describe("movesFocus", () => {
   });
 });
 
-// Issue #710 (A5): the stepper draws no step-name heading. Every step's heading
+// The stepper draws no step-name heading. Every step's heading
 // comes from the page, so Wait has one h1 and no h2.
 describe("stepperDrawsHeading", () => {
   it("draws no heading on any of the six steps, Wait included", () => {
@@ -219,7 +219,7 @@ describe("reduceStepper", () => {
     expect(state.step).toBe("receipts");
   });
 
-  // Changed in L1.6: there is no figures step, so Back from the seal step
+  // There is no figures step, so Back from the seal step
   // reaches Write in one press. The draft (text, receipts and backup decision)
   // must survive the round trip.
   it("keeps the text, figures and backup decision across Back", () => {
@@ -282,7 +282,7 @@ describe("reduceStepper", () => {
   });
 });
 
-// Spec 12, X1: the Primary_Card is drawn for Write, Seal and Wait only. Testify
+// The Primary_Card is drawn for Write, Seal and Wait only. Testify
 // and Receipts sit on the desk, inside the Reveal_Host below the card.
 describe("hasPrimaryCard (X1)", () => {
   it("is true for write only", () => {
@@ -297,8 +297,7 @@ describe("hasPrimaryCard (X1)", () => {
   });
 });
 
-// Spec 12, X1: the flow portals into the host only once the flow is mounted
-// (D5.2), so the target is null before zero and stays the host from zero on.
+// The flow portals into the host only once the flow is mounted, so the target is null before zero and stays the host from zero on.
 describe("flowPortalTarget (X1)", () => {
   const host = { name: "reveal-host" };
 
@@ -324,7 +323,7 @@ describe("flowPortalTarget (X1)", () => {
     expect(flowPortalTarget(host, "seal", true)).toBeNull();
   });
 
-  // Not remounted across re-renders (X1): once the flow is mounted, every later
+  // Not remounted across re-renders: once the flow is mounted, every later
   // step gets the same host object, so the portal container never changes and
   // the flow keeps its state from Wait through Testify to Receipts.
   it("returns the identical host object for every step once mounted", () => {
@@ -348,7 +347,7 @@ describe("flowPortalTarget (X1)", () => {
   });
 });
 
-// Issue #385: a STAGE action stores the reveal Stage and moves the stepper
+// A STAGE action stores the reveal Stage and moves the stepper
 // forward to the step that Stage maps to, in the same update.
 describe("reduceStepper STAGE (issue #385)", () => {
   it("starts with the emerging Stage stored", () => {
@@ -410,7 +409,7 @@ describe("reduceStepper STAGE (issue #385)", () => {
   });
 });
 
-// Spec 19, Requirements 1.1, 1.4 and 8.1: the Real_Step_List and Real_Mode lookups.
+// The Real_Step_List and Real_Mode lookups.
 describe("Real_Mode step list (spec 19)", () => {
   it("lists write, seal and sealed, named Write, Press the seal and Keep", () => {
     expect([...REAL_STEPS]).toEqual(["write", "seal", "sealed"]);
@@ -443,13 +442,13 @@ describe("Real_Mode step list (spec 19)", () => {
     expect(initialStepperState("write", "real").mode).toBe("real");
   });
 
-  // Requirement 1.10: a step outside the Real_Step_List starts on write.
+  // A step outside the Real_Step_List starts on write.
   it("starts a real state on write when given a step outside the real list", () => {
     expect(initialStepperState("wait", "real").step).toBe("write");
     expect(initialStepperState("testify", "real").step).toBe("write");
   });
 
-  // Requirement 1.5: Back from seal goes to write and keeps the draft.
+  // Back from seal goes to write and keeps the draft.
   it("moves seal back to write in Real_Mode and keeps the draft", () => {
     let state = initialStepperState("write", "real");
     state = reduceStepper(state, {
@@ -468,7 +467,7 @@ describe("Real_Mode step list (spec 19)", () => {
     expect(reduceStepper(write, { type: "BACK" })).toBe(write);
   });
 
-  // Requirement 1.6: NEXT moves write to seal, and seal to sealed only once sealed.
+  // NEXT moves write to seal, and seal to sealed only once sealed.
   it("moves write to seal on NEXT, and seal to sealed only once the seal is stored", () => {
     const write = initialStepperState("write", "real");
     const seal = reduceStepper(write, { type: "NEXT" });
@@ -484,7 +483,7 @@ describe("Real_Mode step list (spec 19)", () => {
     expect(reduceStepper(done, { type: "NEXT" })).toBe(done);
   });
 
-  // Requirement 1.7: a GOTO that Real_Mode does not allow returns the same state.
+  // A GOTO that Real_Mode does not allow returns the same state.
   it("returns the same state for a Real_Mode GOTO that is not allowed", () => {
     const write = initialStepperState("write", "real");
     const seal = reduceStepper(write, { type: "NEXT" });
@@ -494,7 +493,7 @@ describe("Real_Mode step list (spec 19)", () => {
     expect(reduceStepper(seal, { type: "GOTO", step: "sealed" })).toBe(seal);
   });
 
-  // Requirement 1.8: STAGE stores the Stage and never moves the step in Real_Mode.
+  // STAGE stores the Stage and never moves the step in Real_Mode.
   it("stores the Stage without moving the step in Real_Mode", () => {
     const seal = reduceStepper(initialStepperState("write", "real"), {
       type: "NEXT",

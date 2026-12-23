@@ -1,4 +1,4 @@
-// Static-markup tests for SealFailure (spec 06, Task 6; R15.6–R15.8, R19.1).
+// Static-markup tests for SealFailure.
 // Rendered with renderToStaticMarkup and createElement, as the other live
 // static-markup tests do (FigurePicker.test.tsx). Each screen must show its
 // required LIVE_COPY and must not state or imply the letter was sealed.

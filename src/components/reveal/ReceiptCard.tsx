@@ -148,7 +148,7 @@ function SourceControl({
 
 /**
  * The figure's value, unit and meta line. The Then row and the Now row render
- * through this function, so they share one class and one size (C3.2).
+ * through this function, so they share one class and one size.
  */
 function FigureContent({
   role,

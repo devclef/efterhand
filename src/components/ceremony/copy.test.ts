@@ -1,4 +1,4 @@
-// Feature: 05-reveal-ceremony, Task 8 (R15.2-R15.3)
+// Tone checks for the Ceremony copy
 import { describe, expect, it } from "vitest";
 
 import { CEREMONY_COPY } from "./copy";
@@ -11,8 +11,8 @@ import type { Stage } from "./stages";
  * reveal/copy.test.ts and demo/copy.test.ts so all three copy modules are held
  * to the same bar:
  *
- *   R15.2  no exclamation mark anywhere.
- *   R15.3  no sentence over 25 words; none of tone.md's clichés/puns and none
+ *   - no exclamation mark anywhere.
+ *   - no sentence over 25 words; none of tone.md's clichés/puns and none
  *          of neutrality.md's evaluative ("soared", "finally", "plunged")
  *          words.
  *
@@ -192,9 +192,8 @@ describe("CEREMONY_COPY tone and neutrality", () => {
     }
   });
 
-  // Property 23 (spec 07, design.md): each new or changed string matches its
-  // design.md text character for character, including the changed error line
-  // (R24.8).
+  // Property 23 (design.md): each new or changed string matches its
+  // design.md text character for character, including the changed error line.
   it("gives the new Stage lines and the changed error line their exact text (Property 23)", () => {
     expect(CEREMONY_COPY.stageLive.sealed).toBe("The letter is still sealed.");
     expect(CEREMONY_COPY.stageLive.error).toBe(
@@ -214,7 +213,7 @@ describe("CEREMONY_COPY tone and neutrality", () => {
     expect(CEREMONY_COPY.envelopeOpens).toBe("Opens {date}");
   });
 
-  // Property 23 (spec 07 task 6): the figures stage line is added here, and the
+  // Property 23: the figures stage line is added here, and the
   // retired strings are gone from the Ceremony copy.
   it("gives the figures stage line its exact text and drops the retired then, passage and now lines (Property 23)", () => {
     expect(CEREMONY_COPY.stageLive.figures).toBe("The figures are coming in.");
@@ -235,7 +234,7 @@ describe("CEREMONY_COPY tone and neutrality", () => {
     expect(line).not.toMatch(/\b(close|right|wrong|accuracy|score|off by)\b/i);
   });
 
-  // Property 23 (spec 07 task 6): the Close strings, exact and checked.
+  // Property 23: the Close strings, exact and checked.
   it("gives the Close strings their exact text (Property 23)", () => {
     expect(CEREMONY_COPY.closeLink).toBe("Seal your own. It opens 30 seconds after you seal it.");
     expect(CEREMONY_COPY.closeNote).toBe(
@@ -292,7 +291,7 @@ describe("spec 09 Step_Indicator and recall copy (C2, design.md Copy)", () => {
   });
 });
 
-// Feature: 09-demo-polish, task 17 (C4.2, C7.1, F5.1): the Skip_Link.
+// the Skip_Link.
 describe("Skip_Link copy", () => {
   it("gives the Skip_Link its exact text (C4.2)", () => {
     expect(CEREMONY_COPY.skipToReceipts).toBe("Skip to the receipts");

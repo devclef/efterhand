@@ -93,7 +93,6 @@ describe("toPlainDecimalIn — examples", () => {
 
 // Property 3: Every scale value is a valid Recall_Record number, and off-range
 // answers sit at the nearer edge.
-// Validates: Requirements 7.6, 7.7
 // Feature: 08-judge-polish, Property 3: Every scale value is a valid Recall_Record number, and off-range answers sit at the nearer edge
 describe("Property 3: scale values are valid record numbers", () => {
   it("toPlainDecimalIn(valueAtIn(x)) matches the record pattern for every range", async () => {

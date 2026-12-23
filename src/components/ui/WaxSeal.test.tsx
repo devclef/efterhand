@@ -1,7 +1,7 @@
 // Markup tests for WaxSeal. Rendered with `renderToStaticMarkup` so the full
 // output is a string we can scan and compare. Without a hash the seal is the
-// Blank_Signet, the same for every persona (R10.10). With a valid hash the seal
-// draws that hash's relief (spec 13 U1 to U2).
+// Blank_Signet, the same for every persona. With a valid hash the seal
+// draws that hash's relief.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -34,7 +34,7 @@ const PERSONA_KEYS = ["us-maya", "eu-lotta", "se-erik", "us-dana"] as const;
 // Feature: 05-reveal-ceremony, Property 4: A seal's pattern depends only on the persona key
 describe("WaxSeal — the Blank_Signet is one markup for every persona key (Property 18, R10.10)", () => {
   // Without a hash the seal takes no letter-specific input, so the Blank_Signet
-  // is the same markup for every persona key. Spec 13 U1.3 keeps this.
+  // is the same markup for every persona key.
   it("renders byte-identical markup for every persona key", () => {
     const baseline = renderSeal();
     for (const key of PERSONA_KEYS) {
@@ -164,7 +164,7 @@ describe("Envelope front — no postmark and no seal-like circle", () => {
   });
 });
 
-// --- The hash prop (spec 13 U1.3, U2) ----------------------------------------
+// --- The hash prop ----------------------------------------
 
 const HASH_A = "5925def5dd62f6719db9f9bbc05fbbf210eac1fdd3d4c3018b3b97cb84a4728f";
 const HASH_B = "a0d025aef084492157f823e72b809b7c802a690bb2fbd75a07b467c0f02a54c6";

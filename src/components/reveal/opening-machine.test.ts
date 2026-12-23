@@ -46,7 +46,7 @@ const OPENED: Opened = {
   },
   payload: PAYLOAD,
   openingKey: OPENING_KEY,
-  // The verified envelope hash the effect runner sets on OPENED (R14.5). The
+  // The verified envelope hash the effect runner sets on OPENED. The
   // reducer threads it through unchanged, so the fixture only needs to carry it.
   envelopeHash:
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -239,7 +239,7 @@ describe("unlocking", () => {
   });
 });
 
-// --- text question cap (spec 10 C3.9) ----------------------------------------
+// --- text question cap ----------------------------------------
 
 describe("text question cap (spec 10 C3.9)", () => {
   const withPayload = (payload: PayloadV1): Opened => ({ ...OPENED, payload });
@@ -270,7 +270,7 @@ describe("text question cap (spec 10 C3.9)", () => {
 });
 
 // A failed load, hash check or opening renders its FlowError and carries no
-// recall question (spec 10 C1.4). Every error tag holds no Opened, so its view
+// recall question. Every error tag holds no Opened, so its view
 // cannot show a question.
 describe("error states hold no recall question (spec 10 C1.4)", () => {
   it("a failed hash check never reaches recall", () => {
@@ -354,7 +354,7 @@ describe("recall", () => {
   });
 });
 
-// --- submitting (single submission, R8.9) ------------------------------------
+// --- submitting (single submission) ------------------------------------
 
 describe("submitting", () => {
   it("POST_OK -> reveal at stage 1 (R8.1, R9.1)", () => {
@@ -384,7 +384,7 @@ describe("submitting", () => {
   });
 });
 
-// --- submit_failed (retry resends identical bytes, R8.7) ---------------------
+// --- submit_failed (retry resends identical bytes) ---------------------
 
 describe("submit_failed", () => {
   function submitFailedState(): FlowState {

@@ -1,5 +1,3 @@
-// Feature: 09-demo-polish (spec 09 C5.1, C5.2)
-//
 // The crack on the held Envelope, the Calm and reduced-motion settled state, and
 // the 44 by 44 px minimum pointer target. The seal's drawing is one element that
 // SealBreak renders either in place or into the held Envelope's slot, so the

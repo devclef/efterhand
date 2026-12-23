@@ -1,4 +1,4 @@
-// R19.9: Skip ends the running sequence and never
+// Skip ends the running sequence and never
 // skips a recall question before the Recall_Record is stored.
 //
 // Skip calls the skip callback of each registered sequence (skip.tsx). A recall

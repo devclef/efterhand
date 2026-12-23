@@ -170,7 +170,7 @@ import { FiguresFadeUp } from "./figures/FiguresFadeUp";
 import { LiveRegionProvider } from "./LiveRegion";
 import { LocalViewProvider } from "./local-view";
 
-/** The two layouts the ceremony is checked at (spec 11 X5.4). */
+/** The two layouts the ceremony is checked at. */
 const LAYOUTS = [
   { name: "wide", width: 1280, height: 800 },
   { name: "phone", width: 360, height: 640 },

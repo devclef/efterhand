@@ -29,7 +29,7 @@ import styles from "./reveal.module.css";
  *   - `unreachable` is transient, so it offers "Try again" (dispatches `START`,
  *     which the reducer accepts in the `unreachable` state) alongside the links.
  *   - every other kind is terminal, so only the links are shown: the home page,
- *     which the copy for each names (R15.4), and /seal.
+ *     which the copy for each names, and /seal.
  *
  * Every string comes from copy.ts here or the live and ui copy; no inline
  * literal lives in this component (R15.1).

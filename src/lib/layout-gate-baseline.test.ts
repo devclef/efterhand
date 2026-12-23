@@ -1,5 +1,4 @@
-// Guards the layout gate baseline and the pinned Sample_Candidate (spec 18,
-// Requirement 11 and the Live_Walk pin in tools/qa/layout-check.mjs).
+// Guards the layout gate baseline and the pinned Sample_Candidate (the Live_Walk pin in tools/qa/layout-check.mjs).
 //
 // No date or sample literal is written in this file. The current opening date
 // is read from content/personas/personas.json, the pinned seed from
@@ -73,7 +72,7 @@ describe("layout gate baseline GO1 rows", () => {
     }
   });
 
-  // Issue #39: the gate opens fresh QA letters, not the persona letters. A QA
+  // The gate opens fresh QA letters, not the persona letters. A QA
   // letter's opening date moves with each run, so no GO1 row may name one, and
   // no row may come from a persona walk.
   it("has no GO1 row naming an opening date or a persona", () => {
@@ -94,12 +93,12 @@ describe("layout gate baseline GO1 rows", () => {
   });
 });
 
-// Issue #39: the baseline lists only real layout debt, not rows the check
+// The baseline lists only real layout debt, not rows the check
 // itself caused on the real flows.
 describe("layout gate baseline holds only layout debt", () => {
   const rows = readJson<Baseline>(BASELINE_PATH).blockers;
 
-  // Issue #16: the blockers file format carries the project's own name.
+  // The blockers file format carries the project's own name.
   it("uses the efterhand blockers format, which the gate reads", () => {
     const data = readJson<{ format: string }>(BASELINE_PATH);
     expect(data.format).toBe("efterhand-layout-blockers/1");

@@ -1,4 +1,4 @@
-// Feature: 15-the-flow, R12.2 (the open letter on the receipts).
+// The open letter on the receipts
 //
 // The letter is never folded. These scans read the source of the reveal and
 // fail when a fold comes back: the `foldLetter` state, the `collapsible` prop,

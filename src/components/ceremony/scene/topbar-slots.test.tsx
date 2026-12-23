@@ -1,6 +1,5 @@
-// Feature: spec 14 B1 (task 12.2)
 //
-// Markup tests for the Top_Bar slots (spec 14 B1.1 to B1.4). They render the
+// Markup tests for the Top_Bar slots. They render the
 // real TopBar and SceneShell with renderToStaticMarkup, in the node environment.
 // The motion mode and the Skip registration come from mocks, so the Skip state
 // can be set per test.
@@ -11,9 +10,9 @@
 // control anywhere; the /l/[id] bar with no Calm, sound or Skip; and controls="none" rendering none of them.
 //
 // The Demo chip and the no-backdrop checks for /how-it-is-sealed belong to
-// task 16, so they are not asserted here.
+// another test, so they are not asserted here.
 //
-// Changed for spec 15 Requirement 5.1: Skip is no longer rendered disabled. The
+// Skip is no longer rendered disabled. The
 // old tests expected a disabled Skip last in the group; they now expect the
 // reserved slot first while idle, and a live Skip first while a sequence runs.
 
@@ -164,7 +163,7 @@ describe("Top_Bar slot order (spec 14 B1.1, spec 15 R5.1)", () => {
   });
 
   it("renders the /how-it-is-sealed bar in slot order without the chip", () => {
-    // Only the slot order is checked here (task 16 owns the Demo chip and the
+    // Only the slot order is checked here (another test owns the Demo chip and the
     // no-backdrop checks).
     const header = headerOf(
       renderShell({ variant: "plain", demo: false, children: child }),

@@ -58,7 +58,7 @@ function ghostAt(stage: Stage): string {
 }
 
 /** The markup with only the pose attribute removed, so placement is compared alone. */
-// The pose, the compact flag and the size (spec 09 P4.2) select CSS rules; the placement is the same.
+// The pose, the compact flag and the size select CSS rules; the placement is the same.
 const withoutPose = (html: string) =>
   html.replace(/ data-pose="(?:risen|handed)"/g, "").replace(/ data-compact="(?:true|false)"/g, "").replace(/ data-size="(?:full|compact)"/g, "");
 

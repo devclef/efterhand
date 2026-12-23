@@ -15,7 +15,7 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { thenAndNow } from "@/lib/figures/then-now";
 
 /**
- * The receipts order at stage 2 and stage 3 (spec 15 R12.2). Each case holds
+ * The receipts order at stage 2 and stage 3. Each case holds
  * one open letter with one figure: Maya's persona letter, and a Live_Letter.
  * At stage 2 the receipts column starts with each author question as written,
  * its testimony beside the sealed answer, then the letter. At stage 3 the
@@ -151,7 +151,7 @@ describe.each(CASES)("receipts order for $name (spec 10 C9.3)", ({ extra }) => {
     const receipts = indexOfOrFail(markup, "data-receipts");
     const own = indexOfOrFail(markup, OWN_QUESTION);
     expect(own).toBeGreaterThan(receipts);
-    // The stage 1 Answer_List is not part of the receipts column (spec 15 R12.2).
+    // The stage 1 Answer_List is not part of the receipts column.
     expect(markup).not.toContain("data-answer-list");
   });
 

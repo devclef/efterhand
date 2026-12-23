@@ -1,8 +1,8 @@
 // Markup and source tests for the How_Page at /how-it-is-sealed. Rendered with
 // `renderToStaticMarkup` in the node environment, like the other page tests.
-// They check that each R18.1 to R18.5 statement is on the page, that there is
+// They check that each required statement is on the page, that there is
 // exactly one h1, and that the page's source imports nothing from lib/crypto,
-// lib/cards or lib/ics (R18.7).
+// lib/cards or lib/ics.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

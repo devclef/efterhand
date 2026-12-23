@@ -202,7 +202,7 @@ describe("FiguresThenNow with catalogue metrics and real figures", () => {
         expect(markup).not.toContain(htmlText(REVEAL_COPY.fixtureNote));
       });
 
-      // Spec 07 R14.3: one Figure_Entry per metric, holding its then and now
+      // One Figure_Entry per metric, holding its then and now
       // figures, so the groups count the then figures only.
       it("renders one Figure_Entry per metric", () => {
         const thenCount = expected.filter((want) => want.kind === "then").length;

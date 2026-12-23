@@ -1,9 +1,9 @@
-// Render tests for the Receipt_Card layout (spec 21 A6, Requirement 8.8).
+// Render tests for the Receipt_Card layout.
 //
 // Every persona figure and one live figure render through ReceiptCard. For each
 // card the tests check: the provenance badge has no separator directly before
 // it, the period and region share one nowrap span, the formula sits before the
-// Source details, and every provenance field of Requirement 8.8 is drawn.
+// Source details, and every required provenance field is drawn.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -129,7 +129,7 @@ function assertLayout(
   // One check link per card.
   expect(html.split(REVEAL_COPY.checkAtSource).length - 1).toBe(1);
 
-  // Requirement 8.8 provenance fields.
+  // The required provenance fields.
   expect(html).toContain(escapeHtml(shown.value));
   expect(html).toContain(escapeHtml(shown.unit));
   expect(html).toContain(escapeHtml(then.region));

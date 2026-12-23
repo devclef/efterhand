@@ -25,7 +25,7 @@ import {
   type StepperStep,
 } from "./stepper/live-steps";
 
-// Real_Mode tests for SealPage (spec 19, task 6.2 and 6.3). The file renders
+// Real_Mode tests for SealPage. The file renders
 // with renderToStaticMarkup, so the flow's state and the stepper's step are
 // set per render through the stubs below.
 
@@ -120,7 +120,7 @@ const FAILURE_TAGS = [
   "fallback_key",
 ] as const;
 
-/** The text Requirement 4.11 forbids on every Real_Mode step and failure screen. */
+/** The text forbidden on every Real_Mode step and failure screen. */
 const TEST_NOTICE =
   "This is a test site. A letter sealed here can only be opened here, or with its backup key.";
 const FORBIDDEN_VISIBLE = [
@@ -144,7 +144,7 @@ interface Pair {
   h1?: string;
 }
 
-/** Every step and Seal_State pair of the Real_Mode table (spec 19, design). */
+/** Every step and Seal_State pair of the Real_Mode table (design). */
 export const PAIRS: Pair[] = [
   {
     name: "write / write",

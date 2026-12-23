@@ -172,7 +172,7 @@ export function RecallPager({
   }
 
   // A number question is ready when its field resolves to a value, or the
-  // reader ticked "no answer" (R32.13). Other questions are always ready.
+  // reader ticked "no answer". Other questions are always ready.
   function isReady(target: (typeof questions)[number]): boolean {
     if (target.answer_type !== "number") return true;
     return canAdvance(fieldFor(target.id), drafts[target.id]?.noAnswer ?? false);
@@ -277,7 +277,7 @@ export function RecallPager({
   });
   // Spec 15, 11.4. An author question (text) shows the plain counter. A figure
   // question adds its date, "sealed on {date}". The date is the sealing day
-  // (spec 14, T1.2), empty when the sealing instant does not parse, and then the
+  // in the reader's zone, empty when the sealing instant does not parse, and then the
   // counter stays plain.
   const isFigure = question.answer_type === "number";
   const writtenOnDay =
@@ -292,7 +292,7 @@ export function RecallPager({
   // layout check can find it on every question.
   const liveCounter = writtenOnDay !== "";
 
-  // The hint sits on the first question only (R11.15). It names no date.
+  // The hint sits on the first question only. It names no date.
   const intro = isFirst ? REVEAL_COPY.recallHint : null;
 
   // The line above an author question (spec 15, 11.1). It names the date the
@@ -315,7 +315,7 @@ export function RecallPager({
     .join(" ");
 
   // The two readings, decimal first. Each label is written in words, with the
-  // reader's own digits (R32.4). "000" is left out of the grouping reading.
+  // reader's own digits. "000" is left out of the grouping reading.
   const readingLabels =
     reading === null
       ? null

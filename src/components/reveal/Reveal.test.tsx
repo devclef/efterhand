@@ -1,5 +1,5 @@
-// Feature: 09-P4 (issue #349, task 2): the Seal_Verdict and its fingerprint
-// control share one row directly above the paper (P4.3).
+// The Seal_Verdict and its fingerprint
+// control share one row directly above the paper.
 //
 // Markup and CSS tests, rendered with `renderToStaticMarkup` and `createElement`
 // to match the other reveal tests. No DOM library and no JSX.
@@ -103,7 +103,7 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
 function sealRowHtml(html: string): string {
   const start = html.indexOf('data-seal-line=""');
   if (start < 0) return "";
-  // The seal line is a section; it ends at its closing tag (spec 15 R12.6).
+  // The seal line is a section; it ends at its closing tag.
   const end = html.indexOf("</section>", start);
   return end < 0 ? "" : html.slice(start, end + "</section>".length);
 }
@@ -160,7 +160,7 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
   });
 });
 
-// The tamper showpiece is gone (issue #32). A real letter's receipts end with the
+// The tamper showpiece is gone. A real letter's receipts end with the
 // intact line and the fingerprint, and offer nothing that runs on a changed copy.
 describe("Reveal: a real letter has no tamper showpiece (issue #32)", () => {
   it.each([2, 3] as const)("renders no tamper control or result at stage %i", (stage) => {

@@ -101,7 +101,7 @@ const INERT_SEAL: SealController = {
  * heading whenever the Stage changes, so this component holds no focus code.
  * "Show everything" therefore lands focus on stage 3's heading.
  *
- * Pacing is driven only by the reader, never by a timer (R9.1): stage 1 is paced
+ * Pacing is driven only by the reader, never by a timer: stage 1 is paced
  * by the seal break (hold or button), stage 2's `stage2Next` button dispatches
  * `ADVANCE`, and "Show everything" dispatches `SHOW_ALL`. The stage-2 controls
  * are shown only while a stage is still hidden (`stage === 2`) and disappear
@@ -116,7 +116,7 @@ export type RevealProps = {
   opened: Opened;
   /** The stored recall record: what the reader remembered. */
   record: RecallRecordV1 | RecallRecordV2;
-  /** The letter's id. It seeds the wax seal's pattern (spec 06, R18.2). */
+  /** The letter's id. It seeds the wax seal's pattern. */
   letterId: string;
   /** The highest stage currently revealed (1, 2 or 3). */
   stage: 1 | 2 | 3;

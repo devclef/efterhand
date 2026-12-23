@@ -10,10 +10,8 @@ import {
 } from "./tick-layout";
 
 // Property 14: Tick labels never overlap.
-// Validates: Requirements 6.5
-// Feature: 09-demo-polish, A10 (even ticks).
+// Even ticks
 // Property 6: Ticks are evenly spaced and never collide.
-// Validates: A10.1, A10.2
 
 const NUM_RUNS = 100;
 

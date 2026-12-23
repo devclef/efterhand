@@ -1,6 +1,6 @@
-// Issue #32: the example letters are gone. `/demo` and `/demo/personas/[key]`
+// The example letters are gone. `/demo` and `/demo/personas/[key]`
 // have no page file, and no source under src/app or src/components links to
-// them. `/demo/live` stays until issue #25.
+// them. `/demo/live` stays: it is a separate demo.
 //
 // The scan reads string literals, template text and JSX text with the
 // TypeScript parser, so a path named in a comment does not count as a link.

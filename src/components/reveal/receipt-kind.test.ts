@@ -1,5 +1,4 @@
-// Property tests for receiptKindFor (spec 12-submission-polish, Property 4;
-// Z1.3, Z1.4, Z2.7).
+// Property tests for receiptKindFor (Property 4).
 //
 // For any sealed figure and any now figure or none, receiptKindFor returns
 // "no_now" with no now figure, "same_period" exactly when isSameFigure is true, and
@@ -126,7 +125,7 @@ describe("receiptKindFor (Property 4)", () => {
   });
 });
 
-// Spec 14 R7.1 and R7.4: a Same_Figure gets same_period, and only a compared
+// A Same_Figure gets same_period, and only a compared
 // card shows the change line.
 describe("receiptKindFor same period (spec 14 R7.1)", () => {
   const then = baseOfficial({ value: "3.40", period: "2024-09" });

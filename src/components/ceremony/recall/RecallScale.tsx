@@ -2,7 +2,7 @@
 
 // Feature: 05-reveal-ceremony, Task 8 (Recall_Scale, RecallScale.tsx).
 //
-// One track per recall question (design.md, "Recall_Scale"). The reader drags a
+// One track per recall question (the Recall_Scale). The reader drags a
 // marker to the value they remember. The readout above the marker shows the
 // string that release (or a key step) sends as EDIT_DRAFT.
 //

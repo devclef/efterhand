@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing hero, B1.2 to B1.4, B2.1, B2.3)
+// Landing hero: its text, its calls to action and what it must not hold
 //
 // Render tests for LandingHero with realSealing and Demo_2_On on and off.
 // Checks the one Accent button, its href and its label.

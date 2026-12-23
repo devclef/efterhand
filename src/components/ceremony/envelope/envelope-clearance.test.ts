@@ -1,4 +1,4 @@
-// spec 07 task 2, Property 9
+// The envelope front keeps its date lines clear of the seal band.
 //
 // Geometry check: no Envelope_Front text box reaches the lower band of the front
 // (the bottom 22 % of its height, kept clear of the text) at the smallest and
@@ -67,7 +67,7 @@ function envelopeWidthPx(viewport: number): number {
 
 type Layout = "wide" | "narrow";
 
-/** Lines in the front for a layout. Both layouts now show the two date lines only (spec 09 C6.2). */
+/** Lines in the front for a layout. Both layouts now show the two date lines only. */
 function frontTextBlockHeightPx(_layout: Layout, viewport: number): number {
   const dateH = dateFontPx(viewport) * DATE_LINE_HEIGHT;
   const dates = [dateH, dateH];
@@ -124,7 +124,7 @@ describe("Property 9: no Envelope_Front text box reaches the lower band of the f
   }
 
   it("uses a bottom offset of the lines that clears the lower band's top edge", () => {
-    // Spec 07 task 2 moved the lines up from 26% to 46% so they clear the band.
+    // The lines were moved up from 26% to 46% so they clear the band.
     // A bottom share at or below the band share puts the text on the band.
     expect(linesBottomShare()).toBeGreaterThan(LOWER_BAND_SHARE);
   });

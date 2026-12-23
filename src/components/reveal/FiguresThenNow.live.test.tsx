@@ -17,7 +17,7 @@ import type { Opened } from "./opening-machine";
 import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Same_Figure cards on stage 3 (spec 14 R7.1). When the then figure is the same
+ * Same_Figure cards on stage 3. When the then figure is the same
  * record as the now figure (same period and value), the card shows both rows,
  * the Number_Line and the Same_Period_Line, with no change line or formula.
  */

@@ -1,4 +1,4 @@
-// Feature: spec 15 (the flow), task 11.1: author questions and persona
+// Author questions and persona
 // recollections on the Testify step. Covers the prototype screens testify-text,
 // testify-number and testify-last (docs/design/15-flow/README.md, entries 23 to
 // 25).

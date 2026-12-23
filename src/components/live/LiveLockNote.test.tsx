@@ -6,7 +6,7 @@ import { LiveLockNote } from "./LiveLockNote";
 import { LIVE_COPY } from "./copy";
 
 /**
- * The lock note in the live Close (spec 06, R18.6; issue #384 X3): the once-only
+ * The lock note in the live Close: the once-only
  * lock sentence, no link, and copy that carries no exclamation mark and no
  * judgement of the testimony.
  */

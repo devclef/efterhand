@@ -355,7 +355,7 @@
   animation: reveal-fade-in 600ms ease both;
 }
 
-/* Calm_Mode (R11.2): the reader's Calm control sets data-ceremony-motion="calm"
+/* Calm_Mode: the reader's Calm control sets data-ceremony-motion="calm"
    on the Ceremony root. In Calm no stage fades in; it is drawn settled. */
 :global([data-ceremony-motion="calm"]) .fade {
   animation: none;

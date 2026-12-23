@@ -20,7 +20,6 @@ import { TEXT_ANSWER_MAX_CODE_POINTS } from "@/lib/recall/limits";
 import { PAYLOAD_TEXT_1 } from "@/lib/recall/fixtures.test-data";
 
 // Property 30: The recall field never stores an unresolved number.
-// Validates: Requirements 7.6, 32.5, 32.6, 32.7, 32.12, 32.13
 
 const NUM_RUNS = 100;
 const CANONICAL = /^[0-9]+(\.[0-9]+)?$/;
@@ -119,7 +118,6 @@ describe("resolvedValue", () => {
 });
 
 // Property 30: The recall field never stores an unresolved number.
-// Validates: Requirements 7.6, 32.5, 32.6, 32.7, 32.12, 32.13
 // Feature: 08-judge-polish, Property 30: The recall field never stores an unresolved number
 describe("Property 30: the field never stores an unresolved number", () => {
   const typeArb = fc
@@ -184,7 +182,7 @@ describe("Property 30: the field never stores an unresolved number", () => {
   });
 });
 
-// Feature: spec 10 (own questions), task 1: text answer validity (C4.5, C4.6).
+// Text answer validity.
 // Uses the astral-character cases the count must get right: a code point is
 // one character here, even when JavaScript counts it as two UTF-16 units.
 

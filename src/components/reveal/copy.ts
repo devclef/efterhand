@@ -161,7 +161,7 @@ export const REVEAL_COPY = {
    */
   askedAsOf: "As of {date} you asked yourself:",
 
-  /** The separator between the counter and its date part (R11.5). */
+  /** The separator between the counter and its date part. */
   questionCounterSeparator: " · ",
 
   /** Moves to the next question. Shown on every question but the last (R11.5). */
@@ -252,7 +252,7 @@ export const REVEAL_COPY = {
   fingerprintPassedCard:
     "Compare it with the fingerprint printed on your letter card.",
 
-  /** The summary of the closed disclosure that holds the Fingerprint (C6.4). */
+  /** The summary of the closed disclosure that holds the Fingerprint. */
   fingerprintShow: "Show the fingerprint",
 
   // --- Reveal, stage 3: the figures then and now ---
@@ -309,7 +309,7 @@ export const REVEAL_COPY = {
 
   /**
    * The heading over the self-reported figures, after the official figures
-   * (spec 08 later-tasks, R26.6). Only the figures the reader typed sit under it.
+   * of the letter. Only the figures the reader typed sit under it.
    */
   selfReportedTitle: "Your own numbers",
 

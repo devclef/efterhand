@@ -12,7 +12,7 @@ import type { Opened } from "@/components/reveal/opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Spec 07 task 5: the letter stage (`LetterBlock`, R13).
+ * The letter stage (`LetterBlock`).
  *
  * Property 17 (fast-check, at least 100 runs, 1 to 5,000 code points): the
  * letter text appears exactly once, as the only child text of one paragraph,
@@ -179,7 +179,7 @@ describe("Property 17: the letter is shown verbatim with nothing against it (R13
     expect(paperStart).toBeGreaterThan(headerEnd);
 
     const caption = html.slice(headerStart, headerEnd);
-    // The Caption_Block h2 carries data-letter-heading (spec 10 C6, the
+    // The Caption_Block h2 carries data-letter-heading (the
     // no-figures Skip focus target), so match on the heading text, not an
     // exact attribute list.
     const heading = caption.search(
@@ -203,7 +203,7 @@ describe("Property 17: the letter is shown verbatim with nothing against it (R13
     expect(shaft).not.toMatch(/background-color/);
     expect(css).not.toMatch(/#8f46ff|143,\s*70,\s*255/i);
     // A crease is a horizontal hairline with zero height. Each crease is drawn
-    // as a left and a right segment in the side padding (issue #476, R2).
+    // as a left and a right segment in the side padding.
     const crease = blockOf(css, "crease");
     expect(crease).toMatch(/height:\s*0/);
     expect(css).toMatch(
@@ -289,7 +289,7 @@ describe("Property 23: strings for LetterBlock (copy checks)", () => {
   });
 });
 
-// --- The user-content marker on the Letter_Text paragraph (#300) -------------
+// --- The user-content marker on the Letter_Text paragraph -------------
 
 describe("the Letter_Text paragraph marker", () => {
   /** The opening tag of the Letter_Text paragraph. */

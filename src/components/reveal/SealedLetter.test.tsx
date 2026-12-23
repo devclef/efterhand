@@ -12,18 +12,18 @@ import type { Opened } from "./opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Markup tests for stage 2 of the reveal (design.md "Reveal", R10.1-R10.4).
+ * Markup tests for stage 2 of the reveal (design.md "Reveal").
  * Rendered with `renderToStaticMarkup` and `createElement` — no DOM library
  * and no JSX, matching the existing reveal test style (RememberedAnswers).
  *
- * Property 18 (validates R10.1, R10.4): the sealed letter text is shown
+ * Property 18: the sealed letter text is shown
  * literally. `SealedLetter` reads `payload.letter_text` straight into a
  * `<p white-space: pre-wrap>` child, so whatever bytes were sealed appear
  * verbatim in the markup, line breaks and spacing preserved, and nothing is
- * added, trimmed, reworded or summarised (neutrality.md, R15.1).
+ * added, trimmed, reworded or summarised (neutrality.md).
  *
  * The stage also shows, and ONLY shows:
- * - the "Sealed on" line, derived from the envelope header (R10.4), never from
+ * - the "Sealed on" line, derived from the envelope header, never from
  *   the clock or the opening date.
  *
  * The fixture `Opened` mirrors the Property 17 test's PAYLOAD/OPENED so the two

@@ -139,7 +139,7 @@ export function TopBar({
   // as a 44 x 44 control and hides the text; the aria-label and title keep the
   // name. At 600 px and wider CSS shows the text as before.
   //
-  // Slot order (spec 15 Requirement 5.1): wordmark, Demo chip,
+  // Slot order: wordmark, Demo chip,
   // then the button group. The group starts with the reserved Skip slot, so
   // Calm and Sound keep their place when Skip appears.
   return (

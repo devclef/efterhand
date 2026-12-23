@@ -1,5 +1,3 @@
-// Feature: 10-own-questions (C4.3, C4.10, C1.4)
-//
 // Render tests for the Testify_Context: the persona variant with the notice,
 // the \"A letter from\" line, the two dates and the seal line; the letter variant
 // with the seal line only; and the CSS that makes it short lines, not a card,
@@ -155,7 +153,7 @@ describe("TestifyContext: the recall items appear once (spec 11 P3.5)", () => {
       opensAt: p.opens_at,
     });
     // The held Envelope on the recall card. Its date lines are switched off on
-    // this tag (spec 11 P3.5), so the dates appear once, in TestifyContext.
+    // this tag, so the dates appear once, in TestifyContext.
     const held = renderToStaticMarkup(
       createElement(Envelope, {
         state: "closed",
@@ -220,7 +218,7 @@ describe("TestifyContext: width rules", () => {
   it("fixes no height and clips nothing at phone widths, so the block reflows with its text", () => {
     // A fixed height or a clip would move the text under the Ghost or hide it,
     // and a fixed height would make the page scroll differently at 360 x 640
-    // and 390 x 844 (FC1). The phone rules size the lines and nothing else.
+    // and 390 x 844. The phone rules size the lines and nothing else.
     // The height check skips line-height, which is a line spacing, not a box height.
     expect(phoneRules).not.toMatch(/(?<![\w-])height\s*:/);
     expect(phoneRules).not.toMatch(/min-height\s*:/);
@@ -235,7 +233,7 @@ describe("TestifyContext: width rules", () => {
   });
 });
 
-// F3.1: the notice moves off the Step_Indicator row only by a top margin, so
+// The notice moves off the Step_Indicator row only by a top margin, so
 // the copy and its order are the same as before.
 describe("TestifyContext: notice once and content order (spec 07 F3.1)", () => {
   it("renders no notice in the recall block", () => {
@@ -268,9 +266,9 @@ describe("TestifyContext: notice once and content order (spec 07 F3.1)", () => {
   });
 });
 
-// F3.2 (spec 13): the question, its answer control and the control to go on lie
+// The question, its answer control and the control to go on lie
 // inside the First_Viewport at 1440x900. That is a measured property
-// (layout-check R1, read at scrollY 0). These
+// (read by layout-check at scrollY 0). These
 // tests guard the CSS and markup levers that set it: the notice keeps its one
 // 6 px top margin, and no other Testify line or the block itself gains box
 // space at 600 px and wider.

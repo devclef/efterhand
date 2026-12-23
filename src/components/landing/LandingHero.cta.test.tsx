@@ -1,4 +1,4 @@
-// The landing hero's two calls to action (issue #32), for every pair of
+// The landing hero's two calls to action, for every pair of
 // settings:
 //   - the primary call to action is the one Accent button, it links to /seal,
 //     and it is present exactly when realSealing is on;

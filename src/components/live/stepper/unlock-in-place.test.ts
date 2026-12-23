@@ -14,7 +14,7 @@ describe("stepForFlowPhase (D5.4)", () => {
     expect(stepForFlowPhase("submit_failed")).toBe("testify");
   });
 
-  // Issue #385: reveal no longer moves the stepper. The reveal Stage moves it
+  // Reveal no longer moves the stepper. The reveal Stage moves it
   // to Break and then Receipts (stepForStage), so Break shows until it is broken.
   it("does not move the stepper for reveal", () => {
     expect(stepForFlowPhase("reveal")).toBeNull();

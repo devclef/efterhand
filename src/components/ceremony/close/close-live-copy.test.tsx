@@ -1,4 +1,4 @@
-// Feature: 11-any-letter, issue #384 (X3): the live Close is honest and legible.
+// the live Close is honest and legible.
 //
 // Copy evidence for the live Close as a reader sees it. The tests render the
 // real `Close` (kind "live") and check the rendered text, not only the string
@@ -9,7 +9,7 @@
 //   Close renders.
 // - src/components/reveal/copy.ts: REVEAL_COPY.lockNote and lockNoteLink were
 //   removed; the live Close no longer reads them.
-// The rule sources are .kiro/specs/11-any-letter/design.md (Copy) and
+// The rule sources are the design's Copy section and
 // src/test/retired-phrases.test.ts (RETIRED_PHRASES). This file repeats that
 // phrase list because the list is not exported.
 

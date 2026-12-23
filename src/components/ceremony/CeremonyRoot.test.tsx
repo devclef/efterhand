@@ -1,7 +1,4 @@
-// Feature: 05-reveal-ceremony
-//
-// Markup test for the Ceremony root (design.md "OpeningFlow changes", R3.1,
-// R3.2, R9.6, R11.2, R15.1, R17.3). `CeremonyRoot` replaces the OpeningFlow
+// Markup test for the Ceremony root (design.md "OpeningFlow changes"). `CeremonyRoot` replaces the OpeningFlow
 // root `div`: it keeps the same `role="region"`, `aria-label`, `tabIndex={-1}`
 // and the focus-on-`state.tag` effect, and adds `data-ceremony` (the Stage, per
 // `stageFor`) and `data-ceremony-motion` (`full` or `calm`). A second effect
@@ -10,7 +7,7 @@
 // Everything is rendered with `renderToStaticMarkup` and `createElement` in
 // Vitest's `node` environment, so no effects run. That is exactly the static
 // (first / server) render the browser hydrates against. Consequences the test
-// is built around (design.md "Final state first", R17.3):
+// is built around (design.md "Final state first"):
 //
 //  - The server / first render is always `full` motion (design.md "Motion
 //    modes"). The `calm` branch is a post-`setCalm` state, which no static
@@ -22,7 +19,7 @@
 //    representative `FlowState` can be rendered and its `data-ceremony` read
 //    without a browser or any I/O.
 //  - `data-ceremony` is asserted against the Stage literals from design.md's
-//    Stage-resolution table (R3.1) directly, not by importing `stageFor`:
+//    Stage-resolution table directly, not by importing `stageFor`:
 //    `stages.ts` is a later task, and the root's contract is the attribute
 //    value it emits, which these literals pin.
 //
@@ -71,7 +68,7 @@ vi.mock("../reveal/useOpeningFlow", () => ({
 // --- the mocked motion context ----------------------------------------------
 //
 // The real `MotionProvider` always resolves `full` on the server and first
-// render (design.md "Motion modes", R17.3), so a static render can never show
+// render (design.md "Motion modes"), so a static render can never show
 // `calm` through it. Mocking `useMotion` lets the test render both modes.
 // `MotionProvider` is kept as a pass-through so the component tree still mounts
 // exactly as on a real page.
@@ -235,7 +232,7 @@ afterEach(() => {
 
 // --- dependency-ordered presence guard --------------------------------------
 //
-// This is a test-first file (task 23). The subject it pins — `CeremonyRoot` and
+// This is a test-first file. The subject it pins — `CeremonyRoot` and
 // the OpeningFlow root swap — land in later tasks (22, 24) of the same ticket.
 // Until then `OpeningFlow` renders its old plain root `div`, which carries no
 // `data-ceremony`. The attribute is the one-and-only marker of the new root, so
@@ -245,8 +242,8 @@ afterEach(() => {
 // nothing is registered, no fetch during render) are asserted unconditionally.
 // The assertions that only make sense once the Ceremony root exists are gated
 // with `it.skipIf(!CEREMONY_ROOT_PRESENT)`, so this file is green in Group 1
-// and becomes a live, failing-if-wrong contract the moment tasks 22 and 24
-// land — enforced for real by the final gate (task 30, `scripts/check.sh`).
+// and becomes a live, failing-if-wrong contract the moment both changes
+// land — enforced for real by the final gate (`scripts/check.sh`).
 //
 // The probe runs once at load, with a plain fetch stub (the describe-level
 // fetch guard is not installed yet at module-eval time).
@@ -284,7 +281,7 @@ describe("CeremonyRoot data-ceremony is the Stage for the state (R3.1)", () => {
   // The default local view is { sealing: false, figures: "settled" }, so a static
   // render of reveal stage 3 reports `close`, its final state (design.md).
   const cases: Array<{ name: string; state: FlowState; stage: string }> = [
-    // loading -> emerging (spec 07: the letter is being brought out).
+    // loading -> emerging (the letter is being brought out).
     { name: "loading", state: { tag: "loading" }, stage: "emerging" },
     {
       name: "sealed",
@@ -476,7 +473,7 @@ describe("CeremonyRoot controls use the desk control style (R11.2, R11.4)", () =
   });
 });
 
-// --- the controls prop (spec 07, R8.3) ----------------------------------------
+// --- the controls prop ----------------------------------------
 //
 // `controls="region"` (the default) renders Calm and Skip inside the region, as
 // before. `controls="topbar"` renders neither, because the Top_Bar holds them.
@@ -532,7 +529,7 @@ describe("CeremonyRoot controls prop", () => {
   });
 });
 
-// --- host mode (spec X2) -----------------------------------------------------
+// --- host mode -----------------------------------------------------
 //
 // `controls="host"` is the embedded Live_Reveal. The page holds the one motion
 // control, so the region renders no Calm and no Skip, even while a sequence
@@ -680,7 +677,7 @@ describe("CeremonyRoot focus rule (spec 08, focusTargetFor table)", () => {
   });
 });
 
-// --- Letter first lines in view (spec 11 P4.1, P4.4) -----------------------
+// --- Letter first lines in view -----------------------
 
 describe("letterPaperScrollTarget (spec 11 P4.1, P4.4)", () => {
   const DESKTOP_IN_VIEW = {
@@ -744,7 +741,7 @@ describe("letterPaperScrollTarget (spec 11 P4.1, P4.4)", () => {
   });
 });
 
-// --- Step_Indicator and the step announcement (spec 09 C2.1, C2.3) ----------
+// --- Step_Indicator and the step announcement ----------
 
 describe("CeremonyRoot persona Step_Indicator", () => {
   const LETTER_STATE: FlowState = {
@@ -777,7 +774,7 @@ describe("CeremonyRoot persona Step_Indicator", () => {
   });
 
   it("keeps the Stage line in live mode, with the three-step track and no four-step Step_Indicator", () => {
-    // Spec 15 R10.1: a live letter has its own three-step track (unlock,
+    // A live letter has its own three-step track (unlock,
     // Testify, receipts). The persona's four-step Step_Indicator stays absent.
     const html = render(LETTER_STATE, "live");
     expect(html).toContain(esc(CEREMONY_COPY.stageLive.letter));

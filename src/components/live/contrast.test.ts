@@ -1,4 +1,4 @@
-// Feature: 06-lock-and-unlock, Task 5 (R19.6, WCAG 2.2 AA contrast)
+// WCAG 2.2 AA contrast
 // The live demo draws its text on the paper panel of the Seal_Page and
 // Unavailable state, and on the Letter_Page. Both load the scene tokens in
 // src/components/ceremony/scene/tokens.css (LiveLetter and SealPage import it),
@@ -179,7 +179,7 @@ describe("the rendered colours are the tokens the pairs were read from", () => {
   });
 });
 
-// Spec 14, S4: the Backup_Card text. The selected card's tint is composited over
+// The Backup_Card text. The selected card's tint is composited over
 // the card base in the test itself, so the ratio is computed from the CSS values
 // and no figure is written by hand.
 describe("Backup_Card text meets WCAG 2.2 AA on the card and the selected tint (spec 14, S4)", () => {
@@ -234,7 +234,7 @@ describe("Backup_Card text meets WCAG 2.2 AA on the card and the selected tint (
   });
 });
 
-// Spec 14, S3 and S6: the Seal step text and the accent status line.
+// The Seal step text and the accent status line.
 describe("Seal step text meets WCAG 2.2 AA (spec 14, S3 and S6)", () => {
   const SEAL_PAIRS: ReadonlyArray<readonly [string, string, string]> = [
     ["Seal step body and muted status line (#bdb4dc on the card)", "#bdb4dc", "#15111f"],
@@ -246,7 +246,7 @@ describe("Seal step text meets WCAG 2.2 AA (spec 14, S3 and S6)", () => {
   });
 });
 
-// The Letter_Sheet (spec 14, W4, W5): its paper and the three inks on it. The
+// The Letter_Sheet: its paper and the three inks on it. The
 // paper is read from sheet.module.css, so the pairs follow the stylesheet.
 describe("the Write desk's Letter_Sheet text meets WCAG 2.2 AA (W4, W5)", () => {
   const SHEET_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [

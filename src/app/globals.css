@@ -15,7 +15,7 @@
  *   --ink        #1f1b16  body/headings/numbers -> 13.17:1 (AA, AAA)
  *   --ink-soft   #3a332a  secondary text         ->  9.58:1 (AA, AAA)
  *
- * Links and the document focus ring use --ink (spec 09 L3; --accent is
+ * Links and the document focus ring use --ink (--accent is
  * reserved for the WaxSeal). Up and down, good and bad, get the same
  * treatment -- no green/red or directional semantics anywhere (neutrality.md).
  */

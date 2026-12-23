@@ -6,7 +6,6 @@
 // question pairs, the one open letter, the figures, then the seal line and the
 // end card. The letter is never folded into a disclosure.
 //
-// Validates spec 10 requirements 10.1, 10.4, 10.5, 10.8 and 16.4.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (H2, Brand_Copy describes any letter; hero below 600 px)
+// Brand_Copy describes any letter
 //
 // Pins the hero for phone widths. The stacking rule in landing.module.css
 // keeps the Hero_Sentence above the Landing_Ghost body at 360x640, and the

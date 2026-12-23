@@ -157,7 +157,7 @@ export function LiveWaitStep({
       {/* The Ghost on the Testify step (spec 13, F4.1). It stands in the first
           viewport above the flow. Its box has a fixed height, so the question,
           the answer control and the verdict line below it are never covered
-          (F4.3). Calm_Mode and reduced motion
+          by it. Calm_Mode and reduced motion
           show the risen pose with no rise (F4.4). */}
       {step === "testify" ? (
         <div style={TESTIFY_GHOST_BOX} data-live-testify-ghost="">

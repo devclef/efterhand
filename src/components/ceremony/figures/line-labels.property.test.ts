@@ -1,5 +1,5 @@
 // Property 15: Number_Line labels for three points, the third being "No answer",
-// never overlap, stay on the line, and handle coincident points (R6.1, R6.2).
+// never overlap, stay on the line, and handle coincident points.
 // placeLineLabels is pure, so the same input must always give the same boxes.
 
 import { describe, expect, it } from "vitest";

@@ -7,7 +7,7 @@ import * as branded from "@/components/ui/BrandedPage";
 import { UI_COPY } from "@/components/ui/copy";
 
 /**
- * Tests for the /l/[id] not-found page (spec 09 task 3, A14). It renders
+ * Tests for the /l/[id] not-found page. It renders
  * BrandedPage with the letter-not-found heading and body, and makes no request.
  */
 

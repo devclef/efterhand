@@ -15,7 +15,7 @@ import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
- * A letter with no sealed figures and two Author_Questions (spec 10 C8.6). The
+ * A letter with no sealed figures and two Author_Questions. The
  * reveal must not request the Figures_API, must show the Author_Testimony
  * above the letter, and must reach the Close at stage 2 and at stage 3.
  */
@@ -124,7 +124,7 @@ describe("Reveal with no sealed figures (spec 10 C8.6)", () => {
     expect(letter).toBeGreaterThan(testimony);
     expect(html).toContain(REVEAL_COPY.receiptsQuestionsTitle);
     expect(html).toContain("The first answer.");
-    // "I don't remember" is stored as no_answer on a text question (spec 15 R12.2).
+    // "I don't remember" is stored as no_answer on a text question.
     // Static markup escapes the apostrophe.
     expect(html).toContain(REVEAL_COPY.dontRemember.replace(/'/g, "&#x27;"));
     expect(html).toContain(REVEAL_COPY.noSealedAnswer);
@@ -155,7 +155,7 @@ describe("Reveal with no sealed figures (spec 10 C8.6)", () => {
   });
 });
 
-// Spec 11 L5.5: the markup of a reveal with no figures holds none of these, for
+// The markup of a reveal with no figures holds none of these, for
 // each letter kind. The headings are matched by tag, so body copy cannot trip it.
 const FIGURES_MARKERS = [
   REVEAL_COPY.stage3Title,

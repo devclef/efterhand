@@ -1,5 +1,5 @@
-// The recorded scale on the marks card (spec 08 design.md, "The marks card";
-// R6). It shows the reader's recorded answer as a record: a rail, the fixed tick
+// The recorded scale on the marks card.
+// It shows the reader's recorded answer as a record: a rail, the fixed tick
 // labels for the sealed unit, and one Mark. Nothing listens for input.
 //
 // The component has no state and no handlers. It has no slider role, no

@@ -31,7 +31,7 @@ vi.mock("./figures-api", async (importOriginal) => ({
 
 /**
  * The reader's side on every reveal stage of a real letter and of a live letter
- * with figures (spec 16, task 6). Nothing shown on the break, Read or Receipts
+ * with figures. Nothing shown on the break, Read or Receipts
  * may say "Your answer", on screen or to a screen reader.
  *
  * Figures come from the committed DEMO_FIGURES file through a mocked

@@ -1,6 +1,5 @@
 // Markup test for the Scene shell (design.md "SceneShell, TopBar and the
-// landing page", "SceneBackdrop and the Soil", "Providers and the Top_Bar";
-// R2.6, R6.9, R8.1 to R8.6, R19.5, R24.1). Rendered with `renderToStaticMarkup`
+// landing page", "SceneBackdrop and the Soil", "Providers and the Top_Bar"). Rendered with `renderToStaticMarkup`
 // in the node environment, the same way the other ceremony markup tests run.
 //
 // The motion mode and the Skip registration are controlled through mocks of
@@ -111,7 +110,7 @@ describe("TopBar (R8.1 to R8.6)", () => {
   });
 
   it("shows Calm and no Skip control while no sequence is registered", () => {
-    // Spec 15 R5.1: Skip is shown only while a sequence runs, never disabled.
+    // Skip is shown only while a sequence runs, never disabled.
     const html = render(createElement(TopBar));
     expect(html).toContain(CEREMONY_COPY.calmOn);
     expect(html).not.toContain('data-topbar-slot="skip"');
@@ -246,7 +245,7 @@ describe("Scene headings and check hooks (F7, C1, P2)", () => {
   });
 });
 
-// --- Top_Bar narrow layout and single Calm (spec 07 task 2) ----------------
+// --- Top_Bar narrow layout and single Calm ----------------
 //
 // Below 600 px the Top_Bar is at most 56 px tall (COMPACT_TOP_BAR_PX), and the
 // browser check measures that height. These tests pin the CSS rules that the

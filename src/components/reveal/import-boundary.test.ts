@@ -1,4 +1,3 @@
-// Feature: 03-persona-demo, Task 7 (R14.6, R16.5)
 //
 // Structure/security rules (see .kiro/steering/structure.md and tech.md):
 //

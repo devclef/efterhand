@@ -101,7 +101,7 @@ const RING_PATHS: readonly string[] = Array.from({ length: HOLD_PROGRESS_SEGMENT
 );
 
 export type SealBreakProps = {
-  /** The letter id that seeds the WaxSeal's decorative pattern (R8.4). */
+  /** The letter id that seeds the WaxSeal's decorative pattern. */
   patternKey: string;
   /** The seal's Fingerprint hash: the relief is drawn from it. Absent keeps the Blank_Signet (U5.1). */
   envelopeHash?: string;

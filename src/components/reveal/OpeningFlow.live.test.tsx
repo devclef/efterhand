@@ -13,8 +13,7 @@ import { OpeningFlow } from "./OpeningFlow";
 import { stageFor, stageListFor } from "@/components/ceremony/stages";
 
 /**
- * Markup tests for the live mode of `OpeningFlow` (spec 06 task 8, R17.2 to
- * R17.4, R17.11, R17.13). The hook is mocked, so each `FlowState` is rendered
+ * Markup tests for the live mode of `OpeningFlow`. The hook is mocked, so each `FlowState` is rendered
  * without effects or network. The fetch guard fails any call during render.
  *
  * Covered: no Demo label drawn by the flow for a demo letter, the key step only in
@@ -201,7 +200,7 @@ describe("OpeningFlow live mode: the typed key is owned by the parent", () => {
 });
 
 describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
-  // The five screens of Requirement 10 and the Stage each one renders in. The
+  // The five live screens and the Stage each one renders in. The
   // still-sealed, emergence and unlock screens are asserted on the markup; the
   // unlock-backup and unlock-error copy render inside UnlockView after its
   // lazy load, so UnlockView.test.tsx covers their controls and notices.

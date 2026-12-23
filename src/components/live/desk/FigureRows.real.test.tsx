@@ -1,4 +1,4 @@
-// Markup tests for the real-mode figure rows (spec 19: real figure rows and
+// Markup tests for the real-mode figure rows (real figure rows and
 // receipt card without demo links). Static render only, no DOM.
 
 import { createElement } from "react";

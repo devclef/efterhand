@@ -8,14 +8,14 @@ import { LIVE_COPY } from "@/components/live/copy";
 import { UI_COPY } from "@/components/ui/copy";
 
 /**
- * Markup tests for the error view (design.md Error Handling, R7.6-R7.9).
+ * Markup tests for the error view (design.md Error Handling).
  * Rendered with `renderToStaticMarkup` and `createElement` — no DOM library and
  * no JSX.
  *
  * Every error kind must:
  * - render its own distinct copy string (no two kinds share a message);
  * - render NO sealed payload field (a failed or tampered open shows nothing
- *   from the letter, R7.6-R7.9, data-integrity.md);
+ *   from the letter, data-integrity.md);
  * - always offer the home page and /seal.
  *
  * Only the transient `unreachable` kind offers a retry control; every other

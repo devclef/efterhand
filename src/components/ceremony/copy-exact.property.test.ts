@@ -1,12 +1,12 @@
 // Feature: 07-judge-journey, Property 23: Copy is exact and scoring words stay out of copy strings (example test)
-// (design.md "Correctness Properties", R24.3 to R24.8).
+// (design.md "Correctness Properties").
 //
 // Three layers:
-//   1. Example checks: every string of the R24.3 table matches character for
-//      character, and every R24.5 string is unchanged.
-//   2. Scoring words (R24.6, R24.7): Scoring_Words_Always in every copy module,
+//   1. Example checks: every string of the table below matches character for
+//      character, and every kept string is unchanged.
+//   2. Scoring words: Scoring_Words_Always in every copy module,
 //      Scoring_Words_Scene only in the Scene_Copy_Modules. live/copy.ts is not
-//      checked for Scoring_Words_Scene and is not reworded (R24.7, R17.3).
+//      checked for Scoring_Words_Scene and is not reworded.
 //   3. A fast-check property (numRuns 100) that draws any string value from the
 //      copy modules and checks the tone rules on it. Only string values are
 //      checked, never identifiers, keys or code.
@@ -21,9 +21,9 @@ import { LIVE_COPY as LIVE_PAGE_COPY } from "@/components/live/copy";
 import { SCENE_COPY } from "./scene/copy";
 import { CEREMONY_COPY } from "./copy";
 
-/** Scoring_Words_Always (R24.6): banned in every copy module. */
+/** Scoring_Words_Always: banned in every copy module. */
 const SCORING_ALWAYS = ["accuracy", "score", "off by"] as const;
-/** Scoring_Words_Scene (R24.7): banned only in the Scene_Copy_Modules. */
+/** Scoring_Words_Scene: banned only in the Scene_Copy_Modules. */
 const SCORING_SCENE = ["close", "right", "wrong"] as const;
 
 /** Flatten an object to `[path, value]` pairs for string leaves only. */

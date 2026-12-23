@@ -1,4 +1,4 @@
-// R21.4: every CSS animation, CSS transition and Web Animations API animation
+// Every CSS animation, CSS transition and Web Animations API animation
 // on a Scene page changes only `transform` and `opacity`. This test scans every
 // @keyframes block, every `transition` and every `animation` in the Scene
 // folder and fails on any other property. The Soil_Canvas draws its own pixels
@@ -16,7 +16,7 @@ import { LIGHT_CLIP_GAP_PX } from "../constants";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** The only properties a Scene animation may change (R21.4). */
+/** The only properties a Scene animation may change. */
 const ALLOWED_PROPERTIES = new Set(["transform", "opacity"]);
 
 /** Keywords a transition list may use in place of a property name. */

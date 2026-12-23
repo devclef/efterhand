@@ -1,5 +1,5 @@
-// task 2 (issue #190): the recall number field and the
-// unit helper line in the Recall_Pager (R32.4, R32.7, R32.8, R32.13, R7.8).
+// The recall number field and the
+// unit helper line in the Recall_Pager.
 //
 // The pager is rendered to static markup, so these tests read the first paint:
 // the parsed value, the two readings, the unreadable message and the disabled
@@ -135,7 +135,7 @@ describe("the two readings of an Ambiguous_Input (R32.4)", () => {
 });
 
 describe("the unreadable message (R32.7, 11.1, 11.5)", () => {
-  // 11.1: the message waits for a check. A first paint has not been checked,
+  // The message waits for a check. A first paint has not been checked,
   // so "12a" shows no message and no unreadable aria-invalid. Blur, submit and
   // the Nav_Row press run the check (RecallPager.tsx checkNumberField), and the
   // state change is covered by recall-field.test.ts.
@@ -170,8 +170,8 @@ describe("the EUR per litre display with its rescale note (C8)", () => {
   });
 });
 
-// T2.1 (spec 14): the number question's parts come in one order, the main
-// button sits in the Nav_Row, and no parsed-value line is shown (T2.3, T2.5).
+// The number question's parts come in one order, the main
+// button sits in the Nav_Row, and no parsed-value line is shown.
 describe("number question order and the Nav_Row main button (T2.1, T2.3, T2.5)", () => {
   function twoNumberQuestions(): Payload {
     const metric = { id: "m1", unit: "USD per gallon" } as unknown as PayloadV1["metrics"][number];
@@ -235,7 +235,7 @@ describe("number question order and the Nav_Row main button (T2.1, T2.3, T2.5)",
   });
 });
 
-// 11.1 to 11.4 and 11.6: the message follows the check, not the typing. The
+// The message follows the check, not the typing. The
 // pager is static markup here, so the blur, submit and Nav_Row press paths are
 // checked two ways: the state sequence below runs the same functions the pager
 // calls, and the source guard confirms each event is wired to them.

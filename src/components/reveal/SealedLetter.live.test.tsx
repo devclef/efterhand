@@ -10,7 +10,7 @@ import type { Opened } from "./opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Stage 2 of a letter (spec 06, R18.2). It shows one seal line
+ * Stage 2 of a letter. It shows one seal line
  * from LIVE_COPY and the letter text, and none of the demo wording.
  */
 

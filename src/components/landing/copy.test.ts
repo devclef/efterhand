@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing hero, B1.2 to B1.4)
+// Landing hero copy
 //
 // Asserts each landing/copy.ts string exactly, as design.md "Copy" gives it.
 

@@ -3,7 +3,7 @@
 // For any Receipt_Card branch (figure, Number_Line-free message card, and the
 // Single_Figure_View), the rescale note is printed exactly once when the card
 // is given one, and not at all when it is not. The note is never printed in a
-// then or now row. Validates C8.4 and the one-note rule of the figure card.
+// then or now row. The card shows one note only.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

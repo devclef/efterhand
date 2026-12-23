@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing hero, Constants table)
+// Landing hero, Constants table
 //
 // Pins the landing constants to design.md "Constants", and checks that
 // landing.module.css repeats the same values.

@@ -1,4 +1,4 @@
-// Tests for the picker hint (spec 09, A4.1 to A4.3) and Property 5: the picker
+// Tests for the picker hint and Property 5: the picker
 // never states a zero limit (design.md, "Correctness Properties"). The property
 // renders FigurePicker itself, so it checks the markup a writer reads.
 

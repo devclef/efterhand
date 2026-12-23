@@ -1,6 +1,5 @@
 // Geometry of the Scene_Frame and the Soil (design.md "The Scene_Frame" table,
-// "SceneBackdrop and the Soil" geometry table, R5.16, R6.1, R6.3, R6.14,
-// R6.18, R8.14). The expected numbers are the measured values from design.md,
+// "SceneBackdrop and the Soil" geometry table). The expected numbers are the measured values from design.md,
 // so a change to the layout math shows up here first.
 
 import { describe, expect, it } from "vitest";

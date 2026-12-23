@@ -76,7 +76,7 @@ export function isUnreadable(text: string): boolean {
 }
 
 /**
- * The field after the reader types. The pick is dropped (R32.12). The Mark
+ * The field after the reader types. The pick is dropped. The Mark
  * moves for a value, clears for an empty field, and otherwise stays where it
  * was (R32.5, R32.7). `checked` survives only while the text stays unreadable.
  */
@@ -109,7 +109,7 @@ export function unreadableShown(s: FieldState): boolean {
 }
 
 /**
- * The field after the reader picks one reading of an Ambiguous_Input (R32.6).
+ * The field after the reader picks one reading of an Ambiguous_Input.
  * Outside an ambiguous parse it changes nothing.
  */
 export function pickReading(prev: FieldState, reading: Reading): FieldState {

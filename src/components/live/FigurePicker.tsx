@@ -75,7 +75,7 @@ const GROUP_HEADING: Record<RegionGroup, string> = {
  *
  * A Fallback_Figure shows its own period and the retrieved date with the
  * Fallback_Note (spec 09, A1.8). With no series to offer, the picker shows the
- * none message and states no range (A4.1, A4.2).
+ * none message and states no range.
  *
  * Controlled component: the parent owns the selection. Unchecked boxes are
  * disabled once the limit is reached, so the picker never holds more than the

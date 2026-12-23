@@ -4,14 +4,13 @@
 // (numRuns 100) across the reachable Flow states:
 //
 //   - Property 19: every gesture has a plain control, and every running
-//     sequence renders a visible Skip (R11.1, R11.4, R6.3).
+//     sequence renders a visible Skip.
 //   - Property 20: Calm_Mode starts no animation. Every plan that takes a
 //     motion mode returns an empty plan, and each view renders its settled
-//     final state (R11.2, R11.3). The desk decor clause went with the desk
-//     (spec 07 task 9).
+//     final state. The desk decor clause went with the desk.
 //   - Property 21: the same render on the server and the client. Rendering
 //     twice with `Math.random` and `Date.now` stubbed to different values gives
-//     identical markup (R17.3, R8.4).
+//     identical markup.
 //
 // The views are rendered with `renderToStaticMarkup`. `useOpeningFlow` is
 // mocked to return a fixed state (the same technique as OpeningFlow.test.tsx),
@@ -253,7 +252,7 @@ describe("Property 19: every gesture has a plain control (R11.1, R11.4)", () => 
       file.text.includes("onPointerDown"),
     );
     // Non-vacuous: the two known gesture views must be among them. The seal's
-    // pointer target is HeldSeal (task 5); its plain control is the button in
+    // pointer target is HeldSeal; its plain control is the button in
     // the sibling SealBreak, which is checked below.
     const names = gestureFiles.map((file) => relative(HERE, file.path));
     expect(names).toContain(join("recall", "RecallScale.tsx"));
@@ -325,8 +324,7 @@ describe("Property 19: every running sequence has a visible Skip (R6.3)", () => 
           currentMode = mode;
           sequenceRunning = running;
           // The region keeps Skip inside itself with controls="region". The
-          // opening flow (controls="host") leaves Skip to the Top_Bar (spec 07,
-          // R8.3), which this file does not render.
+          // opening flow (controls="host") leaves Skip to the Top_Bar, which this file does not render.
           const html = render(state, "region");
           expect(
             countButtons(html, CEREMONY_COPY.skip),

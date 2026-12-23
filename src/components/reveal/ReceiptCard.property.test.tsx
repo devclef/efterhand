@@ -2,10 +2,10 @@
 //
 // "Your answer" appears exactly once in every card, for any figure pair, any
 // answer (or none) and every ReceiptCard branch: Comparable, Comparable with a
-// fallback note, and the message branch that replaces the now row (A3). The
-// Number_Line is stubbed here, because its own label is changed by task 17 and
+// fallback note, and the message branch that replaces the now row. The
+// Number_Line is stubbed here, because its own label is changed elsewhere and
 // is not what this property checks. Rendered with renderToStaticMarkup, no DOM
-// library, matching the reveal test style. Validates A7.1, C3.3.
+// library, matching the reveal test style.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -182,7 +182,7 @@ function thousandthsOf(value: string): number {
   return Number(value.replace(".", ""));
 }
 
-/** The ReceiptCard props built the way FiguresThenNow builds them (P5.1 to P5.4). */
+/** The ReceiptCard props built the way FiguresThenNow builds them. */
 function receiptPropsFor(then: Official, now: Official, markValue?: string): ReceiptCardProps {
   const change = computeChange(then, now);
   if (!change.comparable) {

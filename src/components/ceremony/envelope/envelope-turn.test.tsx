@@ -1,5 +1,4 @@
-// Turn tests for Envelope (design.md "The Envelope"; R10.8,
-// R10.9). The turn starts at ENVELOPE_TURN_AT_MS and ends by 920 ms. In Calm
+// Turn tests for Envelope (design.md "The Envelope"). The turn starts at ENVELOPE_TURN_AT_MS and ends by 920 ms. In Calm
 // the back shows in the same render with no animation.
 
 import { createElement } from "react";

@@ -1,5 +1,3 @@
-// Feature: 09-demo-polish (spec 09 C5.1, C5.5)
-//
 // The held Envelope in reveal stage 1 by width class. At the Desktop_Sizes
 // (1280 and 1366 px) and the Wide_Size (2560 px) the Ghost holds the Envelope
 // and the seal sits on it. At the Phone_Sizes (360 and 390 px) the Envelope is

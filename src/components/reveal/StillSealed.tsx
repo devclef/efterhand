@@ -19,7 +19,7 @@ import styles from "./reveal.module.css";
  *
  * The opening instant (`opensAt`) is a UTC `Z` string from the server. The
  * displayed date comes from the one letter-date module in the browser's own zone,
- * the zone the letter was sealed in (spec 08 R15.1).
+ * the zone the letter was sealed in.
  *
  * The countdown is a DISPLAY-ONLY convenience driven by the browser clock. The
  * client clock never decides whether the letter may open (crypto.md: "The

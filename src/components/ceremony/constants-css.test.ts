@@ -156,7 +156,7 @@ describe("CSS durations and easings equal their constants (R18.1)", () => {
   });
 });
 
-// Spec 08 R3 (reveal layout). The CSS repeats these constants, and the width
+// Reveal layout. The CSS repeats these constants, and the width
 // table below reproduces the design's measured Letter_Text widths from the
 // same rules, so a change to either side fails here.
 describe("reveal layout constants and CSS (spec 08, R3)", () => {
@@ -202,7 +202,7 @@ describe("reveal layout constants and CSS (spec 08, R3)", () => {
   });
 });
 
-// Computed-width table (design.md, spec 08 R3.2 and R3.3). Pure arithmetic
+// Computed-width table (design.md). Pure arithmetic
 // from the same CSS rules: the grid's fr split, the paddings as clamp() values
 // at 16 px root, and the 34em cap at the 17 px letter size.
 describe("Letter_Text computed widths (spec 08, R3.2, R3.3)", () => {
@@ -257,9 +257,9 @@ describe("Letter_Text computed widths (spec 08, R3.2, R3.3)", () => {
   });
 });
 
-// Spec 08 R8 (Hero after the First_Step, narrow handed lift). The Hero sizes
+// Hero after the First_Step, narrow handed lift. The Hero sizes
 // are evaluated from the same clamp() strings the CSS uses, at every 10 px from
-// 320 to 2560 (R8.1). The "before" sizes are the stages' own rules in CSS.
+// 320 to 2560. The "before" sizes are the stages' own rules in CSS.
 describe("Hero after the First_Step and the narrow handed lift (spec 08, R8)", () => {
   const css = (rel: string) => stripComments(readFileSync(resolve(here, rel), "utf8"));
   const scene = css("scene/scene.module.css");
@@ -308,9 +308,9 @@ describe("Hero after the First_Step and the narrow handed lift (spec 08, R8)", (
 
   it("keeps the Hero after-size strictly smaller than the before-sizes at every 10 px from 600 to 2560 (R8.1)", () => {
     // The before-sizes are the rules the stages use in CSS. Narrow stages share
-    // the base rule; wide stages use the base wide rule (spec 10 C1.3 removed
+    // the base rule; wide stages use the base wide rule (the redesign removed
     // the intact Stage's own wide headline rule).
-    // Below 600 px the Hero is hidden after the First_Step (spec 09 P4.2), so the
+    // Below 600 px the Hero is hidden after the First_Step, so the
     // size check starts at PHONE_BELOW_PX; the phone hide rule is tested below.
     expect(scene).toContain("font-size: clamp(2rem, 6.6vw, 3rem);");
     expect(scene).toContain("font-size: clamp(2.35rem, 6vw, 5.4rem);");
@@ -344,9 +344,9 @@ describe("Hero after the First_Step and the narrow handed lift (spec 08, R8)", (
   });
 });
 
-// Spec 10 C1.5: the recall field and its Next control share one row at every
+// The recall field and its Next control share one row at every
 // width, so the primary control sits inside the 360 x 640 First_Viewport. The
-// stacked layout of spec 09 A8.3 is retired, so no stacking rule may remain.
+// earlier stacked layout is retired, so no stacking rule may remain.
 describe("recall field shares one row at every width (spec 10, C1.5)", () => {
   const recallCss = stripComments(
     readFileSync(resolve(here, "recall/RecallPager.module.css"), "utf8"),
@@ -369,7 +369,7 @@ describe("Number_Line tick gap (spec 10 X1.1)", () => {
   });
 });
 
-// Spec 10 C6: the Seal_Group, the seal-on-flap, the narrow marks column, the
+// The Seal_Group, the seal-on-flap, the narrow marks column, the
 // phone WaxSeal and the Text_Answer clamp. The CSS repeats these constants, so
 // this block keeps the two sides from drifting (design.md "Constants").
 describe("Break-the-seal (C6) constants and CSS (spec 10 C6)", () => {
@@ -408,7 +408,7 @@ describe("Break-the-seal (C6) constants and CSS (spec 10 C6)", () => {
   });
 
   it("sizes the Break the seal WaxSeal at --break-seal-d in the SealBreak CSS", () => {
-    // U8.1, U8.2: was width/height 6.5rem (PHONE_SEAL_SIZE) before.
+    // Was width/height 6.5rem (PHONE_SEAL_SIZE) before.
     expect(sealBreak).toContain("width: var(--break-seal-d);");
     expect(sealBreak).toContain("height: var(--break-seal-d);");
   });

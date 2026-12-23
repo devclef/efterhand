@@ -14,7 +14,7 @@ import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
- * The Remembered_Phrase (spec 16, task 2). The reader's side of the reveal is
+ * The Remembered_Phrase. The reader's side of the reveal is
  * labelled "You remembered, just now". The spoken prefix "Your answer" lives only
  * in REVEAL_COPY.answerSpokenPrefix, read by the recall scale. It never appears
  * as visible or announced text on the break, the letter or the receipts.

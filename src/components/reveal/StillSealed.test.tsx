@@ -7,7 +7,7 @@ import { StillSealed, preciseRemainingText } from "./StillSealed";
 import { onceOnly } from "@/components/live/unlock";
 
 /**
- * Tests for the still-sealed view's live options (spec 06 task 8, R17.4). The
+ * Tests for the still-sealed view's live options. The
  * countdown ticks in the browser, so a static render shows the zero state (the
  * server seeds the clock at `opensAt`). The formatting and the once-only guard
  * are tested directly.

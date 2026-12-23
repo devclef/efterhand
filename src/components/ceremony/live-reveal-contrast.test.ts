@@ -1,4 +1,4 @@
-// Feature: 12 (spec X1 "Full-width dark reveal styles, Fingerprint grid and the
+// ("Full-width dark reveal styles, Fingerprint grid and the
 // contrast test")
 //
 // WCAG 2.2 AA contrast for every text class the live reveal draws with. The

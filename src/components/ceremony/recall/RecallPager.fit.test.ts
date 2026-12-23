@@ -156,12 +156,12 @@ describe("Recall_Pager number field shows a typed value such as 1.585 at 360 x 6
 
 /*
  * RECORDED MEASUREMENT, NOT A LIVE CHECK. These constants were read once from
- * Chromium at 390 x 844 (spec 14 T1.6). Method: the branch was built, started with
+ * Chromium at 390 x 844. Method: the branch was built, started with
  * `npm start`, and the Maya persona's Testify step (stage "recall") was opened. The
  * question text was replaced in the DOM with a 200-character string, and the
  * getBoundingClientRect values of the heading and the answer row were read. The
- * constants below cannot fail if the layout changes. The live check is the T1.6
- * row of `npm run layout-check` (spec 14 task 17).
+ * constants below cannot fail if the layout changes. The live check is the long-question
+ * row of `npm run layout-check`.
  */
 const MEASURED_200_CHAR_390X844 = {
   viewportHeight: 844,
@@ -187,7 +187,7 @@ describe("Recall_Pager 200-character text question at 390 x 844 (T1.6), recorded
   });
 
   it("keeps the 390 rules as they are, because the question fits without them", () => {
-    // The narrow heading stays at 1rem; the T1.6 rules (.qText at 26 px,
+    // The narrow heading stays at 1rem; the long-question rules (.qText at 26 px,
     // .navRow margin-top 16 px) apply only when the measured row overflows.
     expect(narrowRuleBody(".qTitle")).toMatch(/font-size:\s*1rem/);
   });
@@ -203,7 +203,7 @@ describe("Recall_Pager number question CSS", () => {
 describe("Recall_Pager number question fit at 390 x 844, source rules (T2.5)", () => {
   it("passes the rescale note to the pager's own line only, not again under the scale", () => {
     // The note is linked to the field by aria-describedby. Passing it to RecallScale too
-    // would show the same text twice and push the Nav_Row down (spec 14 T2.5).
+    // would show the same text twice and push the Nav_Row down.
     expect(source).not.toMatch(/note=\{rescaleNote/);
     expect(source).toContain("id={helpId}");
   });

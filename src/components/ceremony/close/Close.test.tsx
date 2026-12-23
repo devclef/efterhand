@@ -1,4 +1,4 @@
-// Close renders the R18.6 note for a live letter and nothing for a real one. Tests use
+// Close renders the 30-second lock note for a live letter and nothing for a real one. Tests use
 // renderToStaticMarkup, the house style for component tests in this repo.
 
 import { createElement } from "react";
@@ -10,7 +10,7 @@ import { LIVE_COPY } from "@/components/live/copy";
 import { Close } from "./Close";
 
 describe("Close, live kind", () => {
-  it("renders the R18.6 note alone, with no link", () => {
+  it("renders the 30-second lock note alone, with no link", () => {
     const html = renderToStaticMarkup(createElement(Close, { kind: "live" }));
     expect(html).toContain(LIVE_COPY.lockNote);
     expect(html).not.toContain("<a");

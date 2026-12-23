@@ -5,7 +5,6 @@
 // once: in the counter for a figure question, in the "On {date} you asked
 // yourself:" line for an author question. This test renders RecallPager
 // directly; it does not render the /l/{id} route itself.
-// Validates spec 16 Requirements 13.1, 13.2, 13.4, 13.5.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

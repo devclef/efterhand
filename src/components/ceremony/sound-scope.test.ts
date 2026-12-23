@@ -1,11 +1,11 @@
 // code or the browser's vibration API.
 //
-// Sound and vibration are spec 05 R14 behaviour, and the Seal_Break is the one
+// Sound and vibration belong to the ceremony, and the Seal_Break is the one
 // place they play. So the scan works from an allowlist: the files that already
 // wire the break cue and the sound toggle may import the sound code. Every other
 // non-test source file under the Ceremony, reveal and demo trees must not. The
 // ground shake and the Emergence live in files that are not on the allowlist,
-// so they are covered by this test (R9.15, R22.5).
+// so they are covered by this test.
 //
 // The scan reads source text after blanking comments, so a doc comment that
 // names `navigator.vibrate` does not trip it.

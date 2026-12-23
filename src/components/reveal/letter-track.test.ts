@@ -5,7 +5,7 @@ import { letterTrackStep } from "./letter-track";
 import type { FlowState } from "./opening-machine";
 
 /**
- * Tests for the three-step track on `/l/{id}` (spec 15, R10.1, R10.2). Each
+ * Tests for the three-step track on `/l/{id}`. Each
  * flow tag maps to one of unlock (0), Testify (1) or receipts (2), and the
  * still-sealed state shows no track.
  */

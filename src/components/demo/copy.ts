@@ -5,7 +5,7 @@
  * both. Plain readonly constants only. No JSX lives here.
  */
 export const DEMO_COPY = {
-  /** The small "Demo" badge shown before the heading (R6.5). */
+  /** The small "Demo" badge shown before the heading. */
   demoLabel: "Demo",
 } as const;
 

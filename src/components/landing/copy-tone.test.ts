@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing copy tone check)
+// Landing copy tone check
 //
 // Every string in landing/copy.ts passes the tone.md and neutrality.md checks.
 // The ritual and seal rows come from Brand_Copy and are checked there too.

@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
+// Branded not-found and error pages
 //
 // Render tests for the error boundary. The page must show the branded copy and
 // a retry button that calls reset(). It must never render the error message or

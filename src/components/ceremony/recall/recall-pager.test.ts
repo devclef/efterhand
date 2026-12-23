@@ -9,8 +9,7 @@ import {
 } from "./recall-pager";
 import { initialField, typeText } from "./recall-field";
 
-// task 3: the Recall_Pager's paging rules (R11.3,
-// R11.4, R11.5, R11.10, R11.11). Pure functions, so no DOM is needed.
+// The Recall_Pager's paging rules. Pure functions, so no DOM is needed.
 
 describe("paging moves one question at a time and stops at the ends", () => {
   it("next moves forward and stays on the last question", () => {
@@ -83,8 +82,8 @@ describe("a form submit does nothing while the question is not ready (R32.13)", 
   });
 });
 
-// Feature: spec 10 (own questions), task 1: a text question is a kind of its own
-// with its own readiness (C4.1, C4.6). Number readiness is unchanged.
+// A text question is a kind of its own
+// with its own readiness. Number readiness is unchanged.
 
 describe("isReady decides a question's readiness by its kind (C4.6, R32.13)", () => {
   const emptyNumber = initialField({ text: "", noAnswer: false });

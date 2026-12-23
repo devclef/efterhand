@@ -287,7 +287,7 @@ describe("useSealFlow backup-key fallback", () => {
   });
 });
 
-/** A draft with the backup key card box ticked (R21.1). */
+/** A draft with the backup key card box ticked. */
 function draftWithCard(): SealDraft {
   return { ...draft(), backupCard: true };
 }
@@ -398,7 +398,7 @@ describe("useSealFlow fake port: one create and at most one get under repeated p
 });
 
 /**
- * Backup-only start from the Seal_Step (design 3.2, R7.6, R8.x). The state is
+ * Backup-only start from the Seal_Step. The state is
  * not readable from the handlers, so "back at write" is checked by
  * onBackupOnlyStart, which returns true only from write with no press in flight.
  */

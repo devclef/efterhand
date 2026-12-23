@@ -17,7 +17,7 @@ import type { RecallRecordV2, Draft } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
- * Markup tests for the Opening_Flow view selector (R7.5-R7.9, R16.4, R9.x).
+ * Markup tests for the Opening_Flow view selector.
  * Rendered with `renderToStaticMarkup` and `createElement` — no DOM library and
  * no JSX.
  *
@@ -28,14 +28,14 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * tag's view can be rendered and scanned without a browser or any I/O.
  *
  * The root of `OpeningFlow` is the Ceremony root (design.md "OpeningFlow
- * changes", R3.1, R3.2, R17.3). It keeps the same `role="region"`,
+ * changes"). It keeps the same `role="region"`,
  * `aria-label` and `tabIndex={-1}` as the old plain root `div` and adds
  * `data-ceremony` (the Stage) and `data-ceremony-motion` (`full` or `calm`).
  * Because the root now mounts the motion and skip providers, this file mocks
  * `@/components/ceremony/motion` and `@/components/ceremony/skip` the same way
  * `CeremonyRoot.test.tsx` does, so the static render is deterministic. Those
  * mocks are pass-throughs that also make the server/first render's motion mode
- * controllable; without the swap (before task 24) they are simply unused.
+ * controllable; without the swap (before the change) they are simply unused.
  *
  * A fetch guard fails any call to `global.fetch`: the selector must never fetch
  * (the real hook's effects, which do fetch, are stubbed out), so a render that
@@ -43,8 +43,8 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  *
  * These tests enforce the non-negotiable gates:
  * - a failed/verification-failed open renders no letter text, question or
- *   figure (R16.4, R7.6-R7.9);
- * - `submit_failed` shows the retry control and no reveal (R16.4);
+ *   figure;
+ * - `submit_failed` shows the retry control and no reveal;
  * - the reveal's first stage shows what was remembered and nothing from inside
  *   the letter;
  * - an unknown state renders safely (nothing, no throw).
@@ -90,9 +90,9 @@ vi.mock("./useOpeningFlow", () => ({
 
 // --- the mocked ceremony providers ------------------------------------------
 //
-// Once the root is the Ceremony root (task 24), `OpeningFlow` mounts the motion
+// Once the root is the Ceremony root, `OpeningFlow` mounts the motion
 // and skip providers. The real `MotionProvider` always resolves `full` on the
-// server/first render (R17.3), so a static render can never reach `calm`
+// server/first render, so a static render can never reach `calm`
 // through it; mocking `useMotion` lets the test render both modes. The
 // providers are kept as pass-throughs so the tree mounts exactly as on a real
 // page. Before the swap lands these mocks are unused and harmless.
@@ -236,7 +236,7 @@ afterEach(() => {
 
 // --- Ceremony-root presence probe -------------------------------------------
 //
-// The root swap (task 24) replaces the old plain `div` root — which carried no
+// The root swap replaces the old plain `div` root — which carried no
 // `data-ceremony` — with the Ceremony root, which does. The attribute is the
 // one-and-only marker of the new root, so its presence tells the two eras
 // apart. Invariants that hold in BOTH eras (role/label/tabIndex, the one view
@@ -244,7 +244,7 @@ afterEach(() => {
 // The assertions that only make sense once the Ceremony root exists are gated
 // with `it.skipIf(!CEREMONY_ROOT_PRESENT)`, so this file is green before task
 // 24 and becomes a live, failing-if-wrong contract the moment it lands —
-// enforced by the final gate (task 30, `scripts/check.sh`).
+// enforced by the final gate (`scripts/check.sh`).
 //
 // The probe runs once at load, with a plain fetch stub (the describe-level
 // fetch guard is not installed yet at module-eval time).
@@ -279,7 +279,7 @@ describe("OpeningFlow view selection", () => {
     const html = render({ tag: "loading" });
     expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     expect(html).toContain('role="region"');
-    // The focus target is a -1 tab stop in both eras (R9.6).
+    // The focus target is a -1 tab stop in both eras.
     expect(html).toContain('tabindex="-1"');
   });
 
@@ -309,7 +309,7 @@ describe("OpeningFlow view selection", () => {
   it("has no pick-up step: the opening leads straight to the recall question (spec 10 C1)", () => {
     // The first question renders from `recall` with no reader action between
     // the opening and the question. No pick-up control sits in front of it.
-    // The seal line is the Testify_Context's, shown above the question (C4.3).
+    // The seal line is the Testify_Context's, shown above the question.
     const html = render({
       tag: "recall",
       opened: OPENED,
@@ -344,7 +344,7 @@ describe("OpeningFlow view selection", () => {
       drafts: DRAFTS,
       invalid: [],
     });
-    // The Recall_Pager shows the first question only (spec 07 R11.1).
+    // The Recall_Pager shows the first question only.
     expect(html).toContain(OPENED.payload.recall_questions[0].text);
     expect(html).toContain(
       REVEAL_COPY.questionCounter
@@ -404,7 +404,7 @@ describe("OpeningFlow view selection", () => {
       record: RECORD,
       stage: 1,
     });
-    // C6.7/C6.10: stage 1 shows its own "Your testimony" heading (no paper panel),
+    // Stage 1 shows its own "Your testimony" heading (no paper panel),
     // the Answer_List at every size, and the seal group below it.
     expect(html).toContain(REVEAL_COPY.stage1Title);
     expect(html).toContain(CEREMONY_COPY.skipToReceipts);
@@ -502,7 +502,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     () => {
       const html = render({ tag: "loading" });
       expect(html).toContain('role="region"');
-      // loading resolves to the emerging Stage (spec 07 Stage resolution).
+      // loading resolves to the emerging Stage (design.md "Stage resolution").
       expect(attr(html, "data-ceremony")).toBe("emerging");
     },
   );
@@ -539,8 +539,8 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
         record: RECORD,
         stage: 1,
       });
-      // C6.7/C6.10: stage 1 now shows its "Your testimony" heading (it was
-      // hidden before C6), so this inverts from `not.toContain`.
+      // Stage 1 now shows its "Your testimony" heading (it was
+      // hidden before), so this inverts from `not.toContain`.
       expect(revealHtml).toContain(REVEAL_COPY.stage1Title);
       // Stage 1 is the `marks` Stage: the "Break the seal" button is shown.
       expect(revealHtml).toContain(CEREMONY_COPY.sealButton);
@@ -548,7 +548,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
   );
 });
 
-// --- controls placement (spec 07 task 2, R8.3) -----------------------------
+// --- controls placement -----------------------------
 //
 // On the letter page the Top_Bar holds Calm and Skip, so the region must not
 // render them again. Counting the
@@ -571,7 +571,7 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
   });
 });
 
-// --- embedded host root and the one motion control (spec X1, X2, X2.7) -------
+// --- embedded host root and the one motion control -------
 //
 // An embedded flow (the Live_Reveal inside the stepper) carries `flowLive` and
 // renders no Calm and no Skip in its region, because the page holds the one
@@ -644,8 +644,7 @@ describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
   });
 });
 
-// The integrity check on a real letter stays after the tamper showpiece went
-// (issue #32): a letter that fails it says so and shows nothing from inside.
+// The integrity check on a real letter stays after the tamper showpiece went: a letter that fails it says so and shows nothing from inside.
 describe("OpeningFlow: a real letter that fails its check", () => {
   const FAILURES: readonly [string, FlowState, string][] = [
     ["tampered", { tag: "open_failed", kind: "tampered" }, REVEAL_COPY.tampered],

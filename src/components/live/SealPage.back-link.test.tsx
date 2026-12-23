@@ -6,7 +6,7 @@ import { LIVE_COPY } from "./copy";
 import type { SealState } from "./seal-machine";
 
 /**
- * The way back to the home page on the Seal_Page (spec 07 task 1). It must render
+ * The way back to the home page on the Seal_Page. It must render
  * above every Sealing_Flow state, so each state is driven through a mocked
  * flow hook and the markup must hold the link to `/`.
  */

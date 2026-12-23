@@ -1,9 +1,9 @@
-// Feature: 11-any-letter, task 19 (P1): the Text_Persona reading view.
+// the Text_Persona reading view.
 //
 // The `recall` Stage of the Text_Persona shows one question at a time, each
 // with her answer and the Fictional_Label. It has no field, no "No answer", no
 // sample, no "Record my answers" and no Memory_Line. The last question's
-// control is "Break the seal". Validates P1.5, P1.6, P1.7.
+// control is "Break the seal".
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

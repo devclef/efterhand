@@ -312,7 +312,7 @@ export function FiguresThenNow({
         }
 
         if (entry.kind === "same_period" && entry.now !== undefined) {
-          // Same_Figure (spec 14 R7.1): both rows, the
+          // Same_Figure: both rows, the
           // Number_Line as on a compared card (then and now coincide) and the
           // Same_Period_Line from the sealed period. No change line and no
           // formula. The rescale and precision match FigureEntry.

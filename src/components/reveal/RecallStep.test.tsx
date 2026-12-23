@@ -11,9 +11,9 @@ import type { Draft } from "@/lib/recall";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Markup tests for the recall step, now the Recall_Pager (spec 07 R11).
+ * Markup tests for the recall step, now the Recall_Pager.
  *
- * Spec 07 (R11.1, R11.10) replaces spec 03 R8.1 and R8.4 here. The step shows
+ * The step shows
  * one question at a time, in payload order, not a fieldset per question. The
  * step still shows the sealed question text and the figure's unit, one
  * decimal input, a "No answer" control and the inline error for an invalid

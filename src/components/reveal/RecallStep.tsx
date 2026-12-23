@@ -10,7 +10,7 @@ import styles from "./reveal.module.css";
 /**
  * The recall step (R8, product.md "Recall first"). Shown for the `recall`
  * state. A letter reaches it from `unlocking`, with no reader action in between
- * (spec 10 C1). The reader answers,
+ * and the first question. The reader answers,
  * from memory, what each tracked figure cost "then"; their answers are
  * encrypted and stored before the reveal. This
  * view never shows a sealed figure, a period, a source or any hint of which way
@@ -47,7 +47,7 @@ export type RecallStepProps = {
   failed?: boolean;
   /**
    * The sealing instant (ISO, UTC) and the zone to name its calendar day in. The
-   * counter shows "sealed on {date}" (spec 14, T1.2).
+   * counter shows "sealed on {date}".
    */
   writtenOn?: { sealedAt: string; timeZone: string };
 };

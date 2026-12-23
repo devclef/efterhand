@@ -1,6 +1,5 @@
 /**
- * Markup goldens for a real letter at every stage of the opening flow (issue
- * #32). They were recorded before the persona mode was removed, so they prove
+ * Markup goldens for a real letter at every stage of the opening flow. They were recorded before the persona mode was removed, so they prove
  * that a real letter still renders byte for byte as it did. The live demo
  * letter and the flow embedded in the `/demo/live` stepper are pinned at the
  * stages where they differ.

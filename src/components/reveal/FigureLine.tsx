@@ -10,14 +10,13 @@ import type { ReceiptFigure, ReceiptSource } from "./ReceiptCard";
  * (spec 09 C3). Every Figure_Entry branch hands these to {@link ReceiptCard},
  * so the label and display rules live here, in one place.
  *
- * The label is decided by the role and the figure itself (R13.2-R13.4):
+ * The label is decided by the role and the figure itself:
  *
  * - A fixture figure (source or series_id starting with FIXTURE) always shows
- *   "fixture data" (R13.3, data-integrity.md).
- * - A self-reported figure always shows "self-reported" and never "retrieved"
- *   (R13.4).
+ *   "fixture data" (data-integrity.md).
+ * - A self-reported figure always shows "self-reported" and never "retrieved".
  * - A non-fixture official "then" figure shows "sealed with the letter,
- *   retrieved {date}" (R13.2); a "now" figure shows "retrieved {date}".
+ *   retrieved {date}"; a "now" figure shows "retrieved {date}".
  *
  * `{date}` is `retrieved_at` in UTC, so it never shifts under the viewer's
  * timezone (data-integrity.md). When the series carries a `display_rescale`,

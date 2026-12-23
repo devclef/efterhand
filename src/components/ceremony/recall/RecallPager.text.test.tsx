@@ -1,4 +1,4 @@
-// Feature: spec 10 (own questions), C4.5, C4.6, C7.2: the text questions and the
+// The text questions and the
 // placement of "No answer" in the Recall_Pager.
 //
 // The pager is rendered to static markup (no DOM in the node test environment),
@@ -157,7 +157,7 @@ function buttonTag(markup: string, label: string): string {
   return markup.slice(open, start);
 }
 
-// Feature: spec 14 (T1.2, T7) and spec 15 (11.4): the recall counter. An author
+// The recall counter. An author
 // (text) question shows the plain counter on every letter. Only a figure question
 // adds a date, "sealed on".
 

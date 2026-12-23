@@ -2,7 +2,7 @@
 //
 // Every user-facing word on the demo pages must come from copy.ts through a
 // JSX *expression* (`{DEMO_COPY.heading}`), never a literal text node written
-// straight into the markup (R15.1, the literals rule). A stray literal is how
+// straight into the markup (the literals rule). A stray literal is how
 // untracked, unreviewed copy slips onto a page that tone.md and neutrality.md
 // govern, so this test reads the SOURCE of every `.tsx` file under
 // `src/components/demo` and `src/app/demo` and fails if any JSX child text node
@@ -31,14 +31,14 @@ const srcRoot = resolve(here, "..", "..");
 
 // The directories whose `.tsx` files render demo/ceremony markup. The ceremony
 // flow renders on `/demo/live`, so its literals fall under the same
-// R15.1 guard. `tsxFilesIn` is flat; the ceremony tree nests a `desk/`
+// Guards the no-literals rule. `tsxFilesIn` is flat; the ceremony tree nests a `desk/`
 // subdirectory, so it is walked recursively by `tsxFilesUnder` below.
 const scannedDirs = [
   resolve(srcRoot, "components", "demo"),
   resolve(srcRoot, "app", "demo"),
   resolve(srcRoot, "components", "live"),
-  // Spec 07 changed the letter route (`/l/[id]`, task 9); its pages are scanned
-  // with the same rule (R24.2).
+  // The pages of the letter route (`/l/[id]`) are scanned
+  // with the same rule.
   resolve(srcRoot, "app", "l"),
 ];
 const ceremonyDir = resolve(srcRoot, "components", "ceremony");

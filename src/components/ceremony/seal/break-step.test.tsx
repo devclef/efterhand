@@ -1,4 +1,4 @@
-// Feature: 15-the-flow, requirement 12.1 (break screen as drawn).
+// Break screen as drawn
 //
 // The break step shows the testimony line above the hint, then the hint and the
 // Break the seal button. Calm_Mode (reduced motion or the Calm control) plans no

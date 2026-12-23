@@ -1,4 +1,4 @@
-// Skip reaches the final state of stage 3 (R15.1, R14.9): the figures are
+// Skip reaches the final state of stage 3: the figures are
 // settled, every figure is at full opacity and the Close mounts. The renders
 // here are static (renderToStaticMarkup), so these tests check the pieces that
 // make the final state reachable on a real page:

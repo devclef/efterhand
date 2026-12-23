@@ -261,7 +261,7 @@ export function useOpeningFlow(
   //
   // The passkey prompt must start in the same tick as its click, so the barrel
   // is loaded before the reader can press anything. The controls stay disabled
-  // until `cryptoReady` (R15.3, R17.2).
+  // until `cryptoReady`.
   const awaitingKey = state.tag === "awaiting_key";
   useEffect(() => {
     if (!awaitingKey || cryptoRef.current !== null) {
