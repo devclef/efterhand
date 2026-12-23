@@ -86,6 +86,29 @@ function postRequest(body: unknown): Request {
   });
 }
 
+/**
+ * A chunked stream body of `chunkCount` chunks of 10,000 bytes, far over the
+ * 100,000-byte cap, that records how many chunks were pulled.
+ */
+function oversizedStream(chunkCount = 1_000) {
+  const state = { pulled: 0, cancelled: false };
+  const chunk = new TextEncoder().encode("x".repeat(10_000));
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (state.pulled < chunkCount) {
+        controller.enqueue(chunk);
+        state.pulled += 1;
+      } else {
+        controller.close();
+      }
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  });
+  return { stream, state };
+}
+
 let previousRpId: string | undefined;
 let previousFlag: string | undefined;
 
@@ -196,6 +219,42 @@ describe("POST /api/letters/seal: request checks", () => {
   it("a body over the size limit gives 413 too_large", async () => {
     const padded = JSON.stringify({ letterId: ID, pad: "x".repeat(100_001) });
     const res = await POST(postRequest(padded));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    expectNothingStored();
+  });
+
+  it.each([
+    ["no Content-Length", {}],
+    ["a false small Content-Length", { "Content-Length": "10" }],
+  ])("an oversized chunked stream body with %s gives 413 without reading it whole", async (_label, headers: Record<string, string>) => {
+    const { stream, state } = oversizedStream();
+    const res = await POST(
+      new Request("http://x/api/letters/seal", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    // The 11th 10,000-byte chunk passes the cap; the rest is never pulled.
+    expect(state.cancelled).toBe(true);
+    expect(state.pulled).toBeLessThan(20);
+    expectNothingStored();
+  });
+
+  it("a body under 100,000 characters but over 100,000 bytes gives 413", async () => {
+    // 50,001 two-byte characters: about 50,000 characters but over 100,000
+    // bytes, so only a byte cap refuses it.
+    const res = await POST(
+      new Request("http://x/api/letters/seal", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pad: "é".repeat(50_001) }),
+      }),
+    );
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: "too_large" });
     expectNothingStored();

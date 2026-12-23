@@ -5,6 +5,9 @@
 // that takes a Postgres advisory lock, reads the database clock once, removes
 // expired drafts, enforces the draft cap and picks an unused ID.
 //
+// `sweepExpiredDrafts` is the shared expiry cleanup. `createDraft` and
+// `storeRealLetter` (in `real.ts`) both call it inside their own transaction.
+//
 // The draft holds no letter content. Driver errors never leave this module:
 // anything other than a `LetterStoreError` is replaced with a value-free error,
 // so the server secret cannot reach a response or a log.
@@ -17,7 +20,7 @@ if (typeof window !== "undefined") {
   );
 }
 
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { letterDrafts, letters } from "@/lib/db/schema/letters";
 import { encodeBase64url } from "@/lib/seal-format/base64url";
@@ -39,6 +42,43 @@ export interface Draft {
   serverNow: Date;
 }
 
+/** The one transaction method {@link sweepExpiredDrafts} needs. */
+export interface SweepTx {
+  execute(query: SQL): PromiseLike<unknown>;
+}
+
+/**
+ * Delete drafts created before `now - DRAFT_LIFETIME_MS`, inside `tx`.
+ *
+ * The rows are picked by a subquery with `FOR UPDATE SKIP LOCKED`, so the
+ * sweep never waits on a draft another transaction holds, such as a draft a
+ * seal has locked. A skipped row is left for a later sweep.
+ *
+ * @param tx The open transaction.
+ * @param now The server time read in that transaction.
+ * @param exceptId A letter ID to leave alone; the seal passes the draft it is
+ *   sealing, so its own freshness check decides what happens to it.
+ */
+export async function sweepExpiredDrafts(
+  tx: SweepTx,
+  now: Date,
+  exceptId?: string,
+): Promise<void> {
+  const cutoff = new Date(now.getTime() - DRAFT_LIFETIME_MS).toISOString();
+  const except =
+    exceptId === undefined
+      ? sql``
+      : sql` AND ${letterDrafts.id} <> ${exceptId}`;
+  await tx.execute(sql`
+    DELETE FROM ${letterDrafts}
+    WHERE ${letterDrafts.id} IN (
+      SELECT ${letterDrafts.id} FROM ${letterDrafts}
+      WHERE ${letterDrafts.createdAt} < ${cutoff}${except}
+      FOR UPDATE SKIP LOCKED
+    )
+  `);
+}
+
 /** The default source of random bytes: the Web Crypto CSPRNG. */
 function defaultRandomBytes(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -48,9 +88,11 @@ function defaultRandomBytes(n: number): Uint8Array {
  * Create a draft for a letter in `letter_drafts`.
  *
  * In one transaction:
- * 1. Take the advisory lock `PREPARE_LOCK_KEY`.
+ * 1. Take the advisory lock `PREPARE_LOCK_KEY`. It serialises prepares, so
+ *    the global `DRAFT_CAP` count below cannot race. Seals do not take it.
  * 2. Read `clock_timestamp()` once; this is the server time `T`.
- * 3. Delete drafts created before `T - DRAFT_LIFETIME_MS`.
+ * 3. Delete drafts created before `T - DRAFT_LIFETIME_MS` with
+ *    {@link sweepExpiredDrafts}, skipping any draft a seal has locked.
  * 4. Count the remaining drafts. If `DRAFT_CAP` or more already exist, reject
  *    with `busy`, so at most `DRAFT_CAP` drafts are ever kept.
  * 5. Pick an ID up to `PREPARE_ID_ATTEMPTS` times, skipping any ID already used
@@ -73,10 +115,7 @@ export async function createDraft(
       );
       const now = new Date(clock.t);
 
-      await tx.execute(sql`
-        DELETE FROM ${letterDrafts}
-        WHERE ${letterDrafts.createdAt} < ${new Date(now.getTime() - DRAFT_LIFETIME_MS).toISOString()}
-      `);
+      await sweepExpiredDrafts(tx, now);
 
       const [counted] = await tx.execute<{ n: number }>(
         sql`SELECT count(*)::int AS n FROM ${letterDrafts}`,
