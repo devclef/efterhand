@@ -1,28 +1,26 @@
-// Static-markup tests for SealedView. Rendered with renderToStaticMarkup and createElement, as the other
-// live static-markup tests do (SealFailure.test.tsx). The countdown is made
-// deterministic with a fixed `nowMs`, so the initial render shows an exact
-// number of seconds. The sealed view must show the sealed statement, the
-// opening time, the link built from APP_ORIGIN, a relative "Go to your letter"
-// link that is disabled until the countdown ends, and the keep-link note — and
-// it must carry no letter text and no figure value.
+// Static-markup tests for SealedView (spec 08, R24.10). Rendered with
+// renderToStaticMarkup and createElement, as the other live static-markup tests
+// do. A fixed `nowMs` decides which side of the opening time a render is on.
+// Before it, the view shows the still-sealed statement and the opening date, and
+// never a count of seconds. From it on, it also shows the done line, the link
+// built from APP_ORIGIN and a relative "Go to your letter" link. It must carry
+// no letter text and no figure value.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
-
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { formatLocalDateTime } from "./format";
 import { SealedView, type SealedState, type SealedViewProps } from "./SealedView";
 
 const APP_ORIGIN = "https://revenant.devclef.se";
 const LETTER_ID = "abc123letterid00";
 
-// A sealed state whose opensAt is a fixed 18 seconds after the fixed `nowMs`,
-// with a zero offset, so remainingSeconds is deterministic.
+// The letter opens seven months after the fixed `nowMs`, with a zero offset.
 const NOW_MS = Date.parse("2026-11-02T12:00:00.000Z");
-const OPENS_AT = new Date(NOW_MS + 18_000).toISOString();
+const OPENS_AT = "2027-06-02T12:00:00.000Z";
+const atOpening = () => Date.parse(OPENS_AT);
 
 function sealed(overrides: Partial<SealedState> = {}): SealedState {
   return {
@@ -61,100 +59,99 @@ function renderText(overrides: Partial<SealedViewProps> = {}): string {
     .replace(/&gt;/g, ">");
 }
 
-describe("SealedView — Demo label", () => {
-  it("renders the Demo label before the sealed heading", () => {
-    const html = renderHtml();
-    expect(html).toContain(DEMO_COPY.demoLabel);
-    expect(html.indexOf(DEMO_COPY.demoLabel)).toBeLessThan(
-      html.indexOf(LIVE_COPY.sealedTitle),
-    );
-  });
-});
-
-describe("SealedView — sealed statement and opening time", () => {
-  it("shows the sealed title and body", () => {
+describe("SealedView — before the opening time", () => {
+  it("shows the still-sealed statement and the opening date", () => {
     const txt = renderText();
-    expect(txt).toContain(LIVE_COPY.sealedTitle);
-    expect(txt).toContain(LIVE_COPY.sealedBody);
-  });
-
-  it("shows the local opening time through LIVE_COPY.opensAt", () => {
+    expect(txt).toContain(REAL_COPY.stillSealed);
     const time = formatLocalDateTime(OPENS_AT);
     expect(time).not.toBe("");
-    expect(renderText()).toContain(LIVE_COPY.opensAt.replace("{time}", time));
+    expect(txt).toContain(LIVE_COPY.opensAt.replace("{time}", time));
     // The placeholder is filled, never shown raw.
     expect(renderHtml()).not.toContain("{time}");
   });
-});
 
-describe("SealedView — countdown", () => {
-  it("shows the remaining seconds while the lock holds", () => {
+  it("shows no seconds for a letter months away", () => {
+    const secondsLeft = (Date.parse(OPENS_AT) - NOW_MS) / 1_000;
     const txt = renderText();
-    expect(txt).toContain(LIVE_COPY.countdown.replace("{seconds}", "18"));
-    expect(txt).not.toContain(LIVE_COPY.countdownDone);
-    expect(renderHtml()).not.toContain("{seconds}");
+    expect(txt).not.toMatch(/\bseconds?\b/i);
+    expect(txt).not.toMatch(/remaining/i);
+    expect(txt).not.toContain(String(secondsLeft));
+    expect(txt).not.toContain(secondsLeft.toLocaleString("en-US"));
   });
 
-  it("shows the done copy once the opening time has passed", () => {
-    const past = new Date(NOW_MS - 1_000).toISOString();
-    const txt = renderText({ state: sealed({ opensAt: past }) });
-    expect(txt).toContain(LIVE_COPY.countdownDone);
-    expect(txt).not.toContain(LIVE_COPY.countdown.replace("{seconds}", "0"));
-  });
-});
-
-describe("SealedView — letter link", () => {
-  it("shows the link text built from appOrigin and the letter id", () => {
-    expect(renderText()).toContain(`${APP_ORIGIN}/l/${LETTER_ID}`);
-  });
-
-  it("offers a Copy control for the link", () => {
-    expect(renderText()).toContain(LIVE_COPY.copyLink);
-  });
-
-  it("puts the wrap class on the element that holds the link text", () => {
+  it("carries the opening date on the one status line, marked ticking", () => {
     const html = renderHtml();
-    expect(html).toMatch(/<span[^>]*class="[^"]*linkText[^"]*"[^>]*data-live-link/);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    const line = html.match(/<p[^>]*data-live-countdown="ticking"[^>]*>([^<]*)/);
+    expect(line?.[0]).toContain('role="status"');
+    expect(line?.[1]).toBe(
+      LIVE_COPY.opensAt.replace("{time}", formatLocalDateTime(OPENS_AT)),
+    );
   });
 
-  it("shows the keep-link note", () => {
-    expect(renderText()).toContain(LIVE_COPY.keepLink);
-  });
-});
-
-describe("SealedView — Go to your letter", () => {
-  it("is a relative /l/<id> link, never built from APP_ORIGIN", () => {
-    const html = renderHtml({ state: sealed({ opensAt: new Date(NOW_MS - 1_000).toISOString() }) });
-    expect(html).toContain(`href="/l/${LETTER_ID}"`);
-    // The go-to-letter href is never the absolute origin link.
-    expect(html).not.toContain(`href="${APP_ORIGIN}/l/${LETTER_ID}"`);
-  });
-
-  it("is disabled (no real link) while seconds remain", () => {
+  it("does not show the done line, the link, the copy control or Go to your letter", () => {
     const html = renderHtml();
-    // No next/link anchor to the relative path is rendered while locked.
+    for (const text of [
+      LIVE_COPY.countdownDone,
+      LIVE_COPY.linkLabel,
+      LIVE_COPY.copyLink,
+      LIVE_COPY.goToLetter,
+      LIVE_COPY.keepLink,
+    ]) {
+      expect(html).not.toContain(text);
+    }
+    expect(html).not.toContain("data-live-link");
+    expect(html).not.toContain("data-live-goto");
     expect(html).not.toContain(`href="/l/${LETTER_ID}"`);
-    // The disabled affordance is still shown with the go-to-letter label.
-    expect(html).toContain('aria-disabled="true"');
-    expect(renderText()).toContain(LIVE_COPY.goToLetter);
   });
 
-  it("marks the disabled control with data-disabled and a visibly disabled class", () => {
-    const html = renderHtml();
-    expect(html).toMatch(/<span[^>]*data-disabled="true"[^>]*>/);
-    expect(html).toMatch(/<span[^>]*class="[^"]*primaryDisabled[^"]*"[^>]*data-disabled/);
+  it("keeps the link hidden one millisecond before the opening time", () => {
+    expect(renderHtml({ nowMs: () => atOpening() - 1 })).not.toContain(
+      "data-live-goto",
+    );
   });
 
-  it("does not mark the link as disabled once the countdown is done", () => {
-    const html = renderHtml({ state: sealed({ opensAt: new Date(NOW_MS - 1_000).toISOString() }) });
-    expect(html).not.toContain("data-disabled");
-    expect(html).not.toContain("primaryDisabled");
+  it("gives the heading the step-heading marker and makes it focusable", () => {
+    const h1 = renderHtml().match(/<h1[^>]*>/)?.[0] ?? "";
+    expect(h1).toContain('data-step-heading=""');
+    expect(h1).toContain('tabindex="-1"');
+  });
+});
+
+describe("SealedView — from the opening time on", () => {
+  const opened = () => renderHtml({ nowMs: atOpening });
+
+  it("shows the done line, marked done, and keeps the opening date", () => {
+    const html = opened();
+    expect(html).toMatch(/<p[^>]*data-live-countdown="done"[^>]*>/);
+    expect(html).toContain(LIVE_COPY.countdownDone);
+    expect(html).toContain(formatLocalDateTime(OPENS_AT));
   });
 
-  it("becomes a real link once the countdown reaches zero", () => {
-    const html = renderHtml({ state: sealed({ opensAt: new Date(NOW_MS - 1_000).toISOString() }) });
-    expect(html).toContain(`href="/l/${LETTER_ID}"`);
-    expect(html).not.toContain('aria-disabled="true"');
+  it("uses the clock corrected by the server offset", () => {
+    const html = renderHtml({
+      state: sealed({ offsetMs: 5_000 }),
+      nowMs: () => atOpening() - 5_000,
+    });
+    expect(html).toContain('data-live-countdown="done"');
+  });
+
+  it("shows the link text built from appOrigin, with a Copy control and the keep-link note", () => {
+    const html = opened();
+    expect(html).toContain(`${APP_ORIGIN}/l/${LETTER_ID}`);
+    expect(html).toContain(LIVE_COPY.copyLink);
+    expect(html).toContain(LIVE_COPY.keepLink);
+    expect(html).toMatch(
+      /<span[^>]*class="[^"]*linkText[^"]*"[^>]*data-live-link/,
+    );
+  });
+
+  it("links Go to your letter to the relative /l/<id>, never to APP_ORIGIN", () => {
+    const html = opened();
+    const anchor = html.match(/<a [^>]*data-live-goto[^>]*>/)?.[0] ?? "";
+    expect(anchor).toContain(`href="/l/${LETTER_ID}"`);
+    expect(html).not.toContain(`href="${APP_ORIGIN}/l/${LETTER_ID}"`);
+    expect(html).not.toContain("aria-disabled");
   });
 });
 

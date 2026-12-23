@@ -1,6 +1,6 @@
 // Static-markup tests for the Author_Question rows in WriteForm (spec 10, C2.1,
 // C2.3, C2.13, C9.5). The project has no DOM test library, so these check the
-// first render: which rows appear per mode, when the too-long message shows, and
+// first render: which rows appear, when the too-long message shows, and
 // which figure hint /seal shows.
 
 import { createElement } from "react";
@@ -27,6 +27,7 @@ function formProps(over: Partial<WriteFormProps> = {}): WriteFormProps {
     cryptoLoaded: true,
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    realDate: REAL_DATE,
     text: "",
     metricIds: [],
     warningTicked: false,
@@ -53,7 +54,7 @@ function render(over: Partial<WriteFormProps>): string {
 }
 
 describe("Author_Question rows on the Write step", () => {
-  it("shows the demo prefill row on /demo/live", () => {
+  it("shows the prefill row", () => {
     const html = render({ questions: [DEFAULT_QUESTION] });
     expect(html).toContain(LIVE_COPY.authorQuestionsLegend);
     // Static markup escapes the apostrophe in the prefill text.
@@ -75,8 +76,8 @@ describe("Author_Question rows on the Write step", () => {
     expect(html).toContain("I was still unsure.</textarea>");
   });
 
-  it("shows no question row on /seal, which prefills nothing", () => {
-    const html = render({ questions: [], realDate: REAL_DATE });
+  it("shows no question row when the draft holds none", () => {
+    const html = render({ questions: [] });
     expect(html).toContain(LIVE_COPY.authorQuestionsLegend);
     expect(html).not.toContain(
       LIVE_COPY.authorQuestionLabel.replace("{n}", "1"),
@@ -111,18 +112,7 @@ describe("the figure hint on /seal (C2.13)", () => {
       limit === 1
         ? REAL_COPY.figuresHintRealOne
         : REAL_COPY.figuresHintReal.replace("{max}", String(limit));
-    const html = render({ realDate: REAL_DATE });
-    expect(html).toContain(expected);
-  });
-
-  it("keeps the demo hint on /demo/live", () => {
-    const limit = figureLimit(SERIES.length);
-    const expected =
-      limit === 1
-        ? LIVE_COPY.figuresHintOne
-        : LIVE_COPY.figuresHint.replace("{max}", String(limit));
     const html = render({});
     expect(html).toContain(expected);
-    expect(html).not.toContain(REAL_COPY.figuresHintReal.slice(0, 20));
   });
 });

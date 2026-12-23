@@ -5,10 +5,6 @@
 // version 1 payload that payloadV1Schema accepts. Its recall questions are the
 // author's questions as v1 "text" items, in order, and its metrics and figures
 // hold only the self-reported entries (empty when there are none).
-//
-// buildLivePayload takes no mode argument, so demo and real mode cannot change
-// the payload. The property runs the same input under both mode labels and
-// checks that the two results are equal.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
@@ -22,7 +18,6 @@ import type { SelfReportedRow } from "./write-draft";
 
 const SEALED_DATE = "2026-11-11";
 const SEALED_AT = "2026-11-11T09:00:00.000Z";
-const MODES = ["demo", "real"] as const;
 const NO_FIGURES = makeFigures([]);
 
 // One to three author questions: non-empty after trimming, at most 200 code
@@ -54,8 +49,7 @@ const rowArb: fc.Arbitrary<SelfReportedRow> = fc.record({
 
 const rowsArb: fc.Arbitrary<SelfReportedRow[]> = fc.array(rowArb, { minLength: 0, maxLength: 10 });
 
-function build(mode: (typeof MODES)[number], questions: string[], rows: SelfReportedRow[]): PayloadV2 {
-  void mode; // buildLivePayload has no mode input; see the file header.
+function build(questions: string[], rows: SelfReportedRow[]): PayloadV2 {
   const result = buildLivePayload({
     text: "A letter with no official figures.",
     metricIds: [],
@@ -72,15 +66,10 @@ function build(mode: (typeof MODES)[number], questions: string[], rows: SelfRepo
 
 // Feature: 11-any-letter, Property 9: Letters with no official figures seal as v1
 describe("Property 9: letters with no official figures seal as v1", () => {
-  it("builds a schema-valid version 2 payload with the questions as text items, in both modes", async () => {
+  it("builds a schema-valid version 2 payload with the questions as text items", async () => {
     await fc.assert(
       fc.property(questionsArb, rowsArb, (questions, rows) => {
-        const payloadsByMode = MODES.map((mode) => build(mode, questions, rows));
-
-        // Same result in demo and real mode.
-        expect(payloadsByMode[0]).toEqual(payloadsByMode[1]);
-
-        const payload = payloadsByMode[0];
+        const payload = build(questions, rows);
         expect(payloadV2Schema.safeParse(payload).success).toBe(true);
         expect(payload.format_version).toBe(2);
         expect(payload).not.toHaveProperty("written_as_of");
@@ -111,60 +100,56 @@ describe("Property 9: letters with no official figures seal as v1", () => {
 });
 
 describe("letters with no official figures: examples", () => {
-  it("seals 0 official figures with 1 to 3 questions in both modes as v2 text questions", () => {
-    for (const mode of MODES) {
-      const one = build(mode, ["Who did you tell first?"], []);
-      expect(one).toEqual({
-        format_version: 2,
-        letter_text: "A letter with no official figures.",
-        metrics: [],
-        figures: [],
-        recall_questions: [
-          { id: "a1", answer_type: "text", text: "Who did you tell first?", sealed_answer: "Answer 1." },
-        ],
-      });
+  it("seals 0 official figures with 1 to 3 questions as v2 text questions", () => {
+    const one = build(["Who did you tell first?"], []);
+    expect(one).toEqual({
+      format_version: 2,
+      letter_text: "A letter with no official figures.",
+      metrics: [],
+      figures: [],
+      recall_questions: [
+        { id: "a1", answer_type: "text", text: "Who did you tell first?", sealed_answer: "Answer 1." },
+      ],
+    });
 
-      const three = build(mode, ["First question.", "Second question.", "Third question."], []);
-      expect(three.recall_questions.map((q) => q.id)).toEqual(["a1", "a2", "a3"]);
-      expect(payloadV2Schema.safeParse(three).success).toBe(true);
-    }
+    const three = build(["First question.", "Second question.", "Third question."], []);
+    expect(three.recall_questions.map((q) => q.id)).toEqual(["a1", "a2", "a3"]);
+    expect(payloadV2Schema.safeParse(three).success).toBe(true);
   });
 
-  it("seals a self-reported-only letter with a question as a schema-valid v2 payload in both modes", () => {
+  it("seals a self-reported-only letter with a question as a schema-valid v2 payload", () => {
     const rows: SelfReportedRow[] = [
       { name: "Rent", value: "950.50", unit: "per month", region: "My city", period: "2026-09" },
     ];
-    for (const mode of MODES) {
-      const payload = build(mode, ["What did the rent feel like?"], rows);
-      expect(payloadV2Schema.safeParse(payload).success).toBe(true);
-      expect(payload).toEqual({
-        format_version: 2,
-        letter_text: "A letter with no official figures.",
-        metrics: [
-          {
-            id: "self-1",
-            display_name: "Rent",
-            unit: "per month",
-            region: "My city",
-            source: "self-reported",
-            series_id: "self-reported",
-          },
-        ],
-        figures: [
-          {
-            kind: "self-reported",
-            metric_id: "self-1",
-            value: "950.50",
-            unit: "per month",
-            region: "My city",
-            period: "2026-09",
-            source: "self-reported",
-            series_id: "self-reported",
-            retrieved_at: SEALED_AT,
-          },
-        ],
-        recall_questions: [{ id: "a1", answer_type: "text", text: "What did the rent feel like?", sealed_answer: "Answer 1." }],
-      });
-    }
+    const payload = build(["What did the rent feel like?"], rows);
+    expect(payloadV2Schema.safeParse(payload).success).toBe(true);
+    expect(payload).toEqual({
+      format_version: 2,
+      letter_text: "A letter with no official figures.",
+      metrics: [
+        {
+          id: "self-1",
+          display_name: "Rent",
+          unit: "per month",
+          region: "My city",
+          source: "self-reported",
+          series_id: "self-reported",
+        },
+      ],
+      figures: [
+        {
+          kind: "self-reported",
+          metric_id: "self-1",
+          value: "950.50",
+          unit: "per month",
+          region: "My city",
+          period: "2026-09",
+          source: "self-reported",
+          series_id: "self-reported",
+          retrieved_at: SEALED_AT,
+        },
+      ],
+      recall_questions: [{ id: "a1", answer_type: "text", text: "What did the rent feel like?", sealed_answer: "Answer 1." }],
+    });
   });
 });

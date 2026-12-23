@@ -10,7 +10,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import {
   figuresResponseFrom,
@@ -19,7 +18,7 @@ import {
 
 import { listPickableSeries } from "./catalogue-list";
 import { validateWrite } from "./form";
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
 import type { SealState } from "./seal-machine";
 import { SealPage } from "./SealPage";
@@ -37,6 +36,12 @@ function formProps(over: Partial<WriteFormProps> = {}): WriteFormProps {
     cryptoLoaded: true,
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    realDate: {
+      value: "2027-06-01",
+      min: "2027-01-01",
+      timeZoneFallback: false,
+      onChange: () => {},
+    },
     text: "",
     metricIds: [],
     warningTicked: false,
@@ -67,19 +72,12 @@ function renderWriteForm(over: Partial<WriteFormProps> = {}): string {
 describe("WriteForm", () => {
   const html = renderWriteForm();
 
-  it("puts the Demo label before the heading", () => {
-    expect(html.indexOf(DEMO_COPY.demoLabel)).toBeGreaterThanOrEqual(0);
-    expect(html.indexOf(DEMO_COPY.demoLabel)).toBeLessThan(
-      html.indexOf(LIVE_COPY.heading),
-    );
-  });
-
   it("renders the parts in the specified order", () => {
     const order = [
       LIVE_COPY.heading,
+      REAL_COPY.intro,
       LIVE_COPY.letterLabel,
       LIVE_COPY.figuresLegend,
-      LIVE_COPY.intro,
       LIVE_COPY.passkeySteps,
       LIVE_COPY.crossDevice,
       LIVE_COPY.warningLabel,
@@ -87,14 +85,16 @@ describe("WriteForm", () => {
     ];
     let last = -1;
     for (const part of order) {
-      const at = html.indexOf(esc(part));
+      // Each part is a whole text node, so a sentence that shares its first
+      // words elsewhere is not matched.
+      const at = html.indexOf(`>${esc(part)}<`);
       expect(at, part).toBeGreaterThan(last);
       last = at;
     }
   });
 
-  it("names Revenant demo in the passkey explanation", () => {
-    expect(LIVE_COPY.passkeySteps).toContain("Revenant demo");
+  it("names the passkey for the opening date in the passkey explanation", () => {
+    expect(LIVE_COPY.passkeySteps).toContain("named for this letter's opening date");
     expect(html).toContain(esc(LIVE_COPY.passkeySteps));
   });
 
@@ -273,37 +273,10 @@ describe("Seal_Page panel", () => {
     expect(panel).not.toContain("gold-leaf");
   });
 
-  it("gives the /seal whole-form panel the occasion control and no demo marker", () => {
-    // The /seal form is the panel the two-column rule would also match on its
-    // own. Its markup must carry the occasion control but no demo scope.
-    const html = renderToStaticMarkup(
-      createElement(WriteForm, formProps()),
-    );
+  it("gives the whole-form panel the occasion control", () => {
+    const html = renderToStaticMarkup(createElement(WriteForm, formProps()));
     expect(html).toContain('data-card="live-write"');
     expect(html).toMatch(/<fieldset class="[^"]*occasions[^"]*"/);
-    expect(html).not.toContain('data-seal-mode="demo"');
-  });
-
-  it("adds the liveWrite class only to the demo Write panel, never to /seal", () => {
-    // Demo mode: no realDate, so WriteForm renders the live Write step panel.
-    const demo = renderToStaticMarkup(createElement(WriteForm, formProps()));
-    expect(demo).toMatch(/class="[^"]*liveWrite[^"]*"/);
-    // /seal: a realDate is passed, so the panel keeps the plain class.
-    const real = renderToStaticMarkup(
-      createElement(
-        WriteForm,
-        formProps({
-          realDate: {
-            value: null,
-            min: "2027-01-01",
-            timeZoneFallback: false,
-            onChange: () => {},
-          },
-        }),
-      ),
-    );
-    expect(real).toContain('data-card="live-write"');
-    expect(real).not.toMatch(/liveWrite/);
   });
 });
 
@@ -324,6 +297,47 @@ describe("SealPage", () => {
     expect(html).toContain("data-live-stepper");
     expect(html).toContain(LIVE_COPY.letterLabel);
     expect(html).not.toContain(esc(LIVE_COPY.createButton));
+  });
+});
+
+describe("WriteForm — the required opening date", () => {
+  const readyExceptDate = {
+    text: "A letter",
+    metricIds: [SERIES[0]!.metricId],
+    warningTicked: true,
+    realDate: {
+      value: null,
+      min: "2027-01-01",
+      timeZoneFallback: false,
+      onChange: () => {},
+    },
+  };
+
+  it("blocks the press while no date is chosen, and lets it through with one", () => {
+    const createTag = (html: string) =>
+      html.match(
+        new RegExp(`<button[^>]*>(?=${LIVE_COPY.createButton}</button>)`),
+      )?.[0];
+    expect(createTag(renderWriteForm(readyExceptDate))).toContain(
+      'aria-disabled="true"',
+    );
+    const ready = {
+      ...readyExceptDate,
+      realDate: { ...readyExceptDate.realDate, value: "2027-06-01" },
+    };
+    expect(createTag(renderWriteForm(ready))).not.toContain("aria-disabled");
+  });
+
+  it("shows the missing-date message only after a seal attempt", () => {
+    expect(renderWriteForm(readyExceptDate)).not.toContain(
+      esc(REAL_COPY.dateMissing),
+    );
+    expect(
+      renderWriteForm({
+        ...readyExceptDate,
+        touched: { touched: {}, attempted: true },
+      }),
+    ).toContain(esc(REAL_COPY.dateMissing));
   });
 });
 

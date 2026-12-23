@@ -42,7 +42,7 @@ const SEALED: SealPostResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
   sealedAt: "2026-11-02T10:00:00.000Z",
-  opensAt: "2026-11-02T10:00:30.000Z",
+  opensAt: "2027-06-01T00:00:00.000Z",
   envelopeHash: "a".repeat(64),
 };
 
@@ -56,6 +56,8 @@ function draft(): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       },
     ]),
+    opensOn: "2027-06-01",
+    timeZone: "UTC",
   };
 }
 
@@ -493,5 +495,69 @@ describe("useSealFlow backup-only start from the Seal_Step", () => {
 
     expect(flow.getBackupKeyText()).toBeNull();
     expect(flow.onBackupOnlyStart()).toBe(true);
+  });
+});
+
+/**
+ * The opening date is a required draft field. While it is unset, no path may
+ * send a request, and the passkey path may not even open a prompt.
+ */
+describe("useSealFlow with no opening date", () => {
+  const undated = (): SealDraft => ({ ...draft(), opensOn: null });
+
+  /** The failed state the reducer reached, if it did. */
+  const failedState = () =>
+    sealReducerSpy.mock.results
+      .map((result) => result.value as { tag: string; kind?: string })
+      .find((state) => state.tag === "failed");
+
+  it("Create_Press opens no passkey prompt and sends no request", async () => {
+    const { deps, createSpy, getSpy, api } = await buildDeps();
+    const flow = mount(deps, undated());
+    sealReducerSpy.mockClear();
+    flow.onCreatePress();
+    await flush();
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(api.prepare).not.toHaveBeenCalled();
+    expect(api.seal).not.toHaveBeenCalled();
+    expect(failedState()).toMatchObject({ kind: "invalid_date" });
+  });
+
+  it("the backup-only seal sends no request and drops the key", async () => {
+    const { deps, api } = await buildDeps();
+    const flow = mount(deps, undated());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => flow.getBackupKeyText() === null);
+    expect(api.prepare).not.toHaveBeenCalled();
+    expect(api.seal).not.toHaveBeenCalled();
+    expect(failedState()).toMatchObject({ kind: "invalid_date" });
+  });
+
+  it("posts a dated letter to the two real routes and to nothing else", async () => {
+    const paths: string[] = [];
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        const path = String(input);
+        paths.push(path);
+        const body = path.endsWith("/prepare") ? PREPARED : SEALED;
+        return new Response(JSON.stringify(body), { status: 201 });
+      });
+    try {
+      const { deps, createSpy, getSpy } = await buildDeps();
+      const { sealApi } = await import("./api");
+      const flow = mount({ ...deps, api: sealApi }, draft());
+      flow.onCreatePress();
+      await waitUntil(() => createSpy.mock.calls.length > 0);
+      await pressUntil(() => flow.onConfirmPress(), () => getSpy.mock.calls.length > 0);
+      await waitUntil(() => paths.length >= 2);
+      await flush();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+    expect(paths).toEqual(["/api/letters/prepare", "/api/letters/seal"]);
   });
 });

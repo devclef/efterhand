@@ -74,7 +74,6 @@ describe("Property 5: sealing never depends on figures (X2.1, X2.4, X2.5, X2.6, 
             metricIds: [],
             warningTicked: true,
             questions,
-            mode: "demo",
           });
           // A written question is enough, and without one a letter needs a
           // figure, whatever the figures request is doing (C2.13, X2.4).

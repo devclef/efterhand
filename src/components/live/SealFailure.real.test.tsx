@@ -54,20 +54,18 @@ function renderReal(
         state,
         onRetry: () => {},
         onFallbackStart,
-        real: true,
       }),
     ),
   );
 }
 
-describe("SealFailure real mode screens", () => {
-  it("cannot_lock with a passkey made shows the real delete note and no home page link", () => {
+describe("SealFailure screens", () => {
+  it("cannot_lock with a passkey made shows the delete note and no home page link", () => {
     const html = renderReal(
       { tag: "cannot_lock", passkeyCreated: true },
       () => {},
     );
     expect(html).toContain(REAL_COPY.passkeyDeleteNote);
-    expect(html).not.toContain(LIVE_COPY.passkeyDeleteNote);
     expect(html).not.toContain('href="/"');
     expect(html).not.toContain(LIVE_COPY.backToHome);
     expect(html).toContain(LIVE_COPY.cannotLockNext2);
@@ -79,22 +77,8 @@ describe("SealFailure real mode screens", () => {
       () => {},
     );
     expect(html).not.toContain(REAL_COPY.passkeyDeleteNote);
-    expect(html).not.toContain(LIVE_COPY.passkeyDeleteNote);
     expect(html).not.toContain('href="/"');
     expect(html).toContain(LIVE_COPY.fallbackButton);
-  });
-
-  it("cannot_lock in demo mode keeps the demo link and the demo delete note", () => {
-    const html = decode(
-      renderToStaticMarkup(
-        createElement(SealFailure, {
-          state: { tag: "cannot_lock", passkeyCreated: true },
-          onRetry: () => {},
-        }),
-      ),
-    );
-    expect(html).toContain('href="/"');
-    expect(html).toContain(LIVE_COPY.passkeyDeleteNote);
   });
 
   it("cancelled shows the cancelled copy and Try again, with no home page link", () => {
@@ -104,20 +88,18 @@ describe("SealFailure real mode screens", () => {
     expect(html).not.toContain('href="/"');
   });
 
-  it("failed clock shows REAL_COPY.clockBody in real mode", () => {
+  it("failed clock shows REAL_COPY.clockBody", () => {
     const html = renderReal(failed("clock"));
     expect(html).toContain(REAL_COPY.clockBody);
-    expect(html).not.toContain(LIVE_COPY.clockBody);
   });
 
-  it("failed busy shows REAL_COPY.busyBody in real mode", () => {
+  it("failed busy shows REAL_COPY.busyBody", () => {
     const html = renderReal(failed("busy"));
     expect(html).toContain(REAL_COPY.busyBody);
-    expect(html).not.toContain(LIVE_COPY.busyBody);
   });
 
   it.each(["network", "server"] as const)(
-    "failed %s keeps its shared copy in real mode",
+    "failed %s keeps its copy",
     (kind) => {
       const html = renderReal(failed(kind));
       expect(html).toContain(
@@ -128,7 +110,7 @@ describe("SealFailure real mode screens", () => {
   );
 
   it.each(["too_early", "invalid_date"] as const)(
-    "failed %s uses REAL_COPY in real mode",
+    "failed %s uses REAL_COPY",
     (kind) => {
       const html = renderReal(failed(kind));
       expect(html).toContain(

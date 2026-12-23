@@ -17,7 +17,7 @@ import { INITIAL_TOUCHED, type TouchedState } from "./touched";
 import { WriteForm, type WriteFormProps } from "./WriteForm";
 import {
   canPress,
-  initialWriteDraft,
+  INITIAL_WRITE_DRAFT,
   type WriteDraft,
 } from "./write-draft";
 
@@ -89,7 +89,7 @@ describe("/seal legacy question rows: the answer gates the press", () => {
 
 describe("the press gate and the payload read the answers", () => {
   const draft = (answers: string[]): WriteDraft => ({
-    ...initialWriteDraft("real"),
+    ...INITIAL_WRITE_DRAFT,
     text: "A letter to my future self.",
     backupChoice: "card",
     backupCardTicked: true,

@@ -31,8 +31,6 @@ export interface FigureRowsProps {
   onToggle: (metricId: string) => void;
   /** Value and source per metric id. A row with no entry shows no value. */
   details?: ReadonlyMap<string, FigureDetail>;
-  /** Real mode (the `/seal` letter): the none line says a letter needs no figure. */
-  real?: boolean;
 }
 
 /** The region of a row in words: the group heading, or the figure's own region. */
@@ -55,7 +53,6 @@ export function FigureRows({
   selected,
   onToggle,
   details,
-  real = false,
 }: FigureRowsProps) {
   const detailsId = useId();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -66,7 +63,7 @@ export function FigureRows({
   if (hint.key === "none") {
     return (
       <p className={styles.figuresNone} data-figure-rows="">
-        {real ? REAL_COPY.figuresNoneAvailable : LIVE_COPY.figuresNoneAvailable}
+        {REAL_COPY.figuresNoneAvailable}
       </p>
     );
   }

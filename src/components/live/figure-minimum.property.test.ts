@@ -2,15 +2,14 @@
 // ticket replaces the old figure minimum).
 //
 // A letter is valid for the something-to-testify rule when it has at least one
-// non-blank Author_Question or at least one official figure. The rule is the
-// same in demo and real mode. Self-reported rows never count. The oracle here
+// non-blank Author_Question or at least one official figure. Self-reported rows never count. The oracle here
 // is the rule as written in the spec, not the code under test.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 
 import { MAX_FIGURES } from "./constants";
-import { hasSomethingToTestify, validateWrite, type WriteMode } from "./form";
+import { hasSomethingToTestify, validateWrite } from "./form";
 import type { SelfReportedRow } from "./write-draft";
 
 const questionsArb = fc.array(fc.string({ maxLength: 16 }), { maxLength: 3 });
@@ -45,20 +44,18 @@ describe("Property 6: a letter needs something to testify about", () => {
     );
   });
 
-  it("validateWrite reports nothing_to_testify exactly when nothing is testable, in both modes", async () => {
+  it("validateWrite reports nothing_to_testify exactly when nothing is testable", async () => {
     await fc.assert(
       fc.property(
-        fc.constantFrom("demo" as const, "real" as const),
         questionsArb,
         fc.integer({ min: 0, max: MAX_FIGURES + 1 }),
-        (mode: WriteMode, questions, count) => {
+        (questions, count) => {
           const metricIds = Array.from({ length: count }, (_, i) => `m${i}`);
           const problems = validateWrite({
             text: "A letter.",
             metricIds,
             warningTicked: true,
             questions,
-            mode,
             maxFigures: MAX_FIGURES,
           });
           expect(problems.includes("nothing_to_testify")).toBe(
@@ -70,12 +67,10 @@ describe("Property 6: a letter needs something to testify about", () => {
     );
   });
 
-  it("a letter with zero figures and no question is blocked in both modes", () => {
-    for (const mode of ["demo", "real"] as const) {
-      expect(
-        validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: [], mode }),
-      ).toEqual(["nothing_to_testify"]);
-    }
+  it("a letter with zero figures and no question is blocked", () => {
+    expect(
+      validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: [] }),
+    ).toEqual(["nothing_to_testify"]);
   });
 
   // Self-reported rows (spec 08 later-tasks, R26) are not figures from the
@@ -84,18 +79,16 @@ describe("Property 6: a letter needs something to testify about", () => {
     const sealingDay = "2026-11-09";
     await fc.assert(
       fc.property(
-        fc.constantFrom("demo" as const, "real" as const),
         questionsArb,
         fc.integer({ min: 0, max: MAX_FIGURES + 1 }),
         fc.array(selfRowArb, { maxLength: 12 }),
-        (mode, questions, count, selfReported) => {
+        (questions, count, selfReported) => {
           const metricIds = Array.from({ length: count }, (_, i) => `m${i}`);
           const base = {
             text: "A letter.",
             metricIds,
             warningTicked: true,
             questions,
-            mode,
             maxFigures: MAX_FIGURES,
             sealingDay,
           };

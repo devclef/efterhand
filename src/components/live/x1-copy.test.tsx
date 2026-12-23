@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEMO_COPY } from "../demo/copy";
 import { DESK_COPY } from "./desk/copy";
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { PRESS_COPY } from "./press/copy";
@@ -16,7 +15,7 @@ import type { SealState } from "./seal-machine";
  */
 const X1_STRINGS = {
   busyBody:
-    "The live demo is busy right now. Nothing was sealed. Try again later. Your letter is still here.",
+    "Revenant is busy right now. Nothing was sealed. Try again later. Your letter is still here.",
   figuresHint: "Choose up to {max}.",
   figuresHintOne: "You can choose 1.",
   chooseFirst: "Choose a backup option first.",
@@ -27,8 +26,8 @@ const X1_STRINGS = {
 /**
  * Unchanged-copy fixture: the keys section `all` rendered at commit ba2cd6c, with the
  * value each had at that commit (`git show ba2cd6c:src/components/live/copy.ts`).
- * Section `all` is the `/seal` form, so the check renders it in real mode
- * (`realDate` set). `passkeySteps` is the same string now (unchanged).
+ * `passkeySteps` changed on purpose since: the passkey is named for the letter's
+ * opening date, so its value here is the current string.
  *
  * Not in this fixture, because `all` did not render them at ba2cd6c:
  * - `receiptsAction`: its button sat under `section === "write"` only.
@@ -39,10 +38,10 @@ const BA2CD6C_ALL_KEYS = {
   authorQuestionAdd: "Add a question",
   occasionLegend: "What is it about?",
   passkeySteps:
-    'Your device will ask for the passkey twice. Each time, you press a button first. The passkey will be named "Revenant demo" in your passkey manager.',
+    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for this letter's opening date.",
 } as const;
 
-/** The unchanged keys. Their values are the ba2cd6c copy. `answerInLetter` was deleted with the Write desk. */
+/** The kept keys and their values. `answerInLetter` was deleted with the Write desk. */
 const X1_5_VALUES: Record<string, string> = {
   receiptsAction: "Add a receipt",
   receiptsSummary: "Receipts",
@@ -88,6 +87,7 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    realDate: REAL_DATE,
     ...overrides,
   };
 }
@@ -122,7 +122,7 @@ function collectStrings(value: unknown, found: string[] = []): string[] {
 
 describe("X1.1 to X1.4: exact wording", () => {
   it("busyBody reads the X1.1 string", () => {
-    expect(LIVE_COPY.busyBody).toBe(X1_STRINGS.busyBody);
+    expect(REAL_COPY.busyBody).toBe(X1_STRINGS.busyBody);
   });
 
   it("figuresHint and figuresHintOne read the X1.2 strings", () => {
@@ -154,27 +154,21 @@ describe("X1.5: WriteForm keys by section", () => {
     }
   });
 
-  it("passkeySteps is unchanged from ba2cd6c", () => {
+  it("passkeySteps reads the fixture string", () => {
     expect(LIVE_COPY.passkeySteps).toBe(BA2CD6C_ALL_KEYS.passkeySteps);
   });
 
   for (const section of ["write", "seal"] as const) {
-    for (const mode of ["demo", "real"] as const) {
-      it(`section ${section} in ${mode} mode renders none of the six keys`, () => {
-        const html = render({
-          section,
-          onNext: () => {},
-          realDate: mode === "real" ? REAL_DATE : undefined,
-        });
-        for (const key of X1_5_KEYS) {
-          expect(hasTextNode(html, X1_5_VALUES[key]), key).toBe(false);
-        }
-      });
-    }
+    it(`section ${section} renders none of the keys`, () => {
+      const html = render({ section, onNext: () => {} });
+      for (const key of X1_5_KEYS) {
+        expect(hasTextNode(html, X1_5_VALUES[key]), key).toBe(false);
+      }
+    });
   }
 
   it("section all (the /seal form) still renders every key it rendered at ba2cd6c", () => {
-    const html = render({ section: "all", realDate: REAL_DATE });
+    const html = render({ section: "all" });
     for (const key of Object.keys(
       BA2CD6C_ALL_KEYS,
     ) as (keyof typeof BA2CD6C_ALL_KEYS)[]) {
@@ -183,13 +177,12 @@ describe("X1.5: WriteForm keys by section", () => {
   });
 });
 
-describe("X1.6: no Demo 1 or Demo 2 in Our_Copy on /demo/live", () => {
+describe("X1.6: no Demo 1 or Demo 2 in Our_Copy", () => {
   const copyModules: Record<string, unknown> = {
     LIVE_COPY,
     REAL_COPY,
     DESK_COPY,
     PRESS_COPY,
-    DEMO_COPY,
   };
 
   for (const [name, module] of Object.entries(copyModules)) {

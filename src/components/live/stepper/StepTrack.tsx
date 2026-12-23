@@ -18,8 +18,7 @@ export interface StepTrackProps {
 
 /**
  * The one Step_Track (spec 15, requirement 5.2): one dot per step, joined by
- * hairlines. It draws the six-step track of /demo/live and the three- or
- * four-step track of persona pages. The current dot is orange, the one "you"
+ * hairlines. It draws the three-step track of /seal. The current dot is orange, the one "you"
  * colour. Each step's state is in `data-state`. Below 600 px the labels hide
  * and a phone line shows the step number and name instead. The phone line is
  * aria-hidden, and the track adds no live region: the caller's own status

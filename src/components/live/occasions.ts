@@ -185,9 +185,9 @@ export function applyOccasion(
 }
 
 /**
- * The question part of an Occasion pick, for /demo/live (spec 14, W3.3, W3.4).
+ * The question part of an Occasion pick, for the Write desk (spec 14, W3.3, W3.4).
  * It never reads or writes letter text, so the desk passes the text through
- * unchanged. `applyOccasion` stays as it is for /seal.
+ * unchanged. `applyOccasion` is for the whole form.
  */
 export type OccasionQuestionsDraft = {
   questions: string[];

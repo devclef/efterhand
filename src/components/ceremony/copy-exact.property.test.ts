@@ -15,7 +15,6 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { BRAND_COPY } from "@/components/brand/copy";
-import { DEMO_COPY } from "@/components/demo/copy";
 import { LIVE_COPY as REVEAL_LIVE_COPY, REVEAL_COPY } from "@/components/reveal/copy";
 import { LIVE_COPY as LIVE_PAGE_COPY } from "@/components/live/copy";
 import { SCENE_COPY } from "./scene/copy";
@@ -47,15 +46,14 @@ function stringLeaves(obj: unknown, prefix = ""): Array<[string, string]> {
 type Module = { name: string; entries: Array<[string, string]>; scene: boolean };
 
 /**
- * Every copy module. `scene` marks the Scene_Copy_Modules (ceremony/, reveal/,
- * ceremony/scene/ and demo/). live/copy.ts is listed with scene: false.
+ * Every copy module. `scene` marks the Scene_Copy_Modules (ceremony/, reveal/
+ * and ceremony/scene/). live/copy.ts is listed with scene: false.
  */
 const MODULES: readonly Module[] = [
   { name: "ceremony/copy.ts", entries: stringLeaves(CEREMONY_COPY), scene: true },
   { name: "ceremony/scene/copy.ts", entries: stringLeaves(SCENE_COPY), scene: true },
   { name: "reveal/copy.ts", entries: stringLeaves(REVEAL_COPY), scene: true },
   { name: "reveal/copy.ts (LIVE_COPY)", entries: stringLeaves(REVEAL_LIVE_COPY), scene: true },
-  { name: "demo/copy.ts", entries: stringLeaves(DEMO_COPY), scene: true },
   { name: "live/copy.ts", entries: stringLeaves(LIVE_PAGE_COPY), scene: false },
 ];
 

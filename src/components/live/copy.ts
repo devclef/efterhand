@@ -1,6 +1,6 @@
 /**
- * User-facing strings for the live demo: the Seal_Page and the Letter_Page
- * pieces that share its copy file. Every string a reader sees comes from here
+ * User-facing strings for the Seal_Page and the Letter_Page pieces that share
+ * its copy file. Every string a reader sees comes from here
  * (R19.1), so none is a literal in a component.
  *
  * Tone (tone.md): calm, second person, short sentences, no exclamation marks,
@@ -8,8 +8,7 @@
  * (neutrality.md): no party, policy, candidate or judgement, and each sentence
  * reads the same to any reader. Warnings about a lost passkey or key stay plain.
  *
- * `{name}` marks a value filled in at render time. The "Demo" label sits in
- * src/components/demo/copy.ts, not here.
+ * `{name}` marks a value filled in at render time.
  *
  * Hard constraints checked by copy.test.ts: no "!", no sentence over 25 words,
  * none of tone.md's clichés.
@@ -18,7 +17,6 @@
  */
 export const LIVE_COPY = {
   heading: "Seal a letter of your own",
-  intro: "This letter is sealed in your browser with your own passkey.",
   /** The Seal step heading (spec 14, S3.2). Its own h1, the step's focus target. */
   sealHeading: "Press the seal.",
   /** The one in-browser paragraph of the Seal step (spec 14, S3.3). */
@@ -79,7 +77,7 @@ export const LIVE_COPY = {
   receiptsUnavailable:
     "Receipts can't be added right now. Your letter doesn't need one.",
   passkeySteps:
-    'Your device will ask for the passkey twice. Each time, you press a button first. The passkey will be named "Revenant demo" in your passkey manager.',
+    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for this letter's opening date.",
   crossDeviceSummary: "Opening on another device",
   crossDevice:
     'A passkey may not work on a device from a different ecosystem. To open this letter, use a device that has the passkey, or your computer\'s "use a phone" option.',
@@ -97,22 +95,6 @@ export const LIVE_COPY = {
   stepConfirming: "Waiting for your device. Confirm the passkey when it asks.",
   stepPreparing: "Preparing your letter.",
   stepSealing: "Sealing your letter.",
-  /** Simulated_Mode strings (spec 20, Part B, design 1.5 and 4.3, Requirements 11.7, 16.2). */
-  simulateLabel: "This computer can't use passkeys. Simulate the passkey in this tab.",
-  simulatedNotice:
-    "The passkey is simulated in this tab. No passkey is made on this device or saved in a passkey manager.",
-  simulatedBackupRequired: "The backup key is required with a simulated passkey.",
-  simulatedKeyReminder:
-    "After you leave or reload this tab, only your backup key opens this letter. A lost key means a lost letter. Revenant cannot recover it.",
-  simulatedUnavailable:
-    "The simulated passkey could not start in this tab. You can seal with a backup key instead.",
-  sealParagraphSimulated:
-    "Press the wax twice: once to make the simulated passkey, once to set the seal.",
-  warningSimulated:
-    "After you leave or reload this tab, the backup key is the only way into this letter. A lost key means a lost letter. Revenant cannot recover it.",
-  stepCreatingSimulated: "Making the simulated passkey in this tab.",
-  stepCreatedSimulated: "The simulated passkey is made. Set the seal next.",
-  stepConfirmingSimulated: "Checking the simulated passkey in this tab.",
   letterEmpty:
     "Write something first. A letter needs at least one character that is not a space.",
   letterTooLong:
@@ -133,7 +115,6 @@ export const LIVE_COPY = {
   backupChoiceCard: "Download a backup key card",
   backupChoiceCardHelp: "A small image with a QR code. It opens the letter if the passkey is gone.",
   backupChoiceSkip: "Skip it. A lost passkey means a lost letter.",
-  backupChoiceSkipHelp: "Fine for a 30-second rehearsal.",
   /** The field message while no Backup_Choice is selected (P7.2). */
   backupChoiceUnchosen: "Choose one option for the backup key first.",
   unavailable:
@@ -145,8 +126,6 @@ export const LIVE_COPY = {
     "Try another device or browser. If your browser offers it, choose the option to use a phone or tablet.",
   cannotLockNext2:
     "You can also seal with a backup key instead.",
-  passkeyDeleteNote:
-    'If your device created a passkey named "Revenant demo", you can delete it from your passkey manager.',
   fallbackButton: "Seal with a backup key instead",
   backToHome: "Back to the home page",
   cancelledTitle: "Nothing was sealed",
@@ -157,10 +136,6 @@ export const LIVE_COPY = {
     "Your letter was not sealed. Check your connection and try again.",
   failedServerBody:
     "The server could not finish. Nothing was sealed, and your letter is still here. Try again.",
-  clockBody:
-    "Your device clock differs from Revenant's clock by more than the demo allows. Nothing was sealed. Check your device time and try again.",
-  busyBody:
-    "The live demo is busy right now. Nothing was sealed. Try again later. Your letter is still here.",
   missingThenBody:
     "No figure is available for {name}. Nothing was sealed. Choose different figures and try again.",
   fallbackTitle: "Your backup key",
@@ -179,12 +154,11 @@ export const LIVE_COPY = {
   sealedTitle: "Your letter is sealed",
   sealedBody: "It cannot be changed now.",
   opensAt: "Opens at {time}",
-  countdown: "Time remaining: {seconds} seconds.",
+  /** The done line of the sealed view, once the opening time has passed. */
   countdownDone: "The time has come.",
   linkLabel: "Your letter link",
   copyLink: "Copy link",
   goToLetter: "Go to your letter",
-  openLetter: "Open your letter",
   keepLink: "Keep this link. This page does not keep your key, so it cannot show the key again after you close it.",
   keyReminder:
     "Your backup key opens this letter after the opening date. Paste it into the key field on the letter page.",
@@ -222,7 +196,7 @@ export const LIVE_COPY = {
     "Scan the code to open the letter. Before the opening time it shows only that the letter is still sealed. This card holds no key.",
   letterCardFingerprint: "Fingerprint at sealing",
   /**
-   * The one sentence near a seal on the Wait step (U6.1). It says where the
+   * The one sentence near the seal on the Keep step (U6.1). It says where the
    * relief comes from and nothing more: it never says the seal verifies or
    * proves the letter.
    */
@@ -241,12 +215,6 @@ export const LIVE_COPY = {
   backupCardShow: "Show my backup key card",
   backupCardKeyLabel: "Your backup key",
   backupCardQrHint: "Scan this code to open the letter link with your backup key.",
-  /** The headline of /demo/live (spec 09 F7). */
-  liveHeading: "Seal your own letter",
-  /** Brand_Copy has no Wait step, so the Live_Stepper takes its name from here. */
-  waitStep: "Wait",
-  /** The last step on /demo/live, shown as "Receipts" in the Step_Track. */
-  receiptsStep: "Receipts",
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */
   stepTrackPhone: "Step {n} of {total} · {label}",
   stepsLabel: "Your progress",
@@ -298,12 +266,6 @@ export const LIVE_COPY = {
   selfReportedPeriodLabel: "Period, such as 2026-09 or 2026-09-30",
   /** A partly filled row. `{fields}` is the names of the empty fields, in order. */
   selfReportedMissing: "Still to fill in: {fields}. Fill them in, or remove this number.",
-  /**
-   * Shown under the Write heading and next to the Wait countdown on /demo/live
-   * only, so the writer knows the 30 seconds is a rehearsal.
-   */
-  rehearsalLine:
-    "This is a rehearsal: a real letter stays sealed for months, and this one opens in 30 seconds.",
   /** The legend of the Occasion buttons above the letter field (L2.1). */
   occasionLegend: "What is it about?",
   /** The Occasion button labels, keyed by Occasion id (L2.1, L2.8). */
@@ -317,9 +279,8 @@ export const LIVE_COPY = {
 } as const;
 
 /**
- * User-facing strings for the Real_Seal_Page at `/seal` (spec 08, R15.1). Kept
- * apart from LIVE_COPY because a Real_Letter is not a demo: none of these
- * strings mention the 30-second lock or the demo label.
+ * User-facing strings for the Real_Seal_Page at `/seal` (spec 08, R15.1): the
+ * opening date, and the lines that name it.
  *
  * `{date}` is filled with a calendar date in the R15.1 form, for example
  * "12 May 2027". Same tone rules as LIVE_COPY.
@@ -351,7 +312,7 @@ export const REAL_COPY = {
   keepStep: "Keep",
   /** The press status line while no opening date is chosen (spec 19, Requirement 3.4). */
   pressNeedsDate: "Choose an opening date first.",
-  /** The first press's hint in Real_Mode. The passkey is named for the opening date, not "Revenant demo". */
+  /** The first press's hint. The passkey is named for the opening date. */
   stepOneHint:
     "Press the wax, or use the button under it. The passkey is named for this letter's opening date.",
   /** The first press's hint once the passkey is made (spec 19, Requirement 4.11). */

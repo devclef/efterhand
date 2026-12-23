@@ -16,16 +16,14 @@ import { LiveStepper, type StepView } from "./LiveStepper";
 import {
   LIVE_STEPS,
   LIVE_STEP_NAMES,
-  REAL_STEP_NAMES,
   initialStepperState,
   stepIndex,
-  type LiveStep,
   type StepperStep,
 } from "./live-steps";
 import { StepTrack } from "./StepTrack";
 
-/** The Step_Track of /demo/live at one step, from the stepper's own copy. */
-function track(step: LiveStep) {
+/** The Step_Track at one step, from the stepper's own copy. */
+function track(step: StepperStep) {
   return createElement(StepTrack, {
     steps: LIVE_STEP_NAMES,
     current: stepIndex(step),
@@ -35,7 +33,7 @@ function track(step: LiveStep) {
 }
 
 function render(
-  initialStep: LiveStep,
+  initialStep: StepperStep,
   content: (view: StepView) => ReactNode = () => null,
 ): string {
   return renderToStaticMarkup(
@@ -59,11 +57,10 @@ function indicatorNames(html: string): string[] {
 }
 
 describe("Step_Indicator", () => {
-  // Issue #385: the list has six steps, the seal break included.
-  it("lists the six steps in order", () => {
+  it("lists the three steps in order", () => {
     const html = renderToStaticMarkup(track("write"));
     expect(indicatorNames(html)).toEqual([...LIVE_STEP_NAMES]);
-    expect(indicatorNames(html)).toHaveLength(6);
+    expect(indicatorNames(html)).toHaveLength(3);
   });
 
   it('marks only the current step with aria-current="step"', () => {
@@ -74,11 +71,9 @@ describe("Step_Indicator", () => {
   });
 
   it("gives the earlier steps the done state and the later ones todo", () => {
-    // Six steps since issue #385: Testify is the fourth, so three are done and
-    // two (Break the seal, Receipts) are todo.
-    const html = renderToStaticMarkup(track("testify"));
-    expect(html.match(/data-state="done"/g)).toHaveLength(3);
-    expect(html.match(/data-state="todo"/g)).toHaveLength(2);
+    const html = renderToStaticMarkup(track("seal"));
+    expect(html.match(/data-state="done"/g)).toHaveLength(1);
+    expect(html.match(/data-state="todo"/g)).toHaveLength(1);
   });
 
   it("sits under the data-step-indicator hook and names the list", () => {
@@ -90,22 +85,11 @@ describe("Step_Indicator", () => {
   it("announces the step number and name politely, from the stepper", () => {
     const html = render("seal");
     expect(html).toContain('role="status" aria-live="polite"');
-    expect(html).toContain("Step 2 of 6: Press the seal");
-  });
-
-  it("announces Wait as step 3 of 6", () => {
-    const html = render("wait");
-    expect(html).toContain("Step 3 of 6: Wait");
+    expect(html).toContain("Step 2 of 3: Press the seal");
   });
 });
 
 describe("LiveStepper", () => {
-  it("draws no step-name heading on Wait; the page holds its one h1", () => {
-    const html = render("wait");
-    expect(html).not.toContain("<h2");
-    expect(html).not.toContain("data-step-heading");
-  });
-
   it("draws the Seal step bare, with no Primary_Card hooks", () => {
     const html = render("seal");
     expect(html).toContain('data-step="seal"');
@@ -119,17 +103,8 @@ describe("LiveStepper", () => {
     expect(render("write")).toContain("data-card");
   });
 
-  it("draws no data-primary-control group on wait, and the content keeps its Next", () => {
-    const html = render("wait", () =>
-      createElement("button", { type: "button" }, "Next"),
-    );
-    expect(html).not.toContain("data-primary-control");
-    expect(html).not.toContain("<h2");
-    expect(html).toContain(">Next<");
-  });
-
   it("carries the step on the card so the layout check can tell them apart", () => {
-    expect(render("testify")).toContain('data-step="testify"');
+    expect(render("sealed")).toContain('data-step="sealed"');
   });
 
   it("gives the content the current step and offers no Back on Write", () => {
@@ -161,60 +136,15 @@ describe("LiveStepper", () => {
   });
 });
 
-// Spec 12, X1. The Reveal_Host is a sibling after the Primary_Card on every
-// step, so the portal target never moves. Testify and Receipts have no card.
-describe("LiveStepper Reveal_Host and Primary_Card (X1)", () => {
-  it("renders one reveal host as the last child after the card, on every step", () => {
-    for (const step of LIVE_STEPS) {
-      const html = render(step);
-      expect(html.match(/data-reveal-host=""/g)).toHaveLength(1);
-      // The host follows the section's closing tag and closes the stepper root.
-      expect(html).toMatch(
-        /<\/section><div[^>]*data-reveal-host=""[^>]*><\/div><\/div>$/,
-      );
-    }
-  });
-
-  // The host is a sibling of the card's section, not a child of it, so the
-  // flow it holds never sits inside the Primary_Card (X1).
-  it("keeps the reveal host outside the card section and out of the primary control", () => {
-    for (const step of LIVE_STEPS) {
-      const html = render(step);
-      const host = html.indexOf("data-reveal-host");
-      expect(host).toBeGreaterThan(-1);
-      const sectionEnd = html.lastIndexOf("</section>", host);
-      const primaryStart = html.indexOf("data-primary-control");
-      if (primaryStart !== -1) {
-        expect(sectionEnd).toBeGreaterThan(primaryStart);
-      }
-      expect(html.slice(sectionEnd, host)).not.toContain(
-        "data-primary-control",
-      );
-    }
-  });
-
-  // The host element is set once by its ref and carries no key, so React keeps
-  // the same DOM node, and the portal target, across every re-render (X1).
-  it("sets the host from one ref and gives it no key", () => {
-    const source = readFileSync(
-      join(process.cwd(), "src/components/live/stepper/LiveStepper.tsx"),
-      "utf8",
-    );
-    expect(source.match(/ref=\{setHost\}/g)).toHaveLength(1);
-    expect(source).not.toMatch(/setHost\(/);
-    expect(source).toMatch(
-      /<div ref=\{setHost\} className=\{styles\.revealHost\} data-reveal-host="" \/>/,
-    );
-  });
-
+describe("LiveStepper Primary_Card (X1)", () => {
   it("draws the Primary_Card on write only", () => {
     expect(render("write")).toMatch(
       /<section[^>]*data-card=""[^>]*data-step="write"/,
     );
   });
 
-  it("draws no Primary_Card on wait, seal, testify or receipts", () => {
-    for (const step of ["wait", "seal", "testify", "receipts"] as const) {
+  it("draws no Primary_Card on seal or sealed", () => {
+    for (const step of ["seal", "sealed"] as const) {
       const html = render(step);
       expect(html).toContain(`data-step="${step}"`);
       expect(html).not.toContain("data-card");
@@ -226,16 +156,6 @@ describe("LiveStepper Reveal_Host and Primary_Card (X1)", () => {
     for (const step of LIVE_STEPS) {
       expect(render(step), step).not.toContain("<h2");
     }
-  });
-
-  it("gives the content no host before the host has mounted", () => {
-    let seen: StepView | null = null;
-    render("testify", (view) => {
-      seen = view;
-      return null;
-    });
-    const view = seen as unknown as StepView;
-    expect(view.host).toBeNull();
   });
 });
 
@@ -311,19 +231,7 @@ describe("LiveStepper heading focus (W8)", () => {
   });
 });
 
-// Real_Mode (spec 19). The stepper reads the mode's own list: three steps,
-// Write, Press the seal and Keep, where Keep is the sealed view.
-describe("LiveStepper in Real_Mode", () => {
-  function renderReal(step: StepperStep): string {
-    return renderToStaticMarkup(
-      createElement(LiveStepper, {
-        state: initialStepperState(step, "real"),
-        dispatch: () => undefined,
-        renderStep: () => null,
-      }),
-    );
-  }
-
+describe("LiveStepper step dots (spec 19)", () => {
   /** The state of each step dot, in order, and whether it carries aria-current. */
   function dots(html: string): { state: string; current: boolean }[] {
     const items = html.match(/<li\b[\s\S]*?<\/li>/g) ?? [];
@@ -334,8 +242,8 @@ describe("LiveStepper in Real_Mode", () => {
   }
 
   it("lists three dots labelled Write, Press the seal and Keep", () => {
-    const html = renderReal("write");
-    expect(indicatorNames(html)).toEqual([...REAL_STEP_NAMES]);
+    const html = render("write");
+    expect(indicatorNames(html)).toEqual([...LIVE_STEP_NAMES]);
     expect(indicatorNames(html)).toEqual(["Write", "Press the seal", "Keep"]);
     expect(html.match(/<li\b/g)).toHaveLength(3);
   });
@@ -347,7 +255,7 @@ describe("LiveStepper in Real_Mode", () => {
       ["sealed", 2],
     ];
     for (const [step, position] of cases) {
-      const html = renderReal(step);
+      const html = render(step);
       const expected = [0, 1, 2].map((index) => ({
         state:
           index < position ? "done" : index === position ? "current" : "todo",
@@ -365,21 +273,9 @@ describe("LiveStepper in Real_Mode", () => {
       ["sealed", 3, "Keep"],
     ];
     for (const [step, n, label] of cases) {
-      const html = renderReal(step);
+      const html = render(step);
       expect(html, step).toContain(`Step ${n} of 3: ${label}`);
       expect(html, step).toContain(`Step ${n} of 3 · ${label}`);
     }
-  });
-
-  it("never shows the demo count of six in Real_Mode", () => {
-    const html = renderReal("seal");
-    expect(html).not.toContain("of 6");
-    expect(html.match(/<li\b/g)).toHaveLength(3);
-  });
-
-  it("keeps the six-dot Demo_Mode list with Step n of 6", () => {
-    const html = render("seal");
-    expect(html.match(/<li\b/g)).toHaveLength(6);
-    expect(html).toContain("Step 2 of 6: Press the seal");
   });
 });

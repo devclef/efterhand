@@ -14,11 +14,11 @@ describe("Seal step wording (spec 16, Requirement 14)", () => {
     expect(LIVE_COPY.sealParagraph).toBe(
       "Press the wax twice: once to make your passkey, once to set the seal.",
     );
-    expect(PRESS_COPY.stepOneHint).toBe(
-      'Press the wax, or use the button under it. The passkey is saved as "Revenant demo".',
+    expect(REAL_COPY.stepOneHint).toBe(
+      "Press the wax, or use the button under it. The passkey is named for this letter's opening date.",
     );
-    expect(PRESS_COPY.stepPasskeyMade).toBe(
-      'Passkey made. Saved as "Revenant demo".',
+    expect(REAL_COPY.stepPasskeyMade).toBe(
+      "Passkey made. It is named for this letter's opening date.",
     );
   });
 });
@@ -28,7 +28,7 @@ describe("sealStepsView", () => {
     const view = sealStepsView({ tag: "write", backupChoice: null });
     expect(view.one).toEqual({
       state: "pending",
-      hint: PRESS_COPY.stepOneHint,
+      hint: REAL_COPY.stepOneHint,
     });
     expect(view.two).toEqual({ state: "pending", hint: null });
   });
@@ -37,7 +37,7 @@ describe("sealStepsView", () => {
     const view = sealStepsView({ tag: "write", backupChoice: "skip" });
     expect(view.one).toEqual({
       state: "current",
-      hint: PRESS_COPY.stepOneHint,
+      hint: REAL_COPY.stepOneHint,
     });
     expect(view.two.state).toBe("pending");
   });
@@ -46,7 +46,7 @@ describe("sealStepsView", () => {
     const view = sealStepsView({ tag: "created", backupChoice: "card" });
     expect(view.one).toEqual({
       state: "done",
-      hint: PRESS_COPY.stepPasskeyMade,
+      hint: REAL_COPY.stepPasskeyMade,
     });
     expect(view.two).toEqual({ state: "current", hint: null });
   });
@@ -55,7 +55,7 @@ describe("sealStepsView", () => {
     const view = sealStepsView({ tag: "creating", backupChoice: "card" });
     expect(view.one).toEqual({
       state: "current",
-      hint: PRESS_COPY.stepOneHint,
+      hint: REAL_COPY.stepOneHint,
     });
     expect(view.two.state).toBe("pending");
   });
@@ -93,40 +93,6 @@ describe("sealStepsView", () => {
           (step) => step.state === "current",
         );
         expect(current.length).toBeLessThanOrEqual(1);
-      }
-    }
-  });
-});
-
-describe("sealStepsView real input (spec 19, design 2)", () => {
-  it("returns the demo hints when real is omitted or false", () => {
-    for (const tag of ["write", "creating", "created", "confirming", "preparing", "sealing"] as const) {
-      for (const backupChoice of [null, "card", "skip"] as const) {
-        expect(sealStepsView({ tag, backupChoice })).toEqual(
-          sealStepsView({ tag, backupChoice, real: false }),
-        );
-      }
-    }
-  });
-
-  it("uses the REAL_COPY hints for the first press and the passkey made line", () => {
-    const pending = sealStepsView({ tag: "write", backupChoice: null, real: true });
-    expect(pending.one.hint).toBe(REAL_COPY.stepOneHint);
-    const current = sealStepsView({ tag: "write", backupChoice: "card", real: true });
-    expect(current.one).toEqual({ state: "current", hint: REAL_COPY.stepOneHint });
-    const done = sealStepsView({ tag: "created", backupChoice: "card", real: true });
-    expect(done.one).toEqual({ state: "done", hint: REAL_COPY.stepPasskeyMade });
-    const sealing = sealStepsView({ tag: "sealing", backupChoice: "card", real: true });
-    expect(sealing.one.hint).toBe(REAL_COPY.stepPasskeyMade);
-  });
-
-  it("keeps the same step states with real true", () => {
-    for (const tag of ["write", "creating", "created", "confirming", "preparing", "sealing"] as const) {
-      for (const backupChoice of [null, "card", "skip"] as const) {
-        const demo = sealStepsView({ tag, backupChoice });
-        const real = sealStepsView({ tag, backupChoice, real: true });
-        expect(real.one.state).toBe(demo.one.state);
-        expect(real.two).toEqual(demo.two);
       }
     }
   });

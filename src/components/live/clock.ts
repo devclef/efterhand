@@ -1,14 +1,11 @@
 // Browser-side time for the Seal_Page (spec 06-lock-and-unlock, design.md
 // "Server clock and time rules"). The server clock decides; these values only
-// set the sealedAt and opensAt the header carries and draw the countdown.
+// set the sealedAt the header carries and decide when the letter link shows.
 // Pure module: no I/O.
-
-import { LOCK_DURATION_MS } from "@/lib/seal-format/live-constants";
 
 export interface SealTimes {
   offsetMs: number;
   sealedAt: string;
-  opensAt: string;
 }
 
 /**
@@ -17,9 +14,8 @@ export interface SealTimes {
  *
  * offsetMs = serverNow - arrivedMs
  * sealedAt = nowMs + offsetMs
- * opensAt  = sealedAt + LOCK_DURATION_MS
  *
- * Both times are millisecond-precision UTC ISO strings.
+ * sealedAt is a millisecond-precision UTC ISO string.
  */
 export function computeSealTimes(args: {
   serverNow: string;
@@ -28,29 +24,19 @@ export function computeSealTimes(args: {
 }): SealTimes {
   const offsetMs = Date.parse(args.serverNow) - args.arrivedMs;
   const sealedAt = new Date(args.nowMs + offsetMs).toISOString();
-  const opensAt = new Date(Date.parse(sealedAt) + LOCK_DURATION_MS).toISOString();
-  return { offsetMs, sealedAt, opensAt };
+  return { offsetMs, sealedAt };
 }
 
 /**
- * Whole seconds left until opensAt, drawn from the browser clock corrected by
- * offsetMs (R16.2). Display only: it never decides whether a letter opens.
- * Never negative. Zero once the corrected clock reaches opensAtMs.
- */
-export function remainingSeconds(opensAtMs: number, nowMs: number, offsetMs: number): number {
-  return Math.max(0, Math.ceil((opensAtMs - (nowMs + offsetMs)) / 1000));
-}
-
-/**
- * Whether the "Go to your letter" control may be enabled (R16.3 to R16.5).
- * True only once the countdown has ended: the corrected browser clock has
- * reached opensAtMs. Any non-finite input (a bad opensAt, or a clock or offset
- * that is NaN or infinite) gives false, so the control stays disabled. The
- * server still decides whether the letter opens; this only decides the link.
+ * Whether the opening time has passed (R16.3 to R16.5): the browser clock,
+ * corrected by offsetMs, has reached opensAtMs. Any non-finite input (a bad
+ * opensAt, or a clock or offset that is NaN or infinite) gives false, so the
+ * letter link stays hidden. The server still decides whether the letter opens;
+ * this only decides the link.
  */
 export function goToLetterReady(opensAtMs: number, nowMs: number, offsetMs: number): boolean {
   if (!Number.isFinite(opensAtMs) || !Number.isFinite(nowMs) || !Number.isFinite(offsetMs)) {
     return false;
   }
-  return remainingSeconds(opensAtMs, nowMs, offsetMs) === 0;
+  return nowMs + offsetMs >= opensAtMs;
 }

@@ -62,11 +62,12 @@ function realDraft(opensOn: string | null) {
     text: "A letter to keep.",
     metricIds: [],
     figures: EMPTY_FIGURES,
-    real: { opensOn, timeZone: TZ },
+    opensOn,
+    timeZone: TZ,
   };
 }
 
-describe("real mode: the date is checked before any request", () => {
+describe("the date is checked before any request", () => {
   it("refuses a too-early date with no request, and keeps the draft", async () => {
     const api = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn() };
     const { deps, sealLetter } = makeDeps(api);
@@ -92,7 +93,7 @@ describe("real mode: the date is checked before any request", () => {
   });
 });
 
-describe("real mode: opensAt is the picked date, not the 30-second lock", () => {
+describe("opensAt is the picked date", () => {
   it("seals with opensAt at 00:00 of the picked date and a sealed time from the server clock", async () => {
     const api: SealApi = {
       prepare: vi.fn(async () => prepareOk()),
@@ -145,18 +146,12 @@ describe("real mode: opensAt is the picked date, not the 30-second lock", () => 
 describe("the passkey name", () => {
   const unused: SealApi = { prepare: vi.fn(), seal: vi.fn() };
 
-  it("names the passkey for the opening date when a user name is given (real mode)", async () => {
+  it("names the passkey for the opening date", async () => {
     const { deps, createPasskey } = makeDeps(unused);
     await pressCreate(deps, REAL_COPY.passkeyUserName.replace("{date}", "12 May 2027"));
     expect(createPasskey).toHaveBeenCalledWith(deps.port, {
       rpId: "revenant.devclef.se",
       userName: "Revenant letter · opens 12 May 2027",
     });
-  });
-
-  it("passes no user name in demo mode, so the default name is kept", async () => {
-    const { deps, createPasskey } = makeDeps(unused);
-    await pressCreate(deps);
-    expect(createPasskey).toHaveBeenCalledWith(deps.port, { rpId: "revenant.devclef.se" });
   });
 });

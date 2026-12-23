@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BackupChoice } from "../BackupChoice";
-import { LIVE_COPY } from "../copy";
+import { LIVE_COPY, REAL_COPY } from "../copy";
 import { PRESS_COPY } from "../press/copy";
 import { SealButton } from "./SealButton";
 import { SealStep, type SealStepProps } from "./SealStep";
@@ -85,8 +85,8 @@ describe("SealStep text column (spec 14, S3.1 to S3.4)", () => {
     const html = render();
     expect(html).not.toMatch(/<h2/);
     expect(html).not.toContain(LIVE_COPY.passkeySteps);
-    // The intro is a paragraph of its own on the other steps. The Seal paragraph only shares its first sentence.
-    expect(html).not.toContain(`>${LIVE_COPY.intro}</p>`);
+    // WriteForm draws the intro in the opening slot, so the step has none of its own.
+    expect(html).not.toContain(`>${REAL_COPY.intro}</p>`);
   });
 
   it("hides its own h1 when the page holds the step heading", () => {

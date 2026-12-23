@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import * as brandCopy from "./brand/copy";
 import * as ceremonyCopy from "./ceremony/copy";
-import * as demoCopy from "./demo/copy";
 import * as howCopy from "./how/copy";
 import * as landingCopy from "./landing/copy";
 import * as liveCopy from "./live/copy";
@@ -57,7 +56,6 @@ const COPY_MODULES: Record<string, Record<string, unknown>> = {
   "src/components/brand/copy.ts": brandCopy,
   "src/components/ceremony/copy.ts": ceremonyCopy,
   "src/components/ceremony/scene/copy.ts": sceneCopy,
-  "src/components/demo/copy.ts": demoCopy,
   "src/components/how/copy.ts": howCopy,
   "src/components/landing/copy.ts": landingCopy,
   "src/components/live/copy.ts": liveCopy,

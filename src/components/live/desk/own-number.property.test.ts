@@ -15,7 +15,7 @@ import { buildLivePayload } from "../build-payload";
 import { selfReportedRowsOk, validateWrite } from "../form";
 import { catalogueMetric, makeFigures } from "../test-figures";
 import {
-  initialWriteDraft,
+  INITIAL_WRITE_DRAFT,
   ownNumberMissing,
   reduceWriteDraft,
   type OwnNumberField,
@@ -75,8 +75,8 @@ const rowArb: fc.Arbitrary<SelfReportedRow> = fc.record({
 
 // A starting draft holds no row or one row, as the desk can leave it.
 const startArb: fc.Arbitrary<WriteDraft> = fc.oneof(
-  fc.constant(initialWriteDraft("real")),
-  rowArb.map((row) => ({ ...initialWriteDraft("real"), selfReported: [row] })),
+  fc.constant(INITIAL_WRITE_DRAFT),
+  rowArb.map((row) => ({ ...INITIAL_WRITE_DRAFT, selfReported: [row] })),
 );
 
 // One sequence of events, all carrying the same sealing day.
@@ -163,7 +163,7 @@ describe("Property 10: a blank own number seals nothing and does not block", () 
                 text,
                 sealingDay: day,
               }),
-            initialWriteDraft("real"),
+            INITIAL_WRITE_DRAFT,
           );
           const [row] = draft.selfReported;
           expect(row).toBeDefined();
@@ -209,7 +209,7 @@ describe("Property 10: a partly filled own number fails and names the empty fiel
                 text,
                 sealingDay: day,
               }),
-            initialWriteDraft("real"),
+            INITIAL_WRITE_DRAFT,
           );
           const [row] = draft.selfReported;
           expect(row).toBeDefined();

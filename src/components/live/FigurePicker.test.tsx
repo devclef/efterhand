@@ -9,7 +9,7 @@ import { ReceiptCard, type ReceiptCardProps } from "@/components/reveal/ReceiptC
 import { receiptFigureOf, receiptSourceOf } from "@/components/reveal/FigureLine";
 import type { FigureV1 } from "@/lib/seal-format";
 import type { PickableSeries } from "./catalogue-list";
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { FigurePicker, type FigureDetail } from "./FigurePicker";
 import * as fc from "fast-check";
 
@@ -118,15 +118,15 @@ describe("FigurePicker", () => {
     const four = [REAL, FIXTURE, { ...REAL, metricId: "c" }, { ...REAL, metricId: "d" }];
     const ten = Array.from({ length: 10 }, (_, i) => ({ ...REAL, metricId: `m-${i}` }));
 
-    expect(render(four)).toContain("Choose up to 4.");
-    expect(render(ten)).toContain("Choose up to 6.");
+    expect(render(four)).toContain("Choose up to 4 figures, or none");
+    expect(render(ten)).toContain("Choose up to 6 figures, or none");
   });
 
   it("has the legend and the singular hint when one figure can be sealed", () => {
     const html = render([REAL]);
 
     expect(html).toContain(LIVE_COPY.figuresLegend);
-    expect(html).toContain(LIVE_COPY.figuresHintOne);
+    expect(html).toContain(REAL_COPY.figuresHintRealOne);
     expect(html).not.toContain("between 1 and");
   });
 
@@ -448,7 +448,7 @@ describe("FigurePicker region groups (K4)", () => {
   it("counts the limit across every group", () => {
     const four = [REAL, FIXTURE, EU, EU_TWO];
 
-    expect(render(four)).toContain("Choose up to 4.");
+    expect(render(four)).toContain("Choose up to 4 figures, or none");
   });
 
   it("disables unchecked boxes in every group once the limit is reached", () => {

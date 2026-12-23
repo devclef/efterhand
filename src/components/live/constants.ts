@@ -1,4 +1,4 @@
-// UI limits for the live demo Seal_Page (spec 06-lock-and-unlock, design.md
+// UI limits for the Seal_Page (spec 06-lock-and-unlock, design.md
 // "Constants"). The server enforces its own limits; these keep the form honest
 // before a request is sent.
 //
@@ -10,8 +10,8 @@ export const MAX_LETTER_CODE_POINTS = 5000;
 /** Most figures a letter may carry (R13.2). */
 export const MAX_FIGURES = 6;
 
-/** How often the countdown on the sealed view refreshes, in milliseconds (R16.2). */
-export const COUNTDOWN_TICK_MS = 250;
+/** How often the sealed view checks whether the opening time has passed, in milliseconds. */
+export const OPENING_CHECK_MS = 1000;
 
 /**
  * Rows the letter textarea starts with (spec 09 W1). The Letter_Field stylesheet

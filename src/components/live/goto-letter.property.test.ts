@@ -1,18 +1,18 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { goToLetterReady, remainingSeconds } from "./clock";
+import { goToLetterReady } from "./clock";
 
 /**
  * Property 19 (spec 06 task 10, R16.3 to R16.5): "Go to your letter" opens
- * exactly when the countdown ends. The control is enabled for a corrected
+ * exactly at the opening time. The link shows for a corrected
  * clock reading at or after opensAt, and never before.
  */
 
 const BASE_MS = 1_000_000_000_000;
 
 // Feature: 08-judge-polish, Property 19: "Go to your letter" opens exactly when the countdown ends
-describe("Property 19: Go to your letter opens exactly when the countdown ends", () => {
+describe("Property 19: Go to your letter opens exactly at the opening time", () => {
   it("is ready iff the corrected clock has reached opensAt", async () => {
     await fc.assert(
       fc.property(
@@ -24,7 +24,6 @@ describe("Property 19: Go to your letter opens exactly when the countdown ends",
           const now = BASE_MS + nowDelta;
           const ready = goToLetterReady(opensAt, now, offset);
           expect(ready).toBe(now + offset >= opensAt);
-          expect(ready).toBe(remainingSeconds(opensAt, now, offset) === 0);
         },
       ),
     );

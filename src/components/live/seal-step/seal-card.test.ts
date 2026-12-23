@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { hasPrimaryCard, stepForStage } from "../stepper/live-steps";
+import { hasPrimaryCard } from "../stepper/live-steps";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const stepCss = readFileSync(join(here, "seal-step.module.css"), "utf8");
@@ -33,25 +33,8 @@ describe("hasPrimaryCard", () => {
     expect(hasPrimaryCard("seal")).toBe(false);
   });
 
-  it("is false for the wait step", () => {
-    expect(hasPrimaryCard("wait")).toBe(false);
-  });
-
-  it("is false for the testify, break and receipts steps", () => {
-    expect(hasPrimaryCard("testify")).toBe(false);
-    expect(hasPrimaryCard("break")).toBe(false);
-    expect(hasPrimaryCard("receipts")).toBe(false);
-  });
-});
-
-describe("stage thresholds", () => {
-  it("still map the reveal stages to the break and receipts steps", () => {
-    expect(stepForStage("marks")).toBe("break");
-    expect(stepForStage("seal")).toBe("break");
-    expect(stepForStage("letter")).toBe("receipts");
-    expect(stepForStage("figures")).toBe("receipts");
-    expect(stepForStage("close")).toBe("receipts");
-    expect(stepForStage("emerging")).toBeNull();
+  it("is false for the sealed step", () => {
+    expect(hasPrimaryCard("sealed")).toBe(false);
   });
 });
 

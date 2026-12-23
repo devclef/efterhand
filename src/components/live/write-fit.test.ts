@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, "live.module.css"), "utf8");
-const writeForm = readFileSync(resolve(here, "WriteForm.tsx"), "utf8");
 const writeDesk = readFileSync(resolve(here, "desk", "WriteDesk.tsx"), "utf8");
 
 /** The text inside the @media block whose header starts with `query`. */
@@ -79,12 +78,6 @@ describe("Write step fallback 1: one-line question rows", () => {
 });
 
 describe("Write step: one Writing_Column, no two-column grid", () => {
-  it("is one column at most 44 rem wide, with the paper as wide as the column", () => {
-    const column = ruleBody(css, ".liveWrite");
-    expect(column).toMatch(/max-width:\s*44rem;/);
-    expect(column).toMatch(/box-sizing:\s*border-box;/);
-  });
-
   it("keeps the paper within the column plus 80 px: the desktop side padding is at most 40 px", () => {
     // The panel's side padding is clamp(1.25rem, 4vw, 2.5rem), at most 40 px a side.
     expect(ruleBody(css, ".panel")).toMatch(
@@ -113,14 +106,8 @@ describe("Write step: one Writing_Column, no two-column grid", () => {
   });
 
   it("has no two-column grid rule for the occasion control", () => {
-    expect(css).not.toContain(".liveWrite:has(> .occasions)");
-    expect(ruleBody(css, ".liveWrite")).not.toMatch(/grid-template-columns/);
-  });
-
-  it("applies the Writing_Column only through the demo liveWrite class", () => {
-    expect(writeForm).toMatch(
-      /mode === "demo"\s*\?\s*`\$\{styles\.panel\} \$\{styles\.liveWrite\}`\s*:\s*styles\.panel/,
-    );
+    expect(css).not.toContain(":has(> .occasions)");
+    expect(ruleBody(css, ".panel")).not.toMatch(/grid-template-columns/);
   });
 });
 

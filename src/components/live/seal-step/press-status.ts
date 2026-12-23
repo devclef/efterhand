@@ -7,7 +7,6 @@
 import { LIVE_COPY, REAL_COPY } from "../copy";
 import { PRESS_COPY } from "../press/copy";
 import type { BackupChoiceValue } from "../write-draft";
-import { sealStepCopy } from "./simulated-copy";
 
 /** The motion setting: "calm" when the Calm control is on, "reduced" when only the media query matches. */
 export type MotionSetting = "full" | "reduced" | "calm";
@@ -21,7 +20,7 @@ export type PressStatusTag = "write" | "creating" | "created" | "confirming" | "
  * The Press_Status_Line for every seal state before the letter is stored.
  * Never empty. The line keeps the `write` text for every motion setting while
  * the crypto module has not loaded, so the line says what the seal is for.
- * With `needsDate` true (Real_Mode, no opening date yet) the `write` line with
+ * With `needsDate` true (no opening date yet) the `write` line with
  * a backup choice reads `REAL_COPY.pressNeedsDate` instead of the press text.
  */
 export function pressStatusLine(input: {
@@ -31,10 +30,7 @@ export function pressStatusLine(input: {
   needsDate?: boolean;
   /** Crypto is loaded and a field has a problem (spec 20, Requirement 2.2). */
   fieldProblem?: boolean;
-  /** Simulated_Mode strings (spec 20, Part B, Requirement 11.7). */
-  simulated?: boolean;
 }): PressStatus {
-  const copy = sealStepCopy(input.simulated === true);
   switch (input.tag) {
     case "write":
       if (input.backupChoice === null) {
@@ -51,11 +47,11 @@ export function pressStatusLine(input: {
         tone: "accent",
       };
     case "creating":
-      return { text: copy.stepCreating, tone: "muted" };
+      return { text: LIVE_COPY.stepCreating, tone: "muted" };
     case "created":
-      return { text: copy.setting, tone: "muted" };
+      return { text: PRESS_COPY.setting, tone: "muted" };
     case "confirming":
-      return { text: copy.stepConfirming, tone: "muted" };
+      return { text: LIVE_COPY.stepConfirming, tone: "muted" };
     case "preparing":
       return { text: LIVE_COPY.stepPreparing, tone: "muted" };
     case "sealing":

@@ -1,5 +1,4 @@
 {
-  "mode": "real",
   "draft": {
     "text": "The bins go out on Tuesdays. The garden fence needs replacing.",
     "metricIds": [
@@ -134,10 +133,8 @@
       }
     },
     "backupCard": false,
-    "real": {
-      "opensOn": "2027-06-01",
-      "timeZone": "UTC"
-    }
+    "opensOn": "2027-06-01",
+    "timeZone": "UTC"
   },
   "requests": [
     {

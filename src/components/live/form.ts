@@ -14,7 +14,7 @@ import type { SelfReportedField, SelfReportedRow } from "./write-draft";
 import { showsFieldMessage, type TouchedState } from "./touched";
 
 /**
- * Pure form rules for the live Seal_Page (spec 06, design.md "form.ts"). Each
+ * Pure form rules for the Seal_Page (spec 06, design.md "form.ts"). Each
  * problem maps to one key in LIVE_COPY. These rules run before any request is
  * sent. The server applies its own limits.
  *
@@ -34,16 +34,9 @@ export type WriteProblem =
   | "self_reported_invalid";
 
 /**
- * Which seal the write belongs to. `demo` is `/demo/live`, `real` is `/seal`.
- * The seal mode does not change the write rules: both need something to
- * testify about (see hasSomethingToTestify).
- */
-export type WriteMode = "demo" | "real";
-
-/**
  * True when a letter has something to testify about: at least one
  * Author_Question with text after trimming, or at least one official figure.
- * Self-reported rows never count. The same rule holds in demo and real mode.
+ * Self-reported rows never count.
  */
 export function hasSomethingToTestify(input: {
   questions: readonly string[];
@@ -244,11 +237,6 @@ export function validateWrite(input: {
    * be over 1,000 code points.
    */
   answers?: readonly string[];
-  /**
-   * The seal mode. Accepted so callers can pass it, but it does not change the
-   * rule: demo and real mode need the same something to testify about.
-   */
-  mode?: WriteMode;
   /** The visitor's own numbers (spec 08 later-tasks, R1). Defaults to none. */
   selfReported?: readonly SelfReportedRow[];
   /**

@@ -6,7 +6,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
 import { WaxSeal, normaliseWaxSealIds } from "@/components/ui/WaxSeal";
 import { formatFingerprint } from "@/lib/seal-format";
 
@@ -33,10 +32,9 @@ function html(): string {
 }
 
 describe("LetterCard", () => {
-  it("shows the card heading and the Demo label", () => {
+  it("shows the card heading", () => {
     const out = html();
     expect(out).toContain(LIVE_COPY.letterCardTitle);
-    expect(out).toContain(DEMO_COPY.demoLabel);
   });
 
   it("shows the opening time through LIVE_COPY.letterCardOpens", () => {
@@ -118,48 +116,10 @@ describe("LetterCard", () => {
     expect(hashOf(card as string)).toBe(hashOf(page));
   });
 
-  it("draws the wax seal by default", () => {
-    expect(html()).toMatch(/<svg[^>]*data-seal-hash="[^"]*"/);
-  });
-
-  it("keeps the Demo label and the seal by default", () => {
+  it("carries the seal marker and the paper surface", () => {
     const out = html();
-    expect(out).toContain("data-demo-label");
-    expect(out).toContain('data-demo-label="" data-wax-seal=""');
     expect(out).toContain('data-wax-seal=""');
     expect(out).toContain('data-surface="paper"');
-  });
-
-  it("omits data-demo-label when showDemoLabel is false", () => {
-    const out = renderToStaticMarkup(
-      createElement(LetterCard, {
-        letterId: LETTER_ID,
-        appOrigin: APP_ORIGIN,
-        opensAt: OPENS_AT,
-        envelopeHash: ENVELOPE_HASH,
-        showDemoLabel: false,
-      }),
-    );
-    expect(out).not.toContain("data-demo-label");
-    expect(out).not.toContain(DEMO_COPY.demoLabel);
-    expect(out).toContain(LIVE_COPY.letterCardTitle);
-  });
-
-  it("omits the seal and its data-wax-seal marker when showSeal is false", () => {
-    const out = renderToStaticMarkup(
-      createElement(LetterCard, {
-        letterId: LETTER_ID,
-        appOrigin: APP_ORIGIN,
-        opensAt: OPENS_AT,
-        envelopeHash: ENVELOPE_HASH,
-        showSeal: false,
-      }),
-    );
-    expect(out).not.toContain("data-wax-seal");
-    expect(out).not.toMatch(/<svg[^>]*data-seal-hash/);
-    // The rest of the card stays.
-    expect(out).toContain(LIVE_COPY.letterCardTitle);
-    expect(out).toContain("data-live-card-qr");
   });
 
   it("draws the Blank_Signet and no data-seal-hash for a malformed hash (U5.1)", () => {

@@ -19,10 +19,6 @@
   font-family: var(--font-sans);
 }
 
-.indicator {
-  color: var(--text);
-}
-
 /* The Step_Track wrapper is the step change's scroll target (LiveStepper). It
    lands 24 px under the fixed Top_Bar, so the track is not hidden by the bar. */
 .track {
@@ -100,8 +96,8 @@
   border-radius: 0;
 }
 
-/* The step section once the card has dropped away (Testify and Receipts). It
-   sits on the desk, so it sets the desk text colour and no paper. */
+/* The step section with no card (Press the seal and Keep). It sits on the desk,
+   so it sets the desk text colour and no paper. */
 .bare {
   color: var(--text);
   font-family: var(--font-sans);
@@ -111,13 +107,6 @@
   display: grid;
   gap: 1rem;
   color: var(--text);
-}
-
-/* The Reveal_Host, the sibling below the card where the embedded Opening_Flow
-   mounts (spec 12, X1). It sits on the desk, so it sets the desk text colour. */
-.revealHost {
-  color: var(--text);
-  font-family: var(--font-sans);
 }
 
 .primary {

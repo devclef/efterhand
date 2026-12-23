@@ -93,15 +93,15 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
     if (deps === null || inFlight.current || phase.current.tag !== "write") return;
     inFlight.current = true;
     send({ type: "CREATE_PRESS" });
-    // Real_Letter: a date that became too early is refused before the passkey
-    // prompt, so no passkey is made for it.
-    const check = draft.real !== undefined ? checkRealOpening(draft.real, deps.now()) : null;
-    if (check !== null && !check.ok) {
+    // A missing date, or one that became too early, is refused before the
+    // passkey prompt, so no passkey is made for it.
+    const check = checkRealOpening(draft, deps.now());
+    if (!check.ok) {
       send({ type: "FAILED", kind: check.kind, passkeyCreated: false });
       inFlight.current = false;
       return;
     }
-    void pressCreate(deps, check !== null && check.ok ? check.userName : undefined)
+    void pressCreate(deps, check.userName)
       .then((step) => {
         if (step.ok) {
           created.current = step.created;
@@ -128,14 +128,12 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
 
     const run = async (): Promise<void> => {
       try {
-        // Real_Letter: the same date check as the Create_Press, before the
-        // second prompt. The passkey already exists, so passkeyCreated is true.
-        if (draft.real !== undefined) {
-          const check = checkRealOpening(draft.real, deps.now());
-          if (!check.ok) {
-            send({ type: "FAILED", kind: check.kind, passkeyCreated: true });
-            return;
-          }
+        // The same date check as the Create_Press, before the second prompt.
+        // The passkey already exists, so passkeyCreated is true.
+        const check = checkRealOpening(draft, deps.now());
+        if (!check.ok) {
+          send({ type: "FAILED", kind: check.kind, passkeyCreated: true });
+          return;
         }
         const step = await pressConfirm(deps, createdKey);
         if (!step.ok) {

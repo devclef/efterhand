@@ -284,7 +284,7 @@ export const STEP_SUSPECTED_FILES: Record<WalkStepName, string> = {
   "press-held": "src/components/live/press/PressEnvelope.tsx",
   setting: "src/components/live/press/PressEnvelope.tsx",
   wait: "src/components/live/SealPage.tsx",
-  "open-letter": "src/components/live/stepper/LiveWaitStep.tsx",
+  "open-letter": "src/components/live/SealedView.tsx",
   remember: "src/components/ceremony/recall/RecallPager.tsx",
   marks: "src/components/ceremony/seal/SealBreak.tsx",
   letter: "src/components/ceremony/letter/",

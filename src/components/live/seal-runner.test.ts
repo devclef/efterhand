@@ -24,6 +24,9 @@ import {
 
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");
 
+/** The passkey name for the draft's opening date. */
+const USER_NAME = "Revenant letter · opens 1 June 2027";
+
 const PREPARED: PrepareResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
@@ -35,7 +38,7 @@ const SEALED: SealPostResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
   sealedAt: "2026-11-02T10:00:00.000Z",
-  opensAt: "2026-11-02T10:00:30.000Z",
+  opensAt: "2027-06-01T00:00:00.000Z",
   envelopeHash: "b".repeat(64),
 };
 
@@ -49,6 +52,8 @@ function goodDraft(): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       },
     ]),
+    opensOn: "2027-06-01",
+    timeZone: "UTC",
   };
 }
 
@@ -113,7 +118,7 @@ async function makeHarness(options: {
 
 /** Runs the whole flow with the real passkey steps and returns the result. */
 async function runFlow(h: Harness & { draft: SealDraft }, onPrepared?: () => void) {
-  const created = await pressCreate(h.deps);
+  const created = await pressCreate(h.deps, USER_NAME);
   if (!created.ok) return { created };
   const confirmed = await pressConfirm(h.deps, created.created);
   if (!confirmed.ok) return { created, confirmed };
@@ -130,7 +135,7 @@ describe("pressCreate and pressConfirm are pass-throughs", () => {
     const crypto = await import("@/lib/crypto");
     const spy = vi.fn(crypto.createPasskey);
     const h = await makeHarness({ cryptoPatch: { createPasskey: spy as CryptoModule["createPasskey"] } });
-    const pending = pressCreate(h.deps);
+    const pending = pressCreate(h.deps, USER_NAME);
     expect(spy).toHaveBeenCalledTimes(1);
     await pending;
   });
@@ -139,7 +144,7 @@ describe("pressCreate and pressConfirm are pass-throughs", () => {
     const crypto = await import("@/lib/crypto");
     const spy = vi.fn(crypto.confirmPasskey);
     const h = await makeHarness({ cryptoPatch: { confirmPasskey: spy as CryptoModule["confirmPasskey"] } });
-    const created = await pressCreate(h.deps);
+    const created = await pressCreate(h.deps, USER_NAME);
     if (!created.ok) throw new Error("create should pass");
     const pending = pressConfirm(h.deps, created.created);
     expect(spy).toHaveBeenCalledTimes(1);
@@ -208,7 +213,7 @@ describe("a failure at either prompt makes no route call", () => {
 
   it("reports passkeyCreated false when create itself is unavailable", async () => {
     const h = await makeHarness({ fake: { available: false } });
-    const created = await pressCreate(h.deps);
+    const created = await pressCreate(h.deps, USER_NAME);
     expect(created).toEqual({ ok: false, event: { type: "CANNOT_LOCK", passkeyCreated: false } });
   });
 
@@ -250,10 +255,10 @@ describe("failures after prepare", () => {
     expect(outcome).toEqual({ ok: false, event: { type: "FAILED", kind: "busy", passkeyCreated: true } });
   });
 
-  it("seal clock mismatch (422) gives clock", async () => {
+  it("a seal refused as too early (422) gives too_early", async () => {
     const h = await makeHarness({ seal: { ok: false, kind: "clock" } });
     const { outcome } = await runFlow(h);
-    expect(outcome).toEqual({ ok: false, event: { type: "FAILED", kind: "clock", passkeyCreated: true } });
+    expect(outcome).toEqual({ ok: false, event: { type: "FAILED", kind: "too_early", passkeyCreated: true } });
   });
 
   it("a failed wrap check gives cannot_lock with passkeyCreated true and no seal", async () => {
@@ -352,12 +357,12 @@ describe("sealWithBackupKey", () => {
     expect(h.api.seal).not.toHaveBeenCalled();
   });
 
-  it("a seal route clock mismatch reports clock with passkeyCreated false", async () => {
+  it("a seal refused as too early reports too_early with passkeyCreated false", async () => {
     const h = await makeHarness({ seal: { ok: false, kind: "clock" } });
     const { outcome } = await runBackup(h);
     expect(outcome).toEqual({
       ok: false,
-      event: { type: "FAILED", kind: "clock", passkeyCreated: false },
+      event: { type: "FAILED", kind: "too_early", passkeyCreated: false },
     });
   });
 });
@@ -367,7 +372,7 @@ describe("sealWithPasskey with the optional backup wrap (R21.1)", () => {
   async function runWithBackup(h: Harness & { draft: SealDraft }) {
     const crypto = await import("@/lib/crypto");
     const backupKey = crypto.generateBackupKey();
-    const created = await pressCreate(h.deps);
+    const created = await pressCreate(h.deps, USER_NAME);
     if (!created.ok) throw new Error("create failed");
     const confirmed = await pressConfirm(h.deps, created.created);
     if (!confirmed.ok) throw new Error("confirm failed");

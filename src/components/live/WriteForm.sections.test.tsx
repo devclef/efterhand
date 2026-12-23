@@ -37,6 +37,12 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    realDate: {
+      value: "2027-06-01",
+      min: "2027-01-01",
+      timeZoneFallback: false,
+      onChange: () => {},
+    },
     ...overrides,
   };
 }
@@ -85,8 +91,6 @@ describe("WriteForm sections (spec 09, D2)", () => {
     expect(add).toBeLessThan(hint);
     expect(hint).toBeLessThan(receipts);
     expect(receipts).toBeLessThan(next);
-    // No Rehearsal_Line above Next (it belongs to the heading, task 13).
-    expect(html).not.toContain("rehearsal");
   });
 
   // L1.6: the figures step is gone, so Back is offered only from the seal step.

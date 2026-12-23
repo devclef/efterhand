@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { DemoLabel } from "@/components/demo/DemoLabel";
 import { KeepGroup } from "@/components/ui/KeepGroup";
 
 import type { PickableSeries } from "./catalogue-list";
@@ -21,15 +20,12 @@ import {
   countCodePoints,
   figureLimit,
   validateWrite,
-  type WriteMode,
   type WriteProblem,
 } from "./form";
 import styles from "./live.module.css";
 import letterField from "./letter-field.module.css";
 import { OccasionPicker } from "./OccasionPicker";
-import { OccasionPills } from "./desk/OccasionPills";
 import { WriteDesk } from "./desk/WriteDesk";
-import { useLocalDay } from "./desk/use-local-day";
 import { PressEnvelope } from "./press/PressEnvelope";
 import { PRESS_COPY } from "./press/copy";
 import {
@@ -46,7 +42,7 @@ import { INITIAL_TOUCHED, showsFieldMessage, type TouchedState } from "./touched
 import type { SealState } from "./seal-machine";
 import { SelfReportedRows } from "./SelfReportedRows";
 import { StepStatus } from "./StepStatus";
-import { SealStep, type SimulateControl } from "./seal-step/SealStep";
+import { SealStep } from "./seal-step/SealStep";
 import sealStepStyles from "./seal-step/seal-step.module.css";
 import type { PressStatusTag } from "./seal-step/press-status";
 import {
@@ -170,11 +166,6 @@ export interface WriteFormProps {
   section?: WriteSection;
   /** False when the page holds the step's heading (any step but Seal). Default true. */
   sealHeading?: boolean;
-  /**
-   * Section mode `write` only: shows the Rehearsal_Line under the Fold_Button.
-   * SealPage sets it on /demo/live only.
-   */
-  rehearsal?: boolean;
   /** Section mode: moves to the next step once this step is valid. */
   onNext?: () => void;
   /** Section mode: moves back one step. Omit where Back is not offered. */
@@ -189,17 +180,15 @@ export interface WriteFormProps {
    * press, only when prfHint is `missing`. Omit it and no backup option shows.
    */
   onBackupStart?: () => void;
-  /** Demo_Mode only: the Simulate_Control on the Seal step (spec 20, Part B). */
-  simulate?: SimulateControl;
   /** The Create_Press: starts the first passkey prompt. */
   onCreatePress: () => void;
   /** The Confirm_Press: starts the second prompt and the seal. */
   onConfirmPress: () => void;
   /**
-   * Real_Letter mode only (`/seal`). The opening date picker and the test
-   * notice. Absent in demo mode, which shows neither.
+   * The opening date picker, held by the page. `value` is null until the visitor
+   * picks a date, and an unset date blocks the press.
    */
-  realDate?: {
+  realDate: {
     value: string | null;
     min: string;
     timeZoneFallback: boolean;
@@ -240,7 +229,7 @@ export function buttonLive(
 }
 
 /**
- * The write step of the live Seal_Page. Holds the form state (letter text,
+ * The write step of the Seal_Page. Holds the form state (letter text,
  * chosen figures, warning checkbox) as React state and reports the draft up to
  * the page. Nothing here reaches the network: typing and picking only update
  * local state (R12.7); the two presses are the page's flow handlers.
@@ -253,7 +242,7 @@ export function buttonLive(
  *
  * In section mode (spec 09, D2) only the fields of that step render, with the
  * step's Next and Back. The stepper supplies the heading, so the form drops
- * its own heading and the Demo label.
+ * its own heading.
  */
 export function WriteForm({
   series,
@@ -265,7 +254,6 @@ export function WriteForm({
   prfHint = "none",
   figureDetails,
   onBackupStart,
-  simulate,
   warningTicked,
   backupCardTicked,
   touched = INITIAL_TOUCHED,
@@ -279,7 +267,6 @@ export function WriteForm({
   onBackupChoice = () => {},
   section = "all",
   sealHeading = true,
-  rehearsal = false,
   onNext,
   onBack,
   onCreatePress,
@@ -301,10 +288,6 @@ export function WriteForm({
 }: WriteFormProps) {
   const letterCount = countCodePoints(text);
   const letterRef = useRef<HTMLTextAreaElement>(null);
-  // The visitor's local day for the /demo/live Write step (spec 14, W4.2). It
-  // is the UTC day until mount, so the server markup and the first client
-  // render agree. /seal ignores it and keeps the UTC day.
-  const localDay = useLocalDay();
   // The Occasion last chosen and the rows it applied (L2.2). Memory only: it
   // is never sent, stored, put in the URL or in cookies (L2.5). A fresh form
   // treats the default question as the untouched row, so the first Occasion
@@ -329,7 +312,7 @@ export function WriteForm({
     onOccasionApplied(next.text, next.questions);
   }
 
-  // /demo/live (spec 14, W3.3, W3.4): an Occasion changes only the question
+  // The Write desk (spec 14, W3.3, W3.4): an Occasion changes only the question
   // rows. The letter text is passed through unchanged, so no starter is
   // written into the letter.
   function chooseOccasionQuestions(id: OccasionId) {
@@ -353,21 +336,10 @@ export function WriteForm({
     onOccasionApplied(text, applied.questions);
   }
   const limit = figureLimit(series.length);
-  // A real letter (`/seal`) is the one that carries the date picker (spec 08).
-  const mode: WriteMode = realDate === undefined ? "demo" : "real";
-  // Only the live demo Write step gets the Writing_Column class (spec 11, W1):
-  // one column at most 44 rem wide. /seal keeps the plain panel.
-  const panelClass =
-    mode === "demo" ? `${styles.panel} ${styles.liveWrite}` : styles.panel;
-  // The sealing day for the self-reported period rule. On /demo/live it is the
-  // visitor's local day (spec 14, W9.4); /seal keeps the UTC day.
-  const today =
-    sealingDay ??
-    (mode === "demo"
-      ? localDay.day
-      : new Date().toISOString().slice(0, 10));
-  // The answers are checked only when the caller passes them: /seal and /demo/live
-  // both do, so the press waits for an answer on every question (spec 15, R7.4).
+  // The sealing day for the self-reported period rule, in UTC.
+  const today = sealingDay ?? new Date().toISOString().slice(0, 10);
+  // The answers are checked only when the caller passes them. SealPage
+  // does, so the press waits for an answer on every question (spec 15, R7.4).
   const problems = validateWrite({
     text,
     metricIds,
@@ -447,8 +419,7 @@ export function WriteForm({
           : [],
       )
     : [];
-  const dateMissing =
-    realDate !== undefined && realDate.value === null && state.tag === "write";
+  const dateMissing = realDate.value === null && state.tag === "write";
   const dateProblem = shownFor(
     TOUCH_FIELDS.date,
     dateMissing ? REAL_COPY.dateMissing : "",
@@ -624,7 +595,6 @@ export function WriteForm({
             selected={metricIds}
             atLimit={atLimit}
             details={figureDetails}
-            mode={mode}
             onToggle={(metricId) => {
               onTouch(TOUCH_FIELDS.figures);
               onToggleFigure(metricId);
@@ -669,7 +639,6 @@ export function WriteForm({
     series,
     figuresStatus,
     selected: metricIds,
-    real: mode === "real",
     onToggleFigure: (metricId: string) => {
       onTouch(TOUCH_FIELDS.figures);
       onToggleFigure(metricId);
@@ -703,8 +672,6 @@ export function WriteForm({
         authorQuestions={deskQuestions}
         receipt={deskReceipt}
         check={checkInput}
-        rehearsal={rehearsal}
-        real={realDate !== undefined}
         onFoldPass={() => onNext?.()}
         onFoldFail={() => {
           onTouch(TOUCH_FIELDS.letter);
@@ -717,46 +684,34 @@ export function WriteForm({
     );
   }
 
-  /** The opening date picker of a real letter, on the given surface (spec 19). */
-  const datePicker = (surface: "paper" | "dark") =>
-    realDate === undefined ? null : (
-      <RealDatePicker
-        surface={surface}
-        value={realDate.value}
-        min={realDate.min}
-        timeZoneFallback={realDate.timeZoneFallback}
-        problem={dateProblem}
-        onChange={(date) => {
-          onTouch(TOUCH_FIELDS.date);
-          realDate.onChange(date);
-        }}
-        onTouch={() => onTouch(TOUCH_FIELDS.date)}
-      />
-    );
+  /** The opening date picker, on the given surface (spec 19). */
+  const datePicker = (surface: "paper" | "dark") => (
+    <RealDatePicker
+      surface={surface}
+      value={realDate.value}
+      min={realDate.min}
+      timeZoneFallback={realDate.timeZoneFallback}
+      problem={dateProblem}
+      onChange={(date) => {
+        onTouch(TOUCH_FIELDS.date);
+        realDate.onChange(date);
+      }}
+      onTouch={() => onTouch(TOUCH_FIELDS.date)}
+    />
+  );
 
   const body = (
     <>
-      {all && realDate === undefined ? <DemoLabel /> : null}
       {all ? (
         <h1 id="live-seal-heading" className={styles.heading}>
           {LIVE_COPY.heading}
         </h1>
       ) : null}
-      {shows("write") && realDate !== undefined ? (
+      {shows("write") ? (
         <p className={styles.intro}>{REAL_COPY.intro}</p>
       ) : null}
 
-      {shows("write") && mode === "demo" ? (
-        <OccasionPills
-          chosen={chosenOccasion}
-          onChoose={(id) => {
-            onTouch(TOUCH_FIELDS.letter);
-            chooseOccasionQuestions(id);
-          }}
-        />
-      ) : null}
-
-      {shows("write") && mode === "real" ? (
+      {shows("write") ? (
         <OccasionPicker
           chosen={chosenOccasion}
           onChoose={(id) => {
@@ -797,7 +752,7 @@ export function WriteForm({
       {shows("write") ? authorQuestions : null}
 
       {shows("write") ? receipts : null}
-      {all && realDate !== undefined ? datePicker("paper") : null}
+      {all ? datePicker("paper") : null}
 
       {all && prfHint === "missing" ? (
         <p className={styles.hint} role="status">
@@ -807,9 +762,6 @@ export function WriteForm({
 
       {all ? (
         <div className={styles.sealStep}>
-        {realDate === undefined ? (
-          <p className={styles.explain}>{LIVE_COPY.intro}</p>
-        ) : null}
         <div className={styles.explain}>
           <p>{LIVE_COPY.passkeySteps}</p>
           <details className={styles.more}>
@@ -907,22 +859,18 @@ export function WriteForm({
           prfMissing={prfHint === "missing"}
           onBackupStart={onBackupStart}
           backupOnlyBlocked={backupOnlyBlocked}
-          simulate={simulate}
           onBack={onBack}
           showHeading={sealHeading}
           onCreatePress={onCreatePress}
           onConfirmPress={onConfirmPress}
           onAttempt={onAttempt}
-          real={mode === "real"}
           needsDate={dateMissing}
           fieldProblem={cryptoLoaded && state.tag === "write" && !buttonLive(state, problems)}
           opening={
-            realDate !== undefined ? (
-              <>
-                <p className={sealStepStyles.intro}>{REAL_COPY.intro}</p>
-                {datePicker("dark")}
-              </>
-            ) : undefined
+            <>
+              <p className={sealStepStyles.intro}>{REAL_COPY.intro}</p>
+              {datePicker("dark")}
+            </>
           }
         />
       ) : null}
@@ -942,7 +890,7 @@ export function WriteForm({
     return (
       <form
         data-card="live-write"
-        className={panelClass}
+        className={styles.panel}
         aria-labelledby="live-seal-heading"
         onSubmit={(event) => event.preventDefault()}
       >
@@ -953,7 +901,7 @@ export function WriteForm({
   return (
     <div
       data-card={`live-step-${section}`}
-      className={section === "seal" ? styles.sealPanel : panelClass}
+      className={section === "seal" ? styles.sealPanel : styles.panel}
     >
       {body}
     </div>

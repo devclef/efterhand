@@ -1,7 +1,7 @@
 /**
- * User-facing strings of the Write desk on /demo/live (spec 14, W2 and W3).
- * The eyebrow reuses LIVE_COPY.liveHeading and the Occasion labels come from
- * LIVE_COPY.occasionLabels, so only the strings new to the desk live here.
+ * User-facing strings of the Write desk (spec 14, W2 and W3). The Occasion
+ * labels come from LIVE_COPY.occasionLabels, so only the strings new to the
+ * desk live here.
  *
  * Tone (tone.md) and neutrality (neutrality.md) apply: second person, short
  * sentences, no exclamation mark, no judgement of the letter.

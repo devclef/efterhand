@@ -6,8 +6,7 @@ import { DEFAULT_QUESTION, OCCASIONS, SHARED_SUGGESTIONS } from "./occasions";
 import { firstPoliticalTerm } from "./political-terms.test";
 
 /**
- * Plain string checks on LIVE_COPY, following the rules in
- * src/components/demo/copy.test.ts: tone.md (no exclamation mark, no sentence
+ * Plain string checks on LIVE_COPY, following tone.md (no exclamation mark, no sentence
  * over 25 words, no cliché) and the copy test in design.md.
  */
 
@@ -31,18 +30,6 @@ const splitSentences = (value: string): string[] =>
     .filter((s) => s.length > 0);
 
 describe("LIVE_COPY", () => {
-  it("describes the letter as sealed in the browser with the author's own passkey", () => {
-    expect(LIVE_COPY.intro).toBe(
-      "This letter is sealed in your browser with your own passkey.",
-    );
-    expect(LIVE_COPY.intro).not.toContain("real sealed letter");
-  });
-
-  it("does not say on the Write step that the demo is short", () => {
-    expect(LIVE_COPY.intro).not.toContain("30 seconds");
-    expect(LIVE_COPY.intro).not.toContain("only because this is a demo");
-  });
-
   it("has no exclamation mark in any string", () => {
     for (const [key, value] of ENTRIES) {
       expect(value, `${key} contains "!"`).not.toContain("!");
@@ -245,28 +232,6 @@ describe("LIVE_COPY for the receipts and the block message (spec 11)", () => {
     expect(LIVE_COPY.receiptsExplain).toBe(
       "A receipt is a number sealed with its source and date, so you can compare it when the letter opens.",
     );
-  });
-});
-
-describe("LIVE_COPY rehearsal line (spec 11, L4.1)", () => {
-  it("reads exactly as the ticket says", () => {
-    expect(LIVE_COPY.rehearsalLine).toBe(
-      "This is a rehearsal: a real letter stays sealed for months, and this one opens in 30 seconds.",
-    );
-  });
-
-  it("is one sentence of at most 25 words", () => {
-    const line = LIVE_COPY.rehearsalLine;
-    expect(splitSentences(line)).toHaveLength(1);
-    expect(line.trim().endsWith(".")).toBe(true);
-    expect(line.split(/\s+/).length).toBeLessThanOrEqual(25);
-  });
-
-  it("carries no exclamation mark and no time word", () => {
-    expect(LIVE_COPY.rehearsalLine).not.toContain("!");
-    for (const word of TIME_WORDS) {
-      expect(LIVE_COPY.rehearsalLine.toLowerCase()).not.toContain(word);
-    }
   });
 });
 

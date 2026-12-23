@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { DemoLabel } from "@/components/demo/DemoLabel";
-
 import { LIVE_COPY } from "./copy";
 import styles from "./live.module.css";
 
 /**
- * The backup-key screen for the live Seal_Page (spec 06-lock-and-unlock,
+ * The backup-key screen for the Seal_Page (spec 06-lock-and-unlock,
  * design.md "Backup_Fallback"; R20.1–R20.6, R19.1). It is shown in the
  * `fallback_key` state, after the writer chooses the backup key on a cannot_lock
  * screen, or after the Seal_Step's Backup_Only_Start (spec 20, Part A).
@@ -39,8 +37,6 @@ export interface BackupFallbackProps {
   onSealPress: () => void;
   /** Declines the fallback. Seals nothing and sends nothing. */
   onDecline: () => void;
-  /** Real mode (the `/seal` letter): no Demo label is shown. */
-  real?: boolean;
   /** Where the fallback started. `noPrfOther` shows only for `cannot_lock`. */
   origin: BackupFallbackOrigin;
   /** Takes focus on mount, once, so a screen reader announces the new step. */
@@ -59,7 +55,6 @@ export function BackupFallback({
   keyText,
   onSealPress,
   onDecline,
-  real = false,
   origin,
   focusOnMount = false,
 }: BackupFallbackProps) {
@@ -82,7 +77,6 @@ export function BackupFallback({
 
   return (
     <div className={styles.panel} data-live-fallback="backup">
-      {real ? null : <DemoLabel />}
       <h1
         ref={headingRef}
         className={styles.heading}

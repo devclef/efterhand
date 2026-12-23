@@ -4,9 +4,6 @@
  * re-export them without a cycle.
  */
 
-/** The number of steps on the Step_Track of /demo/live. */
-export const STEP_TRACK_COUNT = 6;
-
 /** The state of one dot on the Step_Track (spec 14, S1). */
 export type StepTrackState = "done" | "current" | "todo";
 
@@ -17,7 +14,7 @@ export type StepTrackState = "done" | "current" | "todo";
  */
 export function stepTrackStates(
   currentStep: number,
-  stepCount: number = STEP_TRACK_COUNT,
+  stepCount: number,
 ): StepTrackState[] {
   return Array.from({ length: stepCount }, (_, position) => {
     if (position < currentStep) return "done";

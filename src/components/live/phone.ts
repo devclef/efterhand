@@ -1,4 +1,4 @@
-// Phone sizing rules for the live demo (spec 09 P9). Pure module: no imports,
+// Phone sizing rules for the Seal_Page (spec 09 P9). Pure module: no imports,
 // no DOM, so the rules can be unit tested in the node environment.
 
 import { LETTER_FIELD_MAX_VH } from "./constants";

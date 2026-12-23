@@ -1,6 +1,7 @@
-// End-to-end render test of the Live_Stepper from Write to Receipts. The project has no DOM test library, so the test drives
-// the stepper reducer through each step, feeds the sealed question list into
-// the Testify pager and the Reveal, and reads the order of the static markup.
+// End-to-end render test of a letter from Write to Receipts. The project has no
+// DOM test library, so the test drives the stepper reducer to the sealed step,
+// then feeds the sealed question list into the Testify pager and the Reveal, as
+// /l/[id] does on the opening day, and reads the order of the static markup.
 
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -102,6 +103,12 @@ function renderWriteStep(state: StepperState): string {
           onBackupCardChange: () => undefined,
           onCreatePress: () => undefined,
           onConfirmPress: () => undefined,
+          realDate: {
+            value: null,
+            min: "2027-01-01",
+            timeZoneFallback: false,
+            onChange: () => undefined,
+          },
         } satisfies WriteFormProps),
     }),
   );
@@ -109,7 +116,7 @@ function renderWriteStep(state: StepperState): string {
 
 // The Write step: Live_Prefill kept, one starter added, one row removed.
 const WRITTEN = run(
-  initialStepperState("write", "demo"),
+  initialStepperState("write"),
   { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
   { type: "DRAFT", event: { type: "QUESTION_CHANGED", index: 1, text: STARTER } },
   { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
@@ -120,14 +127,13 @@ const WRITTEN = run(
 // The sealed Author_Questions, read from the draft before the seal is stored.
 const SEALED_QUESTIONS = questionsForSeal(WRITTEN.draft.questions);
 
-/** The stepper after the seal is stored and the reader moves through Wait. */
-const AT_TESTIFY = run(
+/** The stepper after the seal is stored: the last step, Keep. */
+const AT_KEEP = run(
   WRITTEN,
+  { type: "NEXT" },
   { type: "SEALED" },
-  { type: "GOTO", step: "wait" },
-  { type: "GOTO", step: "testify" },
+  { type: "GOTO", step: "sealed" },
 );
-const AT_RECEIPTS = run(AT_TESTIFY, { type: "GOTO", step: "receipts" });
 
 const METRIC_ID = "us-gasoline-regular";
 const AS_OF = "2024-10-15";
@@ -253,13 +259,12 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
 
   it("seals only the kept rows, in row order, and clears the draft once sealed", () => {
     expect(SEALED_QUESTIONS).toEqual([DEFAULT_QUESTION, TYPED]);
-    expect(AT_TESTIFY.sealed).toBe(true);
-    expect(AT_TESTIFY.draft.questions).toEqual([]);
+    expect(AT_KEEP.step).toBe("sealed");
+    expect(AT_KEEP.sealed).toBe(true);
+    expect(AT_KEEP.draft.questions).toEqual([]);
   });
 
   it("Testify asks the Live_Prefill first, then the typed Author_Question, then the figure", () => {
-    expect(AT_TESTIFY.step).toBe("testify");
-
     const first = renderTestify(0);
     expect(first).toContain(escaped(DEFAULT_QUESTION));
     expect(first).not.toContain(TYPED);
@@ -274,8 +279,6 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
   });
 
   it("Receipts lead with the question pairs, then the letter, with no Answer_List", () => {
-    expect(AT_RECEIPTS.step).toBe("receipts");
-
     // The receipts column starts with each author question as
     // written, then the reader's testimony beside its sealed answer, then the letter.
     const markup = renderReceipts(2);

@@ -27,54 +27,6 @@
   line-height: 1.6;
 }
 
-/* The Wait step's panel on the desk (spec 12, X1, issue #588). It sits on the
-   dark desk, so it sets the desk text colour and no paper. The Wait step uses
-   this class in place of the shared paper .panel. The border is the token line
-   colour, so the page keeps no colour literal outside print and QR. */
-.deskPanel {
-  position: relative;
-  box-sizing: border-box;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: 1.125rem;
-  line-height: 1.6;
-}
-
-/* The same wrapper on Remember, Break the seal and Receipts. The embedded flow is
-   portalled out of it, so it usually holds nothing, or only the held Ghost on
-   Remember. It draws no frame: an empty bordered box read as a blank label. */
-.deskSlot {
-  position: relative;
-  max-width: 40rem;
-  margin: 0 auto;
-}
-
-/* Text and controls that sit straight on the Wait step's desk panel, outside
-   the paper letter card. The shared .status, .intro and .secondary set paper
-   ink, which is unreadable on the desk, so these add the desk colours. The
-   focus ring is the Accent, as on the other desk controls of the demo. */
-.status.onDesk {
-  color: var(--muted);
-}
-
-.intro.onDesk {
-  color: var(--text);
-}
-
-.secondary.onDesk {
-  color: var(--text);
-  border-color: var(--text);
-}
-
-.secondary.onDesk:focus-visible {
-  outline-color: var(--accent);
-}
-
 .heading {
   margin: 0.75rem 0 0.5rem;
   font-size: clamp(1.5rem, 4vw, 2rem);
@@ -91,12 +43,6 @@
   font-weight: 700;
   line-height: 1.1;
   color: var(--text);
-}
-
-/* The Write and Seal step heading sits on the cream card, so it sets the paper's
-   ink colour (paper tokens), not the desk text colour. */
-.cardHeading {
-  color: var(--ink);
 }
 
 .intro,
@@ -605,19 +551,6 @@
   }
 }
 
-/*
- * The span stands in for the go-to-letter link while the countdown runs. It is
- * not interactive, so it reads as faded and shows a not-allowed cursor. No
- * colour is used, so the state carries no judgement.
- */
-.primaryDisabled {
-  opacity: 0.75;
-  color: var(--ink-soft);
-  background-color: var(--paper-deep);
-  border: 1px dashed var(--ink-soft);
-  cursor: not-allowed;
-}
-
 .primary:focus-visible,
 .textarea:focus-visible,
 .figureLabel:focus-within,
@@ -796,97 +729,6 @@
   margin-top: 2rem;
 }
 
-/*
- * The sealed envelope on the Wait card (SealedEnvelopeView). The envelope is
- * the largest element on the card. It sits on a dark Scene light, so the paper
- * envelope reads against the desk. The lines beneath it sit on the paper card,
- * so they set --ink themselves.
- */
-.envelopeView {
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-}
-
-.envelopeLight {
-  position: relative;
-  width: min(100%, 24rem);
-  padding: clamp(0.75rem, 3vw, 1.25rem);
-  border-radius: 4px;
-  background: radial-gradient(
-    ellipse at 50% 35%,
-    rgba(143, 70, 255, 0.45),
-    var(--bg) 75%
-  );
-}
-
-/* The Envelope sits above the held Ghost (HeldGhost), so the Ghost reads as
-   behind it. */
-.envelopeFront {
-  position: relative;
-  z-index: 1;
-}
-
-/*
- * The held Ghost (HeldGhost) fills the envelope's light box and is clipped to it,
- * so its box never reaches the lines beneath the envelope or the Keep_Section.
- * It is decorative and passes pointer events through.
- */
-.heldGhost {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* The Ghost's pit takes the whole held box. The Scene's shake does not apply
-   here, so the sink is the only motion. Specificity outranks the Scene's pit
-   rules, which key on [data-ceremony-motion]. */
-.heldGhost [data-ghost-pit][data-held-pit] {
-  position: absolute;
-  inset: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  animation: none;
-}
-
-/* The Ghost's placement inside the box: 64 % of the box width, centred. Its
-   bottom edge sits below the box, so the hem is clipped at the box edge. */
-.heldGhost [data-held-pit] > div {
-  width: 64%;
-}
-
-/* The Idle_Bob does not apply to the held Ghost. */
-.heldGhost [data-held-pit] [data-ghost-bob] {
-  animation: none;
-}
-
-/* The sink on a stored seal, held in place. Full motion animates the sink on
-   the rise element. Reduced motion has no animation, so this holds the sunk
-   pose: the countdown then shows the Ghost settled, not risen. */
-.heldGhost [data-held-pit] [data-ghost-rise][data-sink="sinking"] {
-  transform: translateY(105%);
-}
-
-.envelopeLines {
-  width: 100%;
-  color: var(--ink);
-  text-align: center;
-}
-
-.envelopeLines p {
-  margin: 0.25rem 0;
-}
-
-/* The Keep_Section below the envelope view: the letter card, the calendar
-   file and the backup key card offer (U6). */
-.keepSection {
-  margin-top: 1.5rem;
-}
-
 /* Controls and the rest of the sealed page are hidden when the card is printed. */
 @media print {
   .noPrint {
@@ -937,28 +779,6 @@
   --measure: 100%;
   min-width: 0;
   overflow-x: clip;
-}
-
-/* The way back to the home page, above every Sealing_Flow state. It sits on the
-   desk, so it sets the desk text colour and meets AA on --bg. */
-.backToDemo {
-  margin: 0 0 0.5rem;
-  font-size: 0.9rem;
-}
-
-/* A 44px box keeps the link a usable touch target (spec 09 P8.4). */
-.backToDemo a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.backToDemo a:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
 }
 
 /* The opening date input (RealDatePicker). Same surface and ink as the textarea. */
@@ -1062,12 +882,6 @@
     margin: 0 0 0.125rem;
     font-size: 1.5rem;
     line-height: 1.15;
-  }
-
-  /* The back link sits closer to the top bar, which keeps the Write step's
-     content inside the 360 x 640 First_Viewport (spec 09 P9). */
-  .backToDemo {
-    margin: -0.625rem 0 0;
   }
 
   /* The Next button sits in the step's own grid gap on a phone, so it takes
@@ -1418,17 +1232,6 @@
   .questionRow .problem {
     margin: 0;
   }
-}
-
-/*
- * The live demo Write step is one Writing_Column (spec 11 W1): one stack at every
- * width, at most 44 rem wide, on the warm paper. The paper's border box is the
- * column itself, so the paper is never wider than the column. WriteForm adds
- * `liveWrite` only in demo mode (/demo/live). /seal keeps the plain panel.
- */
-.liveWrite {
-  box-sizing: border-box;
-  max-width: 44rem;
 }
 
 /* Below 480 px the label and remove button fill the first line of a question

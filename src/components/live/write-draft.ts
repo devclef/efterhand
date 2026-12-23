@@ -1,5 +1,5 @@
 /**
- * The write step's form state for the live Seal_Page: the letter text, the
+ * The write step's form state for the Seal_Page: the letter text, the
  * Author_Question rows, the chosen figures, the warning tick and the backup key
  * card tick. SealPage holds it, so it survives the cancelled, failed and
  * cannot_lock screens and Try again restores it (spec 06-lock-and-unlock,
@@ -13,7 +13,6 @@ import { MAX_FIGURES, SELF_REPORTED_MAX } from "./constants";
 import {
   missingSelfReportedFields,
   validateWrite,
-  type WriteMode,
 } from "./form";
 import { DEFAULT_QUESTION as OCCASION_DEFAULT_QUESTION } from "./occasions";
 
@@ -53,8 +52,8 @@ export interface WriteDraft {
   /** Whether the visitor also asks for a backup key card (R21.1). */
   backupCardTicked: boolean;
   /**
-   * The Author_Question rows, in order (spec 10, C2). A demo draft starts with
-   * the Live_Prefill row (C9.5); a real draft starts with none.
+   * The Author_Question rows, in order (spec 10, C2). A draft starts with the
+   * one DEFAULT_QUESTION row (C9.5).
    */
   questions: string[];
   /**
@@ -66,7 +65,7 @@ export interface WriteDraft {
   selfReported: SelfReportedRow[];
 }
 
-/** The one Author_Question a new letter starts with (C9.5, the Live_Prefill row). */
+/** The one Author_Question a new letter starts with (C9.5). */
 export const DEFAULT_QUESTION: string = OCCASION_DEFAULT_QUESTION;
 
 /** A row with every field empty, as a new row starts. */
@@ -75,34 +74,26 @@ export function emptySelfReportedRow(): SelfReportedRow {
 }
 
 /**
- * The draft a seal starts from, in both modes. It starts with the one
- * DEFAULT_QUESTION row, which the visitor may edit, clear or remove, so a new
- * letter is never blocked by the something-to-testify rule.
+ * The draft a seal starts from. It starts with the one DEFAULT_QUESTION row,
+ * which the visitor may edit, clear or remove, so a new letter is never blocked
+ * by the something-to-testify rule.
  */
-// The seal mode is accepted so existing callers still pass it. The draft is the
-// same in both modes, so the parameter is not read.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function initialWriteDraft(_mode: WriteMode): WriteDraft {
-  return {
-    text: "",
-    metricIds: [],
-    backupChoice: null,
-    warningTicked: false,
-    backupCardTicked: false,
-    questions: [DEFAULT_QUESTION],
-    answers: [""],
-    selfReported: [],
-  };
-}
-
-/** The demo draft. Kept as the value the stepper and the tests start from. */
-export const INITIAL_WRITE_DRAFT: WriteDraft = initialWriteDraft("demo");
+export const INITIAL_WRITE_DRAFT: WriteDraft = {
+  text: "",
+  metricIds: [],
+  backupChoice: null,
+  warningTicked: false,
+  backupCardTicked: false,
+  questions: [DEFAULT_QUESTION],
+  answers: [""],
+  selfReported: [],
+};
 
 /**
  * The draft after a 201. Nothing is kept: no letter text, no figures, no
- * Author_Question rows, no self-reported numbers (spec 10, C2.11). Unlike the
- * demo draft, it has no Live_Prefill row, so no question shows again until the
- * letter opens.
+ * Author_Question rows, no self-reported numbers (spec 10, C2.11). Unlike
+ * INITIAL_WRITE_DRAFT, it has no DEFAULT_QUESTION row, so no question shows
+ * again until the letter opens.
  */
 export const CLEARED_WRITE_DRAFT: WriteDraft = {
   text: "",

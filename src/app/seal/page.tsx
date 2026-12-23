@@ -27,7 +27,7 @@ export default function RealSealPage() {
       {rpId === "" ? (
         <Unavailable />
       ) : (
-        <SealPage rpId={rpId} appOrigin={appOrigin} mode="real" />
+        <SealPage rpId={rpId} appOrigin={appOrigin} />
       )}
     </SceneShell>
   );

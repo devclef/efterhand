@@ -47,7 +47,6 @@ describe("/seal page", () => {
     expect(sealPageCalls[0]).toMatchObject({
       rpId: "revenant.devclef.se",
       appOrigin: "https://revenant.devclef.se",
-      mode: "real",
     });
   });
 

@@ -98,7 +98,12 @@ describe("SealedKeepsakes", () => {
 describe("SealedView keepsakes placement", () => {
   it("renders the keepsakes after the sealed page content", () => {
     const out = renderToStaticMarkup(
-      createElement(SealedView, { state: sealedState, appOrigin: APP_ORIGIN, nowMs: () => NOW_MS }),
+      createElement(SealedView, {
+        state: sealedState,
+        appOrigin: APP_ORIGIN,
+        // From the opening time on, so the page above the keepsakes is complete.
+        nowMs: () => Date.parse(OPENS_AT),
+      }),
     );
     expect(out).toContain("data-live-keepsakes");
     expect(out).toContain(LIVE_COPY.letterCardTitle);

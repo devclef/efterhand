@@ -284,25 +284,22 @@ describe("hasSomethingToTestify (one question or one official figure)", () => {
   });
 });
 
-describe("nothing_to_testify is the same rule in demo and real mode", () => {
-  for (const mode of ["demo", "real"] as const) {
-    it(`accepts 0 figures in ${mode} mode when one question has text`, () => {
-      expect(
-        validateWrite({
-          ...VALID,
-          metricIds: [],
-          mode,
-          questions: ["What did the kitchen smell of?"],
-        }),
-      ).toEqual([]);
-    });
+describe("nothing_to_testify follows the questions when no figure is chosen", () => {
+  it("accepts 0 figures when one question has text", () => {
+    expect(
+      validateWrite({
+        ...VALID,
+        metricIds: [],
+        questions: ["What did the kitchen smell of?"],
+      }),
+    ).toEqual([]);
+  });
 
-    it(`reports nothing_to_testify in ${mode} mode when every question is blank`, () => {
-      expect(
-        validateWrite({ ...VALID, metricIds: [], mode, questions: ["", "   "] }),
-      ).toEqual(["nothing_to_testify"]);
-    });
-  }
+  it("reports nothing_to_testify when every question is blank", () => {
+    expect(
+      validateWrite({ ...VALID, metricIds: [], questions: ["", "   "] }),
+    ).toEqual(["nothing_to_testify"]);
+  });
 });
 
 describe("self-reported rows never count as something to testify", () => {
@@ -343,14 +340,13 @@ describe("an Author_Question over 200 code points blocks sealing (C2.2)", () => 
   });
 });
 
-describe("a letter with a question seals with no figure, in any mode", () => {
+describe("a letter with a question seals with no figure", () => {
   it("does not report nothing_to_testify while a question has text", () => {
     const problems = validateWrite({
       text: "A letter",
       metricIds: [],
       warningTicked: true,
       questions: ["What do you expect?"],
-      mode: "demo",
     });
     expect(problems).not.toContain("nothing_to_testify");
   });
@@ -383,7 +379,6 @@ describe("blank own-number row does not block Next (example)", () => {
       questions: ["What did the rent cost that month?"],
       warningTicked: true,
       sealingDay: SEALING_DAY,
-      mode: "demo" as const,
     };
     const without = validateWrite({ ...base, selfReported: [] });
     const withBlank = validateWrite({ ...base, selfReported: [BLANK_ROW] });

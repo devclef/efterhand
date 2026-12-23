@@ -2,7 +2,6 @@
 
 import { useId, useMemo } from "react";
 
-import { DemoLabel } from "@/components/demo/DemoLabel";
 import paper from "@/components/ui/paper.module.css";
 import { WaxSeal } from "@/components/ui/WaxSeal";
 import { encodeQr, qrPath, letterCardSvg } from "@/lib/cards";
@@ -23,8 +22,8 @@ import styles from "./live.module.css";
  * (R14.4, Property 16), from the one `formatFingerprint` module. It is shown so
  * the reader can compare the card against the opening Fingerprint by eye.
  *
- * The print button, the "Save the card as an image" button and the Demo label
- * are hidden in print through `.noPrint`; the card itself prints as a keepsake.
+ * The print button and the "Save the card as an image" button are hidden in
+ * print through `.noPrint`; the card itself prints as a keepsake.
  * "Save the card as an image" builds a standalone SVG of the card (QR, opening
  * date, link and Fingerprint) in the browser, with no raster library, and saves
  * it as a file (R14.1, R14.2, R14.7).
@@ -38,10 +37,6 @@ export interface LetterCardProps {
   opensAt: string;
   /** The sealing Fingerprint: 64 lowercase hex characters, from the seal response. */
   envelopeHash: string;
-  /** Draw the wax seal at the top of the card. Defaults to true. */
-  showSeal?: boolean;
-  /** Show the Demo label on the card. Defaults to true. */
-  showDemoLabel?: boolean;
 }
 
 export function LetterCard({
@@ -49,8 +44,6 @@ export function LetterCard({
   appOrigin,
   opensAt,
   envelopeHash,
-  showSeal = true,
-  showDemoLabel = true,
 }: LetterCardProps) {
   const headingId = useId();
   const linkText = letterLinkText(appOrigin, letterId);
@@ -83,12 +76,10 @@ export function LetterCard({
       data-surface="paper"
       data-seal-hash={fingerprint !== null ? envelopeHash : undefined}
       data-paper=""
-      data-demo-label={showDemoLabel ? "" : undefined}
-      data-wax-seal={showSeal ? "" : undefined}
+      data-wax-seal=""
     >
-      {showDemoLabel ? <DemoLabel /> : null}
       {/* The seal is drawn from the same hash as the Fingerprint below (U4.1, U5.4). */}
-      {showSeal ? <WaxSeal hash={envelopeHash} size={72} className={styles.cardSeal} /> : null}
+      <WaxSeal hash={envelopeHash} size={72} className={styles.cardSeal} />
       <h2 id={headingId} className={styles.cardTitle}>
         {LIVE_COPY.letterCardTitle}
       </h2>

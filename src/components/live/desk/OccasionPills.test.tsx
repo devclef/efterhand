@@ -71,7 +71,7 @@ describe("OccasionPills (spec 14, W3.1, W3.2)", () => {
     expect(html).toContain(">A blank page</button>");
   });
 
-  it("does not render the spec 11 legend on /demo/live", () => {
+  it("does not render the spec 11 legend", () => {
     expect(render()).not.toContain(LIVE_COPY.occasionLegend);
   });
 });

@@ -24,8 +24,6 @@ const CHANGED_FILES = [
   "src/components/ceremony/recall/RecallPager.property.test.tsx",
   "src/components/ceremony/seal/SealBreak.tsx",
   "src/components/ceremony/seal/cracks.ts",
-  "src/components/demo/DemoLabel.module.css",
-  "src/components/demo/copy.ts",
   "src/components/live/copy.ts",
   "src/components/reveal/Reveal.marks.test.tsx",
   "src/components/reveal/SealedLetter.live.test.tsx",

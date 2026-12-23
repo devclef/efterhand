@@ -12,7 +12,7 @@ import type { SealEvent, SealState } from "../seal-machine";
 import {
   CLEARED_WRITE_DRAFT,
   canPress,
-  initialWriteDraft,
+  INITIAL_WRITE_DRAFT,
   reduceWriteDraft,
   type BackupChoiceValue,
   type WriteDraft,
@@ -216,7 +216,7 @@ describe("Property 8: the press is enabled only when the backup choice is made a
 
   it("a fresh draft with the default question and text still needs a choice before the press opens", () => {
     const draft = {
-      ...initialWriteDraft("demo"),
+      ...INITIAL_WRITE_DRAFT,
       text: "Dear me",
       metricIds: ["m1"],
       answers: ["I remember it."],

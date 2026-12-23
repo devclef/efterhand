@@ -1,16 +1,16 @@
-// Source-scan guard: no literal JSX text nodes in the demo components or pages.
+// Source-scan guard: no literal JSX text nodes in the seal, letter and ceremony markup.
 //
-// Every user-facing word on the demo pages must come from copy.ts through a
-// JSX *expression* (`{DEMO_COPY.heading}`), never a literal text node written
+// Every user-facing word on these pages must come from copy.ts through a
+// JSX *expression* (`{LIVE_COPY.heading}`), never a literal text node written
 // straight into the markup (the literals rule). A stray literal is how
 // untracked, unreviewed copy slips onto a page that tone.md and neutrality.md
 // govern, so this test reads the SOURCE of every `.tsx` file under
-// `src/components/demo` and `src/app/seal` and fails if any JSX child text node
+// the folders listed below and fails if any JSX child text node
 // contains letters. It is a source scan, not a runtime check, so it catches the
 // literal even on a branch the other tests never render.
 //
 // Approach, modelled on the file-walk in letter-store/no-console.test.ts: walk
-// the two demo directories for `.tsx` files, then parse each one with the
+// the folders for `.tsx` files, then parse each one with the
 // TypeScript compiler and visit every node. A `JsxText` node is exactly a
 // literal text child of a JSX element; a `{...}` expression container parses as
 // a `JsxExpression`, not `JsxText`, so copy.ts references never trip the guard.
@@ -26,15 +26,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// src/components/demo -> src
-const srcRoot = resolve(here, "..", "..");
+// src/components -> src
+const srcRoot = resolve(here, "..");
 
-// The directories whose `.tsx` files render demo/ceremony markup. The ceremony
+// The directories whose `.tsx` files render seal and ceremony markup. The ceremony
 // flow renders on `/l/[id]`, so its literals fall under the same
 // Guards the no-literals rule. `tsxFilesIn` is flat; the ceremony tree nests a `desk/`
 // subdirectory, so it is walked recursively by `tsxFilesUnder` below.
 const scannedDirs = [
-  resolve(srcRoot, "components", "demo"),
   resolve(srcRoot, "app", "seal"),
   resolve(srcRoot, "components", "live"),
   // The pages of the letter route (`/l/[id]`) are scanned
@@ -113,7 +112,7 @@ function literalJsxText(
   return found;
 }
 
-describe("no literal JSX text nodes in demo components and pages (R15.1)", () => {
+describe("no literal JSX text nodes in seal and ceremony components and pages (R15.1)", () => {
   it("scans a non-empty set of files", () => {
     expect(scannedFiles.length).toBeGreaterThan(0);
   });

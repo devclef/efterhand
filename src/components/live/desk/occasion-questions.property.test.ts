@@ -1,6 +1,6 @@
 // Feature: 14-write-desk, Property 3: Occasion picks never change the letter or an edited row
 //
-// Occasion picks on /demo/live never change the letter text or a row the
+// Occasion picks never change the letter text or a row the
 // author typed. `applyOccasionQuestions` returns no text at all, so the desk
 // can pass the letter through unchanged. Rows the author typed, or a suggestion
 // they added, keep their relative order. A row changes only when it was empty,

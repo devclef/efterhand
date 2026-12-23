@@ -5,7 +5,7 @@ import { buildLivePayload } from "./build-payload";
 import { applyOccasion, DEFAULT_QUESTION, OCCASIONS, type OccasionDraft } from "./occasions";
 import { makeFigures } from "./test-figures";
 import {
-  initialWriteDraft,
+  INITIAL_WRITE_DRAFT,
   reduceWriteDraft,
   type WriteDraft,
 } from "./write-draft";
@@ -52,14 +52,14 @@ describe("seal request bodies carry no Occasion identifier (spec 11, L2.5)", () 
 
 describe("the Write draft holds no Occasion (spec 11, L2.5)", () => {
   it("starts with no Occasion key", () => {
-    const draft: WriteDraft = initialWriteDraft("demo");
+    const draft: WriteDraft = INITIAL_WRITE_DRAFT;
     expect(Object.keys(draft)).not.toContain("occasion");
     expect(Object.keys(draft)).not.toContain("appliedStarter");
     expect(Object.keys(draft)).not.toContain("appliedQuestions");
   });
 
   it("takes the text and rows from OCCASION_APPLIED and adds no Occasion key", () => {
-    const before = initialWriteDraft("demo");
+    const before = INITIAL_WRITE_DRAFT;
     const after = reduceWriteDraft(before, {
       type: "OCCASION_APPLIED",
       text: "A starter sentence.",

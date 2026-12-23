@@ -8,8 +8,7 @@ import type { Stage } from "./stages";
  * Scans every user-facing string in the ceremony copy module against the
  * tone.md and neutrality.md constraints the reveal ceremony must satisfy. No
  * DOM library: these are plain string assertions, mirroring
- * reveal/copy.test.ts and demo/copy.test.ts so all three copy modules are held
- * to the same bar:
+ * reveal/copy.test.ts so both copy modules are held to the same bar:
  *
  *   - no exclamation mark anywhere.
  *   - no sentence over 25 words; none of tone.md's clichés/puns and none

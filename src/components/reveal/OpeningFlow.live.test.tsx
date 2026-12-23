@@ -5,7 +5,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
 import { LIVE_COPY } from "@/components/live/copy";
 import { REVEAL_COPY } from "./copy";
 import type { FlowState, UnlockInfo } from "./opening-machine";
@@ -110,7 +109,8 @@ describe("OpeningFlow live mode: the Demo label", () => {
 
   it("shows no Demo label for a real letter", () => {
     const markup = renderLive({ tag: "loading" }, { demo: false });
-    expect(markup).not.toContain(esc(DEMO_COPY.demoLabel));
+    expect(markup).not.toContain("data-demo-label");
+    expect(markup).not.toMatch(/\bdemo\b/i);
   });
 });
 

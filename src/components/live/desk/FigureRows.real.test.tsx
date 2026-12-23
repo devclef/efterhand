@@ -1,12 +1,11 @@
-// Markup tests for the real-mode figure rows (real figure rows and
-// receipt card without demo links). Static render only, no DOM.
+// Markup tests for the figure rows and the receipt card with no figures. Static render only, no DOM.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import type { PickableSeries } from "../catalogue-list";
-import { LIVE_COPY, REAL_COPY } from "../copy";
+import { REAL_COPY } from "../copy";
 
 import { FigureRows, type FigureRowsProps } from "./FigureRows";
 import { ReceiptPanel, type ReceiptPanelProps } from "./ReceiptPanel";
@@ -60,33 +59,24 @@ const panel = (overrides: Partial<ReceiptPanelProps> = {}) =>
   );
 
 describe("FigureRows with no figures to offer", () => {
-  it("demo mode shows its plain no-figures line with no link", () => {
+  it("shows the plain no-figures line with no link", () => {
     const html = figureRows();
-    expect(html).toContain(LIVE_COPY.figuresNoneAvailable);
-    expect(html).not.toContain("<a");
-  });
-
-  it("real mode shows the plain no-figures line with no link", () => {
-    const html = figureRows({ real: true });
     expect(html).toContain(REAL_COPY.figuresNoneAvailable);
     expect(html).not.toContain("<a");
   });
 
-  it("the receipt card passes real mode through to the figure rows", () => {
-    const html = panel({ real: true });
+  it("the receipt card shows the same line", () => {
+    const html = panel();
     expect(html).toContain(REAL_COPY.figuresNoneAvailable);
-    expect(html).not.toContain('href="/demo"');
+    expect(html).not.toContain("<a");
   });
 
-  it("the receipt card shows the demo line in demo mode", () => {
-    expect(panel()).toContain(LIVE_COPY.figuresNoneAvailable);
-  });
 });
 
-describe("FigureRows real mode with figures on offer", () => {
-  it("still renders the figure rows and no demo link", () => {
-    const html = figureRows({ series: [US], real: true });
+describe("FigureRows with figures on offer", () => {
+  it("still renders the figure rows and no link", () => {
+    const html = figureRows({ series: [US] });
     expect(html).toContain("data-figure-row");
-    expect(html).not.toContain('href="/demo"');
+    expect(html).not.toContain("<a");
   });
 });

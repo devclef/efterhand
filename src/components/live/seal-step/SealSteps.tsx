@@ -15,10 +15,6 @@ import styles from "./seal-step.module.css";
 export type SealStepsProps = {
   tag: PressStatusTag;
   backupChoice: BackupChoiceValue | null;
-  /** Real_Mode step copy (spec 19). Defaults to the demo wording. */
-  real?: boolean;
-  /** Simulated_Mode hints (spec 20, Requirement 11.7). Defaults to false. */
-  simulated?: boolean;
 };
 
 function StepItem({
@@ -45,13 +41,8 @@ function StepItem({
   );
 }
 
-export function SealSteps({
-  tag,
-  backupChoice,
-  real,
-  simulated = false,
-}: SealStepsProps) {
-  const view = sealStepsView({ tag, backupChoice, real, simulated });
+export function SealSteps({ tag, backupChoice }: SealStepsProps) {
+  const view = sealStepsView({ tag, backupChoice });
   return (
     <ol className={styles.steps} data-seal-steps="">
       <StepItem
