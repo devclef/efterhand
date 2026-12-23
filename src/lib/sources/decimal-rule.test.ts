@@ -9,9 +9,13 @@
 // examples and the error cases the spec enumerates (R5.3, R5.4, R5.6,
 // data-integrity.md: "full published precision … round only for display").
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { cellToDecimal, type Cell } from "./decimal-rule";
+import { readWorkbook } from "./test-support/workbook";
 
 describe("cellToDecimal", () => {
   describe("the Decimal_Rule table (real cells, fetched 2026-10-31)", () => {
@@ -153,4 +157,65 @@ describe("cellToDecimal", () => {
       expect(() => cellToDecimal(cell)).toThrow();
     });
   });
+});
+
+// EU precision finding (issue 22). The recorded Oil Bulletin excerpt is the
+// publisher's own bytes (see its .note.txt). These are TEST FIXTURE values from
+// that recorded file, never figures for display.
+//
+// What the workbook stores: each value cell's <v> holds the full double that
+// Excel computed for the EU27 weighted average, written with 17 significant
+// digits (for example "1954.0378712134029"). The cell's number format is a
+// 2-decimal accounting format, so the displayed text (`w`) is " 1,954.04 ".
+// The publisher's file therefore carries every digit of the double; only the
+// display rounds. The Decimal_Rule keeps String(v), the shortest decimal that
+// names the same double ("1954.037871213403"), with no rounding. If the
+// publisher re-saves a week with different floating-point noise, that week's
+// stored string changes and shows as a revision.
+describe("cellToDecimal on the recorded Oil Bulletin workbook (EU precision)", () => {
+  const path = fileURLToPath(
+    new URL("./__recorded__/oil-bulletin-prices-with-taxes.xlsx", import.meta.url),
+  );
+  const workbook = readWorkbook(new Uint8Array(readFileSync(path)));
+  const sheet = workbook.Sheets["Prices with taxes"];
+
+  // address, the raw <v> text in sheet1.xml, the display text, and the string
+  // the Decimal_Rule must return.
+  const CELLS: ReadonlyArray<[string, string, string, string]> = [
+    ["C4", "1954.0378712134029", " 1,954.04 ", "1954.037871213403"],
+    ["D4", "2146.1859738900539", " 2,146.19 ", "2146.185973890054"],
+    ["C5", "1991.3323259570577", " 1,991.33 ", "1991.3323259570577"],
+    ["D5", "2138.6756134933908", " 2,138.68 ", "2138.6756134933908"],
+    ["C6", "2009.6736867623586", " 2,009.67 ", "2009.6736867623586"],
+    ["D6", "2135.7209073916079", " 2,135.72 ", "2135.720907391608"],
+    ["C107", "1629.2663410422444", " 1,629.27 ", "1629.2663410422444"],
+    ["D107", "1524.580178432713", " 1,524.58 ", "1524.580178432713"],
+    ["C133", "1791.3149889844324", " 1,791.31 ", "1791.3149889844324"],
+    ["D133", "1645.194212158339", " 1,645.19 ", "1645.194212158339"],
+    ["C181", "1711.9476883475709", " 1,711.95 ", "1711.9476883475709"],
+    ["D181", "1533.7807458860927", " 1,533.78 ", "1533.7807458860927"],
+    ["C182", "1714.7314406419894", " 1,714.73 ", "1714.7314406419894"],
+    ["D182", "1534.0796445580536", " 1,534.08 ", "1534.0796445580536"],
+  ];
+
+  it("opens the recorded sheet", () => {
+    expect(sheet).toBeDefined();
+  });
+
+  for (const [address, raw, display, expected] of CELLS) {
+    it(`${address}: stores ${raw}, displays ${JSON.stringify(display)}, keeps ${expected}`, () => {
+      const cell = sheet?.[address] as (Cell & { z?: unknown }) | undefined;
+      expect(cell?.t).toBe("n");
+      // The stored double is exactly the double the raw <v> text names.
+      expect(cell?.v).toBe(Number(raw));
+      // The number format shows two decimals; the file keeps far more.
+      expect(cell?.w).toBe(display);
+      expect(String(cell?.z)).toContain("#,##0.00");
+      // The rule keeps every digit of the stored double and rounds nothing.
+      const result = cellToDecimal(cell as Cell);
+      expect(result).toBe(expected);
+      expect(Number(result)).toBe(Number(raw));
+      expect(result.split(".")[1]?.length ?? 0).toBeGreaterThan(2);
+    });
+  }
 });

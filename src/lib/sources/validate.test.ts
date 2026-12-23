@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { cellToDecimal } from "./decimal-rule";
 import type { FreshSeries } from "./refresh";
 import { validateFreshSeries } from "./validate";
 
@@ -68,6 +69,68 @@ describe("validateFreshSeries", () => {
       expect(
         validateFreshSeries(series(GASOLINE, [{ period: "2026-10-26", value }])),
       ).toEqual({ ok: false, reason: "malformed value" });
+    }
+  });
+
+  it("rejects every value that is not a plain decimal as a source error", () => {
+    const notPlain = [
+      "0x10",
+      "0b11",
+      "0o7",
+      "1e3",
+      "1E3",
+      "1.5e-7",
+      "Infinity",
+      "-Infinity",
+      "+Infinity",
+      "NaN",
+      " 3.2",
+      "3.2 ",
+      "\t3.2",
+      "3.2\n",
+      "1,954.04",
+      "1 954.04",
+      ".5",
+      "5.",
+      "-",
+      "+",
+      "1.2.3",
+      "--1",
+      "3,2",
+    ];
+    for (const value of notPlain) {
+      expect(
+        validateFreshSeries(series(GASOLINE, [{ period: "2026-10-26", value }])),
+        JSON.stringify(value),
+      ).toEqual({ ok: false, reason: "malformed value" });
+    }
+  });
+
+  it("accepts plain decimals with an optional sign", () => {
+    for (const value of ["0", "7", "-7", "+7", "3.250", "-0.001", "1234.5678901234"]) {
+      expect(
+        validateFreshSeries(series(GASOLINE, [{ period: "2026-10-26", value }])),
+        value,
+      ).toEqual({ ok: true });
+    }
+  });
+
+  it("accepts every string the Decimal_Rule returns, and the rule throws on exponent forms", () => {
+    // Clearly fake doubles. Moderate values come back as plain decimals that
+    // the validator accepts; tiny and huge values would print in exponent
+    // form, and the Decimal_Rule throws on them (a source error) instead of
+    // rounding them into a plain decimal.
+    for (const v of [0, 1, 3.643, 1954.037871213403, -12.5, 123456789.125]) {
+      const value = cellToDecimal({ t: "n", v });
+      expect(
+        validateFreshSeries(series(GASOLINE, [{ period: "2026-10-26", value }])),
+        value,
+      ).toEqual({ ok: true });
+    }
+    for (const v of [1e-7, 1e21, -1e-7, -1e21]) {
+      expect(() => cellToDecimal({ t: "n", v }), String(v)).toThrow(
+        /not a plain decimal/,
+      );
     }
   });
 

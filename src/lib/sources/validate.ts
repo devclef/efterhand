@@ -20,6 +20,14 @@ export type SeriesValidation = { ok: true } | { ok: false; reason: string };
 const RETRIEVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /**
+ * A plain decimal: an optional sign, digits, and an optional fractional part.
+ * `Number(...)` would accept far more (`0x10`, `1e3`, `" 7 "`, `""`), and
+ * Postgres `numeric` would then accept or reject those forms on its own terms.
+ * This pattern keeps the decision here, as a source error.
+ */
+const PLAIN_DECIMAL_PATTERN = /^[+-]?\d+(\.\d+)?$/;
+
+/**
  * Check one fresh series against the Catalogue. The checks, in order, and the
  * reason token each produces:
  *
@@ -30,7 +38,10 @@ const RETRIEVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
  *  - period not matching the series' `period_type` (weekly `YYYY-MM-DD` as a
  *    real date; monthly `YYYY-MM` as a real month) → `malformed period`
  *  - two points with the same period   → `duplicate period`
- *  - value empty or not a finite number → `malformed value`
+ *  - value not a plain decimal (`[+-]digits[.digits]`) → `malformed value`.
+ *    Hex (`0x10`), exponent (`1e3`), `Infinity`, `NaN`, blanks, padded text
+ *    and thousands separators all fail here as a source error, before any
+ *    database cast could see them.
  *
  * Periods are checked before duplicates, and values after both, so the first
  * failing point in ascending order decides the reason.
@@ -78,8 +89,7 @@ export function validateFreshSeries(series: FreshSeries): SeriesValidation {
   for (const point of series.points) {
     if (
       typeof point.value !== "string" ||
-      point.value.trim() === "" ||
-      !Number.isFinite(Number(point.value))
+      !PLAIN_DECIMAL_PATTERN.test(point.value)
     ) {
       return { ok: false, reason: "malformed value" };
     }

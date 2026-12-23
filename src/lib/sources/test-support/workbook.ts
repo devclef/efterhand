@@ -14,6 +14,10 @@
 // Pure runtime module: no process.env, no console, and no import of
 // @/lib/crypto, @/lib/db or @/lib/letter-store (boundary.test.ts, R6.7).
 //
+// `readWorkbook` reads committed bytes (a Recorded_Excerpt or a built
+// workbook) with the same options the Adapters use, so a test can look at the
+// raw cells (`v`, `w`, `z`) the Decimal_Rule receives.
+//
 // The parse side that reads these bytes uses `cellDates: false` (and, for the
 // Bulletin sheet, `sheets: [...]`), so dates arrive as raw serials. The writer
 // here therefore stores date serials as plain numeric cells (`t: "n"`) carrying
@@ -181,4 +185,13 @@ export function buildXls(description: WorkbookDescription): Uint8Array {
 /** Build OOXML `.xlsx` bytes from a described workbook. */
 export function buildXlsx(description: WorkbookDescription): Uint8Array {
   return buildWorkbook(description, "xlsx");
+}
+
+/**
+ * Read workbook bytes the way the Adapters do: `cellDates: false` so dates stay
+ * raw serials, and `cellNF: true` so each numeric cell keeps its number format
+ * (`z`) next to its stored double (`v`) and display text (`w`).
+ */
+export function readWorkbook(bytes: Uint8Array): XLSX.WorkBook {
+  return XLSX.read(bytes, { type: "buffer", cellDates: false, cellNF: true });
 }

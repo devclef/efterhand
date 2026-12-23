@@ -23,6 +23,7 @@
     "freshness-check": "node scripts/fetch-figures-freshness.mjs"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "postgres": "4.3.0",
@@ -32,7 +33,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@e965/xlsx": "0.20.3",
     "@eslint/js": "10.0.1",
     "drizzle-kit": "0.31.11",
     "esbuild": "0.28.2",

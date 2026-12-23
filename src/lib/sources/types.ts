@@ -16,7 +16,16 @@ export interface FetchResult {
  * The concrete implementation and the allowed-host check live in `fetcher.ts`;
  * this type is declared here so the pure type module is self-contained.
  */
-export type Fetcher = (url: string) => Promise<FetchResult>;
+export type Fetcher = (url: string, init?: FetchInit) => Promise<FetchResult>;
+
+/** Per-request options a Fetcher may honour. */
+export interface FetchInit {
+  /**
+   * An outside signal, for example a series deadline. When it fires, the
+   * request in flight is aborted. A stub Fetcher may ignore it.
+   */
+  signal?: AbortSignal;
+}
 
 /** One sourced figure for a series. `period` is a YYYY-MM-DD calendar date. */
 export interface SourceFigure {

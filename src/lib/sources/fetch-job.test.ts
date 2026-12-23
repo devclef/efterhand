@@ -8,6 +8,8 @@
 // The seeding example reads the real file and checks it against itself.
 
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -21,6 +23,7 @@ import {
   FETCH_TIMEOUT_MS,
   REASON_MAX_CHARS,
   reasonWithGaps,
+  SERIES_DEADLINE_MS,
   runFetchJob,
   seedRowsFromFigureFile,
   type FetchJobDeps,
@@ -29,8 +32,10 @@ import {
   type RunRow,
   type SeriesAdapter,
 } from "./fetch-job";
+import { createFetchAdapters } from "./fetch-adapters";
+import { BULLETIN_PAGE } from "./oil-bulletin";
 import type { FreshSeries } from "./refresh";
-import type { SourceGap } from "./types";
+import type { Fetcher, SourceGap } from "./types";
 
 const IDS = CATALOGUE.map((s) => s.metric.id);
 const URL_OK = "https://www.eia.gov/dnav/pet/hist/fixture-series";
@@ -302,8 +307,13 @@ describe("runFetchJob: one example per failure reason", () => {
     expect(lines.join("\n")).not.toContain("postgres://");
   });
 
-  it("the default deadline is FETCH_TIMEOUT_MS, 30 000 ms", () => {
+  it("one download is limited to FETCH_TIMEOUT_MS, 30 000 ms", () => {
     expect(FETCH_TIMEOUT_MS).toBe(30_000);
+  });
+
+  it("the series deadline, SERIES_DEADLINE_MS, fits two downloads plus retries", () => {
+    expect(SERIES_DEADLINE_MS).toBe(120_000);
+    expect(SERIES_DEADLINE_MS).toBeGreaterThan(2 * FETCH_TIMEOUT_MS);
   });
 });
 
@@ -748,6 +758,143 @@ describe("reasonWithGaps", () => {
           else expect(text.startsWith(`${base}; gaps=${gaps.length}`)).toBe(true);
         },
       ),
+    );
+  });
+});
+
+// --- The series deadline and retries (issue 22) ------------------------------
+//
+// FIXTURES. The real adapters run over stub fetchers: the Bulletin page and the
+// EIA gasoline file are the recorded excerpts in `__recorded__`. No number here
+// is checked as a published figure; the tests only count calls and outcomes.
+
+const RECORDED = join(dirname(fileURLToPath(import.meta.url)), "__recorded__");
+const PAGE_HTML = new TextEncoder().encode(
+  readFileSync(join(RECORDED, "oil-bulletin-page.html"), "utf8"),
+);
+const GASOLINE = new Uint8Array(readFileSync(join(RECORDED, "eia-gasoline.xls")));
+const GASOLINE_URL = "https://www.eia.gov/dnav/pet/hist_xls/EMM_EPMR_PTE_NUS_DPGw.xls";
+const FIRST_EU = IDS.find((id) => id.startsWith("eu-"))!;
+
+/** Waits until `signal` aborts, then rejects as a cancelled fetch would. */
+function hangUntilAborted(signal: AbortSignal | undefined): Promise<never> {
+  return new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+  });
+}
+
+/** Real adapters for `ids` over `fetcher`, stub adapters for the rest. */
+function withReal(ids: string[], fetcher: Fetcher): Record<string, SeriesAdapter> {
+  const real = createFetchAdapters({
+    fetcher,
+    now: () => new Date(T2),
+    retry: { sleep: async () => {}, baseDelayMs: 1 },
+  });
+  const adapters = allGood();
+  for (const id of ids) adapters[id] = real[id];
+  return adapters;
+}
+
+describe("runFetchJob: one series deadline over every download", () => {
+  it("covers both Oil Bulletin downloads: the second sees the signal abort at expiry", async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    let secondSawAbort = false;
+    const fetcher: Fetcher = async (url, init) => {
+      signals.push(init?.signal);
+      if (url === BULLETIN_PAGE) return { status: 200, url, body: PAGE_HTML };
+      try {
+        return await hangUntilAborted(init?.signal);
+      } finally {
+        secondSawAbort = init?.signal?.aborted === true;
+      }
+    };
+    const store = new MemoryStore();
+    const { deps: d } = deps(store, withReal([FIRST_EU], fetcher), { timeoutMs: 20 });
+    const result = await runFetchJob(d);
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0]).toBeDefined();
+    expect(signals[1]).toBe(signals[0]);
+    expect(secondSawAbort).toBe(true);
+    expect(result.series.find((s) => s.metricId === FIRST_EU)?.reason).toBe("timeout");
+  });
+
+  it("an expired deadline aborts a hanging fetch and fails with `timeout`", async () => {
+    let calls = 0;
+    let aborted = false;
+    const fetcher: Fetcher = async (_url, init) => {
+      calls += 1;
+      try {
+        return await hangUntilAborted(init?.signal);
+      } finally {
+        aborted = init?.signal?.aborted === true;
+      }
+    };
+    const store = new MemoryStore();
+    const { deps: d } = deps(store, withReal(["us-gasoline-regular"], fetcher), {
+      timeoutMs: 20,
+    });
+    const result = await runFetchJob(d);
+
+    expect(calls).toBe(1);
+    expect(aborted).toBe(true);
+    const outcome = result.series.find((s) => s.metricId === "us-gasoline-regular");
+    expect(outcome?.outcome).toBe("failed");
+    expect(outcome?.reason).toBe("timeout");
+    expect(result.exitCode).toBe(1);
+  });
+
+  it("retries a transient download failure and then stores the series", async () => {
+    const statuses: number[] = [];
+    const fetcher: Fetcher = async (url) => {
+      const status = statuses.length === 0 ? 503 : 200;
+      statuses.push(status);
+      return status === 200
+        ? { status, url, body: GASOLINE }
+        : { status, url, body: new Uint8Array([0]) };
+    };
+    const store = new MemoryStore();
+    const { deps: d } = deps(store, withReal(["us-gasoline-regular"], fetcher));
+    const result = await runFetchJob(d);
+
+    expect(statuses).toEqual([503, 200]);
+    const outcome = result.series.find((s) => s.metricId === "us-gasoline-regular");
+    expect(outcome?.outcome).toBe("stored");
+    expect(store.figures.some((f) => f.metricId === "us-gasoline-regular")).toBe(true);
+    expect(result.exitCode).toBe(0);
+  });
+
+  it("a parse failure is not retried: the download is made exactly once", async () => {
+    const urls: string[] = [];
+    const fetcher: Fetcher = async (url) => {
+      urls.push(url);
+      return { status: 200, url, body: new TextEncoder().encode("not a workbook") };
+    };
+    const store = new MemoryStore();
+    const { deps: d } = deps(store, withReal(["us-gasoline-regular"], fetcher));
+    const result = await runFetchJob(d);
+
+    expect(urls).toEqual([GASOLINE_URL]);
+    const outcome = result.series.find((s) => s.metricId === "us-gasoline-regular");
+    expect(outcome?.reason).toBe("parse");
+    expect(store.figures.some((f) => f.metricId === "us-gasoline-regular")).toBe(false);
+  });
+
+  it("a validation failure is not retried either", async () => {
+    let calls = 0;
+    const adapters = {
+      ...allGood(),
+      "us-diesel": async (): Promise<FreshSeries> => {
+        calls += 1;
+        return fresh("us-diesel", [{ period: "2026-10-05", value: "abc" }]);
+      },
+    };
+    const store = new MemoryStore();
+    const result = await runFetchJob(deps(store, adapters).deps);
+
+    expect(calls).toBe(1);
+    expect(result.series.find((s) => s.metricId === "us-diesel")?.reason).toBe(
+      "malformed value",
     );
   });
 });
