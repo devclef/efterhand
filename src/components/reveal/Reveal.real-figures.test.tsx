@@ -31,7 +31,7 @@ import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format"
  *
  * - no "fixture data" label and no fixture note appear, because every figure
  *   is real;
- * - each then figure carries "historical record, retrieved {date}" with the
+ * - each then figure carries "sealed with the letter, retrieved {date}" with the
  *   UTC calendar date of its retrieved_at;
  * - each then and each now figure shows its own label, period, unit and region
  *   inside its own group, so a value on one figure cannot pass because another
@@ -126,7 +126,7 @@ function openedFor(
     // Then group: the label carries the UTC calendar date of retrieved_at.
     expected.push({
       kind: "then",
-      label: `historical record, retrieved ${utcShortDate(then.figure.retrieved_at)}`,
+      label: `sealed with the letter, retrieved ${utcShortDate(then.figure.retrieved_at)}`,
       period: formatPeriod(then.figure.period, then.figure.region),
       unit: shownUnit(then.figure),
       region: then.figure.region,

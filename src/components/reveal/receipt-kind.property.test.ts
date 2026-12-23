@@ -1,12 +1,11 @@
 // Feature: 14-write-desk, Property 13: The change line shows only for comparable, different figures
 //
 // For any sealed figure then, any optional now figure (the same record, the same
-// record with one field changed, or a different record) and any letter kind,
-// showsChangeLine(receiptKindFor(then, now, computeChange(then, now), kind)) is
+// record with one field changed, or a different record),
+// showsChangeLine(receiptKindFor(then, now, computeChange(then, now))) is
 // true if and only if a now figure exists, computeChange reports the pair
-// comparable and isSameFigure(then, now) is false. A Same_Figure gives "single"
-// for a persona letter and "same_period" for a live or real letter. A same-period
-// pair with different values gives "not_comparable".
+// comparable and isSameFigure(then, now) is false. A Same_Figure gives
+// "same_period". A same-period pair with different values gives "not_comparable".
 //
 // Validates R7.1, R7.4, Q2.8.
 
@@ -19,7 +18,6 @@ import type { FigureV1 } from "@/lib/seal-format";
 type OfficialFigure = Extract<FigureV1, { kind: "official" }>;
 import { computeChange, isSameFigure } from "@/lib/figures";
 
-import type { LetterKind } from "./FigureLine";
 import { receiptKindFor, showsChangeLine } from "./receipt-kind";
 
 const MICRO = 1_000_000n;
@@ -34,7 +32,6 @@ const periodArb = fc.constantFrom(
   "2026-09-14",
   "not-a-period",
 );
-const kindArb = fc.constantFrom<LetterKind>("persona", "live", "real");
 
 /** A decimal string with exactly `scale` fraction digits, from micro-units. */
 function textOf(micro: bigint, scale: number): string {
@@ -128,16 +125,15 @@ const caseArb = fc.record({
   shape: fc.constantFrom<NowShape>("none", "same", "one-field", "different"),
   field: fc.integer({ min: 0, max: 5 }),
   other: officialArb,
-  kind: kindArb,
 });
 
 describe("Property 13: the change line shows only for comparable, different figures", () => {
   it("shows the change line if and only if the pair is comparable and not a Same_Figure", async () => {
     await fc.assert(
-      fc.property(caseArb, ({ then, shape, field, other, kind }) => {
+      fc.property(caseArb, ({ then, shape, field, other }) => {
         const now = nowFor(then, shape, field, other);
         const change = now === undefined ? undefined : computeChange(then, now);
-        const kindOf = receiptKindFor(then, now, change, kind);
+        const kindOf = receiptKindFor(then, now, change);
 
         const expected =
           now !== undefined &&
@@ -150,13 +146,13 @@ describe("Property 13: the change line shows only for comparable, different figu
     );
   });
 
-  it("gives single for a persona Same_Figure and same_period for a live or real one", async () => {
+  it("gives same_period for a Same_Figure", async () => {
     await fc.assert(
-      fc.property(officialArb, kindArb, (then, kind) => {
+      fc.property(officialArb, (then) => {
         const now: OfficialFigure = { ...then };
         const change = computeChange(then, now);
-        const kindOf = receiptKindFor(then, now, change, kind);
-        expect(kindOf).toBe(kind === "persona" ? "single" : "same_period");
+        const kindOf = receiptKindFor(then, now, change);
+        expect(kindOf).toBe("same_period");
         expect(showsChangeLine(kindOf)).toBe(false);
       }),
       { numRuns: 200 },
@@ -169,8 +165,7 @@ describe("Property 13: the change line shows only for comparable, different figu
         fc.bigInt({ min: 0n, max: 400n * MICRO }),
         fc.bigInt({ min: 1n, max: 50n }),
         officialArb,
-        kindArb,
-        (base, steps, template, kind) => {
+        (base, steps, template) => {
           // Three fraction digits, so each step is one thousandth and the two
           // values differ at the stored precision.
           const then: OfficialFigure = {
@@ -184,7 +179,7 @@ describe("Property 13: the change line shows only for comparable, different figu
           };
           expect(isSameFigure(then, now)).toBe(false);
           const change = computeChange(then, now);
-          expect(receiptKindFor(then, now, change, kind)).toBe("not_comparable");
+          expect(receiptKindFor(then, now, change)).toBe("not_comparable");
         },
       ),
       { numRuns: 200 },

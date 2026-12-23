@@ -102,14 +102,11 @@ describe("/l/[id] page", () => {
   });
 
   it("renders no Ghost and no Soil on the live flow (spec 07 task 2)", () => {
-    // The live flow is the same OpeningFlow the persona page uses, minus the
-    // persona-only scene. Its loading view is the server markup: the Ghost, the
+    // The loading view is the server markup: the Ghost, the
     // Soil strip and the Soil canvas must all be absent.
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup).toContain('data-ceremony="');
@@ -138,8 +135,6 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup).toContain('data-ceremony="');
@@ -161,8 +156,6 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup.match(/data-step-track/g)?.length ?? 0).toBe(1);
@@ -198,8 +191,6 @@ describe("/l/[id] live flow reports the Demo chip", () => {
         { value: report },
         createElement(OpeningFlow, {
           letterId: VALID_ID,
-          personaName: LIVE_COPY.regionLabel,
-          mode: "live",
         }),
       ),
     );
@@ -217,8 +208,6 @@ describe("/l/[id] live flow reports the Demo chip", () => {
         { value: report },
         createElement(OpeningFlow, {
           letterId: VALID_ID,
-          personaName: LIVE_COPY.regionLabel,
-          mode: "live",
         }),
       ),
     );

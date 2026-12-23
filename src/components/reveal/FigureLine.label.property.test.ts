@@ -1,16 +1,12 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { figureLabel, type LetterKind } from "./FigureLine";
+import { figureLabel } from "./FigureLine";
 import { REVEAL_COPY } from "./copy";
 import type { FigureV1 } from "@/lib/seal-format";
 import { formatShortDate } from "@/components/ui/letter-date";
 
-// Property 13: the now label follows the letter kind.
-// For an official, non-fixture now figure, a persona letter reads "historical
-// record, retrieved {date}" and a live or real letter reads "retrieved {date}".
-// Fixture and self-reported figures keep their own labels for every kind.
-
-const kindArb = fc.constantFrom<LetterKind>("persona", "live", "real");
+// Property 13: an official, non-fixture now figure reads "retrieved {date}".
+// Fixture and self-reported figures keep their own labels.
 
 const officialArb = fc
   .record({
@@ -40,29 +36,25 @@ const officialArb = fc
   );
 
 // Feature: 16-remember-first, Property 13: The now figure's label follows the letter kind
-describe("Property 13: the now label follows the letter kind (R13.1, R13.2)", () => {
-  it("reads historical record for a persona now figure and retrieved otherwise", async () => {
+describe("Property 13: the now label (R13.1, R13.2)", () => {
+  it("reads retrieved with the date, and never historical record", async () => {
     await fc.assert(
-      fc.property(officialArb, kindArb, (figure, kind) => {
-        const label = figureLabel(figure, "now", kind);
+      fc.property(officialArb, (figure) => {
+        const label = figureLabel(figure, "now");
         const date = formatShortDate(figure.retrieved_at);
-        if (kind === "persona") {
-          expect(label).toBe(REVEAL_COPY.labelHistoricalRecord.replace("{date}", date));
-        } else {
-          expect(label).toBe(REVEAL_COPY.labelRetrieved.replace("{date}", date));
-          expect(label).not.toContain("historical record");
-        }
+        expect(label).toBe(REVEAL_COPY.labelRetrieved.replace("{date}", date));
+        expect(label).not.toContain("historical record");
       }),
     );
   });
 
-  it("keeps the fixture and self-reported labels whatever the letter kind", async () => {
+  it("keeps the fixture and self-reported labels", async () => {
     await fc.assert(
-      fc.property(officialArb, kindArb, (figure, kind) => {
+      fc.property(officialArb, (figure) => {
         const fixture = { ...figure, source: "FIXTURE demo", series_id: "FIXTURE_X" } as Readonly<FigureV1>;
-        expect(figureLabel(fixture, "now", kind)).toBe(REVEAL_COPY.labelFixtureData);
+        expect(figureLabel(fixture, "now")).toBe(REVEAL_COPY.labelFixtureData);
         const self = { ...figure, kind: "self-reported", series_id: "self" } as unknown as Readonly<FigureV1>;
-        expect(figureLabel(self, "now", kind)).toBe(REVEAL_COPY.labelSelfReported);
+        expect(figureLabel(self, "now")).toBe(REVEAL_COPY.labelSelfReported);
       }),
     );
   });

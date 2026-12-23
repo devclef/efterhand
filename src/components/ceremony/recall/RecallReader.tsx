@@ -22,8 +22,10 @@ import { REVEAL_COPY } from "@/components/reveal/copy";
 import { CEREMONY_COPY } from "../copy";
 import { TestifyContext, type TestifyContextProps } from "../intro/TestifyContext";
 import introStyles from "../intro/intro.module.css";
-import type { TestimonyEntry } from "@/components/reveal/opening-machine";
 import styles from "./RecallReader.module.css";
+
+/** One question with the answer written for it. Display only. */
+export type TestimonyEntry = { question: string; answer: string };
 
 type PersonaTestify = Extract<TestifyContextProps, { kind: "persona" }>;
 

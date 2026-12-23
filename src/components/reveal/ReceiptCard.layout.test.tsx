@@ -59,7 +59,6 @@ function escapeRegExp(text: string): string {
 function cardProps(
   then: Official,
   now: Official,
-  letterKind: "persona" | "live",
 ): ReceiptCardProps {
   const change = computeChange(then, now);
   if (!change.comparable) {
@@ -71,8 +70,8 @@ function cardProps(
     region: then.region,
     markValue: "3.50",
     unit: then.unit,
-    then: receiptFigureOf(then, "then", letterKind),
-    now: receiptFigureOf(now, "now", letterKind),
+    then: receiptFigureOf(then, "then"),
+    now: receiptFigureOf(now, "now"),
     change: createElement(ChangeLine, { changeText: shown, then, now }),
     formula: createElement(FormulaLine, {
       result: change,
@@ -84,8 +83,8 @@ function cardProps(
   };
 }
 
-/** Every consecutive pair of figures in each persona series. */
-function personaPairs(): Array<{ label: string; then: Official; now: Official }> {
+/** Every consecutive pair of figures in each demo series. */
+function seriesPairs(): Array<{ label: string; then: Official; now: Official }> {
   const pairs: Array<{ label: string; then: Official; now: Official }> = [];
   for (const [metricId, series] of DEMO_FIGURES.series) {
     const figures = series.figures as readonly Official[];
@@ -103,10 +102,9 @@ function personaPairs(): Array<{ label: string; then: Official; now: Official }>
 function assertLayout(
   html: string,
   then: Official,
-  letterKind: "persona" | "live",
 ): void {
   // The figure as the card draws it: formatted value, period and label.
-  const shown = receiptFigureOf(then, "then", letterKind);
+  const shown = receiptFigureOf(then, "then");
 
   // The provenance badge has no separator directly before it.
   const badgeAt = html.indexOf(`>${escapeHtml(shown.label)}<`);
@@ -143,25 +141,25 @@ function assertLayout(
 }
 
 describe("ReceiptCard layout (spec 21 A6, Requirement 8.8)", () => {
-  it("has persona figure pairs to check", () => {
-    expect(personaPairs().length).toBeGreaterThan(0);
+  it("has figure pairs to check", () => {
+    expect(seriesPairs().length).toBeGreaterThan(0);
   });
 
-  for (const pair of personaPairs()) {
-    it(`lays out the persona figure ${pair.label}`, () => {
+  for (const pair of seriesPairs()) {
+    it(`lays out the figure ${pair.label}`, () => {
       const html = renderToStaticMarkup(
-        createElement(ReceiptCard, cardProps(pair.then, pair.now, "persona")),
+        createElement(ReceiptCard, cardProps(pair.then, pair.now)),
       );
-      assertLayout(html, pair.then, "persona");
+      assertLayout(html, pair.then);
     });
   }
 
   it("lays out a live figure", () => {
     const html = renderToStaticMarkup(
-      createElement(ReceiptCard, cardProps(LIVE_THEN, LIVE_NOW, "live")),
+      createElement(ReceiptCard, cardProps(LIVE_THEN, LIVE_NOW)),
     );
-    assertLayout(html, LIVE_THEN, "live");
-    // The live then label is the sealed-with-letter label, not a persona label.
+    assertLayout(html, LIVE_THEN);
+    // The then label is the sealed-with-letter label.
     expect(html).toContain(
       escapeHtml(
         REVEAL_COPY.labelSealedWithLetter.replace(

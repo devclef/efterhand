@@ -64,7 +64,12 @@ const OPENED = {
 /** Type `text` into the question `id` through the reducer, then build the record. */
 function typeAnswers(entries: ReadonlyArray<readonly [string, string]>) {
   let state: FlowState = reduce(
-    { tag: "verifying" },
+    {
+      tag: "unlocking",
+      envelope: {},
+      envelopeHash: "h",
+      unlock: { passkey: null, backup: true },
+    },
     { type: "OPENED", opened: OPENED },
   );
   for (const [id, text] of entries) {

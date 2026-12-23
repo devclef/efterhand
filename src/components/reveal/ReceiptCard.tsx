@@ -41,7 +41,7 @@ export type ReceiptFigure = {
   period: string;
   /** The region the figure covers. */
   region: string;
-  /** The provenance label, for example "historical record, retrieved …". */
+  /** The provenance label, for example "sealed with the letter, retrieved …". */
   label: string;
 };
 
@@ -66,8 +66,6 @@ export type ReceiptCardProps = {
   region: string;
   /** The judge's answer in the shown unit, or `undefined` for "No answer". */
   markValue?: string;
-  /** True when the answer is a Kept_Sample: the label shows after it (C5.8). */
-  sample?: boolean;
   /** The unit shown with the answer. */
   unit: string;
   /** The then figure row. */
@@ -99,13 +97,6 @@ export type ReceiptCardProps = {
   nowSource?: ReceiptSource;
   /** Marks the card's primary control for the layout checks (data-primary-control). */
   primary?: boolean;
-  /**
-   * The Single_Figure_View (spec 12 Z2): the card holds a Same_Figure, so it
-   * draws the figure once with the nothing-to-compare line. Only `then` is
-   * drawn as the figure. `now`, `nowNote`, `numberLine`, `change` and
-   * `nowSource` are not drawn. The answer and the source control still are.
-   */
-  single?: boolean;
   /**
    * The display-rescale note for this card (R11.10), printed once. Absent when
    * the figure is shown in the unit it was sealed in.
@@ -156,15 +147,14 @@ function SourceControl({
 }
 
 /**
- * The figure's value, unit and meta line. The Then row, the Now row and the
- * Single_Figure_View row all render through this function, so they share one
- * class and one size (C3.2).
+ * The figure's value, unit and meta line. The Then row and the Now row render
+ * through this function, so they share one class and one size (C3.2).
  */
 function FigureContent({
   role,
   figure,
 }: {
-  role: "then" | "now" | "single";
+  role: "then" | "now";
   figure: ReceiptFigure;
 }) {
   return (
@@ -216,11 +206,9 @@ export function FigureRow({
 /** The "Your answer" block. It appears once on every card (C3.3). */
 function YourAnswer({
   markValue,
-  sample,
   unit,
 }: {
   markValue: string | undefined;
-  sample: boolean;
   unit: string;
 }) {
   const answer =
@@ -232,12 +220,6 @@ function YourAnswer({
       <span className={styles.yourAnswerLabel}>{REVEAL_COPY.yourAnswer}</span>
       <span className={styles.yourAnswerValue}>
         {answer}
-        {sample ? (
-          <span className={styles.sampleLabel} data-sample-label="">
-            {" "}
-            {REVEAL_COPY.sampleLabel}
-          </span>
-        ) : null}
       </span>
     </div>
   );
@@ -247,7 +229,6 @@ export function ReceiptCard({
   name,
   region,
   markValue,
-  sample = false,
   unit,
   then,
   now,
@@ -258,49 +239,8 @@ export function ReceiptCard({
   nowSource,
   formula,
   primary = false,
-  single = false,
   rescaleNote,
 }: ReceiptCardProps) {
-  if (single) {
-    return (
-      <section
-        className={styles.fig}
-        aria-label={`${name}, ${region}`}
-        data-receipt-card=""
-        data-single-figure=""
-        data-primary-control={primary ? "" : undefined}
-      >
-        <h3 className={styles.figName}>
-          {name} · {region}
-        </h3>
-
-        <YourAnswer markValue={markValue} sample={sample} unit={unit} />
-
-        <p className={styles.figRow} data-receipt-row="single">
-          <FigureContent role="single" figure={then} />
-        </p>
-
-        {rescaleNote === undefined ? null : (
-          <p className={styles.period} data-rescale-note="">
-            {rescaleNote}
-          </p>
-        )}
-
-        {displayPrecisionForUnit(unit) === undefined ? null : (
-          <p className={styles.period} data-rounded-note="">
-            {REVEAL_COPY.roundedNote}
-          </p>
-        )}
-
-        <p className={styles.period} data-nothing-to-compare="">
-          {REVEAL_COPY.nothingToCompare}
-        </p>
-
-        <SourceControl source={source} checkLink />
-      </section>
-    );
-  }
-
   return (
     <section
       className={styles.fig}
@@ -312,7 +252,7 @@ export function ReceiptCard({
         {name} · {region}
       </h3>
 
-      <YourAnswer markValue={markValue} sample={sample} unit={unit} />
+      <YourAnswer markValue={markValue} unit={unit} />
 
       <FigureRow role="then" figure={then} />
 

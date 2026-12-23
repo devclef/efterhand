@@ -2,15 +2,15 @@
 
 import paper from "@/components/ui/paper.module.css";
 import { RecallPager } from "@/components/ceremony/recall/RecallPager";
-import { TestifyContext, type TestifyContextProps } from "@/components/ceremony/intro/TestifyContext";
+import { TestifyContext } from "@/components/ceremony/intro/TestifyContext";
 import type { Draft } from "@/lib/recall";
 import type { Opened } from "./opening-machine";
 import styles from "./reveal.module.css";
 
 /**
  * The recall step (R8, product.md "Recall first"). Shown for the `recall`
- * state. A persona letter reaches it from `verifying` and a live letter from
- * `unlocking`, with no judge action in between (spec 10 C1). The judge answers,
+ * state. A letter reaches it from `unlocking`, with no judge action in between
+ * (spec 10 C1). The judge answers,
  * from memory, what each tracked figure cost "then"; their answers are
  * encrypted and stored before the reveal. This
  * view never shows a sealed figure, a period, a source or any hint of which way
@@ -46,26 +46,10 @@ export type RecallStepProps = {
   /** True in `submit_failed`: shows the submit-failed message (R8.7, R11.12). */
   failed?: boolean;
   /**
-   * Each number question's Sample_Answer, by question ID (spec 10 C5.5). Absent
-   * for a Live_Letter, which has no samples.
-   */
-  samples?: Readonly<Record<string, string>>;
-  /**
-   * The persona's written-as-of date (`YYYY-MM-DD`). Set only on a persona
-   * letter, so the counter shows it (R11.5). Absent on a Live_Letter.
-   */
-  writtenAsOf?: string;
-  /**
-   * The sealing instant (ISO, UTC) and the zone to name its calendar day in, for a
-   * live or real letter. The counter shows "you wrote this on {date}" (spec 14,
-   * T1.2). Absent on a persona letter, which shows its as-of date instead.
+   * The sealing instant (ISO, UTC) and the zone to name its calendar day in. The
+   * counter shows "sealed on {date}" (spec 14, T1.2).
    */
   writtenOn?: { sealedAt: string; timeZone: string };
-  /**
-   * The Testify_Context above the card (spec 10 C4.3). A persona passes its
-   * name and dates; a Live_Letter or Real_Letter passes the seal line only.
-   */
-  testify?: TestifyContextProps;
 };
 
 export function RecallStep({
@@ -77,14 +61,11 @@ export function RecallStep({
   onToggleNoAnswer,
   onSubmit,
   failed = false,
-  writtenAsOf,
   writtenOn,
-  testify,
-  samples,
 }: RecallStepProps) {
   return (
     <>
-      {testify === undefined ? null : <TestifyContext {...testify} />}
+      <TestifyContext kind="letter" />
       <section
         className={`${paper.paper} ${styles.recall}`}
         data-paper=""
@@ -96,12 +77,10 @@ export function RecallStep({
           invalid={invalid}
           submitting={submitting}
           failed={failed}
-          writtenAsOf={writtenAsOf}
           writtenOn={writtenOn}
           onEdit={onEdit}
           onToggleNoAnswer={onToggleNoAnswer}
           onSubmit={onSubmit}
-          samples={samples}
         />
       </section>
     </>

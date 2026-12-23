@@ -159,7 +159,7 @@ function buttonTag(markup: string, label: string): string {
 
 // Feature: spec 14 (T1.2, T7) and spec 15 (11.4): the recall counter. An author
 // (text) question shows the plain counter on every letter. Only a figure question
-// adds a date: "sealed on" on a live or real letter, "as of" on a persona.
+// adds a date, "sealed on".
 
 describe("the recall counter on author questions (spec 15, 11.4)", () => {
   const sealed = {
@@ -197,14 +197,6 @@ describe("the recall counter on author questions (spec 15, 11.4)", () => {
     expect(markup).not.toContain("data-recall-counter");
   });
 
-  it("shows the plain counter on a persona author question, with no as-of date", () => {
-    const markup = render(textPayload, {
-      writtenAsOf: "2024-05-12",
-      writtenOn: sealed,
-    });
-    expect(counterText(markup)).toBe("Question 1 of 2");
-    expect(markup).not.toContain("data-recall-counter");
-  });
 });
 
 /** The text of the question counter paragraph, with its markup removed. */

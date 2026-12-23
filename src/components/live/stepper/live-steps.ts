@@ -106,7 +106,7 @@ export function canGoBack(
 /**
  * The visible step names. The names come from Brand_Copy (spec 09 F2), except
  * "Wait", which Brand_Copy does not list, so it comes from LIVE_COPY. "Break
- * the seal" comes from CEREMONY_COPY.steps[1], the same name the reveal shows.
+ * the seal" comes from CEREMONY_COPY.sealButton, the same name the reveal shows.
  */
 const RITUAL = BRAND_COPY.ritualSteps;
 export const LIVE_STEP_NAMES: readonly string[] = [
@@ -114,7 +114,7 @@ export const LIVE_STEP_NAMES: readonly string[] = [
   RITUAL[1].name,
   LIVE_COPY.waitStep,
   RITUAL[2].name,
-  CEREMONY_COPY.steps[1],
+  CEREMONY_COPY.sealButton,
   LIVE_COPY.receiptsStep,
 ];
 

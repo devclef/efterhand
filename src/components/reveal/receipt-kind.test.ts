@@ -2,7 +2,7 @@
 // Z1.3, Z1.4, Z2.7).
 //
 // For any sealed figure and any now figure or none, receiptKindFor returns
-// "no_now" with no now figure, "single" exactly when isSameFigure is true, and
+// "no_now" with no now figure, "same_period" exactly when isSameFigure is true, and
 // otherwise the kind computeChange gives: "compared" when comparable, and
 // "not_comparable" otherwise. A revised figure (same period, different value)
 // is not_comparable.
@@ -78,7 +78,7 @@ const nowArb: fc.Arbitrary<FigureV1 | undefined> = fc.option(
   { nil: undefined },
 );
 
-// Feature: 12-submission-polish, Property 4: A figure gets the Single_Figure_View if and only if it is a Same_Figure
+// Feature: 12-submission-polish, Property 4: A figure gets the same-period card if and only if it is a Same_Figure
 describe("receiptKindFor (Property 4)", () => {
   it("returns no_now when there is no now figure", async () => {
     await fc.assert(
@@ -88,12 +88,12 @@ describe("receiptKindFor (Property 4)", () => {
     );
   });
 
-  it("returns single exactly when isSameFigure is true", async () => {
+  it("returns same_period exactly when isSameFigure is true", async () => {
     await fc.assert(
       fc.property(figureArb, nowArb, (then, now) => {
         if (now === undefined) return;
         const kind = receiptKindFor(then, now, computeChange(then, now));
-        expect(kind === "single").toBe(isSameFigure(then, now));
+        expect(kind === "same_period").toBe(isSameFigure(then, now));
       }),
     );
   });
@@ -126,37 +126,27 @@ describe("receiptKindFor (Property 4)", () => {
   });
 });
 
-// Spec 14 R7.1 and R7.4: the letter kind decides between single and same_period
-// for a Same_Figure, and only a compared card shows the change line.
-describe("receiptKindFor letter kind (spec 14 R7.1)", () => {
+// Spec 14 R7.1 and R7.4: a Same_Figure gets same_period, and only a compared
+// card shows the change line.
+describe("receiptKindFor same period (spec 14 R7.1)", () => {
   const then = baseOfficial({ value: "3.40", period: "2024-09" });
   const sameNow = baseOfficial({ value: "3.40", period: "2024-09" });
 
-  it("keeps single for a persona Same_Figure, with or without the kind argument", () => {
+  it("gives same_period for a Same_Figure", () => {
     const change = computeChange(then, sameNow);
-    expect(receiptKindFor(then, sameNow, change)).toBe("single");
-    expect(receiptKindFor(then, sameNow, change, "persona")).toBe("single");
+    expect(receiptKindFor(then, sameNow, change)).toBe("same_period");
   });
 
-  it("gives same_period for a live or real Same_Figure", () => {
-    const change = computeChange(then, sameNow);
-    expect(receiptKindFor(then, sameNow, change, "live")).toBe("same_period");
-    expect(receiptKindFor(then, sameNow, change, "real")).toBe("same_period");
-  });
-
-  it("keeps a same-period revision as not_comparable for a live or real letter", () => {
+  it("keeps a same-period revision as not_comparable", () => {
     const revised = baseOfficial({ value: "3.41", period: "2024-09" });
     const change = computeChange(then, revised);
-    expect(receiptKindFor(then, revised, change, "live")).toBe(
-      "not_comparable",
-    );
-    expect(receiptKindFor(then, revised, change, "real")).toBe(
+    expect(receiptKindFor(then, revised, change)).toBe(
       "not_comparable",
     );
   });
 
-  it("gives no_now for a live letter with no now figure", () => {
-    expect(receiptKindFor(then, undefined, undefined, "live")).toBe("no_now");
+  it("gives no_now with no now figure", () => {
+    expect(receiptKindFor(then, undefined, undefined)).toBe("no_now");
   });
 });
 
@@ -164,7 +154,6 @@ describe("showsChangeLine (spec 14 R7.4)", () => {
   it("is true only for a compared card", () => {
     const kinds: ReceiptKind[] = [
       "no_now",
-      "single",
       "same_period",
       "compared",
       "not_comparable",
@@ -174,18 +163,18 @@ describe("showsChangeLine (spec 14 R7.4)", () => {
     }
   });
 
-  it("is true for a comparable change and false for a Same_Figure on a live letter", () => {
+  it("is true for a comparable change and false for a Same_Figure", () => {
     const then = baseOfficial({ value: "3.40", period: "2024-09" });
     const later = baseOfficial({ value: "3.50", period: "2024-10" });
     const sameNow = baseOfficial({ value: "3.40", period: "2024-09" });
     expect(
       showsChangeLine(
-        receiptKindFor(then, later, computeChange(then, later), "live"),
+        receiptKindFor(then, later, computeChange(then, later)),
       ),
     ).toBe(true);
     expect(
       showsChangeLine(
-        receiptKindFor(then, sameNow, computeChange(then, sameNow), "live"),
+        receiptKindFor(then, sameNow, computeChange(then, sameNow)),
       ),
     ).toBe(false);
   });

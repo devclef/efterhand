@@ -100,8 +100,8 @@ function renderMarksRaw(
             null,
             createElement(Reveal, {
               opened: OPENED,
+              letterId: OPENED.letterId,
               record,
-              personaName: "Maya",
               stage: 1,
               onAdvance: () => {},
               onShowAll: () => {},
@@ -146,14 +146,11 @@ describe("reveal marks stage: column markers and order", () => {
     expect(html).not.toContain(REVEAL_COPY.showAll);
   });
 
-  it("shows no sound note in the marks Stage, on the persona page or live", () => {
-    const persona = renderMarks(RECORD, { phone: false, stage: 1 });
-    expect(persona).not.toContain(CEREMONY_COPY.soundNote);
-    const live = renderMarks(RECORD, { variant: "live", letterId: "live-marks", phone: false, stage: 1 });
+  it("shows no sound note in the marks Stage", () => {
+    const live = renderMarks(RECORD, { letterId: "live-marks", phone: false, stage: 1 });
     expect(live).not.toContain(CEREMONY_COPY.soundNote);
   });
 });
-
 
 /**
  * The seal body for one pattern key: everything from the `width` attribute on,
@@ -174,20 +171,14 @@ describe("reveal seal pattern key (spec 06, R18.2)", () => {
   };
   const LIVE_LETTER_ID = "live-letter-seal-key";
 
-  it("draws the one seal for a live letter, the same as for a persona (R10.10)", () => {
+  it("draws the one seal for a letter, whatever its pattern key (R10.10)", () => {
     const html = renderMarks(RECORD, {
-      variant: "live",
       letterId: LIVE_LETTER_ID,
     });
     expect(html).toContain(sealMarkup(LIVE_LETTER_ID));
-    expect(html).toContain(sealMarkup("Maya"));
+    expect(html).toContain(sealMarkup("another-key"));
   });
 
-  it("keeps the one seal when the variant is persona (R10.10)", () => {
-    const html = renderMarks(RECORD, { letterId: LIVE_LETTER_ID });
-    expect(html).toContain(sealMarkup("Maya"));
-    expect(html).toContain(sealMarkup(LIVE_LETTER_ID));
-  });
 });
 
 describe("reveal marks stage on the phone and the collapsed card (spec 09 P6, C3.4)", () => {

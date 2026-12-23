@@ -19,12 +19,11 @@ import type { FiguresState } from "./figures-api";
 import type { Opened } from "./opening-machine";
 import type { RecallRecordV1, RecallRecordV2 } from "@/lib/recall";
 import { FigureEntry } from "./FigureEntry";
-import { receiptFigureOf, receiptSourceOf, type LetterKind } from "./FigureLine";
+import { receiptFigureOf, receiptSourceOf } from "./FigureLine";
 import { rescaleNoteText } from "./change-display";
 import { FixtureNote } from "./FixtureNote";
 import { ReceiptCard } from "./ReceiptCard";
 import { receiptKindFor } from "./receipt-kind";
-import { keptSampleFor } from "./kept-sample";
 import { REVEAL_COPY } from "./copy";
 import { shortNameFor } from "./short-names";
 import { nowMessageFor } from "./now-message";
@@ -98,19 +97,6 @@ export type FiguresThenNowProps = {
    * Mark on that metric's Number_Line. Without it, no entry has a Mark.
    */
   record?: RecallRecordV1 | RecallRecordV2;
-  /**
-   * Live letters only (spec 06, R18). When true, a then and a now figure with
-   * the same period end and value are comparable and show a change of zero.
-   * Default false: the persona path is unchanged.
-   */
-  allowSamePeriod?: boolean;
-  /**
-   * The kind of opened letter, threaded to each figure so its then label reads
-   * "historical record" for a persona or "sealed with the letter" for a
-   * Live_Letter or Real_Letter (R13.1, R13.2). Default `"persona"` keeps the
-   * persona path, and its tests, unchanged.
-   */
-  letterKind?: LetterKind;
   /**
    * The Figures_API state from `useFigures()` (figures-api.ts). It supplies
    * every Now_Figure. The caller reads it once per reveal and passes it down.
@@ -186,8 +172,6 @@ function markValueFor(
 export function FiguresThenNow({
   opened,
   record,
-  allowSamePeriod = false,
-  letterKind = "persona",
   figures,
   primaryCard = true,
 }: FiguresThenNowProps) {
@@ -217,7 +201,6 @@ export function FiguresThenNow({
     /** The card this figure gets (spec 12 Z2). See receiptKindFor. */
     kind: ReturnType<typeof receiptKindFor>;
     markValue: string | undefined;
-    sample: boolean;
     /** The answer in the shown unit, for a branch with no Number_Line. */
     answerValue: string | undefined;
     answerUnit: string;
@@ -249,7 +232,7 @@ export function FiguresThenNow({
     const change =
       now === undefined
         ? undefined
-        : computeChange(then, now, { allowSamePeriod });
+        : computeChange(then, now, { allowSamePeriod: true });
 
     if (isFixtureFigure(then)) anyFixture = true;
     if (now !== undefined && isFixtureFigure(now)) anyFixture = true;
@@ -271,9 +254,8 @@ export function FiguresThenNow({
           ? undefined
           : rescaleNoteText(then.unit, rescale.unit),
       change,
-      kind: receiptKindFor(then, now, change, letterKind),
+      kind: receiptKindFor(then, now, change),
       markValue,
-      sample: keptSampleFor(then.metric_id, payload.recall_questions, record),
       // The typed answer is stored per litre already (C8.3), so it is shown as
       // typed. Only the unit changes.
       answerValue: markValue,
@@ -307,12 +289,7 @@ export function FiguresThenNow({
           markValue: entry.answerValue,
           unit: entry.answerUnit,
         };
-        const thenRow = receiptFigureOf(
-          entry.then,
-          "then",
-          letterKind,
-          entry.rescale,
-        );
+        const thenRow = receiptFigureOf(entry.then, "then");
 
         if (entry.now === undefined) {
           // No now figure: the sealed then figure, and the A3 message in place
@@ -323,7 +300,6 @@ export function FiguresThenNow({
                 name={entry.name}
                 region={entry.then.region}
                 markValue={answer.markValue}
-                sample={entry.sample}
                 unit={answer.unit}
                 then={thenRow}
                 now={{ message: entry.nowMissing }}
@@ -335,34 +311,11 @@ export function FiguresThenNow({
           );
         }
 
-        if (entry.kind === "single") {
-          // Single_Figure_View (spec 12 Z2): the sealed figure and its own
-          // nothing-to-compare line. No now row, no Number_Line, no change.
-          // The card does not draw `now`, so it gets an empty message.
-          return (
-            <div key={entry.key} className={styles.figureGroup} data-figure-entry="">
-              <ReceiptCard
-                name={entry.name}
-                region={entry.then.region}
-                markValue={answer.markValue}
-                sample={entry.sample}
-                unit={answer.unit}
-                then={thenRow}
-                now={{ message: null }}
-                primary={primary}
-                source={receiptSourceOf(entry.then, entry.seriesName)}
-                rescaleNote={entry.rescaleNote}
-                single
-              />
-            </div>
-          );
-        }
-
         if (entry.kind === "same_period" && entry.now !== undefined) {
-          // Same_Figure on a live or real letter (spec 14 R7.1): both rows, the
+          // Same_Figure (spec 14 R7.1): both rows, the
           // Number_Line as on a compared card (then and now coincide) and the
-          // Same_Period_Line from the sealed period. No change line, formula or
-          // nothingToCompare. The rescale and precision match FigureEntry.
+          // Same_Period_Line from the sealed period. No change line and no
+          // formula. The rescale and precision match FigureEntry.
           const rescale = entry.rescale;
           const toDisplay = (value: string): string =>
             rescale === undefined
@@ -383,15 +336,9 @@ export function FiguresThenNow({
                   name={entry.name}
                   region={entry.then.region}
                   markValue={answer.markValue}
-                  sample={entry.sample}
                   unit={answer.unit}
                   then={thenRow}
-                  now={receiptFigureOf(
-                    entry.now,
-                    "now",
-                    letterKind,
-                    entry.rescale,
-                  )}
+                  now={receiptFigureOf(entry.now, "now")}
                   nowNote={entry.nowNote ?? undefined}
                   primary={primary}
                   source={receiptSourceOf(entry.then, entry.seriesName)}
@@ -437,9 +384,7 @@ export function FiguresThenNow({
                 now={entry.now}
                 change={entry.change}
                 rescale={entry.rescale}
-                letterKind={letterKind}
                 markValue={entry.markValue}
-                sample={entry.sample}
                 nowNote={entry.nowNote ?? undefined}
                 primary={primary}
               />
@@ -460,10 +405,9 @@ export function FiguresThenNow({
               name={entry.name}
               region={entry.then.region}
               markValue={answer.markValue}
-              sample={entry.sample}
               unit={answer.unit}
               then={thenRow}
-              now={receiptFigureOf(entry.now, "now", letterKind, entry.rescale)}
+              now={receiptFigureOf(entry.now, "now")}
               nowNote={entry.nowNote ?? undefined}
               primary={primary}
               source={receiptSourceOf(entry.then, entry.seriesName)}

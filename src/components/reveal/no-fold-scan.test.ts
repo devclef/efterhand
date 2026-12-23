@@ -27,7 +27,7 @@ const VIEWPORT_READS = /matchMedia|innerWidth|isPhone/;
  */
 function receiptsLayoutSlice(source: string): string {
   const start = source.indexOf("const split = stage === 3");
-  const end = source.indexOf("{stage >= 3 && figures !== null && record !== null");
+  const end = source.indexOf("{stage >= 3 && figures !== null");
   if (start === -1 || end === -1 || end <= start) {
     throw new Error("no-fold scan: the receipts layout block moved; update the markers");
   }

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { RecallStep } from "./RecallStep";
 import { REVEAL_COPY } from "./copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import { RecallPager } from "@/components/ceremony/recall/RecallPager";
 import type { Opened } from "./opening-machine";
 import type { Draft } from "@/lib/recall";
@@ -26,8 +25,6 @@ import type { PayloadV1 } from "@/lib/seal-format";
  * Paging itself (Enter, Next, invalid jumps) is tested in
  * `RecallPager.property.test.tsx` through the pure rules in `recall-pager.ts`.
  */
-
-const WRITTEN_AS_OF = "2024-10-01";
 
 const OPENED: Opened = {
   letterId: "letter-1",
@@ -100,7 +97,6 @@ const NO_DRAFTS: Readonly<Record<string, Draft>> = {};
 
 type Props = Partial<Parameters<typeof RecallStep>[0]> & {
   initialIndex?: number;
-  writtenAsOf?: string;
 };
 
 /** Render the recall step. `initialIndex` picks the shown question. */
@@ -127,7 +123,6 @@ function render(props: Props = {}): string {
       invalid: base.invalid,
       submitting: base.submitting,
       failed: stepProps.failed,
-      writtenAsOf: stepProps.writtenAsOf,
       onEdit: base.onEdit,
       onToggleNoAnswer: base.onToggleNoAnswer,
       onSubmit: base.onSubmit,
@@ -259,17 +254,8 @@ describe("RecallStep shows one question at a time (R11.1)", () => {
 });
 
 describe("RecallStep counter and controls (R11.5)", () => {
-  it("shows the persona counter with the as-of date in a nowrap span", () => {
-    const html = render({ writtenAsOf: WRITTEN_AS_OF });
-    const asOf = formatCalendarDate(WRITTEN_AS_OF);
-    expect(html).toContain(
-      `Question 1 of 3${REVEAL_COPY.questionCounterSeparator}<span class="`,
-    );
-    expect(html).toContain(`>as of ${asOf}</span>`);
-    expect(html).toContain("nowrap");
-  });
 
-  it("shows the Live_Letter counter with no as-of part", () => {
+  it("shows the plain counter when no sealing day is given", () => {
     const html = render();
     expect(html).toContain("Question 1 of 3");
     expect(html).not.toContain("as of");
@@ -326,12 +312,6 @@ describe("RecallStep recall scale (spec 05 R4)", () => {
 });
 
 describe("RecallStep hint and intro", () => {
-  it("shows the persona intro with its written-as-of date on the first question", () => {
-    const html = render({ writtenAsOf: WRITTEN_AS_OF });
-    expect(html).toContain(
-      REVEAL_COPY.recallIntro.replace("{date}", formatCalendarDate(WRITTEN_AS_OF)),
-    );
-  });
 
   it("shows the recall hint on a Live_Letter's first question", () => {
     expect(render()).toContain(REVEAL_COPY.recallHint);
@@ -361,9 +341,4 @@ describe("RecallStep passes the sealing day to the counter (spec 14, T1.2)", () 
     expect(html).toContain("sealed on 19 November 2026");
   });
 
-  it("keeps the persona as-of counter when no writtenOn is given", () => {
-    const html = render({ writtenAsOf: WRITTEN_AS_OF });
-    expect(html).toContain(`as of ${formatCalendarDate(WRITTEN_AS_OF)}`);
-    expect(html).not.toContain("sealed on");
-  });
 });

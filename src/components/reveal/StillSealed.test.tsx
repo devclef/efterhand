@@ -46,7 +46,6 @@ describe("StillSealed at zero", () => {
       createElement(StillSealed, {
         opensAt: "2020-01-01T00:00:00.000Z",
         onRetry: () => {},
-        precise: true,
         onZero: () => {},
       }),
     );
@@ -54,7 +53,7 @@ describe("StillSealed at zero", () => {
     expect(markup).not.toContain("Time remaining");
   });
 
-  it("keeps the persona view unchanged when the live options are absent", () => {
+  it("works without the onZero option", () => {
     const markup = renderToStaticMarkup(
       createElement(StillSealed, {
         opensAt: "2020-01-01T00:00:00.000Z",

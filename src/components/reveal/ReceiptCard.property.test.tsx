@@ -47,7 +47,7 @@ const BASE: Official = {
 
 const THEN_PERIOD = "2024-09";
 const NOW_PERIOD = "2026-09";
-const THEN_LABEL = "historical record, retrieved 30 October 2024";
+const THEN_LABEL = "sealed with the letter, retrieved 30 October 2024";
 const NOW_LABEL = "retrieved 2 November 2026";
 const MESSAGE = "The now figure is not yet published for this series.";
 
@@ -193,8 +193,8 @@ function receiptPropsFor(then: Official, now: Official, markValue?: string): Rec
     region: REGION,
     markValue,
     unit: then.unit,
-    then: receiptFigureOf(then, "then", "persona"),
-    now: receiptFigureOf(now, "now", "persona"),
+    then: receiptFigureOf(then, "then"),
+    now: receiptFigureOf(now, "now"),
     change: createElement(ChangeLine, {
       changeText: formatChange(change, REGION),
       then,

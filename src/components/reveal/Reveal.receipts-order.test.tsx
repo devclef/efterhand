@@ -90,23 +90,8 @@ type Case = {
 };
 
 const CASES: readonly Case[] = [
-  {
-    name: "Maya's persona letter",
-    extra: {
-      personaName: "Maya",
-      variant: "persona",
-      letterKind: "persona",
-      close: { kind: "persona", personaKey: "us-maya", demo2On: false },
-    },
-  },
-  {
-    name: "a Live_Letter with one figure",
-    extra: {
-      personaName: "Live letter",
-      letterKind: "live",
-      variant: "live",
-    },
-  },
+  { name: "a real letter with one figure", extra: { close: { kind: "real" } } },
+  { name: "a Live_Letter with one figure", extra: { close: { kind: "live" } } },
 ];
 
 function renderReveal(extra: Partial<RevealProps>): string {
@@ -127,7 +112,6 @@ function renderReveal(extra: Partial<RevealProps>): string {
               opened: OPENED,
               record: RECORD,
               letterId: LETTER_ID,
-              personaName: "Live letter",
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},

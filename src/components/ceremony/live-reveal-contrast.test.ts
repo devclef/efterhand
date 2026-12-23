@@ -319,12 +319,10 @@ function renderStage(stage: 1 | 2 | 3): string {
   const props: RevealProps = {
     opened,
     record,
-    personaName: "Maya",
     letterId: "contrast-letter",
     stage,
     onAdvance: () => {},
     onShowAll: () => {},
-    variant: "live",
   };
   return renderToStaticMarkup(
     createElement(

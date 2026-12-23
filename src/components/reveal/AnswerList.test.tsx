@@ -59,7 +59,6 @@ describe("AnswerList", () => {
     expect(html).not.toContain(REVEAL_COPY.now);
     expect(html).not.toContain(REVEAL_COPY.sourceSummary);
     expect(html).not.toContain(REVEAL_COPY.seriesLabel);
-    expect(html).not.toContain(REVEAL_COPY.labelHistoricalRecord.split("{date}")[0] ?? "");
     expect(html).not.toContain("·");
   });
 

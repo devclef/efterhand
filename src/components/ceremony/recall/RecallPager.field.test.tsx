@@ -186,16 +186,13 @@ describe("number question order and the Nav_Row main button (T2.1, T2.3, T2.5)",
   }
 
   it("shows the parts in the T2.1 order, with the Nav_Row last", () => {
-    const markup = render("3.59", "USD per gallon", {
-      samples: { q1: "3.59" },
-    });
+    const markup = render("3.59", "USD per gallon");
     const parts = [
       'data-fit="counter"',
       'data-fit="question"',
       REVEAL_COPY.recallHint,
       'id="recall-q1-unit"',
       'id="recall-q1"',
-      REVEAL_COPY.sampleNote,
       'role="slider"',
       'id="recall-q1-no-answer"',
       'data-nav-row=""',

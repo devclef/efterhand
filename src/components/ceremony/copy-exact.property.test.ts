@@ -105,9 +105,7 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.previousQuestion).toBe("Previous question");
   });
 
-  it("composes the persona and Live_Letter counter lines (R11.5)", () => {
-    const persona = `${REVEAL_COPY.questionCounter}${REVEAL_COPY.questionCounterSeparator}${REVEAL_COPY.questionCounterAsOf}`;
-    expect(persona).toBe("Question {n} of {total} · as of {date}");
+  it("holds the counter line (R11.5)", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 

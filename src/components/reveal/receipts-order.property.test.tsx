@@ -158,8 +158,6 @@ function setNowFigures(picked: readonly Picked[], direction: Direction): void {
 function renderStage3(picked: readonly Picked[], direction: Direction): string {
   setNowFigures(picked, direction);
   const props: Partial<RevealProps> = {
-    variant: "live",
-    letterKind: "live",
     close: { kind: "live" },
   };
   return renderToStaticMarkup(
@@ -178,7 +176,6 @@ function renderStage3(picked: readonly Picked[], direction: Direction): string {
             createElement(Reveal, {
               opened: openedFor(picked),
               record: recordFor(picked),
-              personaName: "Live letter",
               letterId: "letter-receipts-order-property",
               stage: 3,
               onAdvance: () => {},

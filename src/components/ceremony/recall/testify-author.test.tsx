@@ -105,16 +105,6 @@ describe("testify-text: an author question (spec 15, 11.1)", () => {
     expect(markup).not.toContain(`${REVEAL_COPY.noAnswer}</label>`);
   });
 
-  it("uses the persona's as-of date when the letter has one", () => {
-    const markup = render(textPayload, {
-      writtenOn: undefined,
-      writtenAsOf: "2024-05-12",
-    });
-    expect(markup).toContain(
-      escaped(REVEAL_COPY.askedAsOf.replace("{date}", "12 May 2024")),
-    );
-  });
-
   it("shows no asked line when the sealing instant does not parse", () => {
     const markup = render(textPayload, {
       writtenOn: { sealedAt: "not a date", timeZone: TIME_ZONE },

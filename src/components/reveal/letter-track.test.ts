@@ -17,18 +17,16 @@ describe("letterTrackStep", () => {
       "openable",
       "awaiting_key",
       "unlocking",
-      "verifying",
     ] as const) {
       expect(letterTrackStep(tag), tag).toBe(0);
     }
   });
 
-  it("is Testify (1) from the recall step to the reading view", () => {
+  it("is Testify (1) from the recall step to the stored answers", () => {
     for (const tag of [
       "recall",
       "submitting",
       "submit_failed",
-      "reading",
     ] as const) {
       expect(letterTrackStep(tag), tag).toBe(1);
     }

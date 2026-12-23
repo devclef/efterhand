@@ -205,10 +205,7 @@ function renderReceipts(stage: 2 | 3): string {
   const props: RevealProps = {
     opened: OPENED,
     record: RECORD,
-    personaName: "Live letter",
     letterId: OPENED.letterId,
-    letterKind: "live",
-    variant: "live",
     stage,
     onAdvance: () => {},
     onShowAll: () => {},

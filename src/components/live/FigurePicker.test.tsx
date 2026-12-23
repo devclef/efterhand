@@ -307,7 +307,7 @@ describe("FigurePicker property: picker value matches the Receipt_Card", () => {
             name: "Regular gasoline",
             region,
             unit,
-            then: receiptFigureOf(figure, "then", "persona"),
+            then: receiptFigureOf(figure, "then"),
             now: { message: null },
             source: receiptSourceOf(figure, "Regular gasoline"),
           };

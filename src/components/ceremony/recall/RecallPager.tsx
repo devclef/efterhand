@@ -40,7 +40,6 @@ import {
   unreadableShown,
   type FieldState,
 } from "./recall-field";
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import { useKeepInVisualViewport } from "@/components/ui/use-keep-in-visual-viewport";
 import { useCalmInForce } from "../motion";
 import { REVEAL_COPY } from "@/components/reveal/copy";
@@ -67,12 +66,9 @@ export type RecallPagerProps = {
   submitting: boolean;
   /** True after a failed post. Shows the submit-failed message (R11.12). */
   failed?: boolean;
-  /** The persona's written-as-of date (`YYYY-MM-DD`). Absent on a Live_Letter (R11.5). */
-  writtenAsOf?: string;
   /**
-   * The sealing instant (ISO, UTC) and the zone to name its calendar day in, for a
-   * live or real letter. Shows "you wrote this on {date}" in the counter. Ignored
-   * when `writtenAsOf` is set, because a persona keeps its "as of" counter.
+   * The sealing instant (ISO, UTC) and the zone to name its calendar day in. A
+   * figure question shows "sealed on {date}" in the counter.
    */
   writtenOn?: { sealedAt: string; timeZone: string };
   /** Dispatches `EDIT_DRAFT` as the judge types, or moves the Recall_Scale Mark. */
@@ -83,12 +79,6 @@ export type RecallPagerProps = {
   onSubmit: () => void;
   /** The index shown first. Clamped to the payload. Used by tests. */
   initialIndex?: number;
-  /**
-   * Each number question's Sample_Answer, by question ID (spec 10 C5.5). A
-   * persona letter passes them; a Live_Letter passes none. While a field's draft
-   * still equals its sample, the Sample_Note shows under the field.
-   */
-  samples?: Readonly<Record<string, string>>;
 };
 
 /** The empty draft used for a question the judge has not touched yet. */
@@ -109,13 +99,11 @@ export function RecallPager({
   invalid,
   submitting,
   failed = false,
-  writtenAsOf,
   writtenOn,
   onEdit,
   onToggleNoAnswer,
   onSubmit,
   initialIndex = 0,
-  samples = {},
 }: RecallPagerProps) {
   const questions = payload.recall_questions;
   const total = questions.length;
@@ -280,14 +268,6 @@ export function RecallPager({
   const unreadableId = `recall-${question.id}-unreadable`;
   const errorId = `recall-${question.id}-error`;
   const noAnswerId = `recall-${question.id}-no-answer`;
-  const sampleNoteId = `recall-${question.id}-sample-note`;
-  // The Sample_Note shows only while the field still holds its Sample_Answer
-  // (C5.5). Any other text, or "No answer", hides it.
-  const sampleAnswer = isNumber ? samples[question.id] : undefined;
-  const showSampleNote =
-    sampleAnswer !== undefined &&
-    !draft.noAnswer &&
-    draft.text === sampleAnswer;
   const rescaleNote =
     sealedUnit === undefined ? null : rescaleNoteFor(sealedUnit);
 
@@ -296,49 +276,31 @@ export function RecallPager({
     total,
   });
   // Spec 15, 11.4. An author question (text) shows the plain counter. A figure
-  // question adds its date: "as of {date}" on a persona, "sealed on {date}" on
-  // a live or real letter. The date is the sealing day (spec 14, T1.2), empty
-  // when the sealing instant does not parse, and then the counter stays plain.
+  // question adds its date, "sealed on {date}". The date is the sealing day
+  // (spec 14, T1.2), empty when the sealing instant does not parse, and then the
+  // counter stays plain.
   const isFigure = question.answer_type === "number";
-  const asOfText =
-    !isFigure || writtenAsOf === undefined
-      ? undefined
-      : fill(REVEAL_COPY.questionCounterAsOf, {
-          date: formatCalendarDate(writtenAsOf),
-        });
   const writtenOnDay =
-    writtenAsOf !== undefined || writtenOn === undefined
+    writtenOn === undefined
       ? ""
       : formatWrittenOn(writtenOn.sealedAt, writtenOn.timeZone);
   const writtenOnText =
     !isFigure || writtenOnDay === ""
       ? undefined
       : fill(REVEAL_COPY.questionCounterSealedOn, { date: writtenOnDay });
-  // The attribute marks a live or real letter's counter, with or without the
-  // date on it, so the layout check can find it on every question.
-  const liveCounter = writtenAsOf === undefined && writtenOnDay !== "";
+  // The attribute marks the counter, with or without the date on it, so the
+  // layout check can find it on every question.
+  const liveCounter = writtenOnDay !== "";
 
-  // The intro sits on the first question only (R11.15). A persona letter gets
-  // the recall intro; a Live_Letter gets the hint alone. Neither names a date.
-  const intro = !isFirst
-    ? null
-    : writtenAsOf === undefined
-      ? REVEAL_COPY.recallHint
-      : REVEAL_COPY.recallIntro;
+  // The hint sits on the first question only (R11.15). It names no date.
+  const intro = isFirst ? REVEAL_COPY.recallHint : null;
 
   // The line above an author question (spec 15, 11.1). It names the date the
-  // letter was sealed, or the persona's written-as-of date. It is only for text
-  // questions: a figure question carries no "you asked yourself" line.
+  // letter was sealed. A figure question carries no "you asked yourself" line.
   const askedLine =
-    question.answer_type !== "text"
+    question.answer_type !== "text" || writtenOnDay === ""
       ? undefined
-      : writtenAsOf !== undefined
-        ? fill(REVEAL_COPY.askedAsOf, {
-            date: formatCalendarDate(writtenAsOf),
-          })
-        : writtenOnDay === ""
-          ? undefined
-          : fill(REVEAL_COPY.askedOn, { date: writtenOnDay });
+      : fill(REVEAL_COPY.askedOn, { date: writtenOnDay });
 
   const submitLabel = submitting ? REVEAL_COPY.submitting : REVEAL_COPY.submit;
 
@@ -347,7 +309,6 @@ export function RecallPager({
     rescaleNote === null ? null : helpId,
     reading === null ? null : readingsId,
     unreadable ? unreadableId : null,
-    showSampleNote ? sampleNoteId : null,
     isInvalid ? errorId : null,
   ]
     .filter((id): id is string => id !== null)
@@ -376,13 +337,13 @@ export function RecallPager({
         data-fit="counter"
         data-recall-counter={liveCounter ? "" : undefined}
       >
-        {asOfText === undefined && writtenOnText === undefined ? (
+        {writtenOnText === undefined ? (
           counterBase
         ) : (
           <>
             {counterBase}
             {REVEAL_COPY.questionCounterSeparator}
-            <span className={styles.nowrap}>{asOfText ?? writtenOnText}</span>
+            <span className={styles.nowrap}>{writtenOnText}</span>
           </>
         )}
       </p>
@@ -531,16 +492,6 @@ export function RecallPager({
               <span id={errorId} role="alert" className={styles.fieldError}>
                 {REVEAL_COPY.answerInvalid}
               </span>
-            ) : null}
-
-            {isNumber && showSampleNote ? (
-              <p
-                id={sampleNoteId}
-                className={styles.sampleNote}
-                data-sample-note=""
-              >
-                {REVEAL_COPY.sampleNote}
-              </p>
             ) : null}
 
             {isNumber && unit !== undefined ? (

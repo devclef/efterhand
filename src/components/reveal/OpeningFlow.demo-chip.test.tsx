@@ -77,8 +77,6 @@ function renderLive(options: { demo: boolean; embedded?: boolean }) {
       { value: report },
       createElement(OpeningFlow, {
         letterId: "letter-1",
-        personaName: "Maya",
-        mode: "live",
         ...(options.embedded === true ? { embedded: { onPhase: () => {} } } : {}),
       }),
     ),

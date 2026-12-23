@@ -18,9 +18,6 @@ const SRC = resolve(APP, "..");
 /** `/demo`, `/demo/`, `/demo?x`, `/demo#x` or `/demo/personas/...`, never `/demo/live`. */
 const RETIRED_LINK = /(?:^|[^\w/])\/demo(?!\/live(?![\w-]))(?=$|[^\w-])/;
 
-/** Close.tsx keeps its persona "Start over" link until the persona mode goes. */
-const EXCLUDED = new Set(["components/ceremony/close/Close.tsx"]);
-
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile())
@@ -103,7 +100,6 @@ describe("no source links to the deleted demo routes", () => {
 
   it("finds no link to /demo or /demo/personas/", () => {
     const found = sources
-      .filter((file) => !EXCLUDED.has(toPosix(file)))
       .flatMap((file) =>
         retiredLinks(file, readFileSync(file, "utf8")).map(
           (link) => `${toPosix(file)}:${link}`,

@@ -13,8 +13,6 @@ import { RecallReader } from "./RecallReader";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { CEREMONY_COPY } from "../copy";
 import { formatCalendarDate } from "@/components/ui/letter-date";
-import { RecallStep } from "@/components/reveal/RecallStep";
-import type { Opened } from "@/components/reveal/opening-machine";
 import type { TestifyContextProps } from "../intro/TestifyContext";
 
 const PERSONA_TESTIFY: TestifyContextProps = {
@@ -84,7 +82,7 @@ describe("RecallReader (Text_Persona reading view)", () => {
     const html = render(0);
     const counter = REVEAL_COPY.questionCounter.replace("{n}", "1").replace("{total}", "2");
     expect(html).toContain(counter);
-    expect(html).not.toContain(REVEAL_COPY.questionCounterAsOf.replace("{date}", formatCalendarDate("2024-05-12")));
+    expect(html).not.toContain("as of ");
     const asOf = REVEAL_COPY.askedAsOf.replace("{date}", formatCalendarDate("2024-05-12"));
     expect(html).toContain(asOf);
     expect(html.indexOf(asOf)).toBeLessThan(html.indexOf(TESTIMONY[0].question));
@@ -135,40 +133,6 @@ describe("RecallReader Memory_Line (spec 11 P1.6)", () => {
     expect(html).not.toContain(REVEAL_COPY.noAnswer);
     expect(html).toContain(REVEAL_COPY.personaAnswerLabel);
     expect(html).toContain(TESTIMONY[0].answer);
-  });
-
-  it("keeps the Memory_Line in the recall walk: RecallStep still renders it for a persona", () => {
-    // The real recall step (RecallStep renders <TestifyContext {...testify} />
-    // with no memoryLine flag). The fuel persona recall walk must still show it.
-    const opened = {
-      letterId: "letter-1",
-      header: { sealedAt: "2024-10-01T00:00:00.000Z", opensAt: "2024-11-05T00:00:00.000Z" },
-      openingKey: {} as unknown as CryptoKey,
-      envelopeHash: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      payload: {
-        format_version: 1,
-        letter_text: "A short letter.",
-        metrics: [],
-        figures: [],
-        recall_questions: [
-          { id: "q-note", answer_type: "text", text: "What do you remember most about that autumn?" },
-        ],
-      },
-    } as unknown as Opened;
-    const html = renderToStaticMarkup(
-      createElement(RecallStep, {
-        opened,
-        drafts: {},
-        invalid: [],
-        submitting: false,
-        onEdit: () => {},
-        onToggleNoAnswer: () => {},
-        onSubmit: () => {},
-        testify: PERSONA_TESTIFY,
-      }),
-    );
-    expect(html).toContain("data-memory-line");
-    expect(html).toContain(REVEAL_COPY.memoryLine.replace("{month}", "May 2024"));
   });
 
   it("keeps the Memory_Line off for a letter Testify_Context on the reading walk without a persona", () => {

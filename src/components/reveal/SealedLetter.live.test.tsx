@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { SealedLetter } from "./SealedLetter";
-import { LIVE_COPY, REVEAL_COPY } from "./copy";
+import { LIVE_COPY } from "./copy";
 import { formatLocalDateTime } from "@/components/live/format";
 import { WaxSeal, normaliseWaxSealIds } from "@/components/ui/WaxSeal";
 import type { Opened } from "./opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Live mode of stage 2 (spec 06, R18.2). A live letter shows one seal line
+ * Stage 2 of a letter (spec 06, R18.2). It shows one seal line
  * from LIVE_COPY and the letter text, and none of the demo wording.
  */
 
@@ -36,10 +36,10 @@ const OPENED: Opened = {
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 };
 
-function render(variant?: "persona" | "live"): string {
+function render(): string {
   return normaliseWaxSealIds(
     renderToStaticMarkup(
-      createElement(SealedLetter, { opened: OPENED, personaName: "Maya", variant }),
+      createElement(SealedLetter, { opened: OPENED }),
     ),
   );
 }
@@ -52,32 +52,30 @@ function sealMarkup(patternKey: string): string {
 }
 
 const LIVE_LETTER_ID = "live-letter-seal-key";
-const PERSONA_NAME = "Maya";
+const OTHER_KEY = "another-key";
 
-describe("SealedLetter, live variant (R18.2)", () => {
-  it("draws the one seal for a live letter, the same markup as a persona (R10.10)", () => {
+describe("SealedLetter (R18.2)", () => {
+  it("draws the one seal for a live letter, the same markup for any pattern key (R10.10)", () => {
     const html = normaliseWaxSealIds(
       renderToStaticMarkup(
         createElement(SealedLetter, {
           opened: OPENED,
-          personaName: PERSONA_NAME,
-          variant: "live",
           letterId: LIVE_LETTER_ID,
         }),
       ),
     );
     expect(html).toContain(sealMarkup(LIVE_LETTER_ID));
-    expect(html).toContain(sealMarkup(PERSONA_NAME));
+    expect(html).toContain(sealMarkup(OTHER_KEY));
   });
 
-  it("renders no seal in live mode when letterId is absent", () => {
-    const html = render("live");
-    expect(html).not.toContain(sealMarkup(PERSONA_NAME));
+  it("renders no seal when letterId is absent", () => {
+    const html = render();
+    expect(html).not.toContain(sealMarkup(OTHER_KEY));
     expect(html).not.toContain(sealMarkup(LIVE_LETTER_ID));
   });
 
   it("shows the local seal line from LIVE_COPY.sealedOn", () => {
-    const html = render("live");
+    const html = render();
     const expected = LIVE_COPY.sealedOn.replace(
       "{sealedAt}",
       formatLocalDateTime(OPENED.header.sealedAt),
@@ -86,23 +84,17 @@ describe("SealedLetter, live variant (R18.2)", () => {
   });
 
   it("keeps the letter text in the plain-text element", () => {
-    const html = render("live");
+    const html = render();
     expect(html).not.toContain("data-ink-text");
     expect(html).toContain("A live letter, written by its reader.");
     expect(html).toContain("Second line.");
   });
 
   it("carries none of the demo wording", () => {
-    const html = render("live");
+    const html = render();
     expect(html).not.toContain("Written as of");
     expect(html).not.toContain("Prepared later as a demo");
-    expect(html).not.toContain(REVEAL_COPY.sealedForThisDemo.split("{")[0].trim());
     expect(html).not.toContain("A demo letter.");
   });
 
-  it("the default persona variant is unchanged and has no live line", () => {
-    const html = render();
-    expect(html).toContain(REVEAL_COPY.sealedForThisDemo.split("{")[0].trim());
-    expect(html).not.toContain(LIVE_COPY.sealedOn.split("{")[0]);
-  });
 });

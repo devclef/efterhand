@@ -90,7 +90,6 @@ const nonRevealStateArbs: fc.Arbitrary<FlowState>[] = [
     envelopeHash: "h",
     unlock: { passkey: null, backup: true },
   }),
-  fc.constant<FlowState>({ tag: "verifying" }),
   fc.constant<FlowState>({
     tag: "recall",
     opened: OPENED_STUB,
@@ -146,7 +145,6 @@ function expectedStage(state: FlowState, local: LocalView): Stage {
   switch (state.tag) {
     case "loading":
     case "openable":
-    case "verifying":
       return "emerging";
     case "sealed":
       return "sealed";
@@ -155,7 +153,6 @@ function expectedStage(state: FlowState, local: LocalView): Stage {
       return "envelope";
 
     case "recall":
-    case "reading":
     case "submitting":
     case "submit_failed":
       return "recall";
@@ -227,7 +224,7 @@ describe("Property 6: every Flow state and local view maps to exactly one Stage 
     await fc.assert(
       fc.property(localViewArb, (local) => {
         expect(stageFor({ tag: "loading" }, local)).toBe("emerging");
-        expect(stageFor({ tag: "verifying" }, local)).toBe("emerging");
+        expect(stageFor({ tag: "openable", envelope: {}, envelopeHash: "h" }, local)).toBe("emerging");
         expect(
           stageFor({ tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" }, local),
         ).toBe("sealed");

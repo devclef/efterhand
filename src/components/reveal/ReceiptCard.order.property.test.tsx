@@ -65,7 +65,7 @@ function cardProps(then: Official, now: Official, markValue: string): ReceiptCar
     region: REGION,
     markValue,
     unit: then.unit,
-    then: receiptFigure(then, "historical record, retrieved 30 October 2024"),
+    then: receiptFigure(then, "sealed with the letter, retrieved 30 October 2024"),
     now: receiptFigure(now, "retrieved 2 November 2026"),
     numberLine: createElement("div", { "data-number-line": "" }),
     change: createElement(ChangeLine, {

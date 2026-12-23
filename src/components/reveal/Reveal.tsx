@@ -1,22 +1,20 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useState } from "react";
-import type { Opened, TestimonyEntry } from "./opening-machine";
+import type { Opened } from "./opening-machine";
 import { AnswerList, type AnswerListItem } from "./AnswerList";
 import { PHONE_QUERY } from "@/components/ceremony/scene/TopBar";
-import type { LetterKind } from "./FigureLine";
 import type { RecallRecordV1, RecallRecordV2 } from "@/lib/recall";
 import { SoundEnabledContext } from "@/components/ceremony/sound/SoundEnabledContext";
 import { FiguresThenNow, SelfReportedOnly } from "./FiguresThenNow";
 import { useFigures, type FiguresState } from "./figures-api";
-import type { FiguresResponseV1 } from "@/lib/figures";
 import { QuestionPair } from "./QuestionPair";
 import { LetterColumn } from "./LetterColumn";
 import { FigureReceipt } from "./FigureReceipt";
 import { SealLine } from "./SealLine";
 import { EndCard } from "./EndCard";
-import { sealedAnswerOf, sealedLabelOf, testimonyTextOf } from "./receipts";
-import { formatCalendarDate, formatLetterDate, browserTimeZone } from "@/components/ui/letter-date";
+import { sealedAnswerOf, testimonyTextOf } from "./receipts";
+import { formatLetterDate, browserTimeZone } from "@/components/ui/letter-date";
 import { Close, type CloseProps } from "@/components/ceremony/close/Close";
 import { SealBreak } from "@/components/ceremony/seal/SealBreak";
 import { sealPlacement } from "@/components/ceremony/seal/seal-placement";
@@ -80,7 +78,7 @@ const INERT_SEAL: SealController = {
  *   value in the Accent (or "No answer"), the read-only recall scales, then the
  *   seal, its instruction line and the "Break the seal" and "Show everything"
  *   buttons, all owned by `SealBreak`, with the sound toggle and its note under
- *   them on the persona page. It holds nothing from inside the letter
+ *   them. It holds nothing from inside the letter
  *   (R9.2, R9.3). Pressing and holding the seal for `SEAL_HOLD_MS`, or pressing
  *   the button, breaks the seal and sends `ADVANCE` exactly once (via
  *   `SealBreak`'s `onAdvance`), which reveals stage 2. `SealBreak` reports its
@@ -116,24 +114,10 @@ const INERT_SEAL: SealController = {
 export type RevealProps = {
   /** The opened letter; its payload holds the sealed content. */
   opened: Opened;
-  /**
-   * The stored recall record: what the judge remembered. Null on the
-   * Text_Persona walk, which stores no record (spec 11 P1.5); its testimony
-   * comes from `testimony` instead.
-   */
-  record: RecallRecordV1 | RecallRecordV2 | null;
-  /**
-   * The Text_Persona's testimony, one entry per question in order, shown with
-   * the Fictional_Label (spec 11 P1.7). Present only on that walk.
-   */
-  testimony?: readonly TestimonyEntry[];
-  /** The persona's display name, passed to `SealedLetter` for its demo label. */
-  personaName: string;
-  /**
-   * The live letter's id. In live mode it seeds the wax seal's pattern and is
-   * passed to `SealedLetter`; the persona path ignores it (spec 06, R18.2).
-   */
-  letterId?: string;
+  /** The stored recall record: what the judge remembered. */
+  record: RecallRecordV1 | RecallRecordV2;
+  /** The letter's id. It seeds the wax seal's pattern (spec 06, R18.2). */
+  letterId: string;
   /** The highest stage currently revealed (1, 2 or 3). */
   stage: 1 | 2 | 3;
   /** Dispatches `ADVANCE`, revealing the next hidden stage. */
@@ -147,30 +131,10 @@ export type RevealProps = {
    */
   seal?: SealController;
   /**
-   * `"persona"` (default) or `"live"`. Live letters use the live stage 2 line
-   * and let a same-figure pair show a zero change (spec 06, R18.2).
-   */
-  variant?: "persona" | "live";
-  /**
-   * The kind of opened letter, passed straight to `FiguresThenNow` so each then
-   * figure's label reads correctly (R13.1, R13.2). Default `"persona"` keeps
-   * the persona path unchanged. OpeningFlow derives it: persona mode is
-   * `"persona"`; live mode is `"live"` for a demo letter and `"real"`
-   * otherwise.
-   */
-  letterKind?: LetterKind;
-  /**
-   * What the close shows (design.md "Close"). OpeningFlow passes it; it holds
-   * only the persona key and the Demo_2_On boolean, never RP_ID. Without it no
-   * close is rendered.
+   * What the close shows (design.md "Close"). OpeningFlow passes it. Without it
+   * no close is rendered.
    */
   close?: CloseProps;
-  /**
-   * The persona's "now" figures, built on the server (spec 15 R4.4). When set,
-   * the reveal reads these instead of GET /api/figures. Absent for a Live_Letter
-   * or Real_Letter, which keep the request.
-   */
-  personaNow?: FiguresResponseV1;
   /**
    * Forces the phone layout (true below 600 px) instead of reading the
    * viewport. Tests pass it, because static renders have no viewport. Omitted
@@ -214,11 +178,6 @@ export function Reveal(props: RevealProps) {
   if (!hasOfficialFigures) {
     return <RevealBody {...props} figures={null} />;
   }
-  if (props.personaNow !== undefined) {
-    // The persona's now figures come from the server: no request is made.
-    const figures: FiguresState = { status: "ready", figures: props.personaNow };
-    return <RevealBody {...props} figures={figures} />;
-  }
   return <RevealWithFigures {...props} />;
 }
 
@@ -232,15 +191,11 @@ function RevealWithFigures(props: RevealProps) {
 function RevealBody({
   opened,
   record,
-  testimony,
-  personaName,
   letterId,
   stage,
   onAdvance,
   onShowAll,
   seal,
-  variant = "persona",
-  letterKind = "persona",
   close,
   phone,
   heldSlot = null,
@@ -277,13 +232,7 @@ function RevealBody({
     onShowAll();
   }, [setLocalView, onShowAll]);
 
-  // The persona page's sound toggle sits in the marks column (design.md "Sound
-  // toggle placement"). CeremonyRoot renders its own toggle only in `region`
-  // mode, which the live pages use. So the persona marks hold their own sound
-  // state and pass it to the Seal_Break; live pages keep the inherited state.
-  // The sound state comes from above: on the persona page the Top_Bar toggle
-  // (SceneShell, through CeremonyRoot), on live pages CeremonyRoot's own toggle.
-  // spec 09 C4.4: the persona marks column no longer holds a toggle.
+  // The sound state comes from above: the Top_Bar toggle (SceneShell).
   const soundOn = useContext(SoundEnabledContext);
 
   // Report the seal-break's in-progress flag up to the local view so the
@@ -310,7 +259,7 @@ function RevealBody({
     nameByMetricId.set(metric.id, metric.display_name);
   }
   const answerByQuestionId = new Map(
-    (record?.answers ?? []).map((answer) => [answer.question_id, answer] as const),
+    record.answers.map((answer) => [answer.question_id, answer] as const),
   );
   const recordedScales = opened.payload.recall_questions.flatMap((question) => {
     const unit =
@@ -342,29 +291,19 @@ function RevealBody({
   // Author_Questions first (text), then the number questions with the metric
   // name, the Answer_Text and the unit, or "No answer". Text items come from the
   // sealed `text` questions in payload order (C9.3: the receipts lead with them).
-  // Text items come from the sealed `text` questions in payload order (C9.3:
-  // the receipts lead with them). On the Text_Persona walk they come from her
-  // testimony instead, each labelled with the Fictional_Label (spec 11 P1.7).
-  const textItems: AnswerListItem[] =
-    testimony !== undefined
-      ? testimony.map((entry) => ({
+  const textItems: AnswerListItem[] = opened.payload.recall_questions.flatMap(
+    (question) => {
+      if (question.answer_type !== "text") return [];
+      const answer = answerByQuestionId.get(question.id);
+      return [
+        {
           kind: "text" as const,
-          question: entry.question,
-          answer: entry.answer,
-          label: REVEAL_COPY.personaAnswerLabel,
-        }))
-      : opened.payload.recall_questions.flatMap((question) => {
-          if (question.answer_type !== "text") return [];
-          const answer = answerByQuestionId.get(question.id);
-          return [
-            {
-              kind: "text" as const,
-              question: question.text,
-              answer:
-                answer !== undefined && answer.kind === "text" ? answer.value : null,
-            },
-          ];
-        });
+          question: question.text,
+          answer: answer !== undefined && answer.kind === "text" ? answer.value : null,
+        },
+      ];
+    },
+  );
   const numberItems: AnswerListItem[] = opened.payload.recall_questions.flatMap(
     (question) => {
       if (question.answer_type !== "number") return [];
@@ -379,7 +318,6 @@ function RevealBody({
           name: nameByMetricId.get(question.metric_id) ?? unit,
           markValue,
           unit: displayUnitFor(unit),
-          sample: false,
         },
       ];
     },
@@ -482,20 +420,13 @@ function RevealBody({
                     the "Your testimony" heading, then the Answer_List at every
                     Evidence_Size (C6.10), then the Seal_Group. */}
                 <h2 className={styles.marksHeading}>
-                  {testimony !== undefined
-                    ? REVEAL_COPY.personaTestimonyTitle
-                    : REVEAL_COPY.stage1Title}
+                  {REVEAL_COPY.stage1Title}
                 </h2>
                 <AnswerList items={answerItems} />
                 {showSeal ? (
                   <div className={styles.marksBreak} data-fit="break">
                     <SealBreak
-                      patternKey={
-                        variant === "live"
-                          ? (letterId ?? personaName)
-                          : personaName
-                      }
-                      recorded={testimony === undefined}
+                      patternKey={letterId}
                       envelopeHash={opened.envelopeHash}
                       seal={seal ?? INERT_SEAL}
                       showAll={stage === 1}
@@ -515,54 +446,26 @@ function RevealBody({
   // question as written, then the reader's testimony beside the sealed answer
   // (no comment on the difference), then the letter, then the figures, the seal
   // line and the end card. Every string comes from copy.ts.
-  const isPersona = letterKind === "persona";
   const sealedDate = formatLetterDate(opened.header.sealedAt, {
     kind: "iana",
     timeZone: browserTimeZone(),
   });
-  // A persona's answers are dated "as of" the letter's written date. A live
-  // letter's answers are dated by the sealing day, in the reader's time zone.
-  const wroteDate = isPersona
-    ? opened.payload.written_as_of === undefined
-      ? ""
-      : formatCalendarDate(opened.payload.written_as_of)
-    : sealedDate;
-
   const textQuestions = opened.payload.recall_questions.filter(
     (question) => question.answer_type === "text",
   );
-  // The pairs need the stored record, or the persona walk's testimony.
-  const showQuestions =
-    textQuestions.length > 0 && (testimony !== undefined || record !== null);
-  const questionPairs = textQuestions.map((question, index) => (
+  const showQuestions = textQuestions.length > 0;
+  const questionPairs = textQuestions.map((question) => (
     <QuestionPair
       key={question.id}
       question={question.text}
-      questionLabel={
-        isPersona
-          ? REVEAL_COPY.receiptsAsWrittenPersona
-          : REVEAL_COPY.receiptsAsWritten
-      }
-      testimony={
-        testimony !== undefined
-          ? (testimony[index]?.answer ?? REVEAL_COPY.noAnswer)
-          : testimonyTextOf(record, question.id)
-      }
-      testimonyLabel={
-        isPersona
-          ? REVEAL_COPY.receiptsRememberedPersona
-          : REVEAL_COPY.receiptsRemembered
-      }
+      questionLabel={REVEAL_COPY.receiptsAsWritten}
+      testimony={testimonyTextOf(record, question.id)}
+      testimonyLabel={REVEAL_COPY.receiptsRemembered}
       sealedAnswer={sealedAnswerOf(question)}
-      sealedLabel={sealedLabelOf(isPersona, wroteDate)}
+      sealedLabel={REVEAL_COPY.receiptsWrote.replace("{date}", sealedDate)}
       noSealedAnswer={REVEAL_COPY.noSealedAnswer}
-      userContent={!isPersona}
     />
   ));
-  const questionsTitle = isPersona
-    ? REVEAL_COPY.receiptsQuestionsTitlePersona
-    : REVEAL_COPY.receiptsQuestionsTitle;
-
   // The seal line and the end card close the column: after the figures with
   // figures (stage 3), or after the letter with none (stage 2).
   const sealEndShown = figureCount === 0 ? stage >= 2 : stage >= 3;
@@ -574,13 +477,7 @@ function RevealBody({
     <LetterColumn
       split={split}
       still={jumpedToEnd}
-      paper={{
-        opened,
-        personaName,
-        variant,
-        letterId,
-        letterKind,
-      }}
+      paper={{ opened, letterId }}
     />
   );
 
@@ -612,7 +509,7 @@ function RevealBody({
                 className={receiptsStyles.questionsHeading}
                 data-author-testimony-heading=""
               >
-                {questionsTitle}
+                {REVEAL_COPY.receiptsQuestionsTitle}
               </h2>
               {questionPairs}
             </section>
@@ -620,13 +517,11 @@ function RevealBody({
 
           {letterColumn}
 
-          {stage >= 3 && figures !== null && record !== null ? (
+          {stage >= 3 && figures !== null ? (
             <FigureReceipt count={figureCount}>
               <FiguresThenNow
                 opened={opened}
                 record={record}
-                allowSamePeriod={variant === "live"}
-                letterKind={letterKind}
                 figures={figures}
                 primaryCard={!closeShown}
               />
@@ -640,29 +535,12 @@ function RevealBody({
 
           {sealEndShown ? (
             <div className={`${styles.stage} ${styles.fade}`}>
-              <SealLine
-                envelopeHash={opened.envelopeHash}
-                letterKind={letterKind}
-              />
+              <SealLine envelopeHash={opened.envelopeHash} />
               {/* Close (R12.9) shows once the figures have settled. FiguresFadeUp
                   reports `settled` when its clock ends or Skip ends it, so Close
                   never appears while the figures are still fading in. */}
               <EndCard>
-                {closeShown ? (
-                  <Close
-                    {...close}
-                    {...(close?.kind === "persona"
-                      ? { hasFigures: figureCount > 0 }
-                      : {})}
-                    {...(close?.kind === "live"
-                      ? {
-                          hasFigures: opened.payload.figures.some(
-                            (figure) => figure.kind !== "self-reported",
-                          ),
-                        }
-                      : {})}
-                  />
-                ) : null}
+                {closeShown ? <Close {...close} /> : null}
               </EndCard>
             </div>
           ) : null}

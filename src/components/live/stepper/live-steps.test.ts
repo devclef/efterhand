@@ -150,7 +150,6 @@ describe("stepForFlowPhase (issue #385)", () => {
       "openable",
       "awaiting_key",
       "unlocking",
-      "verifying",
     ];
     for (const tag of others) {
       expect(stepForFlowPhase(tag), tag).toBeNull();
@@ -410,7 +409,6 @@ describe("reduceStepper STAGE (issue #385)", () => {
     expect(canGoBack(state.step, state.sealed)).toBe(false);
   });
 });
-
 
 // Spec 19, Requirements 1.1, 1.4 and 8.1: the Real_Step_List and Real_Mode lookups.
 describe("Real_Mode step list (spec 19)", () => {

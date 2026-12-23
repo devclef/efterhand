@@ -10,7 +10,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import { CATALOGUE } from "@/lib/figures";
 import { PERSONAS } from "@/lib/personas";
 import { generateRecallQuestions } from "@/lib/recall";
@@ -23,7 +22,6 @@ type Payload = Pick<PayloadV1, "metrics" | "recall_questions">;
 /** The sealed-shape payload for one persona, from its real metrics and subjects. */
 function personaPayload(key: string): {
   payload: Payload;
-  writtenAsOf: string;
   metricCount: number;
 } {
   const persona = PERSONAS.find((p) => p.key === key);
@@ -47,7 +45,6 @@ function personaPayload(key: string): {
       metrics,
       recall_questions,
     } as unknown as Payload,
-    writtenAsOf: persona.written_as_of,
     metricCount: persona.metrics.length,
   };
 }
@@ -55,7 +52,6 @@ function personaPayload(key: string): {
 /** The first paint of the pager, showing the question at `index`. */
 function renderQuestion(
   payload: Payload,
-  writtenAsOf: string,
   index: number,
 ): string {
   return renderToStaticMarkup(
@@ -64,7 +60,6 @@ function renderQuestion(
       drafts: {},
       invalid: [],
       submitting: false,
-      writtenAsOf,
       initialIndex: index,
       onEdit: () => undefined,
       onToggleNoAnswer: () => undefined,
@@ -88,7 +83,7 @@ function attr(tag: string, name: string): string | null {
 describe.each(["us-maya", "eu-tomas"])(
   "recall field labelling for persona %s",
   (key) => {
-    const { payload, writtenAsOf, metricCount } = personaPayload(key);
+    const { payload, metricCount } = personaPayload(key);
 
     it("has one question for every recall subject of the letter", () => {
       expect(payload.recall_questions).toHaveLength(metricCount);
@@ -98,7 +93,7 @@ describe.each(["us-maya", "eu-tomas"])(
       const n = i + 1;
       const fieldId = `recall-q${n}`;
       const headingId = `recall-q${n}-title`;
-      const markup = renderQuestion(payload, writtenAsOf, i);
+      const markup = renderQuestion(payload, i);
       const tag = inputTag(markup, fieldId);
 
       describe(`question ${n}`, () => {
@@ -130,29 +125,3 @@ describe.each(["us-maya", "eu-tomas"])(
     });
   },
 );
-
-// Feature: spec 14 (T7): a persona keeps its "as of" counter. The written-on
-// form is for live and real letters only.
-describe.each(["us-maya", "eu-tomas"])(
-  "persona %s keeps the as-of counter (spec 14, T7)",
-  (key) => {
-    const { payload, writtenAsOf, metricCount } = personaPayload(key);
-    const asOf = formatCalendarDate(writtenAsOf);
-
-    it("shows Question n of N with the as-of date on the first question", () => {
-      const markup = renderQuestion(payload, writtenAsOf, 0);
-      expect(counterText(markup)).toBe(
-        `Question 1 of ${metricCount} · as of ${asOf}`,
-      );
-      expect(markup).not.toContain("you wrote this on");
-    });
-  },
-);
-
-/** The text of the question counter paragraph, with its markup removed. */
-function counterText(markup: string): string {
-  const match = /<p class="[^"]*" data-fit="counter"[^>]*>(.*?)<\/p>/.exec(
-    markup,
-  );
-  return (match?.[1] ?? "").replace(/<[^>]+>/g, "");
-}

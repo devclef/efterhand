@@ -661,11 +661,10 @@ function renderThenNow(payload: PayloadV1, record?: RecallRecordV1): string {
 }
 
 function figureLineMarkup(figure: Readonly<FigureV1>, role: "then" | "now"): string {
-  const displayRescale = DEMO_FIGURES.series.get(figure.metric_id)?.display_rescale;
   return renderToStaticMarkup(
     createElement(FigureRow, {
       role,
-      figure: receiptFigureOf(figure, role, "persona", displayRescale),
+      figure: receiptFigureOf(figure, role),
     }),
   );
 }

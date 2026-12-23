@@ -65,11 +65,7 @@ const RECORD: RecallRecordV2 = {
   ],
 };
 
-const PERSONA_CLOSE = {
-  kind: "persona" as const,
-  personaKey: "us-maya",
-  demo2On: false,
-};
+const CLOSE = { kind: "real" as const };
 
 function renderReveal(extra: Partial<RevealProps> = {}): string {
   return renderToStaticMarkup(
@@ -88,11 +84,11 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
             createElement(Reveal, {
               opened: OPENED,
               record: RECORD,
-              personaName: "Maya",
+              letterId: OPENED.letterId,
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: PERSONA_CLOSE,
+              close: CLOSE,
               phone: false,
               ...extra,
             }),
@@ -117,7 +113,7 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     useFiguresSpy.mockClear();
   });
 
-  it("renders one seal line for a persona letter, after the letter", () => {
+  it("renders one seal line, after the letter", () => {
     const html = renderReveal({ stage: 2 });
     expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
     expect(html.indexOf('data-seal-line=""')).toBeGreaterThan(
@@ -140,17 +136,10 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     );
   });
 
-  it("keeps the persona demo label inside the seal line", () => {
-    const row = sealRowHtml(renderReveal({ stage: 2 }));
-    expect(row).toContain(REVEAL_COPY.fingerprintDemo);
-  });
-
   it("shows the seal line on a live letter too", () => {
     const html = renderReveal({
       stage: 2,
-      letterKind: "live",
-      variant: "live",
-      close: { kind: "live", demo2On: true } as unknown as RevealProps["close"],
+      close: { kind: "live" },
     });
     expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
   });
@@ -177,8 +166,6 @@ describe("Reveal: a real letter has no tamper showpiece (issue #32)", () => {
   it.each([2, 3] as const)("renders no tamper control or result at stage %i", (stage) => {
     const html = renderReveal({
       stage,
-      letterKind: "real",
-      variant: "live",
       close: { kind: "real" },
     });
     // The receipts are really on the page, so the absence below means something.

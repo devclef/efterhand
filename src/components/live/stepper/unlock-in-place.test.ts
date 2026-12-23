@@ -27,7 +27,6 @@ describe("stepForFlowPhase (D5.4)", () => {
       "openable",
       "awaiting_key",
       "unlocking",
-      "verifying",
     ] as const) {
       expect(stepForFlowPhase(tag)).toBeNull();
     }

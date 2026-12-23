@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import { LetterBlock } from "./LetterBlock";
 import { MotionProvider } from "../motion";
 import { REVEAL_COPY, LIVE_COPY } from "@/components/reveal/copy";
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import type { Opened } from "@/components/reveal/opening-machine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
@@ -27,8 +26,6 @@ import type { PayloadV1 } from "@/lib/seal-format";
 
 const HERE = __dirname;
 const REVEAL_DIR = join(HERE, "..", "..", "reveal");
-
-const PERSONA_NAME = "Maya";
 
 function openedWith(letterText: string): Opened {
   const payload: PayloadV1 = {
@@ -88,7 +85,6 @@ function render(letterText: string, caption?: string): string {
       null,
       createElement(LetterBlock, {
         opened: openedWith(letterText),
-        personaName: PERSONA_NAME,
         caption:
           caption === undefined
             ? undefined
@@ -169,7 +165,7 @@ describe("Property 17: the letter is shown verbatim with nothing against it (R13
     const paper = /<article[^>]*>([\s\S]*?)<\/article>/.exec(html);
     expect(paper).not.toBeNull();
     // The paper's only child is the Letter_Text paragraph: no crease, no label.
-    expect(paper?.[1]).toMatch(/^<p class="[^"]*" data-letter-text="">A short letter\.<\/p>$/);
+    expect(paper?.[1]).toMatch(/^<p class="[^"]*" data-letter-text="" data-user-content="">A short letter\.<\/p>$/);
     expect(paper?.[1]).not.toContain("aria-hidden");
   });
 
@@ -189,16 +185,10 @@ describe("Property 17: the letter is shown verbatim with nothing against it (R13
     const heading = caption.search(
       new RegExp(`<h2[^>]*>${REVEAL_COPY.stage2Title}</h2>`),
     );
-    const disclosure = caption.indexOf(
-      REVEAL_COPY.letterDisclosure
-        .replace("{name}", PERSONA_NAME)
-        .replace("{writtenAsOf}", formatCalendarDate("2024-10-15")),
-    );
-    const sealed = caption.indexOf(REVEAL_COPY.sealedForThisDemo.split("{")[0]);
+    const sealed = caption.indexOf(LIVE_COPY.sealedOn.split("{")[0]);
     const slot = caption.indexOf("data-caption-slot");
     expect(heading).toBeGreaterThanOrEqual(0);
-    expect(disclosure).toBeGreaterThan(heading);
-    expect(sealed).toBeGreaterThan(disclosure);
+    expect(sealed).toBeGreaterThan(heading);
     expect(slot).toBeGreaterThan(sealed);
     // The letter text is not inside the caption.
     expect(caption).not.toContain("A short letter.");
@@ -244,7 +234,6 @@ describe("Property 17: the letter is shown verbatim with nothing against it (R13
     expect(css).toMatch(/\.caption > h2\s*\{[^}]*scroll-margin-top:\s*calc\(96px \+ 0\.75rem\)/);
   });
 
-
   it("keeps the letter as one text node with white-space: pre-wrap", () => {
     const revealCss = withoutComments(readFileSync(join(REVEAL_DIR, "reveal.module.css"), "utf8"));
     expect(blockOf(revealCss, "letter")).toMatch(/white-space:\s*pre-wrap/);
@@ -271,10 +260,6 @@ const BLOCK_STRINGS: Record<string, string> = {
   stage2Title: REVEAL_COPY.stage2Title,
   stage2Next: REVEAL_COPY.stage2Next,
   showAll: REVEAL_COPY.showAll,
-  writtenAsOfPrefix: REVEAL_COPY.writtenAsOfPrefix,
-  demoLetterLabel: REVEAL_COPY.demoLetterLabel,
-  sealedForThisDemo: REVEAL_COPY.sealedForThisDemo,
-  letterDisclosure: REVEAL_COPY.letterDisclosure,
   liveSealedOn: LIVE_COPY.sealedOn,
 };
 
@@ -295,34 +280,18 @@ describe("Property 23: strings for LetterBlock (copy checks)", () => {
     });
   }
 
-  it("renders the stage heading and the demo label as they are in copy", () => {
+  it("renders the stage heading and the seal line as they are in copy", () => {
     const html = render("Body.");
     expect(html).toContain(REVEAL_COPY.stage2Title);
     expect(html).toContain(
-      REVEAL_COPY.letterDisclosure
-        .replace("{name}", PERSONA_NAME)
-        .replace("{writtenAsOf}", formatCalendarDate("2024-10-15")),
+      LIVE_COPY.sealedOn.split("{")[0],
     );
   });
 });
 
 // --- The user-content marker on the Letter_Text paragraph (#300) -------------
 
-describe("the Letter_Text paragraph marker by letter kind", () => {
-  function renderKind(letterKind?: "persona" | "live" | "real"): string {
-    return renderToStaticMarkup(
-      createElement(
-        MotionProvider,
-        null,
-        createElement(LetterBlock, {
-          opened: openedWith("Dear me, the rent is due."),
-          personaName: PERSONA_NAME,
-          letterKind,
-        }),
-      ),
-    );
-  }
-
+describe("the Letter_Text paragraph marker", () => {
   /** The opening tag of the Letter_Text paragraph. */
   function letterTextTag(html: string): string {
     const match = /<p [^>]*data-letter-text=""[^>]*>/.exec(html);
@@ -330,19 +299,8 @@ describe("the Letter_Text paragraph marker by letter kind", () => {
     return match[0];
   }
 
-  it("marks a live letter's Letter_Text paragraph with data-user-content", () => {
-    expect(letterTextTag(renderKind("live"))).toContain('data-user-content=""');
+  it("marks the Letter_Text paragraph with data-user-content", () => {
+    expect(letterTextTag(render("Dear me, the rent is due."))).toContain('data-user-content=""');
   });
 
-  it("marks a real letter's Letter_Text paragraph with data-user-content", () => {
-    expect(letterTextTag(renderKind("real"))).toContain('data-user-content=""');
-  });
-
-  it("leaves data-user-content off a persona letter's Letter_Text paragraph", () => {
-    expect(letterTextTag(renderKind("persona"))).not.toContain("data-user-content");
-  });
-
-  it("treats a letter with no kind as a persona letter, so the marker is off", () => {
-    expect(letterTextTag(renderKind())).not.toContain("data-user-content");
-  });
 });

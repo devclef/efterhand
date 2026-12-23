@@ -15,9 +15,8 @@ import styles from "./reveal.module.css";
  * open must show nothing from the letter (data-integrity.md: "Nothing from it
  * is shown").
  *
- * The eight kinds map one to one onto a copy string:
- *   notPlaced          -> the demo letter has not been placed yet (404).
- *   letterNotFound     -> the live link matches no letter (404, live mode).
+ * The kinds map one to one onto a copy string:
+ *   letterNotFound     -> the live link matches no letter (404).
  *   unreachable        -> network, 5xx or malformed response.
  *   verificationFailed -> the sealed hash did not match.
  *   wrongKey           -> the demo key did not open the letter.
@@ -38,7 +37,6 @@ import styles from "./reveal.module.css";
 
 /** The error kinds this view can render, one per copy string. */
 export type FlowErrorKind =
-  | "notPlaced"
   | "letterNotFound"
   | "unreachable"
   | "verificationFailed"
@@ -50,7 +48,6 @@ export type FlowErrorKind =
 
 /** The message shown for each kind. */
 const MESSAGE: Record<FlowErrorKind, string> = {
-  notPlaced: REVEAL_COPY.notPlaced,
   letterNotFound: LIVE_COPY.letterNotFound,
   unreachable: REVEAL_COPY.unreachable,
   verificationFailed: REVEAL_COPY.verificationFailed,

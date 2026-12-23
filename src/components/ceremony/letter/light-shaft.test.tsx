@@ -101,7 +101,6 @@ function render(mode: Mode): string {
       null,
       createElement(LetterBlock, {
         opened: openedWith("A short letter."),
-        personaName: "Maya",
       }),
     ),
   );

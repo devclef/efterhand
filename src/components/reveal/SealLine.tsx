@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { formatFingerprint } from "@/lib/seal-format";
-import type { LetterKind } from "./FigureLine";
 import { REVEAL_COPY } from "./copy";
 import styles from "./receipts.module.css";
 import revealStyles from "./reveal.module.css";
@@ -17,8 +15,6 @@ import revealStyles from "./reveal.module.css";
 export type SealLineProps = {
   /** The verified envelope hash from `Opened.envelopeHash`. */
   envelopeHash: string;
-  /** The kind of opened letter. A persona shows the demo labels. */
-  letterKind: LetterKind;
 };
 
 /** Split the 16 space-separated groups into two lines of 8. */
@@ -27,11 +23,10 @@ function twoLines(fingerprint: string): [string, string] {
   return [groups.slice(0, 8).join(" "), groups.slice(8).join(" ")];
 }
 
-export function SealLine({ envelopeHash, letterKind }: SealLineProps) {
+export function SealLine({ envelopeHash }: SealLineProps) {
   const fingerprint = formatFingerprint(envelopeHash);
   if (fingerprint === null) return null;
   const [lineOne, lineTwo] = twoLines(fingerprint);
-  const isPersona = letterKind === "persona";
 
   return (
     <section className={styles.seal} data-seal-line="">
@@ -47,27 +42,9 @@ export function SealLine({ envelopeHash, letterKind }: SealLineProps) {
           <span className={revealStyles.fingerprintLine}>{lineOne}</span>
           <span className={revealStyles.fingerprintLine}>{lineTwo}</span>
         </p>
-        {isPersona ? (
-          <>
-            <p className={revealStyles.fingerprintStatement}>
-              <span className={revealStyles.fixtureLabel}>
-                {REVEAL_COPY.fingerprintDemo}
-              </span>
-            </p>
-            <p className={revealStyles.fingerprintStatement}>
-              <Link
-                href="/how-it-is-sealed"
-                className={revealStyles.fingerprintLink}
-              >
-                {REVEAL_COPY.fingerprintHowLink}
-              </Link>
-            </p>
-          </>
-        ) : (
-          <p className={revealStyles.fingerprintStatement}>
-            {REVEAL_COPY.fingerprintPassedCard}
-          </p>
-        )}
+        <p className={revealStyles.fingerprintStatement}>
+          {REVEAL_COPY.fingerprintPassedCard}
+        </p>
       </details>
     </section>
   );

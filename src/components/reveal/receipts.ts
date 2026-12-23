@@ -25,25 +25,14 @@ export function sealedAnswerOf(question: RecallQuestion): string | undefined {
  * No stored answer shows "No answer".
  */
 export function testimonyTextOf(
-  record: RecallRecordV1 | RecallRecordV2 | null,
+  record: RecallRecordV1 | RecallRecordV2,
   questionId: string,
 ): string {
-  const answer = record?.answers.find(
+  const answer = record.answers.find(
     (entry) => entry.question_id === questionId,
   );
   if (answer === undefined) return REVEAL_COPY.noAnswer;
   if (answer.kind === "text") return answer.value;
   if (answer.kind === "no_answer") return REVEAL_COPY.dontRemember;
   return REVEAL_COPY.noAnswer;
-}
-
-/**
- * The label above the sealed answer. A live letter dates it by the sealing day.
- * A persona dates it "as of" its written day, and has no sealing day to show, so
- * an undated persona letter gets the label without a date.
- */
-export function sealedLabelOf(persona: boolean, date: string): string {
-  if (!persona) return REVEAL_COPY.receiptsWrote.replace("{date}", date);
-  if (date === "") return REVEAL_COPY.receiptsWroteUndatedPersona;
-  return REVEAL_COPY.receiptsWrotePersona.replace("{date}", date);
 }

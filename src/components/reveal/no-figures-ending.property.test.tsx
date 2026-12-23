@@ -45,9 +45,9 @@ vi.mock("./figures-api", async (importOriginal) => {
   };
 });
 
-type Kind = "persona" | "live" | "real";
+type Kind = "live" | "real";
 
-const KINDS: readonly Kind[] = ["persona", "live", "real"];
+const KINDS: readonly Kind[] = ["live", "real"];
 
 const OPENED: Opened = {
   letterId: "letter-no-figures-property",
@@ -91,16 +91,7 @@ const kindArb = fc.constantFrom<Kind>(...KINDS);
 const stageArb = fc.constantFrom<2 | 3>(2, 3);
 
 function kindProps(kind: Kind): Partial<RevealProps> {
-  if (kind === "live") {
-    return { variant: "live", letterKind: "live", close: { kind: "live" } };
-  }
-  if (kind === "real") {
-    return { letterKind: "real", close: { kind: "real" } };
-  }
-  return {
-    letterKind: "persona",
-    close: { kind: "persona", personaKey: "us-maya", demo2On: false },
-  };
+  return { close: { kind } };
 }
 
 function renderReveal(kind: Kind, stage: 2 | 3): string {
@@ -120,7 +111,7 @@ function renderReveal(kind: Kind, stage: 2 | 3): string {
             createElement(Reveal, {
               opened: OPENED,
               record: RECORD,
-              personaName: "Maya",
+              letterId: OPENED.letterId,
               stage,
               onAdvance: () => {},
               onShowAll: () => {},

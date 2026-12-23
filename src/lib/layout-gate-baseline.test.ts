@@ -11,10 +11,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  pickSamples,
-  type PickQuestion,
-} from "../components/reveal/sample-pick";
 import { BLOCKERS_FORMAT, readBlockersFile } from "../../tools/qa/layout-scope.mjs";
 
 const REPO_ROOT = resolve(__dirname, "../..");
@@ -141,31 +137,8 @@ describe("layout gate baseline holds only layout debt", () => {
 });
 
 describe("pinned Sample_Candidate", () => {
-  const samples = readJson<Samples>(SAMPLES_PATH);
-  const seed = pinnedSampleSeed();
-
   it("is pinned to seed 1", () => {
-    expect(seed).toBe(1);
-  });
-
-  it("picks one of the four candidates for every persona figure at the pinned seed", () => {
-    for (const [personaKey, byMetric] of Object.entries(samples)) {
-      const metricIds = Object.keys(byMetric);
-      const questions = metricIds.map((metricId) => ({
-        id: `q-${personaKey}-${metricId}`,
-        answer_type: "number",
-        metric_id: metricId,
-      })) as unknown as PickQuestion[];
-
-      const picked = pickSamples(byMetric, questions, seed);
-
-      for (const metricId of metricIds) {
-        const candidates = byMetric[metricId];
-        expect(candidates, `${personaKey} ${metricId}`).toHaveLength(4);
-        const value = picked[`q-${personaKey}-${metricId}`];
-        expect(candidates, `${personaKey} ${metricId}`).toContain(value);
-      }
-    }
+    expect(pinnedSampleSeed()).toBe(1);
   });
 });
 

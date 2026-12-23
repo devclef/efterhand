@@ -200,7 +200,11 @@ const eventArb: fc.Arbitrary<FlowEvent> = fc.oneof(
     type: "SECRET_FORBIDDEN",
     opensAt: "2030-01-01T00:00:00.000Z",
   }),
-  fc.constant<FlowEvent>({ type: "SECRET_OK" }),
+  fc.constant<FlowEvent>({
+    type: "NEEDS_KEY",
+    unlock: { passkey: null, backup: true },
+  }),
+  fc.constant<FlowEvent>({ type: "UNLOCK" }),
   fc.constant<FlowEvent>({ type: "OPENED", opened: OPENED }),
   fc.constant<FlowEvent>({ type: "VERIFICATION_FAILED" }),
   ...OPEN_FAILED_KINDS.map((kind) =>
@@ -241,9 +245,9 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
           const next = reduce(prev, event);
 
           // R7.5 (spec 10 C1.2): recall is reached only from a successful open,
-          // the `OPENED` event from `verifying` (persona) or `unlocking` (live).
+          // the `OPENED` event from `unlocking`.
           if (next.tag === "recall" && prev.tag !== "recall") {
-            expect(["verifying", "unlocking"]).toContain(prev.tag);
+            expect(prev.tag).toBe("unlocking");
             expect(event.type).toBe("OPENED");
           }
 
@@ -337,7 +341,7 @@ const handlers = {
 };
 
 vi.mock("./useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
 }));
 
 // Imported after the mock is declared (vi.mock is hoisted).
@@ -346,7 +350,7 @@ import { OpeningFlow } from "./OpeningFlow";
 function render(state: FlowState): string {
   currentState = state;
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya" }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -383,7 +387,12 @@ const RENDER_CASES: RenderCase[] = [
     revealsFigures: false,
   },
   {
-    state: { tag: "verifying" },
+    state: {
+      tag: "unlocking",
+      envelope: {},
+      envelopeHash: "h",
+      unlock: { passkey: null, backup: true },
+    },
     revealsQuestion: false,
     revealsLetter: false,
     revealsFigures: false,

@@ -12,7 +12,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { showsHeldDates } from "@/components/reveal/held-envelope";
 import { formatLetterDate } from "@/components/ui/letter-date";
 import { CEREMONY_COPY } from "../copy";
 import { Envelope } from "../envelope/Envelope";
@@ -148,7 +147,7 @@ describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () 
         state: "closed",
         layout: "responsive",
         persona: { key: p.key, written_as_of: p.written_as_of, opens_at: p.opens_at, demo: true },
-        showDates: showsHeldDates("recall"),
+        showDates: false,
       }),
     );
     return `${top}${intro}${testify}${held}`;

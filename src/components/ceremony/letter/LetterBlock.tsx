@@ -3,8 +3,7 @@
 // Feature: 07-judge-journey (spec task 5, R13); spec 09 L6 (task 18, step 1)
 //
 // The letter stage (stage 2). The Caption_Block sits on the dark, in the sans,
-// above the paper. It holds the Stage heading, the Letter_Disclosure, the seal
-// line and the Seal_Verdict with its Fingerprint (`caption`). The paper is an
+// above the paper. It holds the Stage heading, the seal line and the Seal_Verdict with its Fingerprint (`caption`). The paper is an
 // `article` whose only child is the Letter_Text paragraph, so the letter reads
 // as something someone wrote.
 //
@@ -25,7 +24,6 @@ import {
   SealedLetterText,
   type SealedLetterProps,
 } from "@/components/reveal/SealedLetter";
-import type { LetterKind } from "@/components/reveal/FigureLine";
 
 import { CREASE_POSITIONS, EASE_STANDARD, UNFOLD_AT_MS, UNFOLD_MS } from "../constants";
 import { useMotion } from "../motion";
@@ -44,11 +42,6 @@ export type LetterBlockProps = SealedLetterProps & {
    * the Fingerprint (the Seal_Verdict and its control) here.
    */
   caption?: ReactNode;
-  /**
-   * The letter's kind. A `"live"` or `"real"` letter marks its Letter_Text
-   * paragraph with `data-user-content`; a `"persona"` letter does not.
-   */
-  letterKind?: LetterKind;
 };
 
 /** The paper's unfold: from a folded pose to flat, opacity 0 to 1. */
@@ -70,7 +63,7 @@ function creaseTop(share: number): string {
 const CREASE_SIDES = ["left", "right"] as const;
 
 export function LetterBlock(props: LetterBlockProps) {
-  const { still = false, caption, letterKind, ...letterProps } = props;
+  const { still = false, caption, ...letterProps } = props;
   const { mode } = useMotion();
   const sheetRef = useRef<HTMLDivElement>(null);
   const [stillAtMount] = useState(still);
@@ -133,7 +126,7 @@ export function LetterBlock(props: LetterBlockProps) {
         data-light="static"
       />
       <article className={styles.paper}>
-        <SealedLetterText opened={letterProps.opened} letterKind={letterKind} />
+        <SealedLetterText opened={letterProps.opened} />
       </article>
       {CREASE_POSITIONS.flatMap((share, index) =>
         CREASE_SIDES.map((side) => (
@@ -154,8 +147,6 @@ export function LetterBlock(props: LetterBlockProps) {
       <header className={styles.caption}>
         <SealedLetterCaption
           opened={letterProps.opened}
-          personaName={letterProps.personaName}
-          variant={letterProps.variant}
           letterId={letterProps.letterId}
         />
         {caption}

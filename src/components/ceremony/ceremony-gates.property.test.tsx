@@ -120,7 +120,6 @@ const FLOW_STATES: FlowState[] = [
   { tag: "loading" },
   { tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" },
   { tag: "openable", envelope: {}, envelopeHash: "h" },
-  { tag: "verifying" },
   { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] },
   {
     tag: "submitting",
@@ -166,7 +165,7 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
 }));
 
 // The motion mode is mocked so a static render can show `calm` and `light`.
@@ -199,7 +198,7 @@ import { CeremonyRoot, type CeremonyRootProps } from "./CeremonyRoot";
 // region's own Calm and Skip render. A Live_Letter uses `controls="host"`.
 function render(
   state: FlowState,
-  mode: "persona" | "live" | "region" = "persona",
+  mode: "live" | "region" = "live",
 ): string {
   currentState = state;
   if (mode === "region") {
@@ -212,7 +211,7 @@ function render(
     return renderToStaticMarkup(createElement(CeremonyRoot, props));
   }
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya", mode }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -325,8 +324,8 @@ describe("Property 19: every running sequence has a visible Skip (R6.3)", () => 
         (state, mode, running) => {
           currentMode = mode;
           sequenceRunning = running;
-          // The region keeps Skip inside itself with controls="region". Live mode
-          // (controls="host") and persona mode move Skip to the Top_Bar (spec 07,
+          // The region keeps Skip inside itself with controls="region". The
+          // opening flow (controls="host") leaves Skip to the Top_Bar (spec 07,
           // R8.3), which this file does not render.
           const html = render(state, "region");
           expect(

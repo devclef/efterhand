@@ -9,7 +9,7 @@ import { MotionProvider } from "@/components/ceremony/motion";
 import { SkipProvider } from "@/components/ceremony/skip";
 import { LiveRegionProvider } from "@/components/ceremony/LiveRegion";
 import { LocalViewProvider } from "@/components/ceremony/local-view";
-import type { Opened, TestimonyEntry } from "./opening-machine";
+import type { Opened } from "./opening-machine";
 import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
@@ -67,15 +67,8 @@ const RECORD: RecallRecordV2 = {
   answers: [{ question_id: "q-first", kind: "text", value: "The first answer." }],
 };
 
-const PERSONA_CLOSE = { kind: "persona" as const, personaKey: "us-maya", demo2On: false };
-const LIVE_CLOSE = { kind: "live" as const, demo2On: false };
-
-const PRIYA_TESTIMONY: readonly TestimonyEntry[] = [
-  {
-    question: "What was the first thing on your mind that autumn?",
-    answer: "The commute, mostly.",
-  },
-];
+const LIVE_CLOSE = { kind: "live" as const };
+const REAL_CLOSE = { kind: "real" as const };
 
 function renderReveal(extra: Partial<RevealProps>): string {
   return renderToStaticMarkup(
@@ -94,11 +87,11 @@ function renderReveal(extra: Partial<RevealProps>): string {
             createElement(Reveal, {
               opened: openedWith("2024-10-01T00:00:00.000Z"),
               record: RECORD,
-              personaName: "Maya",
+              letterId: "letter-phrase",
               stage: 1,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: PERSONA_CLOSE,
+              close: REAL_CLOSE,
               phone: false,
               ...extra,
             } as RevealProps),
@@ -146,31 +139,19 @@ describe("the reader's side on the reveal stages (spec 16, task 2)", () => {
   it("shows the Remembered_Phrase and no 'Your answer' on a live letter at every stage", () => {
     useFiguresSpy.mockClear();
     for (const stage of [1, 2, 3] as const) {
-      const html = renderReveal({ stage, close: LIVE_CLOSE, personaName: undefined });
+      const html = renderReveal({ stage, close: LIVE_CLOSE });
       expect(html, `stage ${stage}`).not.toContain(REVEAL_COPY.answerSpokenPrefix);
       expect(html, `stage ${stage}`).not.toContain("Your answer");
     }
-    const stage1 = renderReveal({ stage: 1, close: LIVE_CLOSE, personaName: undefined });
+    const stage1 = renderReveal({ stage: 1, close: LIVE_CLOSE });
     expect(stage1).toContain(REVEAL_COPY.stage1Title);
   });
 
-  it("shows no 'Your answer' on a persona letter at every stage", () => {
+  it("shows no 'Your answer' on a real letter at every stage", () => {
     for (const stage of [1, 2, 3] as const) {
       const html = renderReveal({ stage });
       expect(html, `stage ${stage}`).not.toContain("Your answer");
     }
   });
 
-  it("gives Priya 'She remembered · fictional' and no Remembered_Phrase at every stage", () => {
-    const priya = { testimony: PRIYA_TESTIMONY, personaName: "Priya" };
-    let receiptsSeen = false;
-    for (const stage of [1, 2, 3] as const) {
-      const html = renderReveal({ ...priya, stage });
-      expect(html, `stage ${stage}`).not.toContain(REVEAL_COPY.yourAnswer);
-      expect(html, `stage ${stage}`).not.toContain(REVEAL_COPY.stage1Title);
-      expect(html, `stage ${stage}`).not.toContain("Your answer");
-      if (html.includes(REVEAL_COPY.receiptsRememberedPersona)) receiptsSeen = true;
-    }
-    expect(receiptsSeen).toBe(true);
-  });
 });

@@ -23,7 +23,6 @@ import { UI_COPY } from "@/components/ui/copy";
  */
 
 const ALL_KINDS: FlowErrorKind[] = [
-  "notPlaced",
   "letterNotFound",
   "unreachable",
   "verificationFailed",
@@ -36,7 +35,6 @@ const ALL_KINDS: FlowErrorKind[] = [
 
 /** The copy each kind must render. */
 const MESSAGE: Record<FlowErrorKind, string> = {
-  notPlaced: REVEAL_COPY.notPlaced,
   letterNotFound: LIVE_COPY.letterNotFound,
   unreachable: REVEAL_COPY.unreachable,
   verificationFailed: REVEAL_COPY.verificationFailed,

@@ -1,7 +1,6 @@
 // Test helper: renders the recalled answers of a record through AnswerList,
 // the component the reveal uses for "Your testimony". It maps number answers
-// the same way Reveal.tsx does (metric name, unit, the stored value and the
-// Kept_Sample flag), so the tests read the markup the judge sees.
+// the same way Reveal.tsx does (metric name, unit and the stored value), so the tests read the markup the judge sees.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,7 +9,6 @@ import { displayUnitFor } from "@/components/ceremony/recall/unit-ranges";
 import type { RecallRecordV1, RecallRecordV2 } from "@/lib/recall";
 
 import { AnswerList, type AnswerListItem } from "./AnswerList";
-import { isKeptSample } from "./kept-sample";
 import type { Opened } from "./opening-machine";
 
 export function recallAnswerItems(
@@ -40,7 +38,6 @@ export function recallAnswerItems(
             ? answer.value
             : undefined,
         unit: displayUnitFor(unit),
-        sample: isKeptSample(answer),
       },
     ];
   });

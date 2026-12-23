@@ -6,7 +6,7 @@ import { EndCard } from "./EndCard";
 import { QuestionPair } from "./QuestionPair";
 import { SealLine } from "./SealLine";
 import { REVEAL_COPY } from "./copy";
-import { sealedAnswerOf, sealedLabelOf, testimonyTextOf } from "./receipts";
+import { sealedAnswerOf, testimonyTextOf } from "./receipts";
 import type { RecallQuestion } from "./opening-machine";
 
 /** Static markup escapes the apostrophe in "I don't remember". */
@@ -64,30 +64,9 @@ describe("testimonyTextOf (spec 15 R12.2, Decision 6)", () => {
     expect(testimonyTextOf(record, "a1")).toBe(REVEAL_COPY.dontRemember);
   });
 
-  it("shows No answer when nothing was stored, or there is no record", () => {
-    expect(testimonyTextOf(null, "a1")).toBe(REVEAL_COPY.noAnswer);
+  it("shows No answer when nothing was stored", () => {
     expect(testimonyTextOf({ version: 2 as const, answers: [] }, "a1")).toBe(
       REVEAL_COPY.noAnswer,
-    );
-  });
-});
-
-describe("sealedLabelOf (spec 15 R12.2, R12.7)", () => {
-  it("dates a live letter's answer by the sealing day", () => {
-    expect(sealedLabelOf(false, "19 November 2026")).toBe(
-      "You wrote, 19 November 2026",
-    );
-  });
-
-  it("dates a persona's answer as of its written day", () => {
-    expect(sealedLabelOf(true, "12 May 2024")).toBe(
-      "She wrote, as of 12 May 2024",
-    );
-  });
-
-  it("never claims a persona was sealed on a day when the letter has no written day", () => {
-    expect(sealedLabelOf(true, "")).toBe(
-      REVEAL_COPY.receiptsWroteUndatedPersona,
     );
   });
 });
@@ -121,13 +100,9 @@ describe("QuestionPair (spec 15 R12.2, R12.3)", () => {
     expect(html).not.toContain(base.sealedAnswer);
   });
 
-  it("marks a live letter's words as user content, and a persona's words as not", () => {
-    const live = renderToStaticMarkup(createElement(QuestionPair, base));
-    const persona = renderToStaticMarkup(
-      createElement(QuestionPair, { ...base, userContent: false }),
-    );
-    expect(live).toContain('data-user-content=""');
-    expect(persona).not.toContain("data-user-content");
+  it("marks the reader's words as user content", () => {
+    const html = renderToStaticMarkup(createElement(QuestionPair, base));
+    expect(html).toContain('data-user-content=""');
   });
 
   it("shows I don't remember in the testimony slot, with the same words", () => {
@@ -149,7 +124,7 @@ describe("QuestionPair (spec 15 R12.2, R12.3)", () => {
 describe("SealLine (spec 15 R12.6)", () => {
   it("reads the intact line, with the fingerprint behind a disclosure", () => {
     const html = renderToStaticMarkup(
-      createElement(SealLine, { envelopeHash: HASH, letterKind: "live" }),
+      createElement(SealLine, { envelopeHash: HASH }),
     );
     expect(html).toContain(REVEAL_COPY.sealIntact);
     expect(html).toContain("<summary>");
@@ -160,7 +135,6 @@ describe("SealLine (spec 15 R12.6)", () => {
     const html = renderToStaticMarkup(
       createElement(SealLine, {
         envelopeHash: "not-a-hash",
-        letterKind: "live",
       }),
     );
     expect(html).toBe("");

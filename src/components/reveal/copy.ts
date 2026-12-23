@@ -41,12 +41,7 @@ export const REVEAL_COPY = {
   /** Body for the still-sealed state. `{date}` is the opening date. */
   sealedBody: "This letter is still sealed. It opens on {date}.",
 
-  /**
-   * The countdown line in the still-sealed state. `{days}`, `{hours}` and
-   * `{minutes}` are filled in from the time remaining.
-   */
-  sealedRemaining:
-    "Time remaining: {days} days, {hours} hours and {minutes} minutes.",
+  /** The countdown line in the still-sealed state, filled in from the time remaining. */
   sealedRemainingSeconds:
     "Time remaining: {minutes} minutes and {seconds} seconds.",
 
@@ -86,14 +81,7 @@ export const REVEAL_COPY = {
    */
   personaAnswerLabel: "Her answer (fictional)",
 
-  /** The testimony heading for the Text_Persona: her questions, not the judge's. */
-  personaTestimonyTitle: "Her questions to herself",
-
   // --- Errors ---
-
-  /** The letter record has not been placed yet (404). */
-  notPlaced:
-    "This demo letter hasn't been placed yet. Try again later, or go back to the home page.",
 
   /** The letter could not be reached (network, 5xx, other 4xx). */
   unreachable:
@@ -131,9 +119,6 @@ export const REVEAL_COPY = {
   /** Heading for the recall step. */
   recallTitle: "Before you read it",
 
-  /** Intro for the recall step. It holds no date (spec 16, Requirement 13). */
-  recallIntro: "Before you read it, say what you remember about that time.",
-
   /** Hint under the recall intro. */
   recallHint: "Answer from memory. You can mark any question as no answer.",
 
@@ -145,12 +130,6 @@ export const REVEAL_COPY = {
    * is the number of recall questions in the payload.
    */
   questionCounter: "Question {n} of {total}",
-
-  /**
-   * The as-of part of the counter on a persona letter (R11.5). `{date}` is the
-   * written-as-of date in the spec 03 R6.3 format. It sits in a nowrap span.
-   */
-  questionCounterAsOf: "as of {date}",
 
   /**
    * The sealed-on part of a figure question's counter on a live or real letter
@@ -189,7 +168,7 @@ export const REVEAL_COPY = {
    */
   askedAsOf: "As of {date} you asked yourself:",
 
-  /** The separator between the counter and its as-of part (R11.5). */
+  /** The separator between the counter and its date part (R11.5). */
   questionCounterSeparator: " · ",
 
   /** Moves to the next question. Shown on every question but the last (R11.5). */
@@ -247,18 +226,6 @@ export const REVEAL_COPY = {
   answerSpokenPrefix: "Your answer",
 
   /**
-   * The note under a field that holds its Sample_Answer (spec 10 C5.5). The
-   * field counts as answered, and the judge can change or clear it.
-   */
-  sampleNote: "A sample answer is filled in. Change it if you remember differently.",
-
-  /**
-   * The label after a submitted answer that is a Kept_Sample (spec 10 C5.8).
-   * It sits in the row's text colour and appears nowhere else.
-   */
-  sampleLabel: "· sample answer",
-
-  /**
    * The control that reveals every hidden stage at once, in order. Shown
    * alongside the next-stage button while a stage is still hidden (R9.4).
    */
@@ -273,30 +240,6 @@ export const REVEAL_COPY = {
 
   /** Heading for stage 2 of the reveal: what was written then. */
   stage2Title: "What was written then",
-
-  /**
-   * The one-line disclosure at a persona letter (C6.1, C6.3): the persona is
-   * fictional and the letter was written as of its date. `{name}` is the
-   * persona's name; `{writtenAsOf}` is the written-as-of date.
-   */
-  letterDisclosure:
-    "{name} is fictional. This letter was written as of {writtenAsOf}.",
-
-  /** The "written as of" line. `{date}` is the payload's written-as-of date. */
-  writtenAsOfPrefix: "Written as of {date}",
-
-  /**
-   * The always-shown demo letter label (R10.3). `{name}` is the persona's
-   * display name.
-   */
-  demoLetterLabel:
-    "A demo letter. {name} is fictional, and this letter was prepared later than its written as of date.",
-
-  /**
-   * The seal line at a persona letter (C6.3), in the Caption_Block. `{sealedAt}`
-   * is the header's seal date, the only date that says when the demo was sealed.
-   */
-  sealedForThisDemo: "Sealed later, for this demo, on {sealedAt}.",
 
   /** The control that advances from the letter to the figures (R9.4). */
   stage2Next: "See the receipts",
@@ -316,23 +259,8 @@ export const REVEAL_COPY = {
   fingerprintPassedCard:
     "Compare it with the fingerprint printed on your letter card.",
 
-  /**
-   * The label shown after `fingerprintPassed` on a persona letter (R14.8). A
-   * persona letter has no card, so no card wording is shown next to it.
-   */
-  fingerprintDemo: "demo letter",
-
-  /**
-   * The verdict shown first at a persona letter once its hash check has passed
-   * (C6.4). It replaces `fingerprintPassed` on that path.
-   */
-  sealVerdict: "The seal is intact. This is exactly the text that was sealed.",
-
-  /** The summary of the closed disclosure that holds a persona's Fingerprint (C6.4). */
+  /** The summary of the closed disclosure that holds the Fingerprint (C6.4). */
   fingerprintShow: "Show the fingerprint",
-
-  /** The link from a persona's Fingerprint to the How_Page (C6.4). */
-  fingerprintHowLink: "How the seal is checked",
 
   // --- Reveal, stage 3: the figures then and now ---
 
@@ -344,32 +272,17 @@ export const REVEAL_COPY = {
   /** Heading above the question pairs, for a live letter (the reader's own). */
   receiptsQuestionsTitle: "Your questions",
 
-  /** Heading above the question pairs, for a persona letter (fictional). */
-  receiptsQuestionsTitlePersona: "Her questions",
-
   /** Label on the question as it was sealed, for a live letter. */
   receiptsAsWritten: "Your question, as you wrote it",
-
-  /** Label on the question as it was sealed, for a persona letter. */
-  receiptsAsWrittenPersona: "Her question, as she wrote it",
 
   /** Label on the reader's testimony, for a live letter. */
   receiptsRemembered: "You remembered, just now",
 
-  /** Label on a persona's recollection. It carries the fictional label. */
-  receiptsRememberedPersona: "She remembered · fictional",
-
   /** Label on the sealed answer, for a live letter. {date} is the sealing day. */
   receiptsWrote: "You wrote, {date}",
 
-  /** Label on the sealed answer, for a persona letter. {date} is its written-as-of day. */
-  receiptsWrotePersona: "She wrote, as of {date}",
-
   /** Shown in place of the sealed answer on a version 1 letter (no sealed answer). */
   noSealedAnswer: "No answer was sealed with this question.",
-
-  /** Label on a persona's sealed answer when the letter has no written-as-of day. */
-  receiptsWroteUndatedPersona: "She wrote",
 
   /** Label on the then figure. */
   then: "Then",
@@ -386,12 +299,6 @@ export const REVEAL_COPY = {
 
   /** The "fixture data" label on a fixture figure or change line (R13.4). */
   labelFixtureData: "fixture data",
-
-  /**
-   * The historical-record label on a non-fixture then figure in a persona
-   * letter (R13.1). `{date}` is the retrieved date in UTC.
-   */
-  labelHistoricalRecord: "historical record, retrieved {date}",
 
   /**
    * The then label on a non-fixture official figure in a Live_Letter or
@@ -503,13 +410,6 @@ export const REVEAL_COPY = {
    */
   fallbackNote:
     "Revenant hasn't fetched a newer figure yet. This one was retrieved {date}.",
-
-  /**
-   * The one line on a Single_Figure_View card (spec 12 Z2.2): the sealed figure
-   * and the figure now are the same record, so there is nothing to compare.
-   */
-  nothingToCompare:
-    "This is the same record as the one you sealed, so there is nothing to compare yet.",
 
   /**
    * The Same_Period_Line on a live or real letter whose sealed period is a day

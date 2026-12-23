@@ -46,8 +46,8 @@ function props(withFormula: boolean): ReceiptCardProps {
     name: "Regular gasoline",
     region: THEN.region,
     unit: THEN.unit,
-    then: receiptFigureOf(THEN, "then", "persona"),
-    now: receiptFigureOf(NOW, "now", "persona"),
+    then: receiptFigureOf(THEN, "then"),
+    now: receiptFigureOf(NOW, "now"),
     change: createElement(ChangeLine, {
       changeText: formatChange(change, THEN.region),
       then: THEN,

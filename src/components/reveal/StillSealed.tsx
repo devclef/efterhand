@@ -18,10 +18,8 @@ import styles from "./reveal.module.css";
  * time remaining, in Revenant's voice (tone.md: "an envelope on a mantelpiece").
  *
  * The opening instant (`opensAt`) is a UTC `Z` string from the server. The
- * displayed date comes from the one letter-date module in the letter's own zone
- * (spec 08 R15.1): a persona countdown shows the date in UTC; a live letter
- * (the `precise` countdown) shows it in the browser's own zone, the zone it was
- * sealed in. Either way the date reads the same for every viewer in that zone.
+ * displayed date comes from the one letter-date module in the browser's own zone,
+ * the zone the letter was sealed in (spec 08 R15.1).
  *
  * The countdown is a DISPLAY-ONLY convenience driven by the browser clock. The
  * client clock never decides whether the letter may open (crypto.md: "The
@@ -34,23 +32,6 @@ import styles from "./reveal.module.css";
  * payload field -- it has none.
  */
 
-/** The parts of the time remaining the countdown line shows. */
-type Remaining = { days: number; hours: number; minutes: number };
-
-/**
- * Whole days, hours and minutes between `now` and `opensAt`, clamped at zero.
- * Pure: no clock access, so it is deterministic for a given pair of instants.
- */
-function remainingFrom(opensAtMs: number, nowMs: number): Remaining {
-  const ms = Math.max(0, opensAtMs - nowMs);
-  const totalMinutes = Math.floor(ms / 60000);
-  return {
-    days: Math.floor(totalMinutes / (60 * 24)),
-    hours: Math.floor((totalMinutes % (60 * 24)) / 60),
-    minutes: totalMinutes % 60,
-  };
-}
-
 /**
  * Whole seconds between `now` and `opensAt`, clamped at zero, rounded up so the
  * countdown never shows zero before the instant. Same rule as `remainingSeconds`
@@ -61,7 +42,7 @@ function remainingSecondsFrom(opensAtMs: number, nowMs: number): number {
 }
 
 /**
- * The precise countdown line for a live letter: minutes and seconds left. Pure,
+ * The countdown line: minutes and seconds left. Pure,
  * so the formatting is testable without a clock.
  */
 export function preciseRemainingText(opensAtMs: number, nowMs: number): string {
@@ -77,11 +58,6 @@ export type StillSealedProps = {
   /** Dispatches `START` to retry once the countdown reaches zero. */
   onRetry: () => void;
   /**
-   * Live letters only. Ticks every second and shows minutes and seconds, not
-   * days and hours. Absent, the view is the persona countdown, unchanged.
-   */
-  precise?: boolean;
-  /**
    * Called once when the countdown moves from above zero to zero while this
    * view is mounted. Not called when the view mounts already at zero. The
    * Letter_Page uses it for its single automatic re-check (R17.4).
@@ -92,7 +68,6 @@ export type StillSealedProps = {
 export function StillSealed({
   opensAt,
   onRetry,
-  precise = false,
   onZero,
 }: StillSealedProps) {
   const opensAtMs = new Date(opensAt).getTime();
@@ -115,33 +90,25 @@ export function StillSealed({
     const tick = () => {
       const now = Date.now();
       setNowMs(now);
-      if (precise && startedAbove && !zeroSent && now >= opensAtMs) {
+      if (startedAbove && !zeroSent && now >= opensAtMs) {
         zeroSent = true;
         clearInterval(timer);
         onZeroRef.current?.();
       }
     };
-    const timer = setInterval(tick, precise ? 1000 : 60000);
+    const timer = setInterval(tick, 1000);
     tick();
     return () => clearInterval(timer);
-  }, [opensAtMs, precise]);
+  }, [opensAtMs]);
 
-  const remaining = remainingFrom(opensAtMs, nowMs);
   const atZero = nowMs >= opensAtMs;
 
-  // A persona countdown shows the opening date in UTC; a live letter (precise)
-  // shows it in the browser's own zone, the zone it was sealed in (R15.1).
-  const zone: LetterZone = precise
-    ? letterZoneFor("live", opensAt, browserTimeZone())
-    : { kind: "utc" };
+  // The opening date reads in the browser's own zone, the zone it was sealed in
+  // (R15.1).
+  const zone: LetterZone = letterZoneFor("live", opensAt, browserTimeZone());
   const dateText = formatLetterDate(opensAt, zone);
   const bodyText = REVEAL_COPY.sealedBody.replace("{date}", dateText);
-  const remainingText = precise
-    ? preciseRemainingText(opensAtMs, nowMs)
-    : REVEAL_COPY.sealedRemaining
-        .replace("{days}", String(remaining.days))
-        .replace("{hours}", String(remaining.hours))
-        .replace("{minutes}", String(remaining.minutes));
+  const remainingText = preciseRemainingText(opensAtMs, nowMs);
 
   return (
     <section className={`${paper.paper} ${styles.sealed}`} data-paper="">

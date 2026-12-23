@@ -102,7 +102,7 @@ describe("letterShape", () => {
   it("is false for both values before recall", () => {
     const before: FlowState[] = [
       { tag: "loading" },
-      { tag: "verifying" },
+      { tag: "openable", envelope: {}, envelopeHash: "h" },
       { tag: "not_placed" },
     ];
     for (const state of before) {
