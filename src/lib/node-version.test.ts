@@ -56,10 +56,12 @@ describe('pinned Node version', () => {
     expect(pkg.engines?.node).not.toBe('');
   });
 
-  it('engines.node accepts the latest Node 22 and Node 24 lines', () => {
+  // ESLint 10 needs Node ^20.19 || ^22.13 || >=24, so the floor is 22.13.
+  it('engines.node accepts Node 22.13+ and Node 24+', () => {
     const range = pkg.engines!.node!;
-    expect(satisfies('22.12.0', range)).toBe(true);
+    expect(satisfies('22.13.0', range)).toBe(true);
     expect(satisfies('24.0.0', range)).toBe(true);
+    expect(satisfies('22.12.0', range)).toBe(false);
     expect(satisfies('22.11.0', range)).toBe(false);
     expect(satisfies('20.19.0', range)).toBe(false);
   });
