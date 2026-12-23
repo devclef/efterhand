@@ -38,8 +38,9 @@ export function stripFragment(win: Pick<Window, "history" | "location">): void {
  * Returns the key text, or null when the URL has no key. The fragment is
  * removed only when it held a key, so other fragments are left alone.
  *
- * `LiveLetter` calls this once, in its mount effect, before it renders the
- * opening flow.
+ * `LiveLetter` calls this in its mount effect, before it renders the opening
+ * flow. A second call returns null, because the first one removed the fragment.
+ * React Strict Mode runs that effect twice, so the caller keeps the first key.
  */
 export function takeBackupKeyFromLocation(
   win: Pick<Window, "history" | "location">,

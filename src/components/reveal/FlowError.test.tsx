@@ -94,13 +94,48 @@ describe("FlowError markup", () => {
       const html = render(kind);
       expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
       expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
-      expect(html).not.toContain('href="/demo');
     }
   });
 
-  it("names no example letter in any message", () => {
+  it("has no demo link and no demo wording in any kind", () => {
     for (const kind of ALL_KINDS) {
-      expect(MESSAGE[kind]).not.toContain("demo letters");
+      const html = render(kind);
+      expect(html, `${kind} must not link to a demo`).not.toMatch(
+        /href="[^"]*\/demo/i,
+      );
+      expect(html, `${kind} must not mention a demo`).not.toMatch(/\bdemo\b/i);
+    }
+  });
+
+  it("wrongKey says the key is the likely cause and names both ways in", () => {
+    const html = render("wrongKey");
+    expect(html).toContain("The likely cause is the key, not a change to the letter");
+    expect(html).toMatch(/\bpasskey\b/i);
+    expect(html).toMatch(/\bbackup key\b/i);
+    expect(html).not.toMatch(/may have changed/i);
+  });
+
+  it("tampered and verificationFailed say the contents may have changed and suggest no other key", () => {
+    for (const kind of ["tampered", "verificationFailed"] as const) {
+      const html = render(kind);
+      expect(html, kind).toMatch(/may have changed since sealing/i);
+      expect(html, kind).toMatch(/nothing from (it|them) is shown/i);
+      expect(html, kind).not.toMatch(
+        /wrong key|passkey|backup key|(another|other|different|new) key/i,
+      );
+    }
+  });
+
+  it("tampered says the key was accepted; verificationFailed says none was used", () => {
+    expect(render("tampered")).toContain("The key was accepted");
+    expect(render("verificationFailed")).toContain("before any key was used");
+  });
+
+  it("tells the reader to reload in every kind that has no retry button", () => {
+    for (const kind of ALL_KINDS) {
+      // A link that matches no letter is fixed by checking the link.
+      if (kind === "unreachable" || kind === "letterNotFound") continue;
+      expect(render(kind), kind).toContain("Reload the page");
     }
   });
 

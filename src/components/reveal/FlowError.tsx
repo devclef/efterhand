@@ -9,8 +9,8 @@ import styles from "./reveal.module.css";
 
 /**
  * The error view for every Opening_Flow failure state (design.md Error
- * Handling). It renders distinct copy per `kind` and, where the failure is
- * recoverable, a control to act on it. It renders NO sealed payload field: a
+ * Handling). It renders distinct copy per `kind`, which says what happened and
+ * what the reader can do next. It renders NO sealed payload field: a
  * failed open carries no contents, and even a `tampered`/`verificationFailed`
  * open must show nothing from the letter (data-integrity.md: "Nothing from it
  * is shown").
@@ -22,14 +22,15 @@ import styles from "./reveal.module.css";
  *   wrongKey           -> the key did not open the letter.
  *   tampered           -> the decrypted contents did not match their seal.
  *   unsupportedFormat  -> a `format_version` this build can't read.
- *   invalidPayload     -> the letter opened but its contents are malformed.
- *   invalidInput       -> the letter's record is incomplete.
+ *   invalidPayload     -> the envelope or the decrypted contents are malformed.
+ *   invalidInput       -> something the opening needs is missing or incomplete.
  *
  * Retry vs back:
  *   - `unreachable` is transient, so it offers "Try again" (dispatches `START`,
  *     which the reducer accepts in the `unreachable` state) alongside the links.
- *   - every other kind is terminal, so only the links are shown: the home page,
- *     which the copy for each names, and /seal.
+ *   - every other kind is terminal in the reducer, so a retry button would do
+ *     nothing. The copy names the next step instead (most often a page reload),
+ *     and only the links to the home page and /seal are shown.
  *
  * Every string comes from copy.ts here or the live and ui copy; no inline
  * literal lives in this component (R15.1).
