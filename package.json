@@ -43,7 +43,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-config-next": "15.5.28",
     "playwright-core": "1.64.0-alpha-1790635538000",
     "typescript": "5.9.3",
