@@ -1,43 +1,17 @@
-// Render tests for the Testify_Context: the persona variant with the notice,
-// the \"A letter from\" line, the two dates and the seal line; the letter variant
-// with the seal line only; and the CSS that makes it short lines, not a card,
-// below 600 px.
+// Render tests for the Testify_Context: it shows the seal line only. The CSS
+// tests check that it is short lines, not a card, below 600 px.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { formatLetterDate } from "@/components/ui/letter-date";
-import { CEREMONY_COPY } from "../copy";
-import { Envelope } from "../envelope/Envelope";
-import { PersonaIntro } from "./PersonaIntro";
-import { TopBar } from "../scene/TopBar";
-import { TestifyContext, type TestifyContextProps } from "./TestifyContext";
+import { TestifyContext } from "./TestifyContext";
 
-// TopBar reads the motion and skip contexts. The count test renders the static
-// markup only, so the hooks return fixed values here (as scene-shell.test does).
-vi.mock("../motion", () => ({
-  useMotion: () => ({ mode: "full", setCalm: vi.fn() }),
-  MotionProvider: ({ children }: { children: React.ReactNode }) => children,
-}));
-
-vi.mock("../skip", () => ({
-  useSequence: () => ({ hasActive: false, register: () => () => {}, skipAll: vi.fn() }),
-  SkipProvider: ({ children }: { children: React.ReactNode }) => children,
-}));
-
-const persona: TestifyContextProps = {
-  kind: "persona",
-  personaName: "Maya",
-  writtenAsOf: "2024-05-12",
-  opensAt: "2024-11-05T00:00:00.000Z",
-};
-
-function render(props: TestifyContextProps): string {
-  return renderToStaticMarkup(createElement(TestifyContext, props));
+function render(): string {
+  return renderToStaticMarkup(createElement(TestifyContext));
 }
 
 const css = readFileSync(resolve(__dirname, "intro.module.css"), "utf8");
@@ -47,154 +21,15 @@ const testifyCss = css.slice(css.indexOf("/* The Testify_Context"));
 const desktopRules = testifyCss.split("@media (max-width: 599.98px)")[0];
 const phoneRules = testifyCss.split("@media (max-width: 599.98px)")[1] ?? "";
 
-describe("TestifyContext: persona letter", () => {
-  it("is marked with data-testify-context", () => {
-    expect(render(persona)).toContain("data-testify-context");
-  });
-
-  it("shows the A letter from line and no notice", () => {
-    const html = render(persona);
-    expect(html).not.toContain("is fictional");
-    expect(html).toContain(REVEAL_COPY.contextFrom.replace("{name}", "Maya"));
-  });
-
-  it("shows the opening date on the dates line and no written-as-of line", () => {
-    const html = render(persona);
-    expect(html).toContain("Opens 5 November 2024");
-    expect(html).not.toContain("Written as of");
-  });
-
-  it("ends with the seal-verified statement", () => {
-    const html = render(persona);
-    expect(html).toContain(REVEAL_COPY.sealIntact);
-    expect(html.indexOf(REVEAL_COPY.sealIntact)).toBeGreaterThan(html.indexOf("Opens 5 November"));
-  });
-
-  it("shows no event name and no link", () => {
-    const html = render(persona);
-    expect(html).not.toContain("election");
-    expect(html).not.toContain("<a ");
-  });
-});
-
-describe("TestifyContext: Memory_Line (spec 10 C4.2)", () => {
-  it("shows the Memory_Line with the written-as-of month in en-GB, exactly", () => {
-    const html = render(persona);
-    expect(html).toContain(
-      "You lived through May 2024 too. Answer from your own memory of it.",
-    );
-  });
-
-  it("puts the Memory_Line after the seal-verified statement, directly above the first question", () => {
-    const html = render(persona);
-    expect(html.indexOf("You lived through May 2024")).toBeGreaterThan(
-      html.indexOf(REVEAL_COPY.sealIntact),
-    );
-  });
-
-  it("is not shown on a Live_Letter or Real_Letter", () => {
-    expect(render({ kind: "letter" })).not.toContain("You lived through");
-  });
-
-  it("is a plain line, not a card, and joins the phone size rule", () => {
-    expect(desktopRules).toMatch(/\.testifyMemory \{[^}]*font-size: 0\.9rem/);
-    expect(phoneRules).toMatch(/\.testifyNotice,[\s\S]*\.testifyMemory[\s\S]*font-size: 0\.9375rem/);
-  });
-});
-
-describe("TestifyContext: the recall items appear once (spec 11 P3.5)", () => {
-  type TestLetter = {
-    key: string;
-    display_name: string;
-    intro_line: string;
-    written_as_of: string;
-    opens_at: string;
-    metrics: unknown[];
-  };
-  // Made-up letters, for this test only.
-  const testLetters: TestLetter[] = [
-    {
-      key: "test-one",
-      display_name: "Test Writer One",
-      intro_line: "A made-up line for this test.",
-      written_as_of: "2024-05-12",
-      opens_at: "2024-11-05T00:00:00.000Z",
-      metrics: [{}, {}],
-    },
-    {
-      key: "test-two",
-      display_name: "Test Writer Two",
-      intro_line: "Another made-up line for this test.",
-      written_as_of: "2023-02-03",
-      opens_at: "2025-04-06T00:00:00.000Z",
-      metrics: [{}],
-    },
-  ];
-
-  /** One letter's recall markup: the Top_Bar, PersonaIntro and TestifyContext. */
-  function recallMarkup(p: TestLetter): string {
-    const top = renderToStaticMarkup(
-      createElement(TopBar, { stage: "recall" }),
-    );
-    const intro = renderToStaticMarkup(
-      createElement(PersonaIntro, {
-        personaName: p.display_name,
-        introLine: p.intro_line,
-        writtenAsOf: p.written_as_of,
-        opensAt: p.opens_at,
-        questionCount: p.metrics.length,
-        stage: "recall",
-      }),
-    );
-    const testify = render({
-      kind: "persona",
-      personaName: p.display_name,
-      writtenAsOf: p.written_as_of,
-      opensAt: p.opens_at,
-    });
-    // The held Envelope on the recall card. Its date lines are switched off on
-    // this tag, so the dates appear once, in TestifyContext.
-    const held = renderToStaticMarkup(
-      createElement(Envelope, {
-        state: "closed",
-        layout: "responsive",
-        persona: { key: p.key, written_as_of: p.written_as_of, opens_at: p.opens_at, demo: true },
-        showDates: false,
-      }),
-    );
-    return `${top}${intro}${testify}${held}`;
-  }
-
-  function countOf(html: string, needle: string): number {
-    return html.split(needle).length - 1;
-  }
-
-  it.each(testLetters.map((p) => [p.key, p] as const))(
-    "%s: counts each recall item exactly once in recall",
-    (_key, p) => {
-      const html = recallMarkup(p);
-      const opensText = CEREMONY_COPY.envelopeOpens.replace(
-        "{date}",
-        formatLetterDate(p.opens_at, { kind: "utc" }),
-      );
-      const counts = {
-        opens: countOf(html, opensText),
-        sealIntact: countOf(html, REVEAL_COPY.sealIntact),
-      };
-      expect(counts).toEqual({ opens: 1, sealIntact: 1 });
-    },
-  );
-});
-
-describe("TestifyContext: Live_Letter or Real_Letter", () => {
+describe("TestifyContext: content", () => {
   it("shows only the seal-verified statement", () => {
-    const html = render({ kind: "letter" });
+    const html = render();
     expect(html).toContain("data-testify-context");
     expect(html).toContain(REVEAL_COPY.sealIntact);
   });
 
   it("shows no persona notice, no A letter from line and no dates", () => {
-    const html = render({ kind: "letter" });
+    const html = render();
     expect(html).not.toContain("fictional");
     expect(html).not.toContain("A letter from");
     expect(html).not.toContain("Written as of");
@@ -233,32 +68,13 @@ describe("TestifyContext: width rules", () => {
   });
 });
 
-// The notice moves off the Step_Indicator row only by a top margin, so
-// the copy and its order are the same as before.
-describe("TestifyContext: notice once and content order (spec 07 F3.1)", () => {
-  it("renders no notice in the recall block", () => {
-    const html = render(persona);
-    expect(html).not.toContain("is fictional");
-  });
-
-  it("keeps the content in order: A letter from, dates, seal line, Memory_Line", () => {
-    const html = render(persona);
-    const parts = [
-      REVEAL_COPY.contextFrom.replace("{name}", "Maya"),
-      "Opens 5 November 2024",
-      REVEAL_COPY.sealIntact,
-      "You lived through May 2024 too.",
-    ];
-    const positions = parts.map((part) => html.indexOf(part));
-    expect(positions.every((at) => at >= 0)).toBe(true);
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-  });
-
+// The notice moves off the Step_Indicator row only by a top margin.
+describe("TestifyContext: notice margin (spec 07 F3.1)", () => {
   it("gives the notice a 6 px top margin only at 600 px and wider, and only the notice", () => {
     expect(desktopRules).toMatch(
       /@media \(min-width: 600px\) \{\s*\.testifyNotice \{\s*margin-top: 0\.375rem;\s*\}\s*\}/,
     );
-    expect(desktopRules).not.toMatch(/\.testify(From|Seal|Dates|Memory)\s*\{[^}]*margin-top/);
+    expect(desktopRules).not.toMatch(/\.testify(From|Seal|Dates)\s*\{[^}]*margin-top/);
   });
 
   it("adds no top margin to the notice in the phone rules, so the 390 x 844 layout is unchanged", () => {
@@ -285,7 +101,6 @@ describe("TestifyContext: First_Viewport fit at 1440x900 (spec 13 F3.2)", () => 
       "testifyFrom",
       "testifySeal",
       "testifyDates",
-      "testifyMemory",
     ]) {
       const body =
         desktopRules.match(new RegExp(`\\.${cls} \\{([^}]*)\\}`))?.[1] ?? "";
@@ -293,13 +108,9 @@ describe("TestifyContext: First_Viewport fit at 1440x900 (spec 13 F3.2)", () => 
     }
   });
 
-  it("keeps the Memory_Line at 0.9 rem at 600 px and wider, the smallest line in the block", () => {
-    expect(desktopRules).toMatch(/\.testifyMemory \{[^}]*font-size: 0\.9rem/);
-  });
-
   it("leaves the 390 x 844 phone rules with no top margin on any Testify line", () => {
     expect(phoneRules).not.toMatch(
-      /\.testify(Notice|From|Seal|Dates|Memory)\s*\{[^}]*margin-top/,
+      /\.testify(Notice|From|Seal|Dates)\s*\{[^}]*margin-top/,
     );
   });
 });

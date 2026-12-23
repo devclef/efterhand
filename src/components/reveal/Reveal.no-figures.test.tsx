@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Reveal, type RevealProps } from "./Reveal";
 import { REVEAL_COPY } from "./copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { LIVE_COPY } from "@/components/live/copy";
 import { MotionProvider } from "@/components/ceremony/motion";
 import { SkipProvider } from "@/components/ceremony/skip";
 import { LiveRegionProvider } from "@/components/ceremony/LiveRegion";
@@ -17,7 +16,7 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
 /**
  * A letter with no sealed figures and two Author_Questions. The
  * reveal must not request the Figures_API, must show the Author_Testimony
- * above the letter, and must reach the Close at stage 2 and at stage 3.
+ * above the letter, and must reach its end at stage 2 and at stage 3.
  */
 
 const { useFiguresSpy } = vi.hoisted(() => ({ useFiguresSpy: vi.fn() }));
@@ -71,8 +70,6 @@ const RECORD: RecallRecordV2 = {
   ],
 };
 
-const CLOSE = { kind: "live" as const };
-
 function renderReveal(extra: Partial<RevealProps> = {}): string {
   return renderToStaticMarkup(
     createElement(
@@ -94,7 +91,6 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: CLOSE,
               phone: false,
               ...extra,
             }),
@@ -143,20 +139,16 @@ describe("Reveal with no sealed figures (spec 10 C8.6)", () => {
     expect(html).not.toContain(REVEAL_COPY.stage3Title);
   });
 
-  it("reaches the Close at stage 2", () => {
-    const html = renderReveal({ stage: 2 });
-    expect(html).toContain(LIVE_COPY.lockNote);
-  });
-
-  it("reaches the Close at stage 3 too, with no figures panel", () => {
-    const html = renderReveal({ stage: 3 });
-    expect(html).toContain(LIVE_COPY.lockNote);
+  it.each([2, 3] as const)("ends on the seal line and an empty end card at stage %i", (stage) => {
+    const html = renderReveal({ stage });
+    expect(html.indexOf('data-seal-line=""')).toBeGreaterThan(html.indexOf("data-letter-text"));
+    expect(html).toMatch(/<section[^>]*data-end-card=""[^>]*><\/section>/);
     expect(html).not.toContain("data-figures-panel");
   });
 });
 
-// The markup of a reveal with no figures holds none of these, for
-// each letter kind. The headings are matched by tag, so body copy cannot trip it.
+// The markup of a reveal with no figures holds none of these.
+// The headings are matched by tag, so body copy cannot trip it.
 const FIGURES_MARKERS = [
   REVEAL_COPY.stage3Title,
   "data-receipt-card",
@@ -170,35 +162,17 @@ const FIGURES_MARKERS = [
 
 const FIGURES_HEADING = /<h[1-6][^>]*>[^<]*(then and now|figures)[^<]*<\/h[1-6]>/i;
 
-type Kind = "live" | "real";
-
-function kindProps(kind: Kind): Partial<RevealProps> {
-  return { close: { kind } };
-}
-
 describe("Reveal with no figures has no figures markup (spec 11 L5.5)", () => {
-  for (const kind of ["live", "real"] as const) {
-    for (const stage of [2, 3] as const) {
-      it(`${kind} letter at stage ${stage}: no then and now heading, receipt, number line or figures heading`, () => {
-        const html = renderReveal({ ...kindProps(kind), stage });
-        for (const marker of FIGURES_MARKERS) {
-          expect(html, marker).not.toContain(marker);
-        }
-        expect(html).not.toMatch(FIGURES_HEADING);
-      });
+  it.each([2, 3] as const)("stage %i: no then and now heading, receipt, number line or figures heading", (stage) => {
+    const html = renderReveal({ stage });
+    for (const marker of FIGURES_MARKERS) {
+      expect(html, marker).not.toContain(marker);
     }
-  }
-
-  it("live letter at stage 2 ends on the letter and its note", () => {
-    const html = renderReveal({ ...kindProps("live"), stage: 2 });
-    expect(html).toContain(LIVE_COPY.lockNote);
-    expect(html).toContain("<article");
+    expect(html).not.toMatch(FIGURES_HEADING);
   });
 
-  it("real letter at stage 3 ends with no demo links", () => {
-    const html = renderReveal({ ...kindProps("real"), stage: 3 });
-    expect(html).not.toContain("/demo/live");
-    expect(html).not.toContain("/demo\"");
+  it("ends with no demo links", () => {
+    expect(renderReveal({ stage: 3 })).not.toMatch(/href="\/demo/);
   });
 
   it("offers Skip to the letter, not Skip to the receipts, on the marks Stage", () => {

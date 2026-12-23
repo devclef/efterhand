@@ -150,33 +150,20 @@ describe("getLetter", () => {
     });
   });
 
-  it("passes demo: true through on a sealed body only when the route sent it", async () => {
-    arm({
-      kind: "json",
-      status: 200,
-      body: { status: "sealed", opensAt: "2024-06-01T00:00:00.000Z", demo: true },
-    });
-    const result = await getLetter("id");
-    expect(result).toEqual({
-      outcome: "sealed",
-      opensAt: "2024-06-01T00:00:00.000Z",
-      demo: true,
-    });
-  });
-
-  it("omits demo from a real letter's openable result when the route did not send it", async () => {
-    arm({
-      kind: "json",
-      status: 200,
-      body: { status: "openable", envelope: { formatVersion: 1 }, envelopeHash: "ab" },
-    });
-    const result = await getLetter("id");
-    expect(result).toEqual({
-      outcome: "openable",
-      envelope: { formatVersion: 1 },
-      envelopeHash: "ab",
-    });
-    expect("demo" in result).toBe(false);
+  // The route sends `demo: true` for some letters. It parses, and it changes nothing.
+  it.each([
+    ["sealed", { status: "sealed", opensAt: "2024-06-01T00:00:00.000Z" }],
+    ["openable", { status: "openable", envelope: { formatVersion: 1 }, envelopeHash: "ab" }],
+  ])("gives the same %s result with and without demo: true in the body", async (status, body) => {
+    arm(
+      { kind: "json", status: 200, body },
+      { kind: "json", status: 200, body: { ...body, demo: true } },
+    );
+    const without = await getLetter("id");
+    const withDemo = await getLetter("id");
+    expect(without.outcome).toBe(status);
+    expect(withDemo).toStrictEqual(without);
+    expect(withDemo).not.toHaveProperty("demo");
   });
 
   it("maps a 200 openable body to openable with envelope and hash", async () => {

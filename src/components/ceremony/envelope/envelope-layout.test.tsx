@@ -13,7 +13,6 @@ const persona = (overrides: Partial<EnvelopePersona> = {}): EnvelopePersona => (
   key: "maya",
   written_as_of: "2024-05-12",
   opens_at: "2024-11-05T00:00:00Z",
-  demo: true,
   ...overrides,
 });
 

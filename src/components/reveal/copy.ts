@@ -87,9 +87,9 @@ export const REVEAL_COPY = {
   verificationFailed:
     "This letter failed verification. Its contents may have changed since sealing, so they can't be trusted. Nothing from it is shown. Go back to the home page.",
 
-  /** The demo key did not open the letter (wrong_key). */
+  /** The key did not open the letter (wrong_key). */
   wrongKey:
-    "The demo key did not open this letter. Nothing from it is shown. Go back to the home page.",
+    "The key did not open this letter. Nothing from it is shown. Go back to the home page.",
 
   /** The decrypted contents did not match their seal (tampered). */
   tampered:
@@ -288,7 +288,7 @@ export const REVEAL_COPY = {
    * is a fixture (R13.5).
    */
   fixtureNote:
-    "Some figures here are fixture data. They were made up for building the demo and are not real prices.",
+    "Some figures here are fixture data. They were made up for testing and are not real prices.",
 
   /** The "fixture data" label on a fixture figure or change line (R13.4). */
   labelFixtureData: "fixture data",
@@ -451,13 +451,10 @@ export const REVEAL_COPY = {
 export type RevealCopy = typeof REVEAL_COPY;
 
 /**
- * Live_Letter strings for the reveal (spec 06, R18). A live letter is the
- * reader's own letter, so none of the demo wording
- * ("Written as of", "Prepared later as a demo", "Sealed for the demo on")
- * appears in live mode.
+ * Strings for the reader's own letter in the reveal (spec 06, R18).
  */
 export const LIVE_COPY = {
-  /** The seal line for a live letter. `{sealedAt}` is the local seal time. */
+  /** The seal line. `{sealedAt}` is the local seal time. */
   sealedOn: "Sealed on {sealedAt}",
 } as const;
 

@@ -104,8 +104,8 @@ export type FiguresThenNowProps = {
   figures: FiguresState;
   /**
    * Whether the first card carries the Stage's primary control (C3, P4.1).
-   * Reveal turns it off once the Close shows, so the Close owns the layout
-   * check's first viewport (spec 09 PH1). Default true.
+   * Reveal turns it off once the close Stage is reached, so the close owns
+   * the layout check's first viewport (spec 09 PH1). Default true.
    */
   primaryCard?: boolean;
 };

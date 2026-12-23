@@ -65,8 +65,6 @@ const RECORD: RecallRecordV2 = {
   ],
 };
 
-const CLOSE = { kind: "real" as const };
-
 function renderReveal(extra: Partial<RevealProps> = {}): string {
   return renderToStaticMarkup(
     createElement(
@@ -88,7 +86,6 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: CLOSE,
               phone: false,
               ...extra,
             }),
@@ -136,14 +133,6 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     );
   });
 
-  it("shows the seal line on a live letter too", () => {
-    const html = renderReveal({
-      stage: 2,
-      close: { kind: "live" },
-    });
-    expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
-  });
-
   it("lays the row out as a single flex line, with no judgement colour", () => {
     const css = readFileSync(
       join(process.cwd(), "src/components/reveal/reveal.module.css"),
@@ -164,10 +153,7 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
 // intact line and the fingerprint, and offer nothing that runs on a changed copy.
 describe("Reveal: a real letter has no tamper showpiece (issue #32)", () => {
   it.each([2, 3] as const)("renders no tamper control or result at stage %i", (stage) => {
-    const html = renderReveal({
-      stage,
-      close: { kind: "real" },
-    });
+    const html = renderReveal({ stage });
     // The receipts are really on the page, so the absence below means something.
     expect(html).toContain(LETTER);
     expect(sealRowHtml(html)).toContain(REVEAL_COPY.sealIntact);

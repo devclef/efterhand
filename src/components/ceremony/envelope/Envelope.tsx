@@ -53,8 +53,6 @@ export type EnvelopePersona = {
   written_as_of: string;
   /** The opening instant, ISO UTC (R3.7). */
   opens_at: string;
-  /** Whether this is a demo letter. The front no longer shows a demo note (OD5). */
-  demo: boolean;
   /**
    * The letter's envelope fingerprint (64 lowercase hex). Used as the flap's
    * seal hash when `sealHash` is not given. Without a valid one the flap shows

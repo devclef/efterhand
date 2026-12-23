@@ -7,7 +7,7 @@
 // FIG_START_DELAY_MS + FIG_STAGGER_MS * min(index, MAX_FIGURES - 1). One more
 // Web Animation on the column is the clock: it runs FIG_CLOCK_MS whatever the
 // number of figures. When the clock ends, or Skip ends it, the local view
-// becomes `figures: "settled"` and the Close mounts.
+// becomes `figures: "settled"` and the close Stage begins.
 //
 // The plan is pure (`planFiguresFadeUp`), so the timing rule is testable
 // without a DOM. The component only runs it: in Calm, or once the figures are

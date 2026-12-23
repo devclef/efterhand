@@ -49,38 +49,6 @@
   max-width: none;
 }
 
-/* Spec 12 X1: the Live_Reveal, embedded in the stepper's Reveal_Host (see
-   OpeningFlow.tsx `flowLive`). It is a centred column of at most 40 rem for the
-   Testify and Marks Stages. From the Letter Stage on it takes the full width of
-   the host, and below 900 px it has no side padding, so the Letter_Block and
-   the figures use the card's width. Only the three Stages after the Ghost has
-   left are changed; .flowPersona above is untouched. */
-.flowLive {
-  max-width: min(40rem, 100%);
-  min-width: 0;
-  margin: 0 auto;
-  overflow-wrap: break-word;
-}
-
-.flowLive:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
-  max-width: none;
-}
-
-@media (max-width: 899.98px) {
-  .flowLive:is([data-ceremony="letter"], [data-ceremony="figures"], [data-ceremony="close"]) {
-    padding-inline: 0;
-  }
-}
-
-/* The Letter_Block is 560 px to 760 px wide when the host is wide enough, and
-   it fills a narrower host (a 390 px phone keeps at least 300 px). The paper
-   inside it keeps its own padding and word wrapping. */
-.flowLive .letterCol {
-  width: min(760px, 100%);
-  min-width: min(560px, 100%);
-  margin-inline: auto;
-}
-
 .view {
   margin: 0 auto;
 }

@@ -15,7 +15,6 @@ import { SealLine } from "./SealLine";
 import { EndCard } from "./EndCard";
 import { sealedAnswerOf, testimonyTextOf } from "./receipts";
 import { formatLetterDate, browserTimeZone } from "@/components/ui/letter-date";
-import { Close, type CloseProps } from "@/components/ceremony/close/Close";
 import { SealBreak } from "@/components/ceremony/seal/SealBreak";
 import { sealPlacement } from "@/components/ceremony/seal/seal-placement";
 import type { SealController } from "@/components/ceremony/seal/useSealBreak";
@@ -131,10 +130,6 @@ export type RevealProps = {
    */
   seal?: SealController;
   /**
-   * What the close shows. Without it no close is rendered.
-   */
-  close?: CloseProps;
-  /**
    * Forces the phone layout (true below 600 px) instead of reading the
    * viewport. Tests pass it, because static renders have no viewport. Omitted
    * in the app, where the viewport decides.
@@ -195,7 +190,6 @@ function RevealBody({
   onAdvance,
   onShowAll,
   seal,
-  close,
   phone,
   heldSlot = null,
   marksSlot = null,
@@ -394,13 +388,13 @@ function RevealBody({
     </>
   );
 
-  // Once the Close shows, the figures no longer hold the Stage's primary
-  // control: the Close is the last Stage and its own view sets the first viewport.
-  // A letter with no figures has no figures stage, so its Close shows at stage 2.
-  const closeShown =
-    (figureCount === 0
+  // The close is the last Stage. It draws nothing of its own, but once it is
+  // reached the figures no longer hold the Stage's primary control. A letter
+  // with no figures has no figures stage, so its close comes at stage 2.
+  const closeReached =
+    figureCount === 0
       ? stage >= 2
-      : stage >= 3 && localView.figures === "settled") && close !== undefined;
+      : stage >= 3 && localView.figures === "settled";
 
   const marksBlock = (
           <SoundEnabledContext.Provider value={soundOn}>
@@ -522,7 +516,7 @@ function RevealBody({
                 opened={opened}
                 record={record}
                 figures={figures}
-                primaryCard={!closeShown}
+                primaryCard={!closeReached}
               />
             </FigureReceipt>
           ) : null}
@@ -535,12 +529,7 @@ function RevealBody({
           {sealEndShown ? (
             <div className={`${styles.stage} ${styles.fade}`}>
               <SealLine envelopeHash={opened.envelopeHash} />
-              {/* Close (R12.9) shows once the figures have settled. FiguresFadeUp
-                  reports `settled` when its clock ends or Skip ends it, so Close
-                  never appears while the figures are still fading in. */}
-              <EndCard>
-                {closeShown ? <Close {...close} /> : null}
-              </EndCard>
+              <EndCard />
             </div>
           ) : null}
         </div>

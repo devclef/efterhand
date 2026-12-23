@@ -17,7 +17,6 @@ const PERSONA: EnvelopePersona = {
   key: "us-maya",
   written_as_of: "2024-11-05",
   opens_at: "2024-11-05T00:00:00.000Z",
-  demo: true,
 };
 
 const render = (state: "closed" | "turned" | "open"): string =>

@@ -182,8 +182,6 @@ export const LIVE_COPY = {
   noticeMistyped: "That key does not look right. Check it and try again.",
   noticeWrongBackup: "That key does not match this letter.",
   sealedOn: "Sealed on {sealedAt}",
-  /** The Close note after a live letter's reveal. */
-  lockNote: "This letter was locked for 30 seconds.",
   /** Heading of the /l/[id] not-found page. */
   letterNotFoundTitle: "No letter here",
 

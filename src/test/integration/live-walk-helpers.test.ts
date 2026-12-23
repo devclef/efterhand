@@ -905,13 +905,13 @@ describe("missingShotDefect (a step with no Step_Shot fails)", () => {
       step: "close",
       shot: undefined,
       expectedName: "live-12-close-390x844.png",
-      suspectedFile: "src/components/ceremony/close/",
+      suspectedFile: "src/components/reveal/Reveal.tsx",
     });
     expect(defect).toEqual({
       step: "close",
       expected: "A Step_Shot named live-12-close-390x844.png is saved for this step.",
       observed: "No Step_Shot was saved for this step.",
-      suspectedFile: "src/components/ceremony/close/",
+      suspectedFile: "src/components/reveal/Reveal.tsx",
     });
   });
 });

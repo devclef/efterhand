@@ -9,16 +9,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { RecallReader } from "./RecallReader";
+import { RecallReader, type ReadingTestifyProps } from "./RecallReader";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { CEREMONY_COPY } from "../copy";
 import { formatCalendarDate } from "@/components/ui/letter-date";
-import type { TestifyContextProps } from "../intro/TestifyContext";
 
-const PERSONA_TESTIFY: TestifyContextProps = {
-  kind: "persona",
+const PERSONA_TESTIFY: ReadingTestifyProps = {
   personaName: "Priya",
-  writtenAsOf: "2024-05-12",
   opensAt: "2024-11-05T00:00:00.000Z",
 };
 
@@ -113,6 +110,9 @@ describe("RecallReader Memory_Line (spec 11 P1.6)", () => {
   it("renders the persona Testify_Context without a Memory_Line in the reading walk", () => {
     const html = render(0, { testify: PERSONA_TESTIFY });
     expect(html).toContain("data-testify-context");
+    expect(html).toContain(REVEAL_COPY.contextFrom.replace("{name}", "Priya"));
+    expect(html).toContain("Opens 5 November 2024");
+    expect(html).toContain(REVEAL_COPY.sealIntact);
     expect(html).not.toContain("data-memory-line");
     expect(html).not.toContain("Answer from your own memory");
   });
@@ -125,11 +125,5 @@ describe("RecallReader Memory_Line (spec 11 P1.6)", () => {
     expect(html).not.toContain(REVEAL_COPY.submit);
     expect(html).not.toContain(REVEAL_COPY.noAnswer);
     expect(html).toContain(TESTIMONY[0].answer);
-  });
-
-  it("keeps the Memory_Line off for a letter Testify_Context on the reading walk without a persona", () => {
-    const html = render(0, { testify: { kind: "letter" } });
-    expect(html).not.toContain("data-memory-line");
-    expect(html).toContain(REVEAL_COPY.sealIntact);
   });
 });

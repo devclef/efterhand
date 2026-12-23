@@ -143,7 +143,7 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { unlock: {} }, ...handlers }),
 }));
 
 // The motion mode is `full` for the layout pass. `MotionProvider` passes

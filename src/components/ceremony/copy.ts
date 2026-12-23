@@ -190,10 +190,6 @@ export const CEREMONY_COPY = {
 
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */
   stepTrackPhone: "Step {n} of {total} · {label}",
-
-  /** The note at the end of the letter. */
-  closeNote:
-    "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
 } as const;
 
 export type CeremonyCopy = typeof CEREMONY_COPY;

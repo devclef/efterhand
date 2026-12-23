@@ -2,7 +2,7 @@
 // R3.6, R3.7, R15.1, Property 3's render clause).
 //
 // Envelope is pure presentation. Its only per-letter inputs are the persona's
-// list fields (two dates and the demo flag) and the seal's pattern key; it takes
+// list fields (two dates) and the seal's pattern key; it takes
 // no letter payload — no text, no figures, no counts. Rendered with
 // `renderToStaticMarkup` and `createElement` (no DOM library, no JSX) so the
 // whole SVG + date markup is a string we can scan and compare.
@@ -39,7 +39,6 @@ const PERSONA: EnvelopePersona = {
   key: "us-maya",
   written_as_of: "2024-05-12",
   opens_at: "2024-11-05T00:00:00.000Z",
-  demo: true,
 };
 
 const renderEnvelope = (
@@ -108,13 +107,10 @@ describe("Envelope — front dates come from the persona list, never a sealed-on
     expect(html).toContain("Opens 5 November 2024");
   });
 
-  it("shows no demo note on the front, for a demo or a real persona (spec 09 OD5)", () => {
-    const demoHtml = renderEnvelope("closed", PERSONA);
-    expect(demoHtml).not.toContain("Prepared later as a demo.");
-    expect(demoHtml).not.toContain("data-demo-note");
-
-    const realHtml = renderEnvelope("closed", { ...PERSONA, demo: false });
-    expect(realHtml).not.toContain("Prepared later as a demo.");
+  it("shows no demo note on the front, (spec 09 OD5)", () => {
+    const html = renderEnvelope("closed", PERSONA);
+    expect(html).not.toContain("Prepared later as a demo.");
+    expect(html).not.toContain("data-demo-note");
   });
 
   it("renders no date lines on the turned or open states (dates belong to the front, R3.7)", () => {

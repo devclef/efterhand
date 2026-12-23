@@ -82,7 +82,7 @@ vi.mock("./useOpeningFlow", () => ({
     lastLetterId = letterId;
     return {
       state: currentState,
-      live: { demo: false, unlock: {} },
+      live: { unlock: {} },
       ...handlers,
     };
   },
@@ -571,23 +571,9 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
   });
 });
 
-// --- embedded host root and the one motion control -------
+// --- the one motion control -------
 //
-// An embedded flow (the Live_Reveal inside the stepper) carries `flowLive` and
-// renders no Calm and no Skip in its region, because the page holds the one
-// motion control. The letter page holds exactly one Calm, in its Top_Bar.
-
-const EMBEDDED = { onPhase: () => {} };
-
-function renderEmbedded(state: FlowState): string {
-  setState(state);
-  return renderToStaticMarkup(
-    createElement(OpeningFlow, {
-      letterId: "letter-1",
-      embedded: EMBEDDED,
-    }),
-  );
-}
+// The letter page holds exactly one Calm, in its Top_Bar.
 
 /** The letter page: the SceneShell Top_Bar wraps the flow, as the route does. */
 function renderLetterPage(state: FlowState): string {
@@ -605,7 +591,7 @@ function renderLetterPage(state: FlowState): string {
   );
 }
 
-/** One row per Stage the Live_Reveal and the letter page both reach. */
+/** One row per Stage checked on the letter page. */
 const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
   ["loading", { tag: "loading" }],
   ["sealed", { tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" }],
@@ -613,30 +599,7 @@ const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
   ["reveal stage 1", { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 }],
 ];
 
-describe("OpeningFlow embedded root (spec X1, X2)", () => {
-  it("the embedded root carries flowLive", () => {
-    setMotionMode("full");
-    expect(renderEmbedded({ tag: "loading" })).toMatch(/class="[^"]*flowLive/);
-  });
-
-  it("the standalone live root (no embedded prop) does not carry flowLive", () => {
-    setMotionMode("full");
-    setState({ tag: "loading" });
-    const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1" }),
-    );
-    expect(html).not.toContain("flowLive");
-  });
-});
-
 describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
-  it.each(STAGE_STATES)("the embedded flow at %s renders no Calm and no Skip", (_name, state) => {
-    setMotionMode("full");
-    const html = renderEmbedded(state);
-    expect(countCalmButtons(html), `Calm count at ${_name}`).toBe(0);
-    expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
-  });
-
   it.each(STAGE_STATES)("the letter page at %s renders exactly one Calm (the Top_Bar)", (_name, state) => {
     setMotionMode("full");
     const html = renderLetterPage(state);

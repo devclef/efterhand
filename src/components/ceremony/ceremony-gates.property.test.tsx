@@ -164,7 +164,7 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { unlock: {} }, ...handlers }),
 }));
 
 // The motion mode is mocked so a static render can show `calm` and `light`.

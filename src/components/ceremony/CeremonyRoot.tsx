@@ -83,7 +83,7 @@ export type CeremonyRootProps = {
    * Where the Calm and Skip controls render. `"region"` (the default, live
    * mode) renders them inside the region. `"topbar"` (persona mode) renders
    * neither, because the Top_Bar holds them (spec 07, R8.3). `"host"` (the
-   * embedded Live_Reveal, spec X2) renders no Calm and no Skip in the region,
+   * Opening_Flow, spec X2) renders no Calm and no Skip in the region,
    * because the page holds the one motion control. It keeps the default Stage
    * announcement, as `"region"` does. The sound control is never in the region.
    */

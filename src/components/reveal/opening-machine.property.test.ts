@@ -338,7 +338,7 @@ const handlers = {
 };
 
 vi.mock("./useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { unlock: {} }, ...handlers }),
 }));
 
 // Imported after the mock is declared (vi.mock is hoisted).

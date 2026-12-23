@@ -1,7 +1,7 @@
 // Pointer target sizes on the Scene pages.
 //
-// Every pointer target is at least 24 by 24 CSS px. The Pick_Up_Button, the seal,
-// "See the numbers" and every close link are at least 44 by 44 CSS px. The check
+// Every pointer target is at least 24 by 24 CSS px. The Pick_Up_Button, the seal
+// and "See the numbers" are at least 44 by 44 CSS px. The check
 // reads the module CSS that styles each control, so a later edit that drops a
 // minimum fails here. The layout script does not measure targets, so this is
 // the guard for the size rule.
@@ -55,18 +55,6 @@ describe("44 by 44 targets (R19.6)", () => {
 
   it("the seal's pointer target is at least 44 px (48 px after the 0.8 scale, R10.16)", () => {
     expect(SEAL_HIT_MIN_PX).toBeGreaterThanOrEqual(48);
-  });
-
-  it("the close link to Demo 2 is at least 44 px tall", () => {
-    const rel = "ceremony/close/close.module.css";
-    const declarations = declarationsOf(read(rel), "cta", rel);
-    expect(sizeOf(declarations, "min-height", `${rel} .cta`)).toBeGreaterThanOrEqual(44);
-  });
-
-  it("the Start over close link is at least 44 px tall", () => {
-    const rel = "ceremony/close/close.module.css";
-    const declarations = declarationsOf(read(rel), "quietLink", rel);
-    expect(sizeOf(declarations, "min-height", `${rel} .quietLink`)).toBeGreaterThanOrEqual(44);
   });
 });
 

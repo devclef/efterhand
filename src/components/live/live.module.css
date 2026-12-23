@@ -763,19 +763,15 @@
   }
 }
 
-/* The Live_Letter column on `/l/[id]`: one centred column, the envelope inline
-   at its top (the width is set on the envelope frame in OpeningFlow). The live
-   stepper no longer uses this class: its embedded flow mounts in the
-   Reveal_Host, which is a sibling of the Primary_Card (spec 12, X1). */
+/* The letter column on `/l/[id]`: one centred column, the envelope inline at its
+   top (the width is set on the envelope frame in OpeningFlow). */
 .letterColumn {
   width: 100%;
   max-width: 40rem;
   margin: 0 auto;
-  /* The embedded Opening_Flow (OpeningFlow mode="live") is written for the
-     full-viewport ceremony on /l/[id], where .scene owns the width. Its .flow
-     wrapper falls back to the :root --measure (68ch ~= 544px) where no .scene
-     ancestor exists. Cap --measure to the column and clip any residual overflow
-     so the flow can never exceed a phone-width column (QA PR #293). */
+  /* The flow's wrapper falls back to the :root --measure (68ch ~= 544px). Cap
+     --measure to the column and clip any residual overflow, so the flow can
+     never exceed a phone-width column. */
   --measure: 100%;
   min-width: 0;
   overflow-x: clip;

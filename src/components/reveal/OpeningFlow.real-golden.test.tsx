@@ -1,8 +1,6 @@
 /**
  * Markup goldens for a real letter at every stage of the opening flow. They were recorded before the persona mode was removed, so they prove
- * that a real letter still renders byte for byte as it did. The live demo
- * letter and the flow embedded in the `/demo/live` stepper are pinned at the
- * stages where they differ.
+ * that a real letter still renders byte for byte as it did.
  *
  * Run with RECORD_GOLDEN=1 to write the files again. Without it the test only
  * reads them. The hook is mocked (one state per case), the timezone is UTC, the
@@ -29,7 +27,7 @@ import type { RecallRecordV2 } from "@/lib/recall";
 import type { FiguresState } from "./figures-api";
 import type { FlowState, Opened } from "./opening-machine";
 
-const stub = vi.hoisted(() => ({ state: undefined as unknown, demo: false }));
+const stub = vi.hoisted(() => ({ state: undefined as unknown }));
 
 vi.mock("./useOpeningFlow", () => ({
   useOpeningFlow: () => ({
@@ -42,7 +40,6 @@ vi.mock("./useOpeningFlow", () => ({
     advance: () => {},
     showAll: () => {},
     live: {
-      demo: stub.demo,
       unlock: { ready: true, passkey: () => {}, backup: () => {} },
     },
   }),
@@ -182,17 +179,12 @@ const reveal = (opened: Opened, stage: 1 | 2 | 3): FlowState => ({
   stage,
 });
 
-/** The stages where the demo letter and the embedded flow are pinned too. */
-const MAIN: Record<string, FlowState> = {
+const REAL: Record<string, FlowState> = {
   loading: { tag: "loading" },
   recall: { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] },
   "reveal-1": reveal(OPENED, 1),
   "reveal-2": reveal(OPENED, 2),
   "reveal-3": reveal(OPENED, 3),
-};
-
-const REAL: Record<string, FlowState> = {
-  ...MAIN,
   sealed: { tag: "sealed", opensAt: "2027-11-24T00:00:00.000Z" },
   openable: { tag: "openable", envelope: {}, envelopeHash: HASH },
   awaiting_key: { tag: "awaiting_key", ...KEY, notice: null },
@@ -234,33 +226,17 @@ function stableIds(html: string): string {
   });
 }
 
-function renderFlow(state: FlowState, demo: boolean, embedded: boolean): string {
+function renderFlow(state: FlowState): string {
   stub.state = state;
-  stub.demo = demo;
-  return renderToStaticMarkup(
-    createElement(OpeningFlow, {
-      letterId: LETTER_ID,
-      ...(embedded ? { embedded: { onPhase: () => {} } } : {}),
-    }),
-  );
+  return renderToStaticMarkup(createElement(OpeningFlow, { letterId: LETTER_ID }));
 }
 
-const CASES = [
-  ...Object.entries(REAL).map(([name, state]) => ({
-    file: `real--${name}.html`,
-    render: () => renderFlow(state, false, false),
-  })),
-  ...Object.entries(MAIN).map(([name, state]) => ({
-    file: `live--${name}.html`,
-    render: () => renderFlow(state, true, false),
-  })),
-  ...Object.entries(MAIN).map(([name, state]) => ({
-    file: `embedded--${name}.html`,
-    render: () => renderFlow(state, true, true),
-  })),
-];
+const CASES = Object.entries(REAL).map(([name, state]) => ({
+  file: `real--${name}.html`,
+  render: () => renderFlow(state),
+}));
 
-describe("OpeningFlow markup goldens for real and live letters (issue #32)", () => {
+describe("OpeningFlow markup goldens for a real letter (issue #32)", () => {
   beforeAll(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW_MS);

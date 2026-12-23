@@ -90,8 +90,7 @@ type Case = {
 };
 
 const CASES: readonly Case[] = [
-  { name: "a real letter with one figure", extra: { close: { kind: "real" } } },
-  { name: "a Live_Letter with one figure", extra: { close: { kind: "live" } } },
+  { name: "a letter with one figure", extra: {} },
 ];
 
 function renderReveal(extra: Partial<RevealProps>): string {

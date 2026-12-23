@@ -17,7 +17,7 @@ import { SkipProvider } from "@/components/ceremony/skip";
 import { LiveRegionProvider } from "@/components/ceremony/LiveRegion";
 import { LocalViewProvider } from "@/components/ceremony/local-view";
 import type { FiguresState } from "./figures-api";
-import { Reveal, type RevealProps } from "./Reveal";
+import { Reveal } from "./Reveal";
 import type { Opened } from "./opening-machine";
 import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
@@ -156,9 +156,6 @@ function setNowFigures(picked: readonly Picked[], direction: Direction): void {
 
 function renderStage3(picked: readonly Picked[], direction: Direction): string {
   setNowFigures(picked, direction);
-  const props: Partial<RevealProps> = {
-    close: { kind: "live" },
-  };
   return renderToStaticMarkup(
     createElement(
       MotionProvider,
@@ -180,7 +177,6 @@ function renderStage3(picked: readonly Picked[], direction: Direction): string {
               onAdvance: () => {},
               onShowAll: () => {},
               phone: false,
-              ...props,
             }),
           ),
         ),

@@ -289,7 +289,7 @@ export const STEP_SUSPECTED_FILES: Record<WalkStepName, string> = {
   marks: "src/components/ceremony/seal/SealBreak.tsx",
   letter: "src/components/ceremony/letter/",
   figures: "src/components/ceremony/figures/",
-  close: "src/components/ceremony/close/",
+  close: "src/components/reveal/Reveal.tsx",
 };
 
 /** One check's outcome. `expected` says what had to hold, so a defect can quote it. */

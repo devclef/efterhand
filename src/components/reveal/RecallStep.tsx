@@ -65,7 +65,7 @@ export function RecallStep({
 }: RecallStepProps) {
   return (
     <>
-      <TestifyContext kind="letter" />
+      <TestifyContext />
       <section
         className={`${paper.paper} ${styles.recall}`}
         data-paper=""

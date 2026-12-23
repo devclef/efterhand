@@ -103,12 +103,6 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 
-  it("holds the close note", () => {
-    expect(CEREMONY_COPY.closeNote).toBe(
-      "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
-    );
-  });
-
   it("holds the changed Ceremony error line (R24.8)", () => {
     expect(CEREMONY_COPY.stageLive.error).toBe(
       "The letter could not be opened. You can try again.",

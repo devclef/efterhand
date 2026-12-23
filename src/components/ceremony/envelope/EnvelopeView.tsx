@@ -27,9 +27,8 @@
 //     render stays deterministic (Property 21: no Date.now in ceremony render).
 //
 // R3.6 / R3.7: the envelope's size, folds and markup never read the letter. Its
-// only per-letter inputs are the persona list fields (two dates and the demo
-// flag). With no persona it shows no dates and the
-// Envelope draws the same fixed seal, so the spec 03 renders are unchanged.
+// only per-letter inputs are the persona list fields (two dates). With no
+// persona it shows no dates and the Envelope draws the same fixed seal, so the spec 03 renders are unchanged.
 //
 // R15.1: every user-facing string comes from a copy module (REVEAL_COPY here,
 // and StillSealed's own strings also come from reveal/copy.ts). This component
