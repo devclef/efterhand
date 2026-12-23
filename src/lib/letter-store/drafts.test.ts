@@ -21,7 +21,7 @@ import {
 } from "@/lib/letter-store/draft-rules";
 import { LetterStoreError } from "@/lib/letter-store/errors";
 
-import { createDraft } from "./drafts";
+import { createDraft, sweepExpiredDrafts } from "./drafts";
 
 vi.mock("@/lib/db/client", () => ({
   getDb: vi.fn(),
@@ -49,6 +49,7 @@ function makeFakeDb(seed: { drafts?: FakeDraft[]; taken?: string[] } = {}) {
   const statements: string[] = [];
   let clockReads = 0;
   let lockCalls = 0;
+  let sweeps = 0;
 
   const tx = {
     execute: async (query: unknown): Promise<unknown[]> => {
@@ -68,10 +69,15 @@ function makeFakeDb(seed: { drafts?: FakeDraft[]; taken?: string[] } = {}) {
         clockReads += 1;
         return [{ t: CLOCK }];
       }
-      if (text.startsWith("DELETE FROM")) {
+      if (text.startsWith("DELETE FROM") && text.includes("FOR UPDATE SKIP LOCKED")) {
+        sweeps += 1;
         const cutoff = new Date(params[0] as string);
+        const exceptId = params[1] as string | undefined;
         for (let i = drafts.length - 1; i >= 0; i--) {
-          if (drafts[i].createdAt.getTime() < cutoff.getTime()) {
+          if (
+            drafts[i].createdAt.getTime() < cutoff.getTime() &&
+            drafts[i].id !== exceptId
+          ) {
             drafts.splice(i, 1);
           }
         }
@@ -108,6 +114,7 @@ function makeFakeDb(seed: { drafts?: FakeDraft[]; taken?: string[] } = {}) {
     statements: () => statements,
     clockReads: () => clockReads,
     lockCalls: () => lockCalls,
+    sweeps: () => sweeps,
   };
 }
 
@@ -161,11 +168,26 @@ describe("createDraft", () => {
     useFake();
   });
 
-  it("takes the advisory lock once and reads the clock once", async () => {
+  it("takes the advisory lock once, reads the clock once and sweeps once", async () => {
     await createDraft(scriptedRandom([ONES]).fn);
 
     expect(fake.lockCalls()).toBe(1);
     expect(fake.clockReads()).toBe(1);
+    expect(fake.sweeps()).toBe(1);
+  });
+
+  it("takes the prepare lock before the clock read and sweeps before the cap count", async () => {
+    await createDraft(scriptedRandom([ONES]).fn);
+
+    const s = fake.statements();
+    const lock = s.findIndex((t) => t.includes("pg_advisory_xact_lock"));
+    const clock = s.findIndex((t) => t.includes("clock_timestamp()"));
+    const sweep = s.findIndex((t) => t.includes("SKIP LOCKED"));
+    const count = s.findIndex((t) => t.includes("count(*)"));
+    expect(lock).toBe(0);
+    expect(clock).toBeGreaterThan(lock);
+    expect(sweep).toBeGreaterThan(clock);
+    expect(count).toBeGreaterThan(sweep);
   });
 
   it("returns an ID in the letter-ID format, the clock time, and a 32-byte secret", async () => {
@@ -350,5 +372,56 @@ describe("createDraft", () => {
     expect((error as Error).message).toBe("The draft could not be created.");
     expect((error as Error).message).not.toContain("secret");
     expect((error as Error & { cause?: unknown }).cause).toBeUndefined();
+  });
+});
+
+describe("sweepExpiredDrafts", () => {
+  /** Render every statement the sweep issues against a recording tx. */
+  async function render(now: Date, exceptId?: string) {
+    const seen: { sql: string; params: unknown[] }[] = [];
+    const tx = {
+      execute: async (query: unknown) => {
+        const q = dialect.sqlToQuery(
+          query as Parameters<typeof dialect.sqlToQuery>[0],
+        );
+        seen.push({ sql: q.sql.replace(/\s+/g, " ").trim(), params: q.params });
+        return [];
+      },
+    };
+    await sweepExpiredDrafts(tx as never, now, exceptId);
+    return seen;
+  }
+
+  it("issues one DELETE on letter_drafts through a SKIP LOCKED subquery", async () => {
+    const [only, ...rest] = await render(CLOCK);
+
+    expect(rest).toHaveLength(0);
+    expect(only.sql).toMatch(/^DELETE FROM "letter_drafts" WHERE .* IN \( SELECT /);
+    expect(only.sql).toContain("FOR UPDATE SKIP LOCKED");
+    expect(only.sql).not.toContain("demo_");
+  });
+
+  it("uses now - DRAFT_LIFETIME_MS as the cutoff", async () => {
+    const [only] = await render(CLOCK);
+
+    expect(only.params).toEqual([
+      new Date(CLOCK.getTime() - DRAFT_LIFETIME_MS).toISOString(),
+    ]);
+  });
+
+  it("leaves out the excepted ID when one is given", async () => {
+    const [only] = await render(CLOCK, "keepmeaaaaaaaaaaaaaaaa");
+
+    expect(only.sql).toContain("<>");
+    expect(only.params).toEqual([
+      new Date(CLOCK.getTime() - DRAFT_LIFETIME_MS).toISOString(),
+      "keepmeaaaaaaaaaaaaaaaa",
+    ]);
+  });
+
+  it("adds no ID filter when none is given", async () => {
+    const [only] = await render(CLOCK);
+
+    expect(only.sql).not.toContain("<>");
   });
 });

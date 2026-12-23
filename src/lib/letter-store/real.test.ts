@@ -120,6 +120,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
     letters: (seed.letters ?? []).map((l) => ({ ...l })),
   };
   const statements: string[] = [];
+  const sweeps: string[] = [];
   let lockCalls = 0;
   let clockReads = 0;
 
@@ -139,6 +140,18 @@ function makeFakeDb(seed: FakeOptions = {}) {
     if (text.includes("clock_timestamp()")) {
       clockReads += 1;
       return [{ t: CLOCK }];
+    }
+    if (text.startsWith("DELETE FROM") && text.includes("FOR UPDATE SKIP LOCKED")) {
+      sweeps.push(text);
+      const cutoff = new Date(params[0] as string);
+      const exceptId = params[1] as string | undefined;
+      state = {
+        ...state,
+        drafts: state.drafts.filter(
+          (d) => d.createdAt.getTime() >= cutoff.getTime() || d.id === exceptId,
+        ),
+      };
+      return [];
     }
     if (text.startsWith("SELECT 1 AS present")) {
       const id = params[0] as string;
@@ -232,6 +245,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
     statements: () => statements,
     lockCalls: () => lockCalls,
     clockReads: () => clockReads,
+    sweeps: () => sweeps,
   };
 }
 
@@ -272,7 +286,11 @@ describe("storeRealLetter", () => {
     expect(
       fake
         .statements()
-        .some((s) => s.startsWith("INSERT") || s.startsWith("DELETE")),
+        .some(
+          (s) =>
+            s.startsWith("INSERT") ||
+            (s.startsWith("DELETE") && !s.includes("SKIP LOCKED")),
+        ),
     ).toBe(false);
   }
 
@@ -288,8 +306,46 @@ describe("storeRealLetter", () => {
     expect(fake.letters()).toHaveLength(1);
     expect(fake.letters()[0].id).toBe(ID);
     expect(fake.drafts()).toHaveLength(0);
-    expect(fake.lockCalls()).toBe(1);
     expect(fake.clockReads()).toBe(1);
+  });
+
+  it("takes no global advisory lock", async () => {
+    await storeRealLetter(await submit(VALID_ENVELOPE));
+
+    expect(fake.lockCalls()).toBe(0);
+    for (const s of fake.statements()) {
+      expect(s).not.toContain("pg_advisory");
+    }
+  });
+
+  it("reads the clock, then sweeps once, then locks the draft row", async () => {
+    await storeRealLetter(await submit(VALID_ENVELOPE));
+
+    const s = fake.statements();
+    const clock = s.findIndex((t) => t.includes("clock_timestamp()"));
+    const sweep = s.findIndex((t) => t.includes("SKIP LOCKED"));
+    const rowLock = s.findIndex(
+      (t) => t.startsWith("SELECT") && t.includes("FOR UPDATE"),
+    );
+    expect(clock).toBe(0);
+    expect(fake.sweeps()).toHaveLength(1);
+    expect(sweep).toBeGreaterThan(clock);
+    expect(rowLock).toBeGreaterThan(sweep);
+  });
+
+  it("sweeps other expired drafts but never the draft being sealed", async () => {
+    useFake({
+      drafts: [
+        draftAged(ID, 1_000),
+        draftAged("otherexpiredaaaaaaaaaa", DRAFT_LIFETIME_MS + 1_000),
+        draftAged("otherfreshaaaaaaaaaaaa", 1_000),
+      ],
+    });
+
+    await storeRealLetter(await submit(VALID_ENVELOPE));
+
+    expect(fake.drafts().map((d) => d.id)).toEqual(["otherfreshaaaaaaaaaaaa"]);
+    expect(fake.letters()).toHaveLength(1);
   });
 
   it("stores the canonical envelope with its real hash", async () => {
