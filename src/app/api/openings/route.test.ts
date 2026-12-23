@@ -30,7 +30,7 @@
 // `isLetterId`, `decodeBase64url`, `encodeBase64url`, the Zod schema, the clock
 // helper and the `http` helpers are the real modules.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   LetterRow,
@@ -461,7 +461,7 @@ const nonLetterId = fc
 describe("Property 16 — the server clock decides POST /api/openings", () => {
   it("records only when dbNow>=opensAt (else 403 {opensAt}), ignoring any client time", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         timeMs,
         timeMs,
         fc.boolean(),
@@ -518,7 +518,7 @@ describe("Property 17 — 404s are indistinguishable on POST /api/openings", () 
     const canonicalBody = await canonical.clone().text();
 
     await fc.assert(
-      fc.asyncProperty(nonLetterId, async (id) => {
+      fc.property(nonLetterId, async (id) => {
         findLetterSpy.mockClear();
         insertOpeningSpy.mockClear();
         const res = await POST(postJson(validBody({ letterId: id })));
@@ -545,7 +545,7 @@ describe("Property 17 — 404s are indistinguishable on POST /api/openings", () 
 describe("Property 18 — invalid opening bodies name the field and never echo it", () => {
   it("returns 400 field=ciphertext for any non-base64url ciphertext, marker absent, nothing queried", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         // A marker that cannot be valid base64url (contains a space and '!').
         fc.string().map((s) => `!! ${s} !!`),
         async (marker) => {
@@ -571,7 +571,7 @@ describe("Property 18 — invalid opening bodies name the field and never echo i
 
   it("returns 400 field=nonce for any nonce not decoding to 12 bytes, marker absent, nothing queried", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         // A valid base64url string of a byte length that is never 12, so the
         // nonce refinement fails. 0..11 and 13..32 bytes, encoded.
         fc

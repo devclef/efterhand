@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { ChangeLine } from "./ChangeLine";
 import { FormulaLine } from "./FormulaLine";
@@ -136,8 +136,8 @@ const branchArb = fc.constantFrom<Branch>("comparable", "fallback", "message");
 
 // Feature: 09-demo-polish, Property 4: "Your answer" appears once in every card
 describe("ReceiptCard, Property 4: 'Your answer' appears once in every card", () => {
-  it("renders the visible text 'Your answer' exactly once for any pair, answer and branch", () => {
-    fc.assert(
+  it("renders the visible text 'Your answer' exactly once for any pair, answer and branch", async () => {
+    await fc.assert(
       fc.property(pairArb, answerArb, branchArb, ({ then, now }, markValue, branch) => {
         const html = renderToStaticMarkup(
           createElement(ReceiptCard, propsFor(branch, then, now, markValue)),
@@ -216,8 +216,8 @@ const plainHtml = (html: string): string => html.replace(/<!-- -->/g, "");
 
 // Feature: 11-any-letter, Property 17: Receipt values use display precision and the source keeps the published value
 describe("ReceiptCard, Property 17: receipt values use display precision and the source keeps the published value", () => {
-  it("shows fuel values at two decimals, the source shows the published value, and the formula shows the published values", () => {
-    fc.assert(
+  it("shows fuel values at two decimals, the source shows the published value, and the formula shows the published values", async () => {
+    await fc.assert(
       fc.property(pairArb, answerArb, ({ then, now }, markValue) => {
         const html = plainHtml(
           renderToStaticMarkup(createElement(ReceiptCard, receiptPropsFor(then, now, markValue))),
@@ -234,8 +234,8 @@ describe("ReceiptCard, Property 17: receipt values use display precision and the
     );
   });
 
-  it("keeps the published precision for a unit without a display precision, and draws no rounding line", () => {
-    fc.assert(
+  it("keeps the published precision for a unit without a display precision, and draws no rounding line", async () => {
+    await fc.assert(
       fc.property(valueArb, valueArb, (thenValue, nowValue) => {
         const unit = "index points";
         const then: Official = { ...figure(thenValue, THEN_PERIOD), unit };
@@ -262,8 +262,8 @@ describe("ReceiptCard, Property 18: the Short_Name falls back to the sealed name
   );
   const nameArb = fc.stringMatching(/^[A-Za-z][A-Za-z ]{0,30}[A-Za-z]$/);
 
-  it("heads the card with the lookup entry or the sealed display_name, and shows the series name under Source", () => {
-    fc.assert(
+  it("heads the card with the lookup entry or the sealed display_name, and shows the series name under Source", async () => {
+    await fc.assert(
       fc.property(idArb, nameArb, (metricId, displayName) => {
         const heading = shortNameFor(metricId, displayName);
         expect(heading).toBe(SHORT_NAME_TABLE.get(metricId) ?? displayName);

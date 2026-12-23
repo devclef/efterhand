@@ -14,7 +14,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { FigureEntry, type FigureEntryProps } from "./FigureEntry";
 import { REVEAL_COPY } from "./copy";
@@ -76,8 +76,8 @@ function rowOf(html: string, role: "then" | "now"): string {
 }
 
 describe("Property 2: the figure rows do not depend on the answer (R14.3, R12.2)", () => {
-  it("the Then and Now rows are identical with and without an answer, for any pair", () => {
-    fc.assert(
+  it("the Then and Now rows are identical with and without an answer, for any pair", async () => {
+    await fc.assert(
       fc.property(pairArb, answerArb, (pair, answer) => {
         const without = render(entryProps(pair, undefined));
         const withAnswer = render(entryProps(pair, answer));
@@ -90,8 +90,8 @@ describe("Property 2: the figure rows do not depend on the answer (R14.3, R12.2)
 });
 
 describe("Property 15: the card keeps its order, and each figure shows its period (C3.1, R14.11)", () => {
-  it("the parts come in C3.1 order and each figure row carries its own period", () => {
-    fc.assert(
+  it("the parts come in C3.1 order and each figure row carries its own period", async () => {
+    await fc.assert(
       fc.property(pairArb, answerArb, (pair, answer) => {
         const html = render(entryProps(pair, answer));
         const at = (needle: string): number => html.indexOf(needle);

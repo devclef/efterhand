@@ -9,7 +9,7 @@
 // to a number that the month-form rule would read as a day prefix.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import rawPersonaList from "../../content/personas/personas.json";
 
@@ -51,8 +51,8 @@ function renderLine(items: readonly (readonly [string, DateForm | null])[]): str
 
 // Feature: 18-persona-dates, Property 12: The Date_Guard finds every current persona date and only those
 describe("Property 12: Date_Guard reports exactly the Date_Forms present", () => {
-  it("reports each planted form at its line, in order, and nothing else", () => {
-    fc.assert(
+  it("reports each planted form at its line, in order, and nothing else", async () => {
+    await fc.assert(
       fc.property(fc.array(lineArb, { minLength: 1, maxLength: 8 }), (lines) => {
         const text = lines.map(renderLine).join("\n");
         const expected = lines.flatMap((items, index) =>
@@ -66,8 +66,8 @@ describe("Property 12: Date_Guard reports exactly the Date_Forms present", () =>
     );
   });
 
-  it("reports nothing for text that holds no Date_Form", () => {
-    fc.assert(
+  it("reports nothing for text that holds no Date_Form", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.array(wordArb, { minLength: 1, maxLength: 6 }), {
           minLength: 1,

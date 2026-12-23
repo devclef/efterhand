@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { Stage } from "@/components/ceremony/stages";
 
@@ -231,8 +231,8 @@ describe("live-steps oracle (spec 19, task 1.2)", () => {
     }
   });
 
-  it("the copied reducer agrees with today's on step, draft, sealed, stage and same-object returns", () => {
-    fc.assert(
+  it("the copied reducer agrees with today's on step, draft, sealed, stage and same-object returns", async () => {
+    await fc.assert(
       fc.property(
         modeArb,
         fc.array(actionArb, { maxLength: 60 }),

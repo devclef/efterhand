@@ -9,7 +9,7 @@
 // Validates R4.1, R5.4.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 import {
@@ -103,8 +103,8 @@ function shownFor(then: FigureV1, now: FigureV1) {
 }
 
 describe("Property 12: the formula shows the inputs and the displayed result", () => {
-  it("ends with the displayed percentage, or the displayed difference when there is none", () => {
-    fc.assert(
+  it("ends with the displayed percentage, or the displayed difference when there is none", async () => {
+    await fc.assert(
       fc.property(pairArb, ({ then, now }) => {
         const { result, text } = shownFor(then, now);
         const formula = readableFormula(result, text);

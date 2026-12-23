@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { QuestionPair } from "./QuestionPair";
 
@@ -35,8 +35,8 @@ function textNodes(markup: string): string[] {
 }
 
 describe("Property 5: receipts pair text without changing it", () => {
-  it("renders question, testimony and sealed answer unchanged, in that order, and nothing else", () => {
-    fc.assert(
+  it("renders question, testimony and sealed answer unchanged, in that order, and nothing else", async () => {
+    await fc.assert(
       fc.property(textArb, textArb, textArb, (question, testimony, sealed) => {
         const markup = renderToStaticMarkup(
           <QuestionPair
@@ -60,8 +60,8 @@ describe("Property 5: receipts pair text without changing it", () => {
     );
   });
 
-  it("shows the no-answer line in place of a sealed answer, and changes no other text", () => {
-    fc.assert(
+  it("shows the no-answer line in place of a sealed answer, and changes no other text", async () => {
+    await fc.assert(
       fc.property(textArb, textArb, (question, testimony) => {
         const markup = renderToStaticMarkup(
           <QuestionPair

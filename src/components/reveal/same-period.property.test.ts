@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { REVEAL_COPY } from "./copy";
 import { samePeriodLine } from "./same-period";
@@ -35,8 +35,8 @@ const monthArb = fc
   );
 
 describe("Property 14: the same-period line reads the sealed period string", () => {
-  it("gives the week line for a YYYY-MM-DD period", () => {
-    fc.assert(
+  it("gives the week line for a YYYY-MM-DD period", async () => {
+    await fc.assert(
       fc.property(weekArb, (p) => {
         expect(WEEK.test(p)).toBe(true);
         expect(samePeriodLine(p)).toBe(REVEAL_COPY.samePeriodWeek);
@@ -45,8 +45,8 @@ describe("Property 14: the same-period line reads the sealed period string", () 
     );
   });
 
-  it("gives the month line for a YYYY-MM period", () => {
-    fc.assert(
+  it("gives the month line for a YYYY-MM period", async () => {
+    await fc.assert(
       fc.property(monthArb, (p) => {
         expect(MONTH.test(p)).toBe(true);
         expect(samePeriodLine(p)).toBe(REVEAL_COPY.samePeriodMonth);
@@ -55,8 +55,8 @@ describe("Property 14: the same-period line reads the sealed period string", () 
     );
   });
 
-  it("gives the period line for any other string", () => {
-    fc.assert(
+  it("gives the period line for any other string", async () => {
+    await fc.assert(
       fc.property(
         fc.string().filter((p) => !WEEK.test(p) && !MONTH.test(p)),
         (p) => {

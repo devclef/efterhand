@@ -2,7 +2,7 @@
 // always picks a stored candidate). The seed is injected, so every pick is
 // fixed by the test.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { PayloadV1 } from "@/lib/seal-format";
@@ -90,8 +90,8 @@ describe("pickSamples", () => {
 
   // Property 16: for any 32-bit seed, every pick is a stored candidate, and
   // nothing is picked for a question that has no candidates.
-  it("always picks a stored candidate (Property 16)", () => {
-    fc.assert(
+  it("always picks a stored candidate (Property 16)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 0xffffffff }), (seed) => {
         const picked = pickSamples(CANDIDATES, QUESTIONS, seed);
         for (const [questionId, value] of Object.entries(picked)) {

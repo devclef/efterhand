@@ -6,7 +6,7 @@
 // then checks that, for every budget and every key, no window ever holds more
 // units than its limit.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it } from "vitest";
 import {
   createLimiter,
@@ -50,8 +50,8 @@ const opArb: fc.Arbitrary<Op> = fc.record({
 });
 
 describe("Property 8 — opening records stay inside their budgets", () => {
-  it("no accepted record ever pushes a budget window above its limit", () => {
-    fc.assert(
+  it("no accepted record ever pushes a budget window above its limit", async () => {
+    await fc.assert(
       fc.property(fc.array(opArb, { maxLength: 400 }), (ops) => {
         const limiter = createLimiter();
         const ledger = new Map<

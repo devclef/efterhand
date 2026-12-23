@@ -9,7 +9,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { readSourceFiles } from "../../test/source-scan";
@@ -35,8 +35,8 @@ type WaitStep = "wait" | "testify" | "receipts";
 
 // Feature: 11-any-letter, Property 19: The Rehearsal_Line appears only on the live demo
 describe("Property 19: the Rehearsal_Line appears only on the live demo", () => {
-  it("shows on the Wait step, and only when the rehearsal prop is true", () => {
-    fc.assert(
+  it("shows on the Wait step, and only when the rehearsal prop is true", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<WaitStep>("wait", "testify", "receipts"),
         fc.constantFrom<boolean | undefined>(undefined, true, false),

@@ -8,7 +8,7 @@
 // Validates requirements 8.3, 8.5.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   computeChange,
@@ -63,8 +63,8 @@ function expectedPercent(percentValue: string): string {
 }
 
 describe("Property 4: the formula's result matches the change", () => {
-  it("ends with the displayed percent, or the displayed difference for a zero then value", () => {
-    fc.assert(
+  it("ends with the displayed percent, or the displayed difference for a zero then value", async () => {
+    await fc.assert(
       fc.property(unitsArb, unitsArb, (a, b) => {
         const then = figure(textOf(a), "2024-09");
         const now = figure(textOf(b), "2026-09");
@@ -84,8 +84,8 @@ describe("Property 4: the formula's result matches the change", () => {
     );
   });
 
-  it("shows the percent of the full-precision ratio rounded to one decimal", () => {
-    fc.assert(
+  it("shows the percent of the full-precision ratio rounded to one decimal", async () => {
+    await fc.assert(
       fc.property(unitsArb, unitsArb, (a, b) => {
         fc.pre(a > 0);
         const then = figure(textOf(a), "2024-09");

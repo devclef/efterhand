@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { localeForRegion } from "@/lib/figures/locale";
 import {
@@ -133,8 +133,8 @@ describe("parseRecallNumber — rejected reasons", () => {
 // Validates: Requirements 32.2, 32.4, 32.7
 // Feature: 08-judge-polish, Property 8: An Ambiguous_Input never becomes a single value
 describe("Property 8: an Ambiguous_Input never becomes a single value", () => {
-  it("every head, separator and three-digit tail is ambiguous, with padding", () => {
-    fc.assert(
+  it("every head, separator and three-digit tail is ambiguous, with padding", async () => {
+    await fc.assert(
       fc.property(
         fc.stringMatching(/^[1-9][0-9]{0,2}$/),
         fc.constantFrom(".", ","),
@@ -156,7 +156,7 @@ describe("Property 8: an Ambiguous_Input never becomes a single value", () => {
     );
   });
 
-  it("text that matches none of the six formats is rejected", () => {
+  it("text that matches none of the six formats is rejected", async () => {
     const badText = fc.oneof(
       // A sign, a letter or a currency symbol before the digits.
       fc
@@ -181,7 +181,7 @@ describe("Property 8: an Ambiguous_Input never becomes a single value", () => {
       ),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(badText, fc.constantFrom("", " "), (text, pad) => {
         expect(parseRecallNumber(`${pad}${text}${pad}`).kind).toBe("rejected");
       }),
@@ -201,8 +201,8 @@ describe("Property 7: recall number round trip", () => {
     )
     .map(([int, frac]) => (frac === undefined ? int : `${int}.${frac}`));
 
-  it("formatting then parsing returns the same canonical value, with padding", () => {
-    fc.assert(
+  it("formatting then parsing returns the same canonical value, with padding", async () => {
+    await fc.assert(
       fc.property(
         canonicalArb,
         fc.constantFrom(...FORMATS),
@@ -226,8 +226,8 @@ describe("Property 7: recall number round trip", () => {
     );
   });
 
-  it("removing the commas from formatParsedValue gives the canonical value", () => {
-    fc.assert(
+  it("removing the commas from formatParsedValue gives the canonical value", async () => {
+    await fc.assert(
       fc.property(canonicalArb, (value) => {
         expect(formatParsedValue(value).replace(/,/g, "")).toBe(value);
       }),

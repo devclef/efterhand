@@ -11,7 +11,7 @@
 // checks that the two results are equal.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { payloadV2Schema, type PayloadV2 } from "@/lib/seal-format";
 
@@ -72,8 +72,8 @@ function build(mode: (typeof MODES)[number], questions: string[], rows: SelfRepo
 
 // Feature: 11-any-letter, Property 9: Letters with no official figures seal as v1
 describe("Property 9: letters with no official figures seal as v1", () => {
-  it("builds a schema-valid version 2 payload with the questions as text items, in both modes", () => {
-    fc.assert(
+  it("builds a schema-valid version 2 payload with the questions as text items, in both modes", async () => {
+    await fc.assert(
       fc.property(questionsArb, rowsArb, (questions, rows) => {
         const payloadsByMode = MODES.map((mode) => build(mode, questions, rows));
 

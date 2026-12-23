@@ -3,7 +3,7 @@
 // `focusableUnderHidden` returns exactly the focusable elements that have an
 // `aria-hidden="true"` ancestor, checked against a generated tree of markup.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { focusableUnderHidden } from "./focusable-under-hidden";
@@ -201,8 +201,8 @@ function nodeArb(depth: number): fc.Arbitrary<Node> {
 
 // Feature: 11-any-letter, Property 12: Focusable elements are never under aria-hidden
 describe("Property 12: focusable elements are never under aria-hidden", () => {
-  it("returns exactly the focusable elements with an aria-hidden ancestor, in document order", () => {
-    fc.assert(
+  it("returns exactly the focusable elements with an aria-hidden ancestor, in document order", async () => {
+    await fc.assert(
       fc.property(fc.array(nodeArb(3), { maxLength: 4 }), (tree) => {
         const expected: string[] = [];
         const html = render(tree, false, expected);

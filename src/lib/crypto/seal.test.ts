@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sealLetter, SealError } from "./seal";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
@@ -74,7 +74,7 @@ afterEach(() => {
 describe("Property 9: seal -> open round trip", () => {
   it("round-trips a payload with empty figure lists for arbitrary letter text", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         // 1..200 code points of arbitrary text (kept short so runs are fast);
         // the schema itself is exercised at its bounds by the explicit cases.
         fc.string({ minLength: 1, maxLength: 200 }).filter((s) => s.trim().length > 0),
@@ -152,7 +152,7 @@ describe("Property 9: seal -> open round trip", () => {
 describe("Property 10: every seal uses fresh nonces and differs", () => {
   it("two identical seals differ in payloadNonce, wrap nonce and ciphertext", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string({ minLength: 1, maxLength: 200 }).filter((s) => s.trim().length > 0),
         async (letterText) => {
           // Same inputs for both seals: only the random DEK and nonces differ.
@@ -207,7 +207,7 @@ describe("Property 10: every seal uses fresh nonces and differs", () => {
 describe("Property 20: written_as_of later than sealedAt is rejected", () => {
   it("rejects with invalid_input/written_as_of and derives nothing", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         // A seal date and a written_as_of strictly after its calendar day.
         fc.date({
           min: new Date("2000-01-02T00:00:00.000Z"),

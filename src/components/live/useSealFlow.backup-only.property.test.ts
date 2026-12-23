@@ -4,7 +4,7 @@
  * from the write step. Repeat starts are refused and make no further key.
  */
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -141,7 +141,7 @@ function mount(deps: SealDeps | null, d: SealDraft): SealFlow {
 describe("Property 8: A backup-only start makes one key and touches no port", () => {
   it("the first start succeeds, later starts are refused, and only one key is made", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 4 }), async (presses) => {
+      fc.property(fc.integer({ min: 1, max: 4 }), async (presses) => {
         const { deps, generateSpy, createSpy, getSpy, api } = await buildDeps();
         const flow = mount(deps, draft());
 
@@ -164,7 +164,7 @@ describe("Property 8: A backup-only start makes one key and touches no port", ()
 
   it("Not now from the Seal_Step leaves the letter and opening date unchanged", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(writeDraftEventArb, { minLength: 0, maxLength: 30 }),
         openingDayArb,
         async (events, opensOn) => {

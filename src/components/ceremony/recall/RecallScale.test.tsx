@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildRecallRecord, type Draft } from "@/lib/recall/record";
 import { CEREMONY_COPY } from "../copy";
@@ -103,8 +103,8 @@ function normalise(markup: string): string {
 
 // Feature: 05-reveal-ceremony, Property 7: The Recall_Scale only produces values the record accepts
 describe("Property 7: the Recall_Scale only produces values the record accepts", () => {
-  it("every track position and zoom level gives a record-valid string", () => {
-    fc.assert(
+  it("every track position and zoom level gives a record-valid string", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 1, noNaN: true }),
         fc.constantFrom<ZoomLevel>(0, 1, 2),
@@ -128,9 +128,9 @@ describe("Property 7: the Recall_Scale only produces values the record accepts",
     );
   });
 
-  it("every key step from any value gives a record-valid string", () => {
+  it("every key step from any value gives a record-valid string", async () => {
     const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 1, noNaN: true }),
         fc.array(fc.constantFrom(...keys), { minLength: 1, maxLength: 12 }),
@@ -153,8 +153,8 @@ describe("Property 7: the Recall_Scale only produces values the record accepts",
 
 // Feature: 05-reveal-ceremony, Property 8: A Mark and the same typed text give the same record
 describe("Property 8: a Mark and the same typed text give the same record", () => {
-  it("the record from a Mark's value equals the one from the typed string", () => {
-    fc.assert(
+  it("the record from a Mark's value equals the one from the typed string", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (x) => {
         const text = toPlainDecimal(valueAt(x));
         const fromMark = buildRecallRecord([question("q1")], { q1: { text, noAnswer: false } });
@@ -168,9 +168,9 @@ describe("Property 8: a Mark and the same typed text give the same record", () =
 
 // Feature: 05-reveal-ceremony, Property 9: Values beyond the track sit at the ends and look the same
 describe("Property 9: values beyond the track sit at the ends and look the same", () => {
-  it("values below 0.01 (including 0) normalise to the low-end markup", () => {
+  it("values below 0.01 (including 0) normalise to the low-end markup", async () => {
     const reference = normalise(render({ value: 0.001 }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 0.0099, noNaN: true }), (v) => {
         expect(normalise(render({ value: v }))).toBe(reference);
         expect(render({ value: v })).toMatch(/--pos-mark:0[;"]/);
@@ -179,9 +179,9 @@ describe("Property 9: values beyond the track sit at the ends and look the same"
     );
   });
 
-  it("values above 100,000 normalise to the high-end markup", () => {
+  it("values above 100,000 normalise to the high-end markup", async () => {
     const reference = normalise(render({ value: 1000000 }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 100000.01, max: 1e9, noNaN: true }), (v) => {
         expect(normalise(render({ value: v }))).toBe(reference);
         expect(render({ value: v })).toMatch(/--pos-mark:1[;"]/);
@@ -227,8 +227,8 @@ describe("Property 10: the zoom reads nothing but the marker and the pointer", (
     expect(source).not.toMatch(/\bfigure/i);
   });
 
-  it("at a 296 px track, level 2 puts two-significant-figure values at least 24 px apart", () => {
-    fc.assert(
+  it("at a 296 px track, level 2 puts two-significant-figure values at least 24 px apart", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.01, max: 100000, noNaN: true }), (v) => {
         const win = zoomWindow(2, v);
         const pixels = (296 * win.step!) / (win.max - win.min);

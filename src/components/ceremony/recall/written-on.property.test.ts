@@ -1,7 +1,7 @@
 // Feature: 14-write-desk, Property 6: The date formatters name the calendar day of the instant
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   formatDatedDay,
@@ -21,8 +21,8 @@ const MIN_MS = Date.parse("2000-01-01T00:00:00.000Z");
 const MAX_MS = Date.parse("2100-12-31T23:59:59.999Z");
 
 describe("formatWrittenOn (Property 6)", () => {
-  it("names the same calendar day as the instant in the zone", () => {
-    fc.assert(
+  it("names the same calendar day as the instant in the zone", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: MIN_MS, max: MAX_MS }),
         fc.constantFrom(...ZONES),

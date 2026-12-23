@@ -2,7 +2,7 @@
 // Feature: 07-judge-journey, R5.5 to R5.8
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { EYE_MAX_OFFSET } from "../constants";
 import { eyeOffset, followsPointer } from "./eyes";
@@ -11,8 +11,8 @@ const coord = fc.double({ min: -5000, max: 5000, noNaN: true });
 const point = fc.record({ x: coord, y: coord });
 
 describe("Property 13: the eyes never pass their maximum offset", () => {
-  it("keeps the offset length at most EYE_MAX_OFFSET for any pointer and centre", () => {
-    fc.assert(
+  it("keeps the offset length at most EYE_MAX_OFFSET for any pointer and centre", async () => {
+    await fc.assert(
       fc.property(point, point, (pointer, centre) => {
         const { dx, dy } = eyeOffset(pointer, centre);
         expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(EYE_MAX_OFFSET + 1e-9);
@@ -21,8 +21,8 @@ describe("Property 13: the eyes never pass their maximum offset", () => {
     );
   });
 
-  it("gives (0, 0) when the pointer is on the centre", () => {
-    fc.assert(
+  it("gives (0, 0) when the pointer is on the centre", async () => {
+    await fc.assert(
       fc.property(point, (centre) => {
         expect(eyeOffset(centre, centre)).toEqual({ dx: 0, dy: 0 });
       }),

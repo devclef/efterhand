@@ -11,7 +11,7 @@
 //      copy modules and checks the tone rules on it. Only string values are
 //      checked, never identifiers, keys or code.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { BRAND_COPY } from "@/components/brand/copy";
@@ -177,8 +177,8 @@ describe("Property 23, scoring words (R24.6, R24.7)", () => {
 });
 
 describe("Property 23: copy strings meet the tone rules (fast-check)", () => {
-  it("every drawn copy string has no exclamation mark and no sentence over 25 words", () => {
-    fc.assert(
+  it("every drawn copy string has no exclamation mark and no sentence over 25 words", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...ALL_ENTRIES), ({ value, path, module }) => {
         expect(value, `${module.name} ${path}`).not.toContain("!");
         const sentences = stripPlaceholders(value)
@@ -194,8 +194,8 @@ describe("Property 23: copy strings meet the tone rules (fast-check)", () => {
     );
   });
 
-  it("every drawn copy string holds no Scoring_Words_Always word", () => {
-    fc.assert(
+  it("every drawn copy string holds no Scoring_Words_Always word", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...ALL_ENTRIES), ({ value, path, module }) => {
         for (const word of SCORING_ALWAYS) {
           expect(hasWord(value, word), `${module.name} ${path}`).toBe(false);
@@ -205,10 +205,10 @@ describe("Property 23: copy strings meet the tone rules (fast-check)", () => {
     );
   });
 
-  it("every drawn Scene_Copy_Modules string holds no Scoring_Words_Scene word", () => {
+  it("every drawn Scene_Copy_Modules string holds no Scoring_Words_Scene word", async () => {
     const sceneEntries = ALL_ENTRIES.filter(({ module }) => module.scene);
     expect(sceneEntries.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...sceneEntries), ({ value, path, module }) => {
         for (const word of SCORING_SCENE) {
           expect(hasWord(value, word), `${module.name} ${path}`).toBe(false);

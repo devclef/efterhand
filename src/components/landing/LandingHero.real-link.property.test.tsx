@@ -9,7 +9,7 @@
 //     is on, and it links to /seal.
 
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { LandingHero } from "./LandingHero";
@@ -33,8 +33,8 @@ function render(
 
 // Feature: 19-real-sealing-stepper, Property 7: The landing hero keeps two CTAs and shows the real link only while on
 describe("Property 7: LandingHero keeps both calls to action and gates the real seal link", () => {
-  it("keeps the calls to action as configured, whatever realSealing is", () => {
-    fc.assert(
+  it("keeps the calls to action as configured, whatever realSealing is", async () => {
+    await fc.assert(
       fc.property(
         arbPersonaCount,
         fc.boolean(),
@@ -55,8 +55,8 @@ describe("Property 7: LandingHero keeps both calls to action and gates the real 
     );
   });
 
-  it("shows the real seal link to /seal exactly while realSealing is on", () => {
-    fc.assert(
+  it("shows the real seal link to /seal exactly while realSealing is on", async () => {
+    await fc.assert(
       fc.property(
         arbPersonaCount,
         fc.boolean(),
@@ -76,8 +76,8 @@ describe("Property 7: LandingHero keeps both calls to action and gates the real 
     );
   });
 
-  it("leaves the call-to-action markup identical with realSealing on or off", () => {
-    fc.assert(
+  it("leaves the call-to-action markup identical with realSealing on or off", async () => {
+    await fc.assert(
       fc.property(arbPersonaCount, fc.boolean(), (personaCount, demo2On) => {
         const off = render(personaCount, demo2On, false);
         const on = render(personaCount, demo2On, true);

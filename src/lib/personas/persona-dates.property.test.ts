@@ -14,7 +14,7 @@
 // Style follows schema-dates.property.test.ts: fast-check, numRuns 100, no I/O.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import rawPersonaList from "../../../content/personas/personas.json";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
@@ -149,10 +149,10 @@ for (let offset = -720; offset <= 840; offset += 15)
 
 // Feature: 18-persona-dates, Property 9: Persona dates render from the list in every timezone
 describe("Property 9: persona strings render from a changed Persona_List", () => {
-  it("shows the new UTC forms and none of the committed forms at every offset", () => {
+  it("shows the new UTC forms and none of the committed forms at every offset", async () => {
     const committed = PERSONAS.flatMap((p) => formsOf(p));
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(datesArb, {
           minLength: PERSONAS.length,

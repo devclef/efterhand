@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   buildRecallRecord,
   recallRecordSchemaFor,
@@ -135,8 +135,8 @@ const validRecordArb = (
 
 // Feature: 03-persona-demo, Property 10: The Recall_Record schema accepts exactly the valid records
 describe("Property 10: The Recall_Record schema accepts exactly the valid records", () => {
-  it("accepts any record with exactly one valid entry per id", () => {
-    fc.assert(
+  it("accepts any record with exactly one valid entry per id", async () => {
+    await fc.assert(
       fc.property(
         idsArb.chain((ids) =>
           fc.record({
@@ -153,7 +153,7 @@ describe("Property 10: The Recall_Record schema accepts exactly the valid record
     );
   });
 
-  it("rejects any single mutation and yields no record", () => {
+  it("rejects any single mutation and yields no record", async () => {
     // Each mutation name maps to a function that corrupts exactly one thing.
     type MutationName =
       | "bad_version"
@@ -265,7 +265,7 @@ describe("Property 10: The Recall_Record schema accepts exactly the valid record
       "trailing_dot_value",
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         idsArb.chain((ids) =>
           fc.record({
@@ -299,13 +299,13 @@ const invalidTextArb: fc.Arbitrary<string> = anyTextArb.filter(
 
 // Feature: 03-persona-demo, Property 12: Drafts become records only as typed
 describe("Property 12: Drafts become records only as typed", () => {
-  it("no_answer wins regardless of text; valid text becomes the trimmed number; everything else is invalid; drafts are unchanged", () => {
+  it("no_answer wins regardless of text; valid text becomes the trimmed number; everything else is invalid; drafts are unchanged", async () => {
     const draftArb = fc.record({
       text: fc.oneof(anyTextArb, validNumberArb),
       noAnswer: fc.boolean(),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 20 }).chain((n) =>
           fc.array(draftArb, { minLength: n, maxLength: n }),
@@ -370,8 +370,8 @@ describe("Property 12: Drafts become records only as typed", () => {
     );
   });
 
-  it("a question without a toggle and non-number text is always invalid", () => {
-    fc.assert(
+  it("a question without a toggle and non-number text is always invalid", async () => {
+    await fc.assert(
       fc.property(invalidTextArb, (text) => {
         const questions = [question("q1")];
         const drafts: Record<string, Draft> = {
@@ -387,8 +387,8 @@ describe("Property 12: Drafts become records only as typed", () => {
     );
   });
 
-  it("a question with noAnswer:true becomes no_answer whatever its text", () => {
-    fc.assert(
+  it("a question with noAnswer:true becomes no_answer whatever its text", async () => {
+    await fc.assert(
       fc.property(fc.oneof(anyTextArb, validNumberArb), (text) => {
         const questions = [question("q1")];
         const drafts: Record<string, Draft> = {

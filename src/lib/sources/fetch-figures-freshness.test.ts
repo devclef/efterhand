@@ -6,7 +6,7 @@
 // synthetic test fixture: metric ids start with FIXTURE and values are zero, so
 // nothing reads as a real figure (data-integrity.md, fixture rule).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -200,8 +200,8 @@ describe("Property 25: classification is fail, warn or pass by the two rules", (
     hasFigure: fc.boolean(),
   });
 
-  it("matches the oracle for any series list and run time", () => {
-    fc.assert(
+  it("matches the oracle for any series list and run time", async () => {
+    await fc.assert(
       fc.property(
         fc.array(seriesArb, { maxLength: 4 }),
         fc.integer({ min: Date.UTC(2026, 0, 1), max: Date.UTC(2027, 11, 31) }),
@@ -319,8 +319,8 @@ describe("Property 25: planIssue", () => {
     { number: 4, labels: ["freshness:warning"] },
   );
 
-  it("opens, comments and closes exactly as the status and open issue require", () => {
-    fc.assert(
+  it("opens, comments and closes exactly as the status and open issue require", async () => {
+    await fc.assert(
       fc.property(statusArb, openArb, (status, open) => {
         const cls = {
           status,

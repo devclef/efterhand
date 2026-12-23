@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { buildIcs, type IcsInput } from "./build-ics";
 import { parseIcs } from "./test-support";
 
@@ -61,8 +61,8 @@ function physicalLines(text: string): string[] {
 }
 
 describe("Property 20: the .ics file round trips and obeys RFC 5545 shape", () => {
-  it("recovers opensAt, link and summary, and keeps to RFC 5545 line rules", () => {
-    fc.assert(
+  it("recovers opensAt, link and summary, and keeps to RFC 5545 line rules", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         const out = buildIcs(input);
 

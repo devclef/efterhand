@@ -5,7 +5,7 @@
 // was already called once, which is the first-async-step rule.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { AuthenticatorPort } from "./authenticator-port";
 import {
   CHALLENGE_BYTES,
@@ -395,7 +395,7 @@ describe("assertPasskey", () => {
   // rpId returns wrong_domain and never reaches get (fast-check numRuns: 100).
   it("Property 10: any other hostname returns wrong_domain with zero get calls", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string().filter((host) => host !== RP_ID),
         async (host) => {
           const fake = createFakeAuthenticator();

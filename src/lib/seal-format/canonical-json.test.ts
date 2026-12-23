@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { canonicalize } from "./canonical-json";
 import { envelopeHash } from "./hash";
 
@@ -86,8 +86,8 @@ function reorderKeys(value: unknown, rng: () => number): unknown {
 // independent of key insertion order and source whitespace, giving a stable
 // envelope hash.
 describe("Property 5: canonicalisation is stable", () => {
-  it("is idempotent: canonicalize(parse(canonicalize(v))) === canonicalize(v)", () => {
-    fc.assert(
+  it("is idempotent: canonicalize(parse(canonicalize(v))) === canonicalize(v)", async () => {
+    await fc.assert(
       fc.property(jsonValue, (v) => {
         const once = canonicalize(v);
         const twice = canonicalize(JSON.parse(once));
@@ -97,8 +97,8 @@ describe("Property 5: canonicalisation is stable", () => {
     );
   });
 
-  it("is independent of object key insertion order", () => {
-    fc.assert(
+  it("is independent of object key insertion order", async () => {
+    await fc.assert(
       fc.property(jsonValue, fc.integer(), (v, seed) => {
         // A small deterministic PRNG seeded per run, so the shuffle is
         // reproducible when fast-check reports a counterexample.
@@ -114,8 +114,8 @@ describe("Property 5: canonicalisation is stable", () => {
     );
   });
 
-  it("is independent of source whitespace", () => {
-    fc.assert(
+  it("is independent of source whitespace", async () => {
+    await fc.assert(
       fc.property(jsonValue, (v) => {
         const compact = JSON.stringify(v);
         const spaced = JSON.stringify(v, null, 2);
@@ -129,7 +129,7 @@ describe("Property 5: canonicalisation is stable", () => {
 
   it("gives a stable envelopeHash regardless of key order", async () => {
     await fc.assert(
-      fc.asyncProperty(jsonValue, fc.integer(), async (v, seed) => {
+      fc.property(jsonValue, fc.integer(), async (v, seed) => {
         let state = seed | 0;
         const rng = () => {
           state = (state * 1103515245 + 12345) & 0x7fffffff;
@@ -176,8 +176,8 @@ describe("Property 6: canonicalize rejects non-JSON values at any depth", () => 
       expect(() => canonicalize(bad)).toThrow();
     });
 
-    it(`throws when a ${label} is inserted at depth`, () => {
-      fc.assert(
+    it(`throws when a ${label} is inserted at depth`, async () => {
+      await fc.assert(
         // Each boolean picks array (true) or object (false) wrapping for that
         // layer; 1..6 layers place the bad value strictly below the top.
         fc.property(

@@ -51,6 +51,26 @@ describe('pinned Node version', () => {
     expect(parseVersion(nvmrc)[0]).toBe(22);
   });
 
+  // fast-check 5 needs Node >=22.12.0, so .nvmrc pins a full version above it.
+  it('.nvmrc pins a full version at or above 22.12.0', () => {
+    expect(nvmrc).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(compare(parseVersion(nvmrc), [22, 12, 0])).toBeGreaterThanOrEqual(0);
+    expect(satisfies(nvmrc, pkg.engines!.node!)).toBe(true);
+  });
+
+  it('the Dockerfile base image runs Node 22.12.0 or later', () => {
+    const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
+    const tag = /^FROM node:(\d+(?:\.\d+){0,2})-alpine/m.exec(dockerfile)?.[1];
+    expect(tag).toBeDefined();
+    expect(compare(parseVersion(tag!), [22, 12, 0])).toBeGreaterThanOrEqual(0);
+  });
+
+  it('locked fast-check accepts the pinned .nvmrc Node', () => {
+    const fastCheck = lock.packages['node_modules/fast-check']?.engines?.node;
+    expect(fastCheck).toBe('>=22.12.0');
+    expect(satisfies(nvmrc, fastCheck!)).toBe(true);
+  });
+
   it('package.json declares engines.node', () => {
     expect(typeof pkg.engines?.node).toBe('string');
     expect(pkg.engines?.node).not.toBe('');

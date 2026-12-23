@@ -8,7 +8,7 @@
 // Validates: Requirements 17.10, 21.6.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readBackupKeyField } from "./unlock";
 
 // The crypto sub-modules are loaded dynamically (the barrel scan and the
@@ -55,8 +55,8 @@ afterEach(() => {
 
 // Feature: 06-lock-and-unlock, Property 18: Any formatting of a valid backup key is accepted before any request
 describe("Property 18: any formatting of a valid backup key is accepted", () => {
-  it("accepts grouped, ungrouped, lower-case, space-separated and dash-separated forms", () => {
-    fc.assert(
+  it("accepts grouped, ungrouped, lower-case, space-separated and dash-separated forms", async () => {
+    await fc.assert(
       fc.property(keyBytes, (bytes) => {
         const key = Uint8Array.from(bytes);
         const card = backup.formatBackupKey(key);
@@ -82,8 +82,8 @@ describe("Property 18: any formatting of a valid backup key is accepted", () => 
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it("returns mistyped_key for any single-character substitution that breaks the checksum", () => {
-    fc.assert(
+  it("returns mistyped_key for any single-character substitution that breaks the checksum", async () => {
+    await fc.assert(
       fc.property(
         keyBytes,
         fc.integer({ min: 0, max: 26 }),

@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { CATALOGUE } from "@/lib/figures";
@@ -409,7 +409,7 @@ const minuteArb = fc.integer({ min: 0, max: 59 }).map((m) => `2026-11-02T10:${St
 describe("Property 20: the Fetch_Job stores what the source published, with full provenance", () => {
   it("every stored row equals the source value, provenance and download time", async () => {
     await fc.assert(
-      fc.asyncProperty(seriesSetArb, minuteArb, async (perSeries, downloadedAt) => {
+      fc.property(seriesSetArb, minuteArb, async (perSeries, downloadedAt) => {
         const adapters: Record<string, SeriesAdapter> = {};
         IDS.forEach((id, i) => {
           adapters[id] = async () => fresh(id, perSeries[i] ?? [], downloadedAt);
@@ -451,7 +451,7 @@ describe("Property 20: the Fetch_Job stores what the source published, with full
 describe("Property 21: re-running adds zero rows; a changed value adds one Revision_Row", () => {
   it("same results add nothing, a changed value adds one revision, and earlier rows never change", async () => {
     await fc.assert(
-      fc.asyncProperty(seriesSetArb, fc.integer({ min: 0, max: IDS.length - 1 }), async (perSeries, changedIndex) => {
+      fc.property(seriesSetArb, fc.integer({ min: 0, max: IDS.length - 1 }), async (perSeries, changedIndex) => {
         const store = new MemoryStore();
         const adaptersFor = (sets: Point[][], at: string) => {
           const out: Record<string, SeriesAdapter> = {};
@@ -532,7 +532,7 @@ const NEW_PERIOD = "2026-11-02";
 describe("Property 22: exit status and isolation per series", () => {
   it("attempts every series once, stores only successful results, and exits 1 exactly when a series failed", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(fc.constantFrom(...KINDS), { minLength: IDS.length, maxLength: IDS.length }),
         async (kinds) => {
           const store = await seededStore();

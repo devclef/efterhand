@@ -9,7 +9,7 @@
 //
 // Validates: Requirements W9.4, W13.2, W13.3, Q2.3.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { answerProblem, questionRowProblem } from "../author-questions";
@@ -201,16 +201,16 @@ function expectedFirstFailing(input: WriteCheckInput): FoldTarget | null {
 
 // Feature: 14-write-desk, Property 8: The seal is ready exactly when the fold would pass
 describe("Property 8: the seal is ready exactly when the fold would pass (W9.4, W13.2, Q2.3)", () => {
-  it("matches the frozen ba2cd6c Next condition for every draft", () => {
-    fc.assert(
+  it("matches the frozen ba2cd6c Next condition for every draft", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         expect(writeCheck(input).ok).toBe(frozenNextCondition(input));
       }),
     );
   });
 
-  it("never reports the Seal-step warning as a problem", () => {
-    fc.assert(
+  it("never reports the Seal-step warning as a problem", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         expect(writeCheck(input).problems).not.toContain("warning_unticked");
       }),
@@ -220,16 +220,16 @@ describe("Property 8: the seal is ready exactly when the fold would pass (W9.4, 
 
 // Feature: 14-write-desk, Property 9: A failed fold targets the first failing field in page order
 describe("Property 9: a failed fold targets the first failing field in page order (W13.3)", () => {
-  it("returns the first failing field, or null when the write passes", () => {
-    fc.assert(
+  it("returns the first failing field, or null when the write passes", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         expect(firstFailingField(input)).toEqual(expectedFirstFailing(input));
       }),
     );
   });
 
-  it("returns null exactly when the write passes", () => {
-    fc.assert(
+  it("returns null exactly when the write passes", async () => {
+    await fc.assert(
       fc.property(inputArb, (input) => {
         expect(firstFailingField(input) === null).toBe(writeCheck(input).ok);
       }),
@@ -253,8 +253,8 @@ describe("Property 4: the fold names the first blank answer (R7.4)", () => {
     answer: fc.oneof(fc.constant(""), fc.constant("   "), filledText),
   });
 
-  it("the fold names the lowest index of a blank answer and no other", () => {
-    fc.assert(
+  it("the fold names the lowest index of a blank answer and no other", async () => {
+    await fc.assert(
       fc.property(fc.array(rowArb, { minLength: 1, maxLength: 3 }), (rows) => {
         const blankIndices = rows.flatMap((row, index) =>
           row.answer.trim() === "" ? [index] : [],

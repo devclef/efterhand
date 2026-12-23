@@ -5,7 +5,7 @@
 // real published values, not fixtures. Do not edit a value here unless the
 // JSON file changes too.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { PERSONAS } from "../personas";
@@ -253,8 +253,8 @@ describe("figureAtOpening: latest record at or before the opening date (property
     })
     .map((d) => d.toISOString());
 
-  it("returns the record with the latest period at or before opensAt for any generated record set and opening date", () => {
-    fc.assert(
+  it("returns the record with the latest period at or before opensAt for any generated record set and opening date", async () => {
+    await fc.assert(
       fc.property(recordSetArb, openingDateArb, (records, opensAt) => {
         const data: LoadedFigures = {
           fixture: false,

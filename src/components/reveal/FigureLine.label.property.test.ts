@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { figureLabel, type LetterKind } from "./FigureLine";
 import { REVEAL_COPY } from "./copy";
@@ -41,8 +41,8 @@ const officialArb = fc
 
 // Feature: 16-remember-first, Property 13: The now figure's label follows the letter kind
 describe("Property 13: the now label follows the letter kind (R13.1, R13.2)", () => {
-  it("reads historical record for a persona now figure and retrieved otherwise", () => {
-    fc.assert(
+  it("reads historical record for a persona now figure and retrieved otherwise", async () => {
+    await fc.assert(
       fc.property(officialArb, kindArb, (figure, kind) => {
         const label = figureLabel(figure, "now", kind);
         const date = formatShortDate(figure.retrieved_at);
@@ -56,8 +56,8 @@ describe("Property 13: the now label follows the letter kind (R13.1, R13.2)", ()
     );
   });
 
-  it("keeps the fixture and self-reported labels whatever the letter kind", () => {
-    fc.assert(
+  it("keeps the fixture and self-reported labels whatever the letter kind", async () => {
+    await fc.assert(
       fc.property(officialArb, kindArb, (figure, kind) => {
         const fixture = { ...figure, source: "FIXTURE demo", series_id: "FIXTURE_X" } as Readonly<FigureV1>;
         expect(figureLabel(fixture, "now", kind)).toBe(REVEAL_COPY.labelFixtureData);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { payloadV1Schema, type MetricDefinitionV1 } from "@/lib/seal-format";
 import {
   generateRecallQuestions,
@@ -169,8 +169,8 @@ function toInputs(items: GenItem[]): RecallInput[] {
 
 // Feature: 03-persona-demo, Property 8: Generated recall questions are valid, ordered and deterministic
 describe("Property 8: Generated recall questions are valid, ordered and deterministic", () => {
-  it("produces one ordered, correctly shaped question per item", () => {
-    fc.assert(
+  it("produces one ordered, correctly shaped question per item", async () => {
+    await fc.assert(
       fc.property(itemsArb, (items) => {
         const inputs = toInputs(items);
         const questions = generateRecallQuestions(inputs);
@@ -193,8 +193,8 @@ describe("Property 8: Generated recall questions are valid, ordered and determin
     );
   });
 
-  it("is deterministic: calling twice is deep-equal", () => {
-    fc.assert(
+  it("is deterministic: calling twice is deep-equal", async () => {
+    await fc.assert(
       fc.property(itemsArb, (items) => {
         const inputs = toInputs(items);
         expect(generateRecallQuestions(inputs)).toEqual(
@@ -205,8 +205,8 @@ describe("Property 8: Generated recall questions are valid, ordered and determin
     );
   });
 
-  it("ignores every metric field but id: changing them leaves text unchanged", () => {
-    fc.assert(
+  it("ignores every metric field but id: changing them leaves text unchanged", async () => {
+    await fc.assert(
       fc.property(
         itemsArb,
         fc.array(
@@ -259,8 +259,8 @@ describe("Property 8: Generated recall questions are valid, ordered and determin
     );
   });
 
-  it("produces metrics+questions that pass payloadV1Schema", () => {
-    fc.assert(
+  it("produces metrics+questions that pass payloadV1Schema", async () => {
+    await fc.assert(
       fc.property(itemsArb, (items) => {
         const inputs = toInputs(items);
         const questions = generateRecallQuestions(inputs);
@@ -301,8 +301,8 @@ const baseItemArb: fc.Arbitrary<{ metric: MetricDefinitionV1; subject: string }>
 
 // Feature: 03-persona-demo, Property 9: The generator rejects bad input and returns nothing
 describe("Property 9: The generator rejects bad input and returns nothing", () => {
-  it("rejects more than 20 items", () => {
-    fc.assert(
+  it("rejects more than 20 items", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 21, max: 60 }), (n) => {
         const inputs: RecallInput[] = Array.from({ length: n }, (_, i) => ({
           metric: metric({ id: `m${i}` }),
@@ -319,8 +319,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a duplicate metric id", () => {
-    fc.assert(
+  it("rejects a duplicate metric id", async () => {
+    await fc.assert(
       fc.property(baseItemArb, ({ subject }) => {
         const inputs: RecallInput[] = [
           { metric: metric({ id: "dup" }), recall_subject: subject },
@@ -356,8 +356,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     }
   }
 
-  it("rejects a whitespace-only subject", () => {
-    fc.assert(
+  it("rejects a whitespace-only subject", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.constantFrom(" ", "\t", "\n"), { minLength: 1, maxLength: 20 }),
         (chars) => {
@@ -368,8 +368,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a subject longer than 100 characters", () => {
-    fc.assert(
+  it("rejects a subject longer than 100 characters", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 101, max: 300 }), (n) => {
         expectRejectsSubject("a".repeat(n), {}, /longer than 100/);
       }),
@@ -377,8 +377,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a subject containing '!'", () => {
-    fc.assert(
+  it("rejects a subject containing '!'", async () => {
+    await fc.assert(
       fc.property(cleanSubjectArb, (subject) => {
         expectRejectsSubject(`${subject}!`, {}, /exclamation/);
       }),
@@ -386,8 +386,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a subject containing a digit", () => {
-    fc.assert(
+  it("rejects a subject containing a digit", async () => {
+    await fc.assert(
       fc.property(cleanSubjectArb, fc.integer({ min: 0, max: 9 }), (subject, d) => {
         expectRejectsSubject(`${subject} ${d}`, {}, /digit/);
       }),
@@ -395,8 +395,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a subject containing the metric source", () => {
-    fc.assert(
+  it("rejects a subject containing the metric source", async () => {
+    await fc.assert(
       fc.property(cleanSubjectArb, (subject) => {
         expectRejectsSubject(
           `${subject} SOURCEX`,
@@ -408,8 +408,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a subject containing the metric series id", () => {
-    fc.assert(
+  it("rejects a subject containing the metric series id", async () => {
+    await fc.assert(
       fc.property(cleanSubjectArb, (subject) => {
         expectRejectsSubject(
           `${subject} SERIESY`,
@@ -421,8 +421,8 @@ describe("Property 9: The generator rejects bad input and returns nothing", () =
     );
   });
 
-  it("rejects a banned word as a whole word in any case", () => {
-    fc.assert(
+  it("rejects a banned word as a whole word in any case", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...BANNED_DIRECTION_WORDS),
         // Randomise case of the banned word.

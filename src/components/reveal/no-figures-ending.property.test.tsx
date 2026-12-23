@@ -12,7 +12,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { MotionProvider } from "@/components/ceremony/motion";
@@ -149,8 +149,8 @@ const FIGURES_HEADING =
   /<h[1-6][^>]*>[^<]*(then and now|figures)[^<]*<\/h[1-6]>/i;
 
 describe("Property 11: a reveal with no figures ends on the letter (spec 11 L5)", () => {
-  it("stageFor is close at stages 2 and 3 for any local view, and the list ends on the letter", () => {
-    fc.assert(
+  it("stageFor is close at stages 2 and 3 for any local view, and the list ends on the letter", async () => {
+    await fc.assert(
       fc.property(stageArb, localViewArb, (stage, local) => {
         expect(stageFor(revealState(stage), local)).toBe("close");
         const stages = stageListFor(false);
@@ -161,8 +161,8 @@ describe("Property 11: a reveal with no figures ends on the letter (spec 11 L5)"
     );
   });
 
-  it("keeps the default local view on close as well", () => {
-    fc.assert(
+  it("keeps the default local view on close as well", async () => {
+    await fc.assert(
       fc.property(stageArb, (stage) => {
         expect(stageFor(revealState(stage), DEFAULT_LOCAL_VIEW)).toBe("close");
       }),
@@ -170,9 +170,9 @@ describe("Property 11: a reveal with no figures ends on the letter (spec 11 L5)"
     );
   });
 
-  it("renders no figures markup and makes no figures request for every kind and stage", () => {
+  it("renders no figures markup and makes no figures request for every kind and stage", async () => {
     useFiguresSpy.mockClear();
-    fc.assert(
+    await fc.assert(
       fc.property(kindArb, stageArb, (kind, stage) => {
         const html = renderReveal(kind, stage);
         for (const marker of FIGURES_MARKERS) {

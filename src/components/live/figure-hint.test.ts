@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { PickableSeries } from "./catalogue-list";
@@ -58,8 +58,8 @@ describe("pickerHint", () => {
     expect(pickerHint(MAX_FIGURES)).toEqual({ key: "many", max: MAX_FIGURES });
   });
 
-  it("never returns a zero or negative maximum", () => {
-    fc.assert(
+  it("never returns a zero or negative maximum", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -100, max: 100, noNaN: true }), (value) => {
         const hint = pickerHint(value);
         if (hint.key === "many") {
@@ -72,8 +72,8 @@ describe("pickerHint", () => {
 
 // Feature: 09-demo-polish, Property 5: The picker never states a zero limit
 describe("Property 5: the picker never states a zero limit", () => {
-  it("for any Sealable_Count from 0 to 10, states no range or limit with 0 in it", () => {
-    fc.assert(
+  it("for any Sealable_Count from 0 to 10, states no range or limit with 0 in it", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 10 }), (count) => {
         const html = renderPicker(count);
 
@@ -84,8 +84,8 @@ describe("Property 5: the picker never states a zero limit", () => {
     );
   });
 
-  it("uses the singular form exactly when the stated maximum is 1", () => {
-    fc.assert(
+  it("uses the singular form exactly when the stated maximum is 1", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 10 }), (count) => {
         const html = renderPicker(count);
         const max = figureLimit(count);

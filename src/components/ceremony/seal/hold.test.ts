@@ -9,7 +9,7 @@
 // plus Property 5: the hold sends exactly one ADVANCE, and only when complete.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SEAL_HOLD_MS, SEAL_SETTLE_MS } from "../constants";
 import {
@@ -146,8 +146,8 @@ describe("Property 5: the hold sends exactly one ADVANCE, only when complete", (
     }
   };
 
-  it("isBreak fires at most once, only on reaching full hold", () => {
-    fc.assert(
+  it("isBreak fires at most once, only on reaching full hold", async () => {
+    await fc.assert(
       fc.property(fc.array(event, { maxLength: 40 }), (events) => {
         let state: HoldState = IDLE;
         let breaks = 0;
@@ -173,8 +173,8 @@ describe("Property 5: the hold sends exactly one ADVANCE, only when complete", (
     );
   });
 
-  it("a release below full progress leaves settling then idle, with no break", () => {
-    fc.assert(
+  it("a release below full progress leaves settling then idle, with no break", async () => {
+    await fc.assert(
       fc.property(
         // A press, then a release strictly before SEAL_HOLD_MS has elapsed.
         fc.double({ min: 0, max: 1e6, noNaN: true }),

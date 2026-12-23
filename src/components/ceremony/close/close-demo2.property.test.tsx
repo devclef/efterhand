@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { Close } from "./Close";
@@ -25,8 +25,8 @@ const render = (demo2On: boolean) =>
 
 // Feature: 07-judge-journey, Property 12: Demo_2_On false means no `/demo/live` link (fast-check and example)
 describe("Property 12: Demo_2_On false means no /demo/live link", () => {
-  it("an unset, empty or whitespace-only RP_ID gives demo2On false and no link (fast-check)", () => {
-    fc.assert(
+  it("an unset, empty or whitespace-only RP_ID gives demo2On false and no link (fast-check)", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.constant(undefined),
@@ -51,8 +51,8 @@ describe("Property 12: Demo_2_On false means no /demo/live link", () => {
     );
   });
 
-  it("a non-blank RP_ID gives demo2On true and the link (fast-check)", () => {
-    fc.assert(
+  it("a non-blank RP_ID gives demo2On true and the link (fast-check)", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1 }).filter((s) => s.trim() !== ""),
         (rpId) => {

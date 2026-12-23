@@ -4,7 +4,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { RecallPager } from "./RecallPager";
 import {
@@ -94,8 +94,8 @@ function opArb(n: number): fc.Arbitrary<Op> {
 
 // Feature: 07-judge-journey, Property 3: Paging never changes the Recall_Record (fast-check)
 describe("Property 3: paging never changes the Recall_Record (fast-check)", () => {
-  it("drafts from visit order equal drafts from payload order, and paging sends no event", () => {
-    fc.assert(
+  it("drafts from visit order equal drafts from payload order, and paging sends no event", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 8 }).chain((n) =>
           fc.tuple(fc.constant(n), fc.array(opArb(n), { maxLength: 40 })),
@@ -192,8 +192,8 @@ describe("Property 6 (recall): the recall states map to the recall Stage (fast-c
     { tag: "submit_failed", opened: {} as Opened, drafts: {} },
   ] as FlowState[];
 
-  it("stageFor returns recall, the same answer twice, for every recall-family state", () => {
-    fc.assert(
+  it("stageFor returns recall, the same answer twice, for every recall-family state", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...RECALL_STATES), (state) => {
         const first = stageFor(state, DEFAULT_LOCAL_VIEW);
         expect(first).toBe("recall");
@@ -208,8 +208,8 @@ describe("Property 6 (recall): the recall states map to the recall Stage (fast-c
 
 // Feature: 07-judge-journey, Property 14: The Recall_Pager shows one question with the right controls (fast-check)
 describe("Property 14: the Recall_Pager shows one question with the right controls (fast-check)", () => {
-  it("renders the question at the index, the counter and the controls for its position", () => {
-    fc.assert(
+  it("renders the question at the index, the counter and the controls for its position", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 20 }).chain((n) =>
           fc.tuple(fc.constant(n), fc.integer({ min: 0, max: n - 1 })),
@@ -253,8 +253,8 @@ describe("Property 14: the Recall_Pager shows one question with the right contro
     );
   });
 
-  it("an invalid submit targets the first invalid question in payload order, and drafts stay put", () => {
-    fc.assert(
+  it("an invalid submit targets the first invalid question in payload order, and drafts stay put", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 20 }).chain((n) =>
           fc.tuple(
@@ -328,8 +328,8 @@ describe("Property 23: the new strings are exact and clear of scoring words (exa
 });
 
 describe("R32.13: a question that is not ready never advances or submits", () => {
-  it("submitAction is ignore for every index, total and submitting state when ready is false", () => {
-    fc.assert(
+  it("submitAction is ignore for every index, total and submitting state when ready is false", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 20 }),
         fc.integer({ min: 1, max: 21 }),
@@ -342,8 +342,8 @@ describe("R32.13: a question that is not ready never advances or submits", () =>
     );
   });
 
-  it("submitAction still advances or submits for a ready question", () => {
-    fc.assert(
+  it("submitAction still advances or submits for a ready question", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 20 }),
         fc.integer({ min: 1, max: 21 }),

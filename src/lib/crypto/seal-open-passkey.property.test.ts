@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sealLetter, type PasskeyFactor } from "./seal";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
@@ -93,7 +93,7 @@ const factorChoice = fc.constantFrom("passkey" as const, "both" as const);
 describe("Property 6: seal then open round trips with a passkey", () => {
   it("returns the same payload for passkey alone and for both factors (100 runs)", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string({ minLength: 1, maxLength: 300 }).filter((s) => s.trim().length > 0),
         factorChoice,
         async (text, choice) => {
@@ -131,7 +131,7 @@ describe("Property 6: seal then open round trips with a passkey", () => {
 describe("Property 7: the passkey header fields match the factor", () => {
   it("rpId, credentialId and prfSalt are stored exactly, with the wrap shape (100 runs)", async () => {
     await fc.assert(
-      fc.asyncProperty(factorChoice, async (choice) => {
+      fc.property(factorChoice, async (choice) => {
         const e = await enrol();
         const { envelope } = await sealLetter({
           payload: payload("header check"),
@@ -167,7 +167,7 @@ describe("Property 7: the passkey header fields match the factor", () => {
 describe("Property 8: wrong keys and changes never open the letter", () => {
   it("a PRF output with one flipped byte never opens (100 runs)", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: 31 }),
         fc.integer({ min: 1, max: 255 }),
         async (index, mask) => {
@@ -199,7 +199,7 @@ describe("Property 8: wrong keys and changes never open the letter", () => {
 
   it("a changed ciphertext or header field with a recomputed hash never opens (100 runs)", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.constantFrom("ciphertext" as const, "prfSalt" as const, "rpId" as const),
         fc.integer({ min: 0, max: 1023 }),
         async (target, index) => {

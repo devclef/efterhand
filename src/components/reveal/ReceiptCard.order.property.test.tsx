@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { ChangeLine } from "./ChangeLine";
 import { ReceiptCard, type ReceiptCardProps, type ReceiptFigure } from "./ReceiptCard";
@@ -119,8 +119,8 @@ const mirrorArb = fc
 
 // Feature: 09-demo-polish, Property 9: The Receipt_Card keeps order, weight and the mirror
 describe("ReceiptCard, Property 9: order, weight and the mirror", () => {
-  it("renders the C3.1 rows in order for any comparable pair and answer", () => {
-    fc.assert(
+  it("renders the C3.1 rows in order for any comparable pair and answer", async () => {
+    await fc.assert(
       fc.property(mirrorArb, ({ then, rise, answer }) => {
         const html = render(cardProps(then, rise, answer));
         const order = [
@@ -142,8 +142,8 @@ describe("ReceiptCard, Property 9: order, weight and the mirror", () => {
     );
   });
 
-  it("gives Then and Now the same class list and the same inline size", () => {
-    fc.assert(
+  it("gives Then and Now the same class list and the same inline size", async () => {
+    await fc.assert(
       fc.property(mirrorArb, ({ then, rise, answer }) => {
         const html = render(cardProps(then, rise, answer));
         expect(valueSpanAttributes(html, "then")).toBe(valueSpanAttributes(html, "now"));
@@ -153,8 +153,8 @@ describe("ReceiptCard, Property 9: order, weight and the mirror", () => {
     );
   });
 
-  it("renders a rise and its mirror-image fall with the same markup apart from R20.2 text", () => {
-    fc.assert(
+  it("renders a rise and its mirror-image fall with the same markup apart from R20.2 text", async () => {
+    await fc.assert(
       fc.property(mirrorArb, ({ then, rise, fall, answer }) => {
         const riseHtml = render(cardProps(then, rise, answer));
         const fallHtml = render(cardProps(then, fall, answer));

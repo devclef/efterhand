@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { LIVE_COPY } from "../copy";
 
@@ -27,7 +27,7 @@ const stepArb: fc.Arbitrary<LiveStep> = fc.constantFrom(...LIVE_STEPS);
 describe("Property 1: the Step_Track marks one current step", () => {
   // Validates Requirements 2.2 and 2.6: for any step count from 1 to 6 and any
   // current step inside it, exactly one entry is current, at that step's index.
-  it("has exactly one current state for any step count from 1 to 6", () => {
+  it("has exactly one current state for any step count from 1 to 6", async () => {
     const countAndIndexArb = fc
       .integer({ min: 1, max: 6 })
       .chain((stepCount) =>
@@ -37,7 +37,7 @@ describe("Property 1: the Step_Track marks one current step", () => {
         ),
       );
 
-    fc.assert(
+    await fc.assert(
       fc.property(countAndIndexArb, ([stepCount, index]) => {
         const states = stepTrackStates(index, stepCount);
 
@@ -49,8 +49,8 @@ describe("Property 1: the Step_Track marks one current step", () => {
     );
   });
 
-  it("marks the steps before the current one done and those after todo", () => {
-    fc.assert(
+  it("marks the steps before the current one done and those after todo", async () => {
+    await fc.assert(
       fc.property(stepArb, (step) => {
         const index = stepIndex(step);
         const states = stepTrackStates(index);
@@ -64,8 +64,8 @@ describe("Property 1: the Step_Track marks one current step", () => {
     );
   });
 
-  it('renders six items in order, with one aria-current="step"', () => {
-    fc.assert(
+  it('renders six items in order, with one aria-current="step"', async () => {
+    await fc.assert(
       fc.property(stepArb, (step) => {
         const html = renderToStaticMarkup(
           createElement(StepTrack, {

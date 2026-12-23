@@ -23,7 +23,7 @@
 // Validates R3.1 (spec 05) and R2.1 to R2.5 (spec 07).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type {
   FlowState,
@@ -176,8 +176,8 @@ function expectedStage(state: FlowState, local: LocalView): Stage {
 
 describe("Property 6: every Flow state and local view maps to exactly one Stage (spec 07, R2.1 to R2.5)", () => {
   // Feature: 07-judge-journey, Property 6: every Flow state and local view maps to exactly one Stage
-  it("stageFor returns exactly the Stage named by the table, the same way twice, for every state and local view", () => {
-    fc.assert(
+  it("stageFor returns exactly the Stage named by the table, the same way twice, for every state and local view", async () => {
+    await fc.assert(
       fc.property(stateArb, localViewArb, (state, local) => {
         const first = stageFor(state, local);
         expect(first).toBe(expectedStage(state, local));
@@ -223,8 +223,8 @@ describe("Property 6: every Flow state and local view maps to exactly one Stage 
     expect(stageFor(stage3, DEFAULT_LOCAL_VIEW)).toBe("close");
   });
 
-  it("maps the emerging and sealed flow states to their own Stages, whatever the local view", () => {
-    fc.assert(
+  it("maps the emerging and sealed flow states to their own Stages, whatever the local view", async () => {
+    await fc.assert(
       fc.property(localViewArb, (local) => {
         expect(stageFor({ tag: "loading" }, local)).toBe("emerging");
         expect(stageFor({ tag: "verifying" }, local)).toBe("emerging");

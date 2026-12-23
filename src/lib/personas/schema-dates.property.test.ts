@@ -12,7 +12,7 @@
 // `fc.assert(fc.property)` with { numRuns: 100 }, no network and no I/O.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { z } from "zod";
 
 import { parsePersonaList } from "./schema";
@@ -170,8 +170,8 @@ function issuesFor(raw: unknown): z.core.$ZodIssue[] {
 
 // Feature: 18-persona-dates, Property 10: Invalid persona dates are rejected with the key and field
 describe("Property 10: invalid persona dates are rejected with the persona key and field", () => {
-  it("the unmutated generated list always passes", () => {
-    fc.assert(
+  it("the unmutated generated list always passes", async () => {
+    await fc.assert(
       fc.property(listArb, ({ personas }) => {
         expect(() =>
           parsePersonaList({ personas, retired_letter_ids: [] }),
@@ -181,8 +181,8 @@ describe("Property 10: invalid persona dates are rejected with the persona key a
     );
   });
 
-  it("an invalid written_as_of fails and names the persona key and written_as_of", () => {
-    fc.assert(
+  it("an invalid written_as_of fails and names the persona key and written_as_of", async () => {
+    await fc.assert(
       fc.property(
         listArb,
         invalidWrittenAsOfArb,
@@ -203,8 +203,8 @@ describe("Property 10: invalid persona dates are rejected with the persona key a
     );
   });
 
-  it("an invalid opens_at fails and names the persona key and opens_at", () => {
-    fc.assert(
+  it("an invalid opens_at fails and names the persona key and opens_at", async () => {
+    await fc.assert(
       fc.property(listArb, invalidOpensAtArb, ({ personas, index }, bad) => {
         const list = structuredClone(personas);
         list[index].opens_at = bad;

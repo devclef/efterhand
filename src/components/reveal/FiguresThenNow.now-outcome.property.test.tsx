@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { FiguresThenNow } from "./FiguresThenNow";
 import { REVEAL_COPY } from "./copy";
@@ -185,8 +185,8 @@ function render(state: FiguresState): string {
 }
 
 describe("FiguresThenNow, Property 4: sealed figure plus exactly one now outcome (issue #339, X3)", () => {
-  it("always shows the sealed figure with its period, and one now outcome", () => {
-    fc.assert(
+  it("always shows the sealed figure with its period, and one now outcome", async () => {
+    await fc.assert(
       fc.property(OUTCOME, (outcome) => {
         const html = render(stateFor(outcome));
 
@@ -212,8 +212,8 @@ describe("FiguresThenNow, Property 4: sealed figure plus exactly one now outcome
     );
   });
 
-  it("draws the change line only when the then and now figures are comparable", () => {
-    fc.assert(
+  it("draws the change line only when the then and now figures are comparable", async () => {
+    await fc.assert(
       fc.property(OUTCOME, (outcome) => {
         const html = render(stateFor(outcome));
         const hasNowFigure = outcome.kind === "found";

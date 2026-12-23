@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { tb1Failures, TB1_TOLERANCE_PX } from "../../tools/qa/layout-rules-17.mjs";
 
 // Property 9 (spec 21, design.md): TB1 fails exactly on a moved Top_Bar.
@@ -106,8 +106,8 @@ describe("TB1 on the design A3 fixture (unfixed)", () => {
 describe("TB1 property: fails exactly on a moved Top_Bar", () => {
   const routeCount = fc.integer({ min: 2, max: 7 });
 
-  it("reports wordmark-left exactly when the Wordmark left edges span more than the tolerance", () => {
-    fc.assert(
+  it("reports wordmark-left exactly when the Wordmark left edges span more than the tolerance", async () => {
+    await fc.assert(
       fc.property(routeCount, fc.array(fc.integer({ min: 0, max: 200 }), { minLength: 7, maxLength: 7 }), (count, lefts) => {
         const readings = lefts.slice(0, count).map((left, index) => alignedReading(`/r${index}`, left));
         const spread = Math.max(...lefts.slice(0, count)) - Math.min(...lefts.slice(0, count));
@@ -118,8 +118,8 @@ describe("TB1 property: fails exactly on a moved Top_Bar", () => {
     );
   });
 
-  it("reports no failure for any count of aligned readings with no moved control", () => {
-    fc.assert(
+  it("reports no failure for any count of aligned readings with no moved control", async () => {
+    await fc.assert(
       fc.property(routeCount, fc.integer({ min: 0, max: 200 }), (count, left) => {
         const readings = Array.from({ length: count }, (_, index) => alignedReading(`/r${index}`, left));
         expect(tb1Failures(readings)).toEqual([]);
@@ -128,8 +128,8 @@ describe("TB1 property: fails exactly on a moved Top_Bar", () => {
     );
   });
 
-  it("reports motion-outside-bar whenever a Motion_Control sits below the bar", () => {
-    fc.assert(
+  it("reports motion-outside-bar whenever a Motion_Control sits below the bar", async () => {
+    await fc.assert(
       fc.property(routeCount, fc.integer({ min: 0, max: 7 }), fc.integer({ min: 66, max: 200 }), (count, movedIndex, top) => {
         const readings = Array.from({ length: count }, (_, index) => alignedReading(`/r${index}`, 40));
         const target = movedIndex % count;

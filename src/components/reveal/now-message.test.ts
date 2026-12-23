@@ -6,7 +6,7 @@
 // missing from the figures response.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { REVEAL_COPY } from "./copy";
 import { nowMessageFor, type NowMessageReason } from "./now-message";
@@ -29,8 +29,8 @@ const REASON: fc.Arbitrary<NowMessageReason> = fc.oneof(
 const FALLBACK_PREFIX = REVEAL_COPY.fallbackNote.split("{date}")[0] ?? "";
 
 describe("nowMessageFor (Property 3, A3.1 to A3.4)", () => {
-  it("returns the line that matches each reason, and no other", () => {
-    fc.assert(
+  it("returns the line that matches each reason, and no other", async () => {
+    await fc.assert(
       fc.property(REASON, (reason) => {
         const message = nowMessageFor(reason);
         switch (reason.kind) {
@@ -57,8 +57,8 @@ describe("nowMessageFor (Property 3, A3.1 to A3.4)", () => {
     );
   });
 
-  it("gives the fallback note the retrieved date in UTC, as '30 October 2024'", () => {
-    fc.assert(
+  it("gives the fallback note the retrieved date in UTC, as '30 October 2024'", async () => {
+    await fc.assert(
       fc.property(ISO_INSTANT, (retrievedAt) => {
         const message = nowMessageFor({
           kind: "found",
@@ -76,8 +76,8 @@ describe("nowMessageFor (Property 3, A3.1 to A3.4)", () => {
     );
   });
 
-  it("says 'no longer publish...' only for a series that is missing", () => {
-    fc.assert(
+  it("says 'no longer publish...' only for a series that is missing", async () => {
+    await fc.assert(
       fc.property(REASON, (reason) => {
         const message = nowMessageFor(reason) ?? "";
         const says = /no longer publish/i.test(message);

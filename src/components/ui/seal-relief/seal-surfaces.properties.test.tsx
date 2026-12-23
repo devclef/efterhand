@@ -90,8 +90,8 @@ function waxSealMarkup(hash: string): string {
 }
 
 describe("Property 4: the seal is the same on every surface", () => {
-  it("WaxSeal and sealSvgGroup draw the same relief paths for any hash", () => {
-    fc.assert(
+  it("WaxSeal and sealSvgGroup draw the same relief paths for any hash", async () => {
+    await fc.assert(
       fc.property(hash64, (hash) => {
         const page = normaliseWaxSealIds(waxSealMarkup(hash));
         const card = sealSvgGroup(hash, 0, 0, 72);
@@ -107,8 +107,8 @@ describe("Property 4: the seal is the same on every surface", () => {
     );
   });
 
-  it("the data-coarse value on WaxSeal equals the coarse signature of the same hash", () => {
-    fc.assert(
+  it("the data-coarse value on WaxSeal equals the coarse signature of the same hash", async () => {
+    await fc.assert(
       fc.property(hash64, (hash) => {
         const relief = sealRelief(hash);
         if (relief.kind !== "relief") throw new Error("expected a relief");

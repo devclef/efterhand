@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { frFailures } from "../../tools/qa/layout-rules-17.mjs";
 
 type Outline = { style: string; width: string; color: string };
@@ -65,8 +65,8 @@ const STYLES = ["none", "hidden", "solid", "dashed", "dotted", "double", "auto",
 
 // Feature: 17-screen-layout-fixes, Property 1: Bug Condition - Screens render without the seven layout defects
 describe("FR1 property: script-focus failure iff a non-interactive element has a visible outline", () => {
-  it("matches the visibility rule for random style, width, alpha and interactive flag", () => {
-    fc.assert(
+  it("matches the visibility rule for random style, width, alpha and interactive flag", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...STYLES),
         fc.integer({ min: 0, max: 8 }),

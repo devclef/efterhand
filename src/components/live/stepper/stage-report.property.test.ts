@@ -9,7 +9,7 @@
 // - Back is never offered once the seal is stored.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { Stage } from "@/components/ceremony/stages";
 
@@ -50,8 +50,8 @@ const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
 
 // Feature: 12-submission-polish, Property 2: Reported Stages never move the step back
 describe("Property 2: reported Stages never move the step back", () => {
-  it("never lowers the step index on a STAGE action", () => {
-    fc.assert(
+  it("never lowers the step index on a STAGE action", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 40 }), (actions) => {
         let state = initialStepperState();
         for (const action of actions) {
@@ -66,8 +66,8 @@ describe("Property 2: reported Stages never move the step back", () => {
     );
   });
 
-  it("lands on the later of the current step and the Stage's step", () => {
-    fc.assert(
+  it("lands on the later of the current step and the Stage's step", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 40 }), stageArb, (actions, stage) => {
         let state = initialStepperState();
         for (const action of actions) state = reduceStepper(state, action);
@@ -87,8 +87,8 @@ describe("Property 2: reported Stages never move the step back", () => {
     );
   });
 
-  it("stores the last reported Stage", () => {
-    fc.assert(
+  it("stores the last reported Stage", async () => {
+    await fc.assert(
       fc.property(fc.array(stageArb, { minLength: 1, maxLength: 20 }), (stages) => {
         let state = initialStepperState();
         for (const stage of stages) {
@@ -100,8 +100,8 @@ describe("Property 2: reported Stages never move the step back", () => {
     );
   });
 
-  it("never offers Back once the seal is stored, after any Stage report", () => {
-    fc.assert(
+  it("never offers Back once the seal is stored, after any Stage report", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 40 }), (actions) => {
         let state = reduceStepper(initialStepperState("seal"), { type: "SEALED" });
         for (const action of actions) {

@@ -16,7 +16,7 @@
 // figures code under test.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { displayFigureValue } from "./display-figure";
 import { differenceDigitsFor } from "./display-precision";
@@ -149,8 +149,8 @@ function displayedChange(then: FigureV1, now: FigureV1) {
 }
 
 describe("Property 11: the displayed change has the shown precision and the exact sign", () => {
-  it("matches the shown digits, the exact sign, the direction and the percentage", () => {
-    fc.assert(
+  it("matches the shown digits, the exact sign, the direction and the percentage", async () => {
+    await fc.assert(
       fc.property(pairArb, unitArb, ({ then: thenText, now: nowText }, unit) => {
         const thenFig = figure(thenText, "2024-09", unit);
         const nowFig = figure(nowText, "2026-09", unit);

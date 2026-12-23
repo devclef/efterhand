@@ -3,7 +3,7 @@
 // in samples.ts: a file with a missing, unknown or malformed entry must fail.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { parseRecallNumber } from "@/components/ceremony/recall/parse-number";
 import {
@@ -75,9 +75,9 @@ describe("persona Sample_Candidates file (Property 15)", () => {
   // the Unit_Range_Table range, and reads back as itself through the recall
   // parser and the Recall_Record rule.
   // Feature: 10-own-questions, Property 15: Every stored Sample_Candidate is a valid answer
-  it("Property 15: every stored candidate is a valid answer (numRuns 100)", () => {
+  it("Property 15: every stored candidate is a valid answer (numRuns 100)", async () => {
     const withCandidates = all.filter((q) => q.candidates.length > 0);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...withCandidates), fc.nat(), (q, pick) => {
         const range = scaleRangeFor(displayUnitFor(q.figure.unit));
         const c = q.candidates[pick % q.candidates.length];

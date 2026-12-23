@@ -6,7 +6,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { Envelope, type EnvelopePersona } from "./Envelope";
@@ -69,8 +69,8 @@ describe("Envelope — accessibility and the front", () => {
 
 // Feature: 07-judge-journey, Property 18: The Envelope looks the same for every letter (fast-check, extends spec 05 Property 3)
 describe("Envelope — the front is identical for every letter (Property 18)", () => {
-  it("renders the same front markup for any persona with the same dates shape", () => {
-    fc.assert(
+  it("renders the same front markup for any persona with the same dates shape", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 20 }),
         fc.date({ noInvalidDate: true, min: new Date("2000-01-01"), max: new Date("2030-12-31") }),

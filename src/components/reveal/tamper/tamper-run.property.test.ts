@@ -8,7 +8,7 @@
 // (import-boundary test).
 
 import { beforeAll, describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { runTamper, runRecomputedFingerprint, type TamperSource } from "./tamper-run";
 import { tamperResultCopy } from "./tamper-copy";
 import {
@@ -96,7 +96,7 @@ describe("Property 9: a tampered copy is always refused and the stored envelope 
     const { openLetter } = await import("@/lib/crypto/open");
 
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: fixture.ciphertextBytes - 1 }),
         fc.integer({ min: 1, max: 255 }),
         async (byteIndex, mask) => {
@@ -137,7 +137,7 @@ describe("Property 10: the Tamper_Control result is what openLetter returned", (
     const { openLetter } = await import("@/lib/crypto/open");
 
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: fixture.ciphertextBytes - 1 }),
         fc.integer({ min: 1, max: 255 }),
         async (byteIndex, mask) => {
@@ -175,7 +175,7 @@ describe("Property 10: the Tamper_Control result is what openLetter returned", (
 describe("Property 11: A recomputed fingerprint is still refused at the authentication layer", () => {
   it("refuses every non-zero one-byte change as tampered once the copy's hash is recomputed", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: fixture.ciphertextBytes - 1 }),
         fc.integer({ min: 1, max: 255 }),
         async (byteIndex, mask) => {

@@ -9,7 +9,7 @@
 // Validates: Requirements 14.7, 14.8, 18.5, 26.3.4
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { FIG_CLOCK_MS, FIG_FADE_MS, FIG_STAGGER_MS, MAX_FIGURES } from "../constants";
 import { planFiguresFadeUp } from "./FiguresFadeUp";
@@ -20,8 +20,8 @@ const count = fc.integer({ min: 1, max: MAX_FIGURES });
 
 // Feature: 07-judge-journey, Property 4: The figures sequence takes the same time for 1 to 6 figures (fast-check)
 describe("Property 4: the figures sequence takes the same time for 1 to 6 figures", () => {
-  it("the total is 780 ms in full motion and 0 in Calm, whatever the count", () => {
-    fc.assert(
+  it("the total is 780 ms in full motion and 0 in Calm, whatever the count", async () => {
+    await fc.assert(
       fc.property(count, motion, (n, mode) => {
         const plan = planFiguresFadeUp(n, mode);
         const reference = planFiguresFadeUp(1, mode);
@@ -33,9 +33,9 @@ describe("Property 4: the figures sequence takes the same time for 1 to 6 figure
     );
   });
 
-  it("each entry's delay depends only on its index, and the stagger is at most 100 ms", () => {
+  it("each entry's delay depends only on its index, and the stagger is at most 100 ms", async () => {
     expect(FIG_STAGGER_MS).toBeLessThanOrEqual(100);
-    fc.assert(
+    await fc.assert(
       fc.property(count, (n) => {
         const plan = planFiguresFadeUp(n, "full");
         const longer = planFiguresFadeUp(MAX_FIGURES, "full");
@@ -56,8 +56,8 @@ describe("Property 4: the figures sequence takes the same time for 1 to 6 figure
     expect(last === undefined ? NaN : last.delayMs + last.durationMs).toBe(FIG_CLOCK_MS);
   });
 
-  it("plans no animation in Calm", () => {
-    fc.assert(
+  it("plans no animation in Calm", async () => {
+    await fc.assert(
       fc.property(count, (n) => {
         expect(planFiguresFadeUp(n, "calm").entries).toHaveLength(0);
       }),

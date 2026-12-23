@@ -6,7 +6,7 @@
 // each property runs at least 100 times (fast-check default).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   INITIAL_WRITE_DRAFT,
@@ -65,8 +65,8 @@ describe("simulatedToggleEvent (spec 20, Part B)", () => {
 
 // Feature: 20-easier-sealing-and-receipts, Property 14: Simulated_Mode keeps the backup key card chosen
 describe("Property 14: Simulated_Mode holds the Backup_Choice at 'card'", () => {
-  it("keeps the card ticked after every event while the mode is on, and turning it off changes nothing", () => {
-    fc.assert(
+  it("keeps the card ticked after every event while the mode is on, and turning it off changes nothing", async () => {
+    await fc.assert(
       fc.property(choiceArb, fc.array(stepArb, { maxLength: 10 }), (start, steps) => {
         let draft = draftWith(start);
         let simulated = false;
@@ -100,8 +100,8 @@ describe("Property 14: Simulated_Mode holds the Backup_Choice at 'card'", () => 
     );
   });
 
-  it("after the mode is turned off the choice stays 'card' until a later change", () => {
-    fc.assert(
+  it("after the mode is turned off the choice stays 'card' until a later change", async () => {
+    await fc.assert(
       fc.property(choiceArb, fc.array(choiceArb, { maxLength: 10 }), (start, later) => {
         let draft = draftWith(start);
         draft = reduceWriteDraft(draft, { type: "BACKUP_CHOICE_CHANGED", choice: "card" });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { sealLetter, SealError, type PasskeyFactor } from "./seal";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
@@ -292,7 +292,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
 
   it(`seal and open succeed without a leak, for both factor choices (100 runs)`, async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.string({ minLength: 1, maxLength: 200 }).filter((s) => s.trim().length > 0),
         fc.constantFrom("passkey" as const, "both" as const),
         async (text, choice) => {

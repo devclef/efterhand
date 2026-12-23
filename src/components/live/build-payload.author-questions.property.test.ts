@@ -7,7 +7,7 @@
 // three questions is also a valid letter (C2.9).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { payloadV2Schema } from "@/lib/seal-format";
 import type { LoadedFigures } from "@/lib/figures";
@@ -93,8 +93,8 @@ function checkSealedOrder(
 
 // Feature: 10-own-questions, Property 4: Author_Questions are sealed as v1 text questions, first
 describe("Property 4: Author_Questions are sealed as v1 text questions, first", () => {
-  it("passes payloadV2Schema, with the author text first and the generator's q-questions after it", () => {
-    fc.assert(
+  it("passes payloadV2Schema, with the author text first and the generator's q-questions after it", async () => {
+    await fc.assert(
       fc.property(
         questionsArb,
         selectionArb,
@@ -123,8 +123,8 @@ describe("Property 4: Author_Questions are sealed as v1 text questions, first", 
     );
   });
 
-  it("a Real_Letter with 0 figures and 1 to 3 questions passes payloadV2Schema", () => {
-    fc.assert(
+  it("a Real_Letter with 0 figures and 1 to 3 questions passes payloadV2Schema", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 3 }).chain((n) =>
           fc.array(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { UQ1_WANT, uqFailures } from "../../tools/qa/layout-rules-17.mjs";
 
 describe("uqFailures (UQ1: one Demo label and one wax seal)", () => {
@@ -40,8 +40,8 @@ describe("uqFailures (UQ1: one Demo label and one wax seal)", () => {
 describe("property: UQ1 passes exactly when both counts are 1", () => {
   const count = fc.integer({ min: 0, max: 6 });
 
-  it("agrees with the exact-one rule for random label and seal counts", () => {
-    fc.assert(
+  it("agrees with the exact-one rule for random label and seal counts", async () => {
+    await fc.assert(
       fc.property(count, count, (demoLabels, seals) => {
         const failures = uqFailures({ demoLabels, seals });
         expect(failures.length === 0).toBe(demoLabels === 1 && seals === 1);

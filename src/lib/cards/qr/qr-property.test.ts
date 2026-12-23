@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { encodeQr } from "./encode";
 import { assertValidSymbol, deinterleave, extractCodewords } from "./test-support";
 import { byteCapacity, dataCodewords, MAX_VERSION, type QrLevel } from "./tables";
@@ -12,8 +12,8 @@ const textArb = (level: QrLevel): fc.Arbitrary<string> =>
 
 // Feature: 06-lock-and-unlock, Property 21: The QR encoder produces a valid, self-consistent symbol
 describe("Property 21: the QR encoder produces a valid, self-consistent symbol", () => {
-  it("holds for generated text at level M", () => {
-    fc.assert(
+  it("holds for generated text at level M", async () => {
+    await fc.assert(
       fc.property(textArb("M"), (text) => {
         assertValidSymbol(encodeQr(text, "M"), text);
       }),
@@ -21,8 +21,8 @@ describe("Property 21: the QR encoder produces a valid, self-consistent symbol",
     );
   }, 60_000);
 
-  it("holds for generated text at level L", () => {
-    fc.assert(
+  it("holds for generated text at level L", async () => {
+    await fc.assert(
       fc.property(textArb("L"), (text) => {
         assertValidSymbol(encodeQr(text, "L"), text);
       }),
@@ -30,8 +30,8 @@ describe("Property 21: the QR encoder produces a valid, self-consistent symbol",
     );
   }, 60_000);
 
-  it("uses the smallest version that fits", () => {
-    fc.assert(
+  it("uses the smallest version that fits", async () => {
+    await fc.assert(
       fc.property(textArb("M"), (text) => {
         const bytes = new TextEncoder().encode(text).length;
         const qr = encodeQr(text, "M");

@@ -10,7 +10,7 @@
 // was pressed or whose it is.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   CRACK_COUNT,
@@ -127,8 +127,8 @@ describe("Property 6: cracks don't depend on contact point or persona key", () =
   const CENTRE = { x: SEAL_CENTER, y: SEAL_CENTER };
   const DEFAULT_KEY = "default";
 
-  it("the drawn paths and dash offsets equal the centre/default result at the same p", () => {
-    fc.assert(
+  it("the drawn paths and dash offsets equal the centre/default result at the same p", async () => {
+    await fc.assert(
       fc.property(contactPoint, personaKey, progress, (point, key, p) => {
         const reference = draw(CENTRE, DEFAULT_KEY, p);
         const withInputs = draw(point, key, p);

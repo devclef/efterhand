@@ -3,7 +3,7 @@
 // top plus KEEP_TOP_CLEAR_PX to its bottom less KEEP_BOTTOM_CLEAR_PX. A kept box
 // that fits the band ends inside it; a taller box aligns its top edge to the band.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -44,8 +44,8 @@ function inBand(b: Box, band: Box): boolean {
 }
 
 describe("kept box lands in the band (Property 2)", () => {
-  it("keptBox keeps the group when it fits the band and the field otherwise", () => {
-    fc.assert(
+  it("keptBox keeps the group when it fits the band and the field otherwise", async () => {
+    await fc.assert(
       fc.property(rectArb, rectArb, bandArb, (group, field, band) => {
         const kept = keptBox(group, field, band);
         if (height(group) <= height(band)) {
@@ -57,8 +57,8 @@ describe("kept box lands in the band (Property 2)", () => {
     );
   });
 
-  it("after the scroll, the kept box sits in the band, or its top aligns to the band top when taller", () => {
-    fc.assert(
+  it("after the scroll, the kept box sits in the band, or its top aligns to the band top when taller", async () => {
+    await fc.assert(
       fc.property(rectArb, rectArb, bandArb, (group, field, band) => {
         const kept = keptBox(group, field, band);
         const delta = scrollDeltaFor(kept, band);
@@ -73,8 +73,8 @@ describe("kept box lands in the band (Property 2)", () => {
     );
   });
 
-  it("keepInVisualViewport applies the same delta and lands the kept box in the band", () => {
-    fc.assert(
+  it("keepInVisualViewport applies the same delta and lands the kept box in the band", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 300 }),
         fc.integer({ min: 120, max: 1200 }),

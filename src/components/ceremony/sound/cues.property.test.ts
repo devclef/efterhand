@@ -10,7 +10,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement, useContext } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SoundEnabledContext } from "./SoundEnabledContext";
@@ -54,8 +54,8 @@ describe("Property 24: sound is off by default (R14.1)", () => {
 
 // Feature: 05-reveal-ceremony, Property 24: Sound and vibration are off until asked, and the same both ways
 describe("Property 24: sound.ts is loaded only after the first turn-on (R14.5)", () => {
-  it("never loads the module while every toggle is off", () => {
-    fc.assert(
+  it("never loads the module while every toggle is off", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.constant(false), { maxLength: 20 }), (presses) => {
         const load = vi.fn(async () => fakeModule().mod);
         const cues = createSoundCues(load);
@@ -66,8 +66,8 @@ describe("Property 24: sound.ts is loaded only after the first turn-on (R14.5)",
     );
   });
 
-  it("loads the module at most once, and only when some press turns sound on", () => {
-    fc.assert(
+  it("loads the module at most once, and only when some press turns sound on", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean(), { maxLength: 20 }), (presses) => {
         const load = vi.fn(async () => fakeModule().mod);
         const cues = createSoundCues(load);
@@ -98,7 +98,7 @@ describe("Property 24: sound.ts is loaded only after the first turn-on (R14.5)",
 describe("Property 24: nothing plays or vibrates while sound is off (R14.2)", () => {
   it("a break with sound off calls neither play nor navigator.vibrate", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 10 }), async (breaks) => {
+      fc.property(fc.integer({ min: 1, max: 10 }), async (breaks) => {
         const vibrateSpy = vi.fn();
         vi.stubGlobal("navigator", { vibrate: vibrateSpy });
         const { mod, play, vibrateSpy: modVibrate } = fakeModule();
@@ -127,7 +127,7 @@ describe("Property 24: nothing plays or vibrates while sound is off (R14.2)", ()
 
   it("a break with sound on plays once and vibrates once", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 5 }), async (breaks) => {
+      fc.property(fc.integer({ min: 1, max: 5 }), async (breaks) => {
         const { mod, play, vibrateSpy } = fakeModule();
         const cues = createSoundCues(async () => mod);
         cues.onToggle(true);
@@ -153,8 +153,8 @@ describe("Property 24: nothing plays or vibrates while sound is off (R14.2)", ()
 
 // Feature: 05-reveal-ceremony, Property 24: Sound and vibration are off until asked, and the same both ways
 describe("Property 24: a rise and a fall get the same plan (R14.4)", () => {
-  it("movementCue and soundPlan are equal for rise and fall at any distance", () => {
-    fc.assert(
+  it("movementCue and soundPlan are equal for rise and fall at any distance", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<MovementDirection>("rise", "fall"),
         fc.constantFrom<MovementDirection>("rise", "fall"),

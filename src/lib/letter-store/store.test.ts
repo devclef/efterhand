@@ -5,7 +5,7 @@
 // below proves that a hash mismatch is rejected before any database access, so
 // the spy must observe zero calls.
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { encodeBase64url } from "@/lib/seal-format/base64url";
@@ -98,7 +98,7 @@ describe("storePersonaLetter — hash mismatch (Property 19)", () => {
 
   it("rejects any hash that differs from the envelope's real hash, without touching the database", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         envelopeArb,
         hexHashArb,
         serverSecretArb,

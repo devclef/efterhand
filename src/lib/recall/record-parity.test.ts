@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { recallRecordV1Schema, numberAnswerSchema } from "./record";
 import { TEXT_ANSWERS_MAX, TEXT_ANSWER_MAX_CODE_POINTS } from "./limits";
 
@@ -53,8 +53,8 @@ describe("numberAnswerSchema — parity with the v1 number answer", () => {
     expect(parsed.success && parsed.data).toBe("3.50");
   });
 
-  it("agrees with v1 on arbitrary strings", () => {
-    fc.assert(
+  it("agrees with v1 on arbitrary strings", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 60 }), (value) => {
         expect(numberAnswerSchema.safeParse(value).success).toBe(
           v1Accepts(value),
@@ -63,8 +63,8 @@ describe("numberAnswerSchema — parity with the v1 number answer", () => {
     );
   });
 
-  it("agrees with v1 on digit-and-dot strings near the edges", () => {
-    fc.assert(
+  it("agrees with v1 on digit-and-dot strings near the edges", async () => {
+    await fc.assert(
       fc.property(fc.stringMatching(/^[0-9. ]{0,50}$/), (value) => {
         expect(numberAnswerSchema.safeParse(value).success).toBe(
           v1Accepts(value),

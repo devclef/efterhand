@@ -6,7 +6,7 @@
 // least 100 times. No DOM, no network.
 
 import { describe, expect, it, vi } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { SEAL_PRESS_HOLD_MS } from "./constants";
 import { createPressController, type PressConfig } from "./usePressEnvelope";
@@ -65,8 +65,8 @@ function press(
 // Feature: 20-easier-sealing-and-receipts, Property 1: One press starts at most one prompt across the Seal_Button and the wax
 describe("Property 1: one passkey prompt per press across Seal_Button and wax", () => {
   // Feature: 20-easier-sealing-and-receipts, Property 1: One press starts at most one prompt across the Seal_Button and the wax
-  it("each enabled press, followed by a reset, starts exactly one prompt", () => {
-    fc.assert(
+  it("each enabled press, followed by a reset, starts exactly one prompt", async () => {
+    await fc.assert(
       fc.property(
         fc.array(kindArb, { minLength: 1, maxLength: 20 }),
         (kinds) => {
@@ -84,8 +84,8 @@ describe("Property 1: one passkey prompt per press across Seal_Button and wax", 
     );
   });
 
-  it("repeated presses with no reset between them start one prompt in total", () => {
-    fc.assert(
+  it("repeated presses with no reset between them start one prompt in total", async () => {
+    await fc.assert(
       fc.property(
         fc.array(kindArb, { minLength: 2, maxLength: 20 }),
         (kinds) => {
@@ -99,8 +99,8 @@ describe("Property 1: one passkey prompt per press across Seal_Button and wax", 
     );
   });
 
-  it("a blocked press of either kind starts no prompt and reports the attempt", () => {
-    fc.assert(
+  it("a blocked press of either kind starts no prompt and reports the attempt", async () => {
+    await fc.assert(
       fc.property(
         fc.array(kindArb, { minLength: 1, maxLength: 20 }),
         (kinds) => {
@@ -122,8 +122,8 @@ describe("Property 1: one passkey prompt per press across Seal_Button and wax", 
     );
   });
 
-  it("the setting mode takes one activation as one confirm prompt, and no create prompt", () => {
-    fc.assert(
+  it("the setting mode takes one activation as one confirm prompt, and no create prompt", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 5 }), (n) => {
         const { config, controller } = recorder({
           disabled: false,

@@ -8,7 +8,7 @@
 // is not_comparable.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1 } from "@/lib/seal-format";
 import { computeChange, isSameFigure } from "@/lib/figures";
@@ -80,16 +80,16 @@ const nowArb: fc.Arbitrary<FigureV1 | undefined> = fc.option(
 
 // Feature: 12-submission-polish, Property 4: A figure gets the Single_Figure_View if and only if it is a Same_Figure
 describe("receiptKindFor (Property 4)", () => {
-  it("returns no_now when there is no now figure", () => {
-    fc.assert(
+  it("returns no_now when there is no now figure", async () => {
+    await fc.assert(
       fc.property(figureArb, (then) => {
         expect(receiptKindFor(then, undefined, undefined)).toBe("no_now");
       }),
     );
   });
 
-  it("returns single exactly when isSameFigure is true", () => {
-    fc.assert(
+  it("returns single exactly when isSameFigure is true", async () => {
+    await fc.assert(
       fc.property(figureArb, nowArb, (then, now) => {
         if (now === undefined) return;
         const kind = receiptKindFor(then, now, computeChange(then, now));
@@ -98,8 +98,8 @@ describe("receiptKindFor (Property 4)", () => {
     );
   });
 
-  it("otherwise returns compared when computeChange is comparable, and not_comparable when it is not", () => {
-    fc.assert(
+  it("otherwise returns compared when computeChange is comparable, and not_comparable when it is not", async () => {
+    await fc.assert(
       fc.property(figureArb, nowArb, (then, now) => {
         if (now === undefined || isSameFigure(then, now)) return;
         const change = computeChange(then, now);

@@ -8,7 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { ReceiptCard, type ReceiptCardProps } from "./ReceiptCard";
 import { FigureEntry } from "./FigureEntry";
@@ -61,8 +61,8 @@ function cardProps(
 }
 
 describe("Property 7: one rescale note per card", () => {
-  it("prints the note exactly once when given, and never otherwise, on every branch", () => {
-    fc.assert(
+  it("prints the note exactly once when given, and never otherwise, on every branch", async () => {
+    await fc.assert(
       fc.property(figureArb, fc.boolean(), (variant, withNote) => {
         const html = renderToStaticMarkup(
           createElement(

@@ -6,7 +6,7 @@
 // never by display name or metric ID.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import type { FigureV1, MetricDefinitionV1 } from "@/lib/seal-format";
 
@@ -106,8 +106,8 @@ describe("parseFiguresResponse", () => {
   // Property 2: a response parses whether or not each entry carries `fallback`,
   // and the parsed value keeps exactly the fields it was given.
   // Feature: 09-demo-polish, Property 2: Responses parse with or without `fallback`
-  it("Property 2: responses parse with or without fallback", () => {
-    fc.assert(
+  it("Property 2: responses parse with or without fallback", async () => {
+    await fc.assert(
       fc.property(fc.option(fc.boolean(), { nil: undefined }), (fallback) => {
         const base = entry(EIA_METRIC, officialFigure());
         const series = fallback === undefined ? base : { ...base, fallback };
@@ -326,8 +326,8 @@ describe("Property 24: the browser picks the now figure by its series alone", ()
     figure: figureArb,
   });
 
-  it("matches the oracle for any response and any sealed official figure", () => {
-    fc.assert(
+  it("matches the oracle for any response and any sealed official figure", async () => {
+    await fc.assert(
       fc.property(seriesArb, sealedArb, (entries, sealed) => {
         const body = response(
           entries.map((e) => ({
@@ -368,8 +368,8 @@ describe("Property 24: the browser picks the now figure by its series alone", ()
     );
   });
 
-  it("ignores display name and metric id when the series matches", () => {
-    fc.assert(
+  it("ignores display name and metric id when the series matches", async () => {
+    await fc.assert(
       fc.property(figureArb, metricArb, metricArb, (figure, a, b) => {
         const sealedMetric = { ...a, source: sources[0], series_id: seriesIds[0], unit: units[0], region: regions[0] };
         const listed = { ...b, source: sealedMetric.source, series_id: sealedMetric.series_id, unit: sealedMetric.unit, region: sealedMetric.region };

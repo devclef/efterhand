@@ -13,7 +13,7 @@
 // Validates: Requirements C1.1, C1.2, C3.9.
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { PayloadV1 } from "@/lib/seal-format";
 import { TEXT_ANSWERS_MAX } from "@/lib/recall/limits";
 import {
@@ -59,8 +59,8 @@ function openedFor(kinds: ("text" | "number")[]): Opened {
 
 // Feature: 10-own-questions, Property 7: Opening goes straight to Testify on one path
 describe("Property 7: opening goes straight to Testify on one path", () => {
-  it("gives the same state from both arms and applies the text cap", () => {
-    fc.assert(
+  it("gives the same state from both arms and applies the text cap", async () => {
+    await fc.assert(
       fc.property(fc.array(KIND, { maxLength: 8 }), (kinds) => {
         const opened = openedFor(kinds);
         const viaVerify = reduce(
@@ -99,8 +99,8 @@ describe("Property 7: opening goes straight to Testify on one path", () => {
 // differ.
 // Feature: 10-own-questions, Property 7: Opening goes straight to Testify on one path
 describe("Property 7 with samples: both arms seed the same drafts", () => {
-  it("prefills only the number questions that have a sample", () => {
-    fc.assert(
+  it("prefills only the number questions that have a sample", async () => {
+    await fc.assert(
       fc.property(
         fc.array(KIND, { maxLength: 8 }),
         fc.array(fc.constantFrom("3.59", "1.20", "0.00"), { maxLength: 8 }),

@@ -1,7 +1,7 @@
 // Tests for the period helpers (spec 02-demo-figures).
 
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { isRealDate, isRealMonth, periodEnd } from "./periods";
 import { loadFigureFile, FigureDataError } from "./load";
@@ -138,8 +138,8 @@ function buildFile(period: string): FigureFile {
 
 // Feature: 02-demo-figures, Property 4: Period end and date checks
 describe("Property 4: Period end and date checks", () => {
-  it("periodEnd monthly is the real last day of the month", () => {
-    fc.assert(
+  it("periodEnd monthly is the real last day of the month", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1900, max: 2100 }),
         fc.integer({ min: 1, max: 12 }),
@@ -154,8 +154,8 @@ describe("Property 4: Period end and date checks", () => {
     );
   });
 
-  it("periodEnd weekly returns any real date unchanged", () => {
-    fc.assert(
+  it("periodEnd weekly returns any real date unchanged", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1900, max: 2100 }),
         fc.integer({ min: 1, max: 12 }),
@@ -170,8 +170,8 @@ describe("Property 4: Period end and date checks", () => {
     );
   });
 
-  it("the loader rejects a malformed period with bad_period", () => {
-    fc.assert(
+  it("the loader rejects a malformed period with bad_period", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(
           "2024-13", // month out of range

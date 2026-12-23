@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { CEREMONY_COPY } from "../copy";
 import { answerText } from "../recall/answer-text";
@@ -307,8 +307,8 @@ describe("NumberLine text alternative (spec 08 R5.8)", () => {
 
 // Feature: 08-judge-polish, Property 12: The Number_Line text alternative names all three points
 describe("Property 12: the text alternative and labels name the same points (R5.8, R12.3)", () => {
-  it("for any answer or no answer, the labels and the text alternative match", () => {
-    fc.assert(
+  it("for any answer or no answer, the labels and the text alternative match", async () => {
+    await fc.assert(
       fc.property(
         fc.option(fc.integer({ min: -100000, max: 100000 }), { nil: null }),
         (answer) => {
