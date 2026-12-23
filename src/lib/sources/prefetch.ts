@@ -17,10 +17,12 @@
 
 import { CATALOGUE, loadFigureFile } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 
 import { fetchEiaSeries } from "./eia";
 import type { EiaResult } from "./eia";
 import { SourceError } from "./errors";
+import { findColumnMismatches } from "./column-check";
 import { COVERAGE_LATEST_START } from "./coverage-start";
 import { fetchBulletin } from "./oil-bulletin";
 import type { BulletinKey, BulletinResult } from "./oil-bulletin";
@@ -30,6 +32,7 @@ import {
   type FreshSeries,
   type Report,
 } from "./refresh";
+import { BULLETIN_SERIES, EIA_SERIES, SOURCE_URL } from "./series-registry";
 import type { AdapterDeps, Fetcher } from "./types";
 import { validateFreshSeries } from "./validate";
 
@@ -117,104 +120,36 @@ export class PrefetchError extends Error {
 
 // --- Source wiring -----------------------------------------------------------
 
-/** The two EIA series IDs this script downloads, paired with their metric id. */
-export const EIA_SERIES: readonly { metricId: string; seriesId: string }[] = [
-  { metricId: "us-gasoline-regular", seriesId: "EMM_EPMR_PTE_NUS_DPG" },
-  { metricId: "us-diesel", seriesId: "EMD_EPD2D_PTE_NUS_DPG" },
-] as const;
-
-/**
- * The two Bulletin metric ids paired with the header key each reads, so the
- * fresh-series build and the column-letter check know which of the two
- * {@link BulletinResult} series belongs to which catalogue entry.
- */
-export const BULLETIN_SERIES: readonly { metricId: string; key: BulletinKey }[] = [
-  { metricId: "eu-petrol-euro95", key: "EU_price_with_tax_euro95" },
-  { metricId: "eu-diesel", key: "EU_price_with_tax_diesel" },
-] as const;
-
-/**
- * The reference URL each series' figures carry as their `source_url`, equal to
- * the catalogue reference page recorded beside each entry in `catalogue.ts`
- * (data-integrity.md: a figure's `source_url` is a link a user can follow). The
- * two EIA series each point at their own history page; both EU series point at
- * the Weekly Oil Bulletin landing page. The fresh-series build tags each point
- * with the URL for its metric id.
- */
-export const SOURCE_URL: Readonly<Record<string, string>> = {
-  "us-gasoline-regular":
-    "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EMM_EPMR_PTE_NUS_DPG&f=W",
-  "us-diesel":
-    "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EMD_EPD2D_PTE_NUS_DPG&f=W",
-  "eu-petrol-euro95":
-    "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-  "eu-diesel":
-    "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en",
-};
+// The series wiring lives in the registry (issue 21); these re-exports keep the
+// names this module has always offered.
+export { BULLETIN_SERIES, EIA_SERIES, SOURCE_URL } from "./series-registry";
 
 // --- Column-letter check (R4.4) ----------------------------------------------
 
 /**
- * Pull the column letter out of one Bulletin catalogue entry's `series_id`
- * text. The text carries `column <LETTER> "<KEY>"`; this reads `<LETTER>` for
- * the given `key`, matching the key by its exact quoted spelling so the two
- * entries never cross. Returns the letter, or `null` when the entry does not
- * carry a `column <LETTER> "<key>"` phrase (which is itself a mismatch).
- */
-function catalogueColumnLetter(
-  seriesIdText: string,
-  key: BulletinKey,
-): string | null {
-  // `column <LETTER> "<KEY>"`: one or more A–Z letters, then the exact key in
-  // double quotes. The key is interpolated verbatim; it is a fixed identifier
-  // of upper/lower letters and underscores, so it carries no regex metachars.
-  const pattern = new RegExp(`column\\s+([A-Z]+)\\s+"${key}"`);
-  const match = pattern.exec(seriesIdText);
-  return match ? match[1] : null;
-}
-
-/**
- * Compare each Bulletin catalogue entry's declared column letter against the
- * letter the Adapter actually found the key in (`BulletinResult.columns`).
- *
- * A difference (or a catalogue entry missing the `column <LETTER> "<KEY>"`
- * phrase) throws {@link PrefetchError} of kind `column_letter`, naming the
- * catalogue letter, the found letter and the key, so task 5's operator knows
+ * Run the shared column-letter check ({@link findColumnMismatches}) and throw a
+ * {@link PrefetchError} of kind `column_letter` for the first mismatch, naming
+ * the catalogue letter, the found letter and the key, so the operator knows
  * exactly which single letter in `catalogue.ts` to correct (R4.4). Nothing is
- * written. Today both match (`C`, `D`), so this never throws.
+ * written.
  */
 function checkColumnLetters(columns: Record<BulletinKey, string>): void {
-  for (const { metricId, key } of BULLETIN_SERIES) {
-    const entry = CATALOGUE.find((s) => s.metric.id === metricId);
-    if (entry === undefined) {
-      // A Bulletin metric id missing from the catalogue is a wiring error, not
-      // a data condition; fail the run rather than silently skipping the check.
-      throw new PrefetchError(
-        "column_letter",
-        `column_letter ${key}: catalogue has no series ${metricId}`,
-        null,
-      );
-    }
-
-    const catalogueLetter = catalogueColumnLetter(entry.metric.series_id, key);
-    const foundLetter = columns[key];
-
-    if (catalogueLetter === null) {
-      throw new PrefetchError(
-        "column_letter",
-        `column_letter ${key}: catalogue declares no column, source found ${foundLetter}`,
-        null,
-      );
-    }
-
-    if (catalogueLetter !== foundLetter) {
-      throw new PrefetchError(
-        "column_letter",
-        `column_letter ${key}: catalogue column ${catalogueLetter}, source found ${foundLetter}`,
-        null,
-      );
-    }
+  const [first] = findColumnMismatches(columns, CATALOGUE);
+  if (first === undefined) return;
+  const { key } = first;
+  let message: string;
+  switch (first.kind) {
+    case "missing_series":
+      message = `column_letter ${key}: catalogue has no series ${first.metricId}`;
+      break;
+    case "no_column":
+      message = `column_letter ${key}: catalogue declares no column, source found ${first.foundLetter}`;
+      break;
+    case "letter":
+      message = `column_letter ${key}: catalogue column ${first.catalogueLetter}, source found ${first.foundLetter}`;
+      break;
   }
+  throw new PrefetchError("column_letter", message, null);
 }
 
 // --- Existing figures --------------------------------------------------------
@@ -362,11 +297,6 @@ export interface PrefetchOutcome {
   runStartedAt: string;
 }
 
-/** A UTC instant at whole-second precision, `YYYY-MM-DDTHH:MM:SSZ`. */
-function utcSecond(date: Date): string {
-  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
-}
-
 /** The reason token for a failed download. Only a SourceError is a data-source failure. */
 function sourceReason(err: unknown): string {
   if (err instanceof SourceError) return `source ${err.kind}`;
@@ -448,7 +378,7 @@ export async function runPrefetch(
 ): Promise<PrefetchOutcome> {
   // The run start is read before any download, so every series that succeeds
   // in this run carries the same Last_Success_Time (spec 08, R20.18).
-  const runStartedAt = utcSecond((deps?.now ?? (() => new Date()))());
+  const runStartedAt = formatUtcSeconds((deps?.now ?? (() => new Date()))());
   const adapterDeps: AdapterDeps = { fetcher: deps?.fetcher, now: deps?.now };
   const failed: FailedSeries[] = [];
 

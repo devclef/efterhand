@@ -12,8 +12,6 @@ import {
   CREDENTIAL_ID_MAX_BYTES,
   PASSKEY_RP_NAME,
   PASSKEY_TIMEOUT_MS,
-  PASSKEY_USER_DISPLAY_NAME,
-  PASSKEY_USER_NAME,
   PRF_OUTPUT_BYTES,
   PRF_SALT_BYTES,
   USER_ID_BYTES,
@@ -22,9 +20,11 @@ import {
   createPasskey,
 } from "./passkey";
 import { createFakeAuthenticator } from "./testing/fake-authenticator";
+import { BRAND } from "../brand";
 import type { FakeAuthenticator } from "./testing/fake-authenticator";
 
 const RP_ID = "revenant.devclef.se";
+const LETTER_NAME = BRAND.passkey.userName("5 Nov 2030");
 
 /** A port that returns a fixed credential ID from `get`, to test a mismatch. */
 function portReturningOtherCredential(fake: FakeAuthenticator): AuthenticatorPort {
@@ -44,39 +44,32 @@ function portReturningOtherCredential(fake: FakeAuthenticator): AuthenticatorPor
 describe("createPasskey", () => {
   it("calls port.create synchronously, before any await", async () => {
     const fake = createFakeAuthenticator();
-    const pending = createPasskey(fake, { rpId: RP_ID });
+    const pending = createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     expect(fake.calls.length).toBe(1);
     expect(fake.calls[0].method).toBe("create");
     await pending;
   });
 
-  it("uses PASSKEY_USER_NAME as the userName when none is given", async () => {
+  it("uses the name given to createPasskey as userName and userDisplayName", async () => {
     const fake = createFakeAuthenticator();
-    await createPasskey(fake, { rpId: RP_ID });
+    const name = BRAND.passkey.userName("5 Nov 2030");
+    await createPasskey(fake, { rpId: RP_ID, userName: name });
     const options = fake.calls[0].options as unknown as Record<string, unknown>;
-    expect(options.userName).toBe(PASSKEY_USER_NAME);
-  });
-
-  it("uses the userName given to createPasskey", async () => {
-    const fake = createFakeAuthenticator();
-    await createPasskey(fake, { rpId: RP_ID, userName: "Revenant real letter" });
-    const options = fake.calls[0].options as unknown as Record<string, unknown>;
-    expect(options.userName).toBe("Revenant real letter");
-    expect(options.userDisplayName).toBe("Efterhand letter");
+    expect(options.userName).toBe(name);
+    expect(options.userDisplayName).toBe(name);
+    expect(name).toBe("Efterhand letter · opens 5 Nov 2030");
   });
 
   it("sends the R7.2 create options", async () => {
     const fake = createFakeAuthenticator();
-    await createPasskey(fake, { rpId: RP_ID });
+    await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     const options = fake.calls[0].options as unknown as Record<string, unknown>;
 
     expect(options.rpId).toBe(RP_ID);
-    expect(options.rpName).toBe("Revenant");
-    expect(PASSKEY_RP_NAME).toBe("Revenant");
-    expect(options.userName).toBe("Efterhand letter");
-    expect(options.userDisplayName).toBe("Efterhand letter");
-    expect(PASSKEY_USER_NAME).toBe("Efterhand letter");
-    expect(PASSKEY_USER_DISPLAY_NAME).toBe("Efterhand letter");
+    expect(options.rpName).toBe(BRAND.passkey.rpName);
+    expect(PASSKEY_RP_NAME).toBe(BRAND.passkey.rpName);
+    expect(options.userName).toBe(LETTER_NAME);
+    expect(options.userDisplayName).toBe(LETTER_NAME);
 
     const userId = options.userId as Uint8Array;
     expect(userId).toBeInstanceOf(Uint8Array);
@@ -104,7 +97,7 @@ describe("createPasskey", () => {
 
   it("never sends an authenticatorAttachment", async () => {
     const fake = createFakeAuthenticator();
-    await createPasskey(fake, { rpId: RP_ID });
+    await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     expect(Object.keys(fake.calls[0].options)).not.toContain(
       "authenticatorAttachment",
     );
@@ -112,7 +105,7 @@ describe("createPasskey", () => {
 
   it("returns the credential, the salt and the created PRF on success", async () => {
     const fake = createFakeAuthenticator({ createPrf: "results" });
-    const result = await createPasskey(fake, { rpId: RP_ID });
+    const result = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.credentialId.length).toBeGreaterThan(0);
@@ -127,20 +120,20 @@ describe("createPasskey", () => {
 
   it("returns createdPrf null when create carried no PRF", async () => {
     const fake = createFakeAuthenticator({ createPrf: "none" });
-    const result = await createPasskey(fake, { rpId: RP_ID });
+    const result = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     expect(result).toMatchObject({ ok: true, createdPrf: null });
   });
 
   it("reports unsupported when the port is not available", async () => {
     const fake = createFakeAuthenticator({ available: false });
-    const result = await createPasskey(fake, { rpId: RP_ID });
+    const result = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     expect(result).toEqual({ ok: false, reason: "unsupported" });
     expect(fake.calls.length).toBe(0);
   });
 
   it("reports cancelled when the user dismisses the prompt", async () => {
     const fake = createFakeAuthenticator({ failure: "cancel_create" });
-    expect(await createPasskey(fake, { rpId: RP_ID })).toEqual({
+    expect(await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME })).toEqual({
       ok: false,
       reason: "cancelled",
     });
@@ -148,7 +141,7 @@ describe("createPasskey", () => {
 
   it("reports failed for any other port error", async () => {
     const fake = createFakeAuthenticator({ failure: "error_create" });
-    expect(await createPasskey(fake, { rpId: RP_ID })).toEqual({
+    expect(await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME })).toEqual({
       ok: false,
       reason: "failed",
     });
@@ -165,7 +158,7 @@ describe("createPasskey", () => {
         throw new Error("not used");
       },
     };
-    expect(await createPasskey(empty, { rpId: RP_ID })).toEqual({
+    expect(await createPasskey(empty, { rpId: RP_ID, userName: LETTER_NAME })).toEqual({
       ok: false,
       reason: "failed",
     });
@@ -182,7 +175,7 @@ describe("createPasskey", () => {
         throw new Error("not used");
       },
     };
-    expect(await createPasskey(big, { rpId: RP_ID })).toEqual({
+    expect(await createPasskey(big, { rpId: RP_ID, userName: LETTER_NAME })).toEqual({
       ok: false,
       reason: "failed",
     });
@@ -191,7 +184,7 @@ describe("createPasskey", () => {
 
 describe("confirmPasskey", () => {
   async function created(fake: FakeAuthenticator) {
-    const result = await createPasskey(fake, { rpId: RP_ID });
+    const result = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     if (!result.ok) throw new Error("create failed in test setup");
     return result;
   }
@@ -340,7 +333,7 @@ describe("confirmPasskey", () => {
 describe("assertPasskey", () => {
   it("calls port.get synchronously when the hostname matches", async () => {
     const fake = createFakeAuthenticator();
-    const created = await createPasskey(fake, { rpId: RP_ID });
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     if (!created.ok) throw new Error("setup");
     const before = fake.calls.length;
     const pending = assertPasskey(fake, {
@@ -356,7 +349,7 @@ describe("assertPasskey", () => {
 
   it("returns the PRF output on the matching domain", async () => {
     const fake = createFakeAuthenticator({ createPrf: "results" });
-    const created = await createPasskey(fake, { rpId: RP_ID });
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     if (!created.ok) throw new Error("setup");
     const result = await assertPasskey(fake, {
       rpId: RP_ID,
@@ -370,7 +363,7 @@ describe("assertPasskey", () => {
   it("returns wrong_domain and never calls get for another hostname", async () => {
     // Property 10: any hostname other than the rpId sends zero get calls.
     const fake = createFakeAuthenticator();
-    const created = await createPasskey(fake, { rpId: RP_ID });
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     if (!created.ok) throw new Error("setup");
     const callsBefore = fake.calls.length;
     for (const host of [
@@ -399,7 +392,7 @@ describe("assertPasskey", () => {
         fc.string().filter((host) => host !== RP_ID),
         async (host) => {
           const fake = createFakeAuthenticator();
-          const created = await createPasskey(fake, { rpId: RP_ID });
+          const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
           if (!created.ok) throw new Error("setup");
           const callsBefore = fake.calls.length;
 
@@ -435,7 +428,7 @@ describe("assertPasskey", () => {
 
   it("reports no_prf when get has no PRF result", async () => {
     const fake = createFakeAuthenticator({ getPrf: "none" });
-    const created = await createPasskey(fake, { rpId: RP_ID });
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
     if (!created.ok) throw new Error("setup");
     const result = await assertPasskey(fake, {
       rpId: RP_ID,
@@ -484,7 +477,7 @@ describe("Property 9: the PRF check maps port behaviour to the result", () => {
       for (const failure of failures) {
         it(`createPrf=${createPrf} getPrf=${getPrf} failure=${failure}`, async () => {
           const fake = createFakeAuthenticator({ createPrf, getPrf: "results" });
-          const created = await createPasskey(fake, { rpId: RP_ID });
+          const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
           if (!created.ok) throw new Error("setup");
           fake.configure({ getPrf, failure });
 

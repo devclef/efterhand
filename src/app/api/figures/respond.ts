@@ -15,6 +15,7 @@ import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import type { FiguresResponseV1 } from "@/lib/figures/now";
 import fetchStatus from "@/lib/figures/real/fetch-status.json";
+import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 
 import { buildFiguresResponse, type FiguresSourceMode } from "./build-response";
 import {
@@ -101,7 +102,7 @@ export async function respondFigures(
   mode: FiguresSourceMode,
   deps: FiguresRequestDeps,
 ): Promise<NextResponse> {
-  const generatedAt = deps.now().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const generatedAt = formatUtcSeconds(deps.now());
 
   let body: FiguresResponseV1;
   let step: FiguresStep = "read";

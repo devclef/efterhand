@@ -8,6 +8,7 @@ import {
   type PortCreateOptions,
   type PortGetOptions,
 } from "./authenticator-port";
+import { BRAND } from "../brand";
 
 const RP_ID = "revenant.devclef.se";
 
@@ -19,13 +20,15 @@ function buffer(...values: number[]): ArrayBuffer {
   return Uint8Array.from(values).buffer;
 }
 
+const LETTER_NAME = BRAND.passkey.userName("5 Nov 2030");
+
 function createOptions(): PortCreateOptions {
   return {
     rpId: RP_ID,
     rpName: "Revenant",
     userId: bytes(1, 2, 3),
-    userName: "Revenant demo",
-    userDisplayName: "Revenant demo",
+    userName: LETTER_NAME,
+    userDisplayName: LETTER_NAME,
     challenge: bytes(9, 9),
     pubKeyCredParams: [{ type: "public-key", alg: -7 }],
     residentKey: "required",
@@ -121,7 +124,7 @@ describe("browserAuthenticatorPort create options", () => {
     const publicKey = arg.publicKey;
     expect(publicKey).toMatchObject({
       rp: { id: RP_ID, name: "Revenant" },
-      user: { name: "Revenant demo", displayName: "Revenant demo" },
+      user: { name: LETTER_NAME, displayName: LETTER_NAME },
       attestation: "none",
       timeout: 120_000,
       authenticatorSelection: {
