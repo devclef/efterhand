@@ -58,6 +58,9 @@ async function main(): Promise<0 | 1> {
   }
 
   // FIGURES_CONTACT is optional. When set, it is named in the User-Agent.
+  // The Helm chart does not pass it to the fetch CronJob yet (the chart is
+  // platform-dev's; issue 22 leaves that change to them), so in the cluster the
+  // User-Agent carries no contact until the chart adds it.
   const fetcher = createFetcher({ contact: process.env.FIGURES_CONTACT });
 
   let sql: Sql;
