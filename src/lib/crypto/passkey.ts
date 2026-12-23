@@ -10,6 +10,7 @@
 // output on failure. Nothing here learns support from the user agent; the
 // result of the PRF check decides.
 
+import { BRAND } from "../brand";
 import { PortError } from "./authenticator-port";
 import { sameBytes } from "./bytes";
 import type {
@@ -21,9 +22,7 @@ import type {
 
 // --- Constants (design.md "Constants") ---------------------------------------
 
-export const PASSKEY_RP_NAME = "Revenant";
-export const PASSKEY_USER_NAME = "Efterhand letter";
-export const PASSKEY_USER_DISPLAY_NAME = "Efterhand letter";
+export const PASSKEY_RP_NAME = BRAND.passkey.rpName;
 export const PASSKEY_TIMEOUT_MS = 120_000;
 export const PASSKEY_PUBKEY_ALGS: readonly number[] = [-7, -257];
 export const PRF_SALT_BYTES = 32;
@@ -103,10 +102,14 @@ function getOptions(
 /**
  * Create the passkey. Returns the credential ID, the PRF salt and whatever PRF
  * result `create` carried, for `confirmPasskey` to check.
+ *
+ * `userName` names the letter in the passkey manager, with its opening date,
+ * for example `BRAND.passkey.userName("5 Nov 2030")`. It is used as both the
+ * user name and the display name. There is no generic fallback.
  */
 export async function createPasskey(
   port: AuthenticatorPort,
-  input: { rpId: string; userName?: string },
+  input: { rpId: string; userName: string },
 ): Promise<CreatePasskeyResult> {
   if (!port.isAvailable()) {
     return { ok: false, reason: "unsupported" };
@@ -116,8 +119,8 @@ export async function createPasskey(
     rpId: input.rpId,
     rpName: PASSKEY_RP_NAME,
     userId: randomBytes(USER_ID_BYTES),
-    userName: input.userName ?? PASSKEY_USER_NAME,
-    userDisplayName: PASSKEY_USER_DISPLAY_NAME,
+    userName: input.userName,
+    userDisplayName: input.userName,
     challenge: randomBytes(CHALLENGE_BYTES),
     pubKeyCredParams: pubKeyCredParams(),
     residentKey: "required",

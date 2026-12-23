@@ -4,6 +4,7 @@ import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import { assertPasskey, confirmPasskey, createPasskey } from "./passkey";
 import { createFakeAuthenticator } from "./testing/fake-authenticator";
+import { BRAND } from "../brand";
 import type { PayloadV1 } from "../seal-format";
 import {
   decodeBase64url,
@@ -15,6 +16,7 @@ import {
 // only; the passkey PRF comes from the fake authenticator.
 
 const RP_ID = "revenant.devclef.se";
+const LETTER_NAME = BRAND.passkey.userName("5 Nov 2030");
 const SEALED_AT = "2026-10-31T12:00:00.000Z";
 const OPENS_AT = "2027-02-01T00:00:00.000Z";
 
@@ -44,7 +46,7 @@ interface Enrolment {
 /** Enrol a fake passkey and return its PRF output for sealing. */
 async function enrol(): Promise<Enrolment> {
   const fake = createFakeAuthenticator();
-  const created = await createPasskey(fake, { rpId: RP_ID });
+  const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
   if (!created.ok) throw new Error("test setup: create failed");
   const confirmed = await confirmPasskey(fake, {
     rpId: RP_ID,

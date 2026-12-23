@@ -5,16 +5,19 @@
 import { describe, expect, it } from "vitest";
 import { PortError, type PortCreateOptions, type PortGetOptions } from "../authenticator-port";
 import { createFakeAuthenticator } from "./fake-authenticator";
+import { BRAND } from "../../brand";
 
 const SALT = Uint8Array.from({ length: 32 }, (_, i) => i);
+
+const LETTER_NAME = BRAND.passkey.userName("5 Nov 2030");
 
 function createOptions(): PortCreateOptions {
   return {
     rpId: "localhost",
     rpName: "Revenant",
     userId: new Uint8Array(16),
-    userName: "Revenant demo",
-    userDisplayName: "Revenant demo",
+    userName: LETTER_NAME,
+    userDisplayName: LETTER_NAME,
     challenge: new Uint8Array(32),
     pubKeyCredParams: [{ type: "public-key", alg: -7 }],
     residentKey: "required",
