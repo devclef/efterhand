@@ -27,7 +27,7 @@ import {
  *   5. The Recall_Record is stored (`POST_OK`) before the reveal. No letter
  *      text or figure is shown earlier.
  *
- * The step that failed on revenant.devclef.se is recorded in the commit
+ * The step that failed on the deployed site is recorded in the commit
  * message; this file pins the path so the same failure cannot come back.
  */
 

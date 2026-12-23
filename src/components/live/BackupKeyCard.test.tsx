@@ -11,7 +11,7 @@ import { BackupKeyCard, backupKeyFragmentUrl } from "./BackupKeyCard";
 import { LIVE_COPY } from "./copy";
 import { letterLinkText } from "./keepsake-files";
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123letterid00";
 const KEY = "3ABC-DEFG-HJKM-NPQR-STVW-XYZ0-12A";
 

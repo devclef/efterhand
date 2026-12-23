@@ -19,7 +19,7 @@ import { formatLocalDateTime } from "./format";
 import { startRemainingTimer } from "./remaining-timer";
 import { copyText, SealedView, type SealedState, type SealedViewProps } from "./SealedView";
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123letterid00";
 
 // The letter opens seven months after the fixed `nowMs`, with a zero offset.

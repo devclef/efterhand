@@ -284,8 +284,8 @@ describe("SealPage", () => {
   it("composes the write step inside the stepper (spec 09, D2)", () => {
     const html = renderToStaticMarkup(
       createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
+        rpId: "letters.example",
+        appOrigin: "https://letters.example",
         deps: {
           fetchFigures: stubFiguresFetch(figuresResponseFrom(DEMO_FIGURES)),
         },

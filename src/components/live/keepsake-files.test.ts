@@ -18,7 +18,7 @@ import {
   type DownloadEnv,
 } from "./keepsake-files";
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123DEF456ghi789jk";
 const OPENS_AT = "2026-11-02T12:00:00.000Z";
 const DTSTAMP = "2026-11-02T11:00:00.000Z";
@@ -34,7 +34,7 @@ describe("letterLinkText", () => {
 
 describe("domainOf", () => {
   it("returns the host of the origin", () => {
-    expect(domainOf(APP_ORIGIN)).toBe("revenant.devclef.se");
+    expect(domainOf(APP_ORIGIN)).toBe("letters.example");
   });
 
   it("falls back when the origin is not a URL", () => {
@@ -66,7 +66,7 @@ describe("buildKeepsakeIcs", () => {
 
   it("names the letter in the UID and carries the link in URL and DESCRIPTION", () => {
     const text = ics();
-    expect(text).toContain(`UID:${LETTER_ID}@revenant.devclef.se`);
+    expect(text).toContain(`UID:${LETTER_ID}@letters.example`);
     expect(text).toContain(`URL:${APP_ORIGIN}/l/${LETTER_ID}`);
     expect(text).toContain(`${APP_ORIGIN}/l/${LETTER_ID}`);
   });

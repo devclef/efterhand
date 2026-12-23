@@ -14,7 +14,7 @@ describe("cards index", () => {
   });
 
   it("renders an encoded letter link end to end", () => {
-    const svg = cards.qrToSvg(cards.encodeQr("https://revenant.devclef.se/l/abc"));
+    const svg = cards.qrToSvg(cards.encodeQr("https://letters.example/l/abc"));
     expect(svg).toMatch(/^<svg /);
   });
 });

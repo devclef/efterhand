@@ -12,7 +12,7 @@ function darkCellsFromPath(d: string, quiet: number, size: number): boolean[][] 
 }
 
 describe("qrToSvg", () => {
-  const qr = encodeQr("https://revenant.devclef.se/l/k7q2m9x4p1", "M");
+  const qr = encodeQr("https://letters.example/l/k7q2m9x4p1", "M");
 
   it("returns one svg with one path, crisp edges and a 4-module quiet zone by default", () => {
     const svg = qrToSvg(qr);

@@ -6,10 +6,10 @@ import { parseIcs } from "./test-support";
 const BASE: IcsInput = {
   letterId: "abc123",
   opensAt: "2026-11-02T20:00:00.000Z",
-  link: "https://revenant.devclef.se/l/abc123",
+  link: "https://letters.example/l/abc123",
   summary: "Your letter opens",
-  description: "Open your letter: https://revenant.devclef.se/l/abc123",
-  domain: "revenant.devclef.se",
+  description: "Open your letter: https://letters.example/l/abc123",
+  domain: "letters.example",
   dtstamp: "2026-11-01T10:00:00.000Z",
 };
 
@@ -25,13 +25,13 @@ describe("buildIcs output", () => {
       "VERSION:2.0",
       `PRODID:-//${BRAND.name}//Letter//EN`,
       "BEGIN:VEVENT",
-      "UID:abc123@revenant.devclef.se",
+      "UID:abc123@letters.example",
       "DTSTAMP:20261101T100000Z",
       "DTSTART:20261102T200000Z",
       "DTEND:20261102T201500Z",
       "SUMMARY:Your letter opens",
-      "DESCRIPTION:Open your letter: https://revenant.devclef.se/l/abc123",
-      "URL:https://revenant.devclef.se/l/abc123",
+      "DESCRIPTION:Open your letter: https://letters.example/l/abc123",
+      "URL:https://letters.example/l/abc123",
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
       "DESCRIPTION:Your letter opens",
@@ -58,7 +58,7 @@ describe("buildIcs output", () => {
     const parsed = parseIcs(buildIcs(BASE));
     expect(parsed.opensAt).toBe("2026-11-02T20:00:00.000Z");
     expect(parsed.endsAt).toBe("2026-11-02T20:15:00.000Z");
-    expect(parsed.uid).toBe("abc123@revenant.devclef.se");
+    expect(parsed.uid).toBe("abc123@letters.example");
     expect(parsed.url).toBe(BASE.link);
     expect(parsed.prodid).toBe(`-//${BRAND.name}//Letter//EN`);
   });

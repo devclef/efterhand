@@ -5,7 +5,7 @@ import { REVEAL_COPY } from "./copy";
 /**
  * Copy test for the Now_Figure (issue #202). A Now_Figure is the latest figure
  * from the Figures_API response, and its wording must not claim to be "today",
- * "current", "latest" or "live". The figure is the newest one revenant holds,
+ * "current", "latest" or "live". The figure is the newest one the site holds,
  * not a live reading, so these words would overstate it.
  *
  * Every Reveal string that is about a Now_Figure is listed here. A new string

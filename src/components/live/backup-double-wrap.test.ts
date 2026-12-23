@@ -15,7 +15,7 @@ import { backupKeyFragmentUrl } from "./BackupKeyCard";
  * rule forbids a static `@/lib/crypto` import anywhere under src/components.
  */
 
-const APP_ORIGIN = "https://revenant.devclef.se";
+const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "Q1JLWmJqQ3BkMzhWaHh4eA";
 const SEALED_AT = "2026-10-31T12:00:00.000Z";
 const OPENS_AT = "2027-02-01T00:00:00.000Z";
@@ -63,7 +63,7 @@ async function sealWithBoth(serverSecret: Uint8Array, prfOutput: Uint8Array) {
       prfOutput: prfOutput.slice(),
       credentialId: randomBytes(32),
       prfSalt: randomBytes(32),
-      rpId: "revenant.devclef.se",
+      rpId: "letters.example",
     },
     sealedAt: SEALED_AT,
     opensAt: OPENS_AT,

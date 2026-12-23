@@ -39,19 +39,19 @@ async function loadPage() {
 describe("/seal page", () => {
   it.each([undefined, "", "off", "on"])("shows the sealing flow with REAL_SEALING %j", async (value) => {
     vi.stubEnv("REAL_SEALING", value);
-    vi.stubEnv("RP_ID", "revenant.devclef.se");
-    vi.stubEnv("APP_ORIGIN", "https://revenant.devclef.se/");
+    vi.stubEnv("RP_ID", "letters.example");
+    vi.stubEnv("APP_ORIGIN", "https://letters.example/");
     const RealSealPage = await loadPage();
     renderToStaticMarkup(createElement(RealSealPage));
     expect(sealPageCalls).toHaveLength(1);
     expect(sealPageCalls[0]).toMatchObject({
-      rpId: "revenant.devclef.se",
-      appOrigin: "https://revenant.devclef.se",
+      rpId: "letters.example",
+      appOrigin: "https://letters.example",
     });
   });
 
   it("sits on the plain Scene with the backdrop, no demo chip and no sound", async () => {
-    vi.stubEnv("RP_ID", "revenant.devclef.se");
+    vi.stubEnv("RP_ID", "letters.example");
     const RealSealPage = await loadPage();
     renderToStaticMarkup(createElement(RealSealPage));
     expect(sceneShellCalls).toHaveLength(1);

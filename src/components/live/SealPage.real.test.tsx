@@ -89,8 +89,8 @@ vi.mock("./stepper/LiveStepper", async (importOriginal) => {
 import { SealPage } from "./SealPage";
 
 const BASE = {
-  rpId: "revenant.devclef.se",
-  appOrigin: "https://revenant.devclef.se",
+  rpId: "letters.example",
+  appOrigin: "https://letters.example",
 };
 
 const SEALED: SealState = {

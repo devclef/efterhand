@@ -26,7 +26,7 @@ describe("encodeQr", () => {
   });
 
   it("returns a square matrix sized for its version", () => {
-    const qr = encodeQr("https://revenant.devclef.se/l/abc");
+    const qr = encodeQr("https://letters.example/l/abc");
     expect(qr.size).toBe(17 + 4 * qr.version);
     expect(qr.modules).toHaveLength(qr.size);
     expect(qr.modules.every((row) => row.length === qr.size)).toBe(true);
