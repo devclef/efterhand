@@ -48,6 +48,8 @@ The web pod and the fetch Jobs:
   escalation, all capabilities dropped and a read-only root filesystem. `/tmp`
   is a writable `emptyDir`.
 
+The Postgres pod also runs as that ServiceAccount with no API token mounted.
+
 The web pod carries a `checksum/config` annotation, the SHA-256 of the rendered
 ConfigMap, so a change to the ConfigMap restarts it.
 
@@ -325,4 +327,4 @@ matches the app version in `package.json`.
 |---|---|
 | `0.9.0` | Chart renamed from `revenant` to `efterhand` and moved to `deploy/helm/efterhand`. Defaults for `host`, `rpId`, `appOrigin` and `existingSecret` point at `efterhand`. The render fails when `host` and `rpId` differ. `nameOverride` and `fullnameOverride` are documented. |
 | `0.10.0` | Postgres pod and volume claim templates use stable labels with no chart or version label. The useless `helm.sh/resource-policy: keep` annotation is gone; `postgres.persistentVolumeClaimRetentionPolicy` (default `Retain`) keeps the claim. The Postgres container has its own security context and `postgres.image.pullPolicy`; `postgres.image` is split into `repository`, `tag` and `pullPolicy`. See [Upgrading to 0.10.0](#upgrading-to-0100). |
-| `0.11.0` | Web pod and fetch Jobs run as a ServiceAccount with no token mounted, use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |
+| `0.11.0` | Web pod, fetch Jobs and Postgres run as a ServiceAccount with no token mounted. Web pod and fetch Jobs use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |

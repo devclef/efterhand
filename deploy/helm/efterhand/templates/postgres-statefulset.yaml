@@ -46,6 +46,9 @@ spec:
       labels:
         {{- include "efterhand.postgres.stableLabels" . | nindent 8 }}
     spec:
+      # Postgres never calls the Kubernetes API, so no token is mounted.
+      serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
