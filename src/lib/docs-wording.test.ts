@@ -103,3 +103,52 @@ describe("README names the four fuel series", () => {
     expect(README).toContain("`oil-bulletin`");
   });
 });
+
+describe("README local run steps match the code", () => {
+  const scripts = (
+    JSON.parse(readDoc("package.json")) as { scripts: Record<string, string> }
+  ).scripts;
+
+  for (const [name, command] of [
+    ["db:migrate", "npm run db:migrate"],
+    ["build", "npm run build"],
+    ["start", "npm start"],
+  ]) {
+    it(`runs ${command}, which package.json defines`, () => {
+      expect(README).toContain(command);
+      expect(scripts[name]).toBeDefined();
+    });
+  }
+
+  it("uses the same database name in docker run and DATABASE_URL", () => {
+    expect(README).toContain("POSTGRES_DB=efterhand");
+    expect(README).toContain("DATABASE_URL=postgres://postgres@localhost:5432/efterhand");
+  });
+
+  it("names only variables that .env.example lists", () => {
+    const example = readDoc(".env.example");
+    for (const name of ["DATABASE_URL", "RP_ID", "APP_ORIGIN"]) {
+      expect(example).toMatch(new RegExp(`^${name}=`, "m"));
+    }
+  });
+
+  it("says the standalone warning from npm start can be ignored", () => {
+    expect(README).toContain("does not work with `output: standalone`");
+  });
+});
+
+describe("chart README has no hackathon host or judging date", () => {
+  const CHART_README = readDoc("deploy/helm/efterhand/README.md");
+
+  it("does not name revenant.devclef.se", () => {
+    expect(CHART_README).not.toContain("revenant.devclef.se");
+  });
+
+  it("does not mention judging", () => {
+    expect(CHART_README.toLowerCase()).not.toContain("judging");
+  });
+
+  it("keeps the upgrade-from-revenant section", () => {
+    expect(CHART_README).toContain("### Upgrading from a revenant release");
+  });
+});

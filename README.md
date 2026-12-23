@@ -82,7 +82,11 @@ Set these in `.env` for a local run:
 - `RP_ID=localhost`
 - `APP_ORIGIN=http://localhost:3000`
 
-`.env.example` lists every variable with a short note. The others are for a deployment or the CI freshness check. `.env` is ignored by git.
+`.env.example` lists every variable with a short note. The others are for a deployment or the CI freshness check. Leave them empty for a local run. `.env` is ignored by git.
+
+`npm run db:migrate` needs the Postgres from step 2 to be running. Without it, it prints `Migration failed` and nothing is changed.
+
+`npm start` prints a warning that `next start` does not work with `output: standalone`. For a local run you can ignore it: the pages and `/api/health` still answer. The image runs `node server.js` from the standalone output instead.
 
 Passkeys need HTTPS on their own host, or `localhost`. Before you commit, run `bash scripts/check.sh`. It runs lint, typecheck and tests as CI does.
 
