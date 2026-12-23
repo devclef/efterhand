@@ -4,9 +4,10 @@
 # Multi-stage build: install deps, build the standalone output, then run it
 # from a minimal non-root image. See .kiro/steering/tech.md and deploy.md.
 
-# Pinned base image: Node.js 26 on Alpine (node:26.15-alpine). The tag is
-# pinned to an exact minor and never :latest; Dependabot proposes bumps.
-FROM node:26.15-alpine AS base
+# Pinned base image: node:22.24.0-alpine, the Node version in .nvmrc.
+# Pinned by the multi-arch index digest, never :latest; Dependabot proposes
+# bumps. Keep the tag and .nvmrc in step (src/lib/dockerfile.test.ts checks).
+FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS base
 
 # --- deps: install exactly what package-lock.json resolves -------------------
 FROM base AS deps
@@ -15,8 +16,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 # npm ci honours package-lock.json exactly and runs lifecycle scripts by
 # default, so the unrs-resolver postinstall (needed for eslint/next resolution
-# at build time) runs without extra flags. (The `allowScripts` key in
-# package.json is a pnpm/lavamoat concept; npm ignores it.)
+# at build time) runs without extra flags.
 RUN npm ci
 
 # --- builder: compile the app and emit .next/standalone -----------------------
@@ -56,7 +56,7 @@ COPY --from=builder --chown=1001:1001 /app/.next/static ./.next/static
 COPY --from=builder --chown=1001:1001 /app/public ./public
 
 # The same image also runs the migration entrypoint (`node scripts/migrate.mjs`),
-# invoked by the Helm pre-upgrade hook and the CI smoke job. The Next.js
+# run by an init container of the web Deployment and by the CI smoke job. The Next.js
 # standalone trace only bundles the web server's runtime deps, so the migrate
 # script, the migrations folder and the two packages the script imports are
 # copied in explicitly. The script hardcodes the `./drizzle` migrations folder,
