@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { BRAND_COPY } from "@/components/brand/copy";
 import { HOW_COPY } from "@/components/how/copy";
 import { SCENE_COPY } from "@/components/ceremony/scene/copy";
+import { BRAND } from "@/lib/brand";
 
 import HowItIsSealedPage from "./page";
 
@@ -46,10 +47,10 @@ describe("How_Page headings", () => {
     const text = html.replace(/&#x27;/g, "'");
     expect(html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(4);
     expect(text).toContain(HOW_COPY.mappingHeaders.seal);
-    expect(text).toContain(HOW_COPY.mappingHeaders.revenant);
+    expect(text).toContain(HOW_COPY.mappingHeaders.product);
     for (const row of BRAND_COPY.sealMapping) {
       expect(text).toContain(row.seal);
-      expect(text).toContain(row.revenant);
+      expect(text).toContain(row.product);
     }
   });
 
@@ -62,7 +63,7 @@ describe("How_Page headings", () => {
     expect(firstRowAt).toBeGreaterThan(text.indexOf(`>${HOW_COPY.heading}</h1>`));
     expect(firstRowAt).toBeLessThan(text.indexOf("<h2"));
     expect(rows.slice(-BRAND_COPY.sealMapping.length)).toEqual(
-      BRAND_COPY.sealMapping.map((row) => [row.seal, row.revenant]),
+      BRAND_COPY.sealMapping.map((row) => [row.seal, row.product]),
     );
   });
 
@@ -114,10 +115,10 @@ describe("How_Page statements (R18.1 to R18.5)", () => {
   });
 
   it("R18.3: opening needs this server, and sealed letters cannot open if the service or its database is gone", () => {
-    const body = sectionBody("needs-revenant");
+    const body = sectionBody("needs-server");
     expect(html).toContain(body);
     expect(body).toContain(
-      "this Revenant server must release its time-lock secret",
+      `this ${BRAND.name} server must release its time-lock secret`,
     );
     expect(body).toContain(
       "If the service or its database is gone, sealed letters cannot be opened",
@@ -133,11 +134,12 @@ describe("How_Page statements (R18.1 to R18.5)", () => {
     expect(body).toContain("has not changed since it was sealed");
   });
 
-  it("R18.5: letters sealed on revenant.devclef.se count as test letters", () => {
+  it("R18.5: letters sealed on this site count as test letters, and open only on the domain they were sealed on or with their backup key", () => {
     const body = sectionBody("test-letters");
     expect(html).toContain(body);
+    expect(body).toContain("Letters sealed on this site count as test letters");
     expect(body).toContain(
-      "Letters sealed on revenant.devclef.se count as test letters",
+      "only on the domain they were sealed on or with their backup key",
     );
   });
 });

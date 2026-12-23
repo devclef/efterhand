@@ -9,6 +9,7 @@ import { FigureEntry, type FigureEntryProps } from "./FigureEntry";
 import { REVEAL_COPY } from "./copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { FIG_VALUE_SIZE } from "@/components/ceremony/constants";
+import { BRAND } from "@/lib/brand";
 import { computeChange, formatPeriod, type DisplayRescale } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
 import { nowMessageFor } from "./now-message";
@@ -237,8 +238,8 @@ describe("FigureEntry carries its own source, the nowNote and the primary hook",
   });
 
   it("renders the nowNote under the now row when one is given", () => {
-    const html = plain(render({ nowNote: "Revenant hasn't fetched a newer figure yet." }));
-    expect(html).toContain("Revenant hasn&#x27;t fetched a newer figure yet.");
+    const html = plain(render({ nowNote: `${BRAND.name} hasn't fetched a newer figure yet.` }));
+    expect(html).toContain(`${BRAND.name} hasn&#x27;t fetched a newer figure yet.`);
   });
 
   it("marks the card as the primary control only when asked", () => {

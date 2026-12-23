@@ -30,14 +30,14 @@ export default function HowItIsSealedPage() {
           <thead>
             <tr>
               <th scope="col">{HOW_COPY.mappingHeaders.seal}</th>
-              <th scope="col">{HOW_COPY.mappingHeaders.revenant}</th>
+              <th scope="col">{HOW_COPY.mappingHeaders.product}</th>
             </tr>
           </thead>
           <tbody>
             {BRAND_COPY.sealMapping.map((row) => (
               <tr key={row.seal}>
                 <td>{row.seal}</td>
-                <td>{row.revenant}</td>
+                <td>{row.product}</td>
               </tr>
             ))}
           </tbody>

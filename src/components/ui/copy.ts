@@ -4,6 +4,8 @@
 //
 // Plain readonly constants only. No JSX lives here.
 
+import { BRAND } from "@/lib/brand";
+
 export const UI_COPY = {
   /**
    * Strings for BrandedPage, the shared body of the not-found and error pages.
@@ -40,7 +42,7 @@ export const UI_COPY = {
   /**
    * Page titles and descriptions for the route metadata. Titles are unique per
    * route except the two not-found pages, which share "Not found". The root
-   * layout adds the " · Revenant" suffix, so titles here omit it.
+   * layout adds " · " and the product name, so titles here omit it.
    */
   pageMeta: {
     seal: {
@@ -51,12 +53,12 @@ export const UI_COPY = {
     letter: {
       title: "Your letter",
       description:
-        "A letter sealed with Revenant. It stays closed until its opening date.",
+        `A letter sealed with ${BRAND.name}. It stays closed until its opening date.`,
     },
     howItIsSealed: {
       title: "How a letter is sealed",
       description:
-        "How a Revenant letter is sealed, what it holds, and what Revenant cannot read.",
+        `How an ${BRAND.name} letter is sealed, what it holds, and what ${BRAND.name} cannot read.`,
     },
     notFound: {
       title: "Not found",

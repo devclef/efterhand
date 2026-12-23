@@ -8,6 +8,7 @@
 // constants only. No JSX lives here.
 
 import { BRAND_COPY } from "@/components/brand/copy";
+import { BRAND } from "@/lib/brand";
 
 export const LANDING_COPY = {
   /** The primary call to action, to /seal. */
@@ -45,7 +46,7 @@ export const LANDING_SECTION_COPY = {
    * "What we resurrected" heading, with no separate heading of its own.
    */
   noSealBody:
-    "No wax seal could make you remember first. Revenant asks before you read, and never says what the gap means.",
+    `No wax seal could make you remember first. ${BRAND.name} asks before you read, and never says what the gap means.`,
 
   /** The maker's story heading, shown under the short section (16.15.4). */
   makerTitle: "Why I built it",

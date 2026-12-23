@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { BRAND_COPY } from "@/components/brand/copy";
+import { BRAND } from "@/lib/brand";
 import { CEREMONY_COPY } from "../copy";
 import { SCENE_COPY } from "./copy";
 
@@ -167,11 +168,12 @@ describe("SceneHeadline (R3.18, F7)", () => {
     expect(html).toContain(">Maya&#x27;s letter</h1>");
   });
 
-  it("shows no Eyebrow and no Tagline", () => {
+  it("shows no Eyebrow, no Tagline and no product name", () => {
     const html = render(createElement(SceneHeadline, { text: "The demo letters" }));
     expect(html).not.toContain(BRAND_COPY.eyebrow);
     expect(html).not.toContain("Memory rewrites itself.");
-    expect(html).not.toContain("Revenant");
+    expect(html).not.toContain(BRAND.name);
+    expect(html).not.toContain(BRAND.wordmark);
   });
 
   it("splits the Tagline before the kept phrase", () => {
