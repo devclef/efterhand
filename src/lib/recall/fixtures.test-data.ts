@@ -10,8 +10,9 @@
  */
 
 import {
-  generateBackupKey,
   openLetter,
+  parseBackupKey,
+  PUBLIC_DEMO_BACKUP_KEY,
   sealLetter,
 } from "@/lib/crypto";
 import type { PayloadV1 } from "@/lib/seal-format";
@@ -21,7 +22,7 @@ const OPENS_AT = "2027-02-01T00:00:00.000Z";
 
 /**
  * A per-letter opening key and the letter ID it is bound to. Test-only: the
- * letter is sealed with a fresh backup key, then opened, the same way
+ * letter is sealed with the PUBLIC demo backup key, then opened, the same way
  * the record-encryption test obtains its key. The key is non-extractable.
  */
 export async function freshOpeningKey(): Promise<{
@@ -33,7 +34,8 @@ export async function freshOpeningKey(): Promise<{
   const serverSecret = new Uint8Array(32);
   globalThis.crypto.getRandomValues(serverSecret);
 
-  const backup = { key: generateBackupKey() };
+  const backup = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
+  if (!backup.ok) throw new Error("the public demo backup key must parse");
 
   const { envelope, envelopeHash } = await sealLetter({
     payload: PAYLOAD_NO_FIGURES_TEXT_2,

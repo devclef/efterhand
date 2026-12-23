@@ -9,6 +9,11 @@
 // One exception, the same as the letter-store scan: a comment line that
 // explains a removal (it contains "removed" or "removal") may name what was
 // removed.
+//
+// One temporary allowlist entry: the named export PUBLIC_DEMO_BACKUP_KEY, only
+// in recall-fixture-shim.ts and its re-export in index.ts. It exists only while
+// src/lib/recall/fixtures.test-data.ts still imports it, and is removed with
+// that import. Every other file may not use the name at all.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -16,17 +21,32 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { parseBackupKey } from "./backup-key";
+import { PUBLIC_DEMO_BACKUP_KEY } from "./recall-fixture-shim";
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 const FORBIDDEN = /\b(demo|persona|live|simulated)\b/i;
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
 const EXPLAINS_REMOVAL = /\b(removed|removal)\b/i;
 
-/** The lines of `text` with a forbidden word, except comment lines that explain a removal. */
-function forbiddenLines(text: string): string[] {
+// The temporary shim name, and the only files that may use it (see above).
+const SHIM_NAME = "PUBLIC_DEMO_BACKUP_KEY";
+const SHIM_FILES = new Set(["recall-fixture-shim.ts", "index.ts"]);
+
+/**
+ * The lines of `text` (from `name`, relative to src/lib/crypto) with a forbidden
+ * word or the shim name, except comment lines that explain a removal. Only in
+ * the shim files is the exact shim name ignored; any other word still counts.
+ */
+function forbiddenLines(text: string, name = ""): string[] {
+  const allowShim = SHIM_FILES.has(name);
   return text
     .split("\n")
-    .filter((line) => FORBIDDEN.test(line))
+    .filter((line) => {
+      const rest = allowShim ? line.split(SHIM_NAME).join("") : line;
+      return FORBIDDEN.test(rest) || rest.includes(SHIM_NAME);
+    })
     .filter((line) => !(COMMENT_LINE.test(line) && EXPLAINS_REMOVAL.test(line)));
 }
 
@@ -70,6 +90,40 @@ describe("forbiddenLines", () => {
   });
 });
 
+describe("the temporary shim allowlist is narrow", () => {
+  const shimLine = 'export const PUBLIC_DEMO_BACKUP_KEY = "x";';
+  const reexport = 'export { PUBLIC_DEMO_BACKUP_KEY } from "./recall-fixture-shim";';
+
+  it("allows the shim name in the shim file and the barrel", () => {
+    expect(forbiddenLines(shimLine, "recall-fixture-shim.ts")).toEqual([]);
+    expect(forbiddenLines(reexport, "index.ts")).toEqual([]);
+  });
+
+  it("flags the shim name in any other file", () => {
+    expect(forbiddenLines(shimLine, "seal.ts")).toHaveLength(1);
+    expect(forbiddenLines(reexport, "open.ts")).toHaveLength(1);
+    expect(forbiddenLines(reexport, "testing/index.ts")).toHaveLength(1);
+  });
+
+  it("still flags any other demo word, even in the shim files", () => {
+    expect(forbiddenLines('const kind = "demo";', "recall-fixture-shim.ts")).toHaveLength(1);
+    expect(forbiddenLines("// a demo letter", "index.ts")).toHaveLength(1);
+    expect(forbiddenLines('const DEMO = "demo"; // ' + SHIM_NAME, "index.ts")).toHaveLength(1);
+  });
+
+  it("the shim value is a valid backup key", () => {
+    expect(parseBackupKey(PUBLIC_DEMO_BACKUP_KEY).ok).toBe(true);
+  });
+
+  it("only the shim file and the barrel name it in src/lib/crypto", () => {
+    const users = sourceFiles
+      .filter((path) => readFileSync(path, "utf8").includes(SHIM_NAME))
+      .map((path) => relative(here, path))
+      .sort();
+    expect(users).toEqual(["index.ts", "recall-fixture-shim.ts"]);
+  });
+});
+
 describe("src/lib/crypto names no removed letter kinds", () => {
   it("scans a non-empty set of files, including the barrel", () => {
     expect(sourceFiles.length).toBeGreaterThan(0);
@@ -89,7 +143,7 @@ describe("src/lib/crypto names no removed letter kinds", () => {
   for (const path of sourceFiles) {
     const name = relative(here, path);
     it(`${name} has no demo, persona, live or simulated words`, () => {
-      expect(forbiddenLines(readFileSync(path, "utf8"))).toEqual([]);
+      expect(forbiddenLines(readFileSync(path, "utf8"), name)).toEqual([]);
     });
   }
 });

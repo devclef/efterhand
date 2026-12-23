@@ -16,6 +16,10 @@ export {
   parseBackupKey,
 } from "./backup-key";
 
+// TEMPORARY, to be removed (issue 41): only src/lib/recall/fixtures.test-data.ts
+// (not a crypto-dev file) still imports this. It goes once that import is removed.
+export { PUBLIC_DEMO_BACKUP_KEY } from "./recall-fixture-shim";
+
 // Seal and open a letter.
 export { sealLetter } from "./seal";
 export { openLetter } from "./open";
