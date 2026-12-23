@@ -21,7 +21,13 @@ import {
 } from "@/lib/letter-store/draft-rules";
 import { LetterStoreError } from "@/lib/letter-store/errors";
 
-import { createDraft } from "./drafts";
+import {
+  DRAFT_CAP_PER_CLIENT,
+  DRAFT_SHARE_BUCKET,
+  createDraft,
+  resetDraftSharesForTests,
+  takeDraftShare,
+} from "./drafts";
 
 vi.mock("@/lib/db/client", () => ({
   getDb: vi.fn(),
@@ -350,5 +356,50 @@ describe("createDraft", () => {
     expect((error as Error).message).toBe("The draft could not be created.");
     expect((error as Error).message).not.toContain("secret");
     expect((error as Error & { cause?: unknown }).cause).toBeUndefined();
+  });
+});
+
+describe("takeDraftShare", () => {
+  const T0 = CLOCK.getTime();
+
+  beforeEach(() => {
+    resetDraftSharesForTests();
+  });
+
+  it("is a fixed 1% of the draft cap: 10 of 1,000, below the cap", () => {
+    expect(DRAFT_CAP_PER_CLIENT).toBe(10);
+    expect(DRAFT_CAP_PER_CLIENT).toBe(DRAFT_CAP / 100);
+    expect(DRAFT_SHARE_BUCKET.windows).toEqual([
+      { limit: DRAFT_CAP_PER_CLIENT, windowMs: DRAFT_LIFETIME_MS },
+    ]);
+  });
+
+  it("refuses client A once its share is used; client B still has its share", () => {
+    for (let i = 0; i < DRAFT_CAP_PER_CLIENT; i++) {
+      expect(takeDraftShare("client-a", T0 + i)).toBe(true);
+    }
+    expect(takeDraftShare("client-a", T0 + DRAFT_CAP_PER_CLIENT)).toBe(false);
+    expect(takeDraftShare("client-b", T0 + DRAFT_CAP_PER_CLIENT)).toBe(true);
+  });
+
+  it("frees the share once one draft lifetime has passed", () => {
+    for (let i = 0; i < DRAFT_CAP_PER_CLIENT; i++) {
+      takeDraftShare("client-a", T0);
+    }
+    expect(takeDraftShare("client-a", T0 + DRAFT_LIFETIME_MS - 1)).toBe(false);
+    expect(takeDraftShare("client-a", T0 + DRAFT_LIFETIME_MS)).toBe(true);
+  });
+
+  it("does not replace the global cap: a client with share left still gets busy at DRAFT_CAP", async () => {
+    vi.mocked(getDb).mockReturnValue(
+      makeFakeDb({ drafts: freshDrafts(DRAFT_CAP, "fresh") }).db as never,
+    );
+    expect(takeDraftShare("client-b", T0)).toBe(true);
+    const error = await createDraft(scriptedRandom([ONES]).fn).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(LetterStoreError);
+    expect((error as LetterStoreError).check).toBe("busy");
   });
 });

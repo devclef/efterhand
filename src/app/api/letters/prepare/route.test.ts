@@ -12,10 +12,29 @@ import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
 
 const createDraftSpy = vi.fn<(...args: unknown[]) => Promise<Draft>>();
 
-vi.mock("@/lib/letter-store/drafts", () => ({
-  createDraft: (...args: unknown[]) => createDraftSpy(...args),
+// `takeDraftShare` runs the real per-client draft share unless a test sets
+// `shareOff`. The Client_Limit tests set it so they measure the prepare limit
+// alone.
+const share = vi.hoisted(() => ({
+  shareOff: false,
+  real: undefined as undefined | ((key: string, now: number) => boolean),
 }));
 
+vi.mock("@/lib/letter-store/drafts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/letter-store/drafts")>();
+  share.real = original.takeDraftShare;
+  return {
+    ...original,
+    createDraft: (...args: unknown[]) => createDraftSpy(...args),
+    takeDraftShare: (key: string, now: number) =>
+      share.shareOff || share.real!(key, now),
+  };
+});
+
+import {
+  DRAFT_CAP_PER_CLIENT,
+  resetDraftSharesForTests,
+} from "@/lib/letter-store/drafts";
 import { POST } from "./route";
 
 const URL_UNDER_TEST = "http://x/api/letters/prepare";
@@ -37,6 +56,8 @@ beforeEach(() => {
   process.env.RP_ID = "localhost";
   delete process.env.REAL_SEALING;
   resetLimiterForTests();
+  resetDraftSharesForTests();
+  share.shareOff = false;
   createDraftSpy.mockReset();
   createDraftSpy.mockResolvedValue(draftFixture());
 });
@@ -117,6 +138,10 @@ describe("POST /api/letters/prepare: Client_Limit", () => {
     });
   }
 
+  beforeEach(() => {
+    share.shareOff = true;
+  });
+
   it("the 21st prepare from one key in 10 minutes gets 429 with Retry-After and writes no draft", async () => {
     for (let i = 0; i < 20; i++) {
       expect((await POST(fromClient("203.0.113.7"))).status).toBe(201);
@@ -165,5 +190,47 @@ describe("POST /api/letters/prepare: Client_Limit", () => {
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBeNull();
     expect(await res.json()).toEqual({ error: "busy" });
+  });
+});
+
+describe("POST /api/letters/prepare: per-client share of the draft cap", () => {
+  function fromClient(address: string): Request {
+    return new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers: { "x-forwarded-for": address },
+    });
+  }
+
+  it("client A fills its share and gets 429 busy with Retry-After; client B still prepares", async () => {
+    for (let i = 0; i < DRAFT_CAP_PER_CLIENT; i++) {
+      expect((await POST(fromClient("203.0.113.7"))).status).toBe(201);
+    }
+    createDraftSpy.mockClear();
+
+    const refused = await POST(fromClient("203.0.113.7"));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("Retry-After")).toBe("600");
+    expect(await refused.json()).toEqual({ error: "busy" });
+    expect(createDraftSpy).not.toHaveBeenCalled();
+
+    const other = await POST(fromClient("198.51.100.9"));
+    expect(other.status).toBe(201);
+    expect(createDraftSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("the global draft cap still holds for a client with share left", async () => {
+    createDraftSpy.mockRejectedValueOnce(new LetterStoreError("busy"));
+    const res = await POST(fromClient("198.51.100.9"));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "busy" });
+  });
+
+  it("the share is not counted when RP_ID is unset", async () => {
+    delete process.env.RP_ID;
+    for (let i = 0; i < DRAFT_CAP_PER_CLIENT; i++) {
+      expect((await POST(fromClient("203.0.113.7"))).status).toBe(503);
+    }
+    process.env.RP_ID = "localhost";
+    expect((await POST(fromClient("203.0.113.7"))).status).toBe(201);
   });
 });
