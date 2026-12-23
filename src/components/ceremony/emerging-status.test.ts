@@ -1,4 +1,4 @@
-// Feature: 07-judge-journey, spec 07 task 2: one emerging status line.
+// spec 07 task 2: one emerging status line.
 //
 // The emerging Stage's role=status line and the envelope's visible statement
 // must be the same string. This pins emergingStatus to the REVEAL_COPY strings

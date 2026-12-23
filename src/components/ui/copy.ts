@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish
 //
 // User-facing strings for the shared site footer (design.md "Copy", R12).
 // Tone (tone.md) and neutrality (neutrality.md) apply.

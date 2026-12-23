@@ -19,7 +19,7 @@ import styles from "./live.module.css";
  *
  * The key sits in the URL fragment, which browsers never send to the server.
  * The card makes no request, writes nothing to storage and logs nothing. It
- * is shown only after the judge asks for it on the sealed view.
+ * is shown only after the writer asks for it on the sealed view.
  */
 
 export interface BackupKeyCardProps {

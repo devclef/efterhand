@@ -5,7 +5,7 @@
 // and the "No answer" control under it. Enter is not handled here, so the
 // browser inserts a line break; the form submits only from its button.
 //
-// The field is controlled and keeps whatever the judge typed. The count and
+// The field is controlled and keeps whatever the reader typed. The count and
 // the invalid message come in as copy from the caller, so this component adds
 // no string of its own except the "No answer" label it shares with the number
 // field.

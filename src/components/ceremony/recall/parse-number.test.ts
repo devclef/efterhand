@@ -9,7 +9,6 @@ import {
   type UnambiguousFormat,
 } from "./parse-number";
 
-// Feature: 08-judge-polish, Task 1 (Recall_Number_Parser, R32).
 // Property 7: Recall number round trip.
 // Property 8: An Ambiguous_Input never becomes a single value.
 // Validates: Requirements 32.1 to 32.4, 32.7, 32.8, 32.9

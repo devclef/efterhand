@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // The Scene shell (design.md "Providers and the Top_Bar", "SceneShell, TopBar
 // and the landing page"). It renders the providers, the token CSS, the Top_Bar
@@ -26,8 +25,6 @@ import { DemoChipContext, DemoChipReportContext } from "./DemoChipContext";
 import styles from "./scene.module.css";
 import "./tokens.css";
 import { TopBar, type TopBarSound } from "./TopBar";
-import { SceneHeadline } from "./SceneHeadline";
-import { SCENE_COPY } from "./copy";
 import { SceneBackdrop } from "./SceneBackdrop";
 
 export type SceneShellProps =
@@ -111,8 +108,7 @@ function SceneFrame(props: SceneShellProps) {
   const [demoChipOn, setDemoChipOn] = useState(false);
 
   // The current Stage of the persona page's Ceremony region, reported up by
-  // CeremonyRegion through StageReportContext. The Top_Bar reads it to show the
-  // persona notice after `recall`. Undefined until the region has reported.
+  // CeremonyRegion through StageReportContext. Undefined until the region has reported.
   const [topBarStage, setTopBarStage] = useState<Stage | undefined>(undefined);
 
   // The landing and index roots carry the page's one data-ceremony. `light`
@@ -155,7 +151,7 @@ function SceneFrame(props: SceneShellProps) {
       {/* The index variant gets the Soil backdrop from the shell, with no Ghost. */}
       {props.variant === "index" || plainBackdrop ? <SceneBackdrop /> : null}
       {props.variant === "persona" ? (
-        <TopBar personaName={props.personaName} sound={sound} stage={topBarStage} />
+        <TopBar sound={sound} stage={topBarStage} />
       ) : props.variant === "plain" ? (
         <TopBar demo={props.demo ?? true} controls={props.controls ?? "calm"} sound={sound} />
       ) : props.variant === "index" ? (
@@ -166,9 +162,6 @@ function SceneFrame(props: SceneShellProps) {
       <main className={styles.main}>
         {props.variant === "persona" ? (
           <div className={styles.personaColumn} data-persona-column>
-            <SceneHeadline
-              text={SCENE_COPY.personaHeading.replace("{name}", props.personaName)}
-            />
             {props.children}
           </div>
         ) : props.variant === "landing" ? (

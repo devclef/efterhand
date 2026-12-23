@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish (R12)
 //
 // The site footer, rendered once by layout.tsx after the page content. A server
 // component with no client JavaScript. It sits on the desk background (--bg) and

@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4, issue #166)
-//
 // Fit checks for the Recall_Pager card. The data-fit hooks name the elements the
 // browser check measures at 1280 x 800 and 360 x 640: the counter, the question,
 // the answer row (typed number plus Next control) and the advance control. These
@@ -195,7 +193,7 @@ describe("Recall_Pager 200-character text question at 390 x 844 (T1.6), recorded
   });
 });
 
-describe("Recall_Pager persona number question CSS (T2.5)", () => {
+describe("Recall_Pager number question CSS", () => {
   it("sets the Nav_Row 16 px below its top and the intro at 15 px below 600 px", () => {
     expect(css).toMatch(/\.body > :global\(\[data-nav-row\]\)\s*\{\s*margin-top:\s*16px;/);
     expect(css).toMatch(/@media \(max-width: 599\.98px\) \{\s*\.intro \{\s*font-size:\s*15px;/);

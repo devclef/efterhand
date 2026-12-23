@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey, spec 07 task 6 (design.md "Close")
 //
 // Close: the last Stage of the reveal. Reveal.tsx mounts it only once the
 // figures have settled (R15.2). It reads no figure or answer and sends no

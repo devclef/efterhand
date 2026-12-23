@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { firstPoliticalTerm } from "@/lib/personas/banned-terms";
-
 import { LIVE_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
 import { DEFAULT_QUESTION, OCCASIONS, SHARED_SUGGESTIONS } from "./occasions";
+import { firstPoliticalTerm } from "./political-terms.test";
 
 /**
  * Plain string checks on LIVE_COPY, following the rules in

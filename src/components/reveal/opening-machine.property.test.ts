@@ -432,7 +432,7 @@ const RENDER_CASES: RenderCase[] = [
     revealsLetter: false,
     revealsFigures: false,
   },
-  // Reveal stage 1: the `marks` Stage. The judge's remembered answers, the
+  // Reveal stage 1: the `marks` Stage. The reader's remembered answers, the
   // unbroken seal and the "Break the seal" button. No letter, no figures.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 },
@@ -684,14 +684,14 @@ describe("Property 17: views never render letter content before the reveal", () 
 // block adds the seal and envelope clauses and the Mark clause:
 //   - no split seal (`data-broken="true"` or the flake custom properties) and no
 //     open flap (envelope state `open`) before reveal stage 2;
-//   - no Mark (the judge's answer line) before the `recall` Stage.
+//   - no Mark (the reader's answer line) before the `recall` Stage.
 
 /** The stages before the seal breaks: anything that is not reveal stage 2 or 3. */
 function isBeforeStage2(state: FlowState): boolean {
   return !(state.tag === "reveal" && (state.stage === 2 || state.stage === 3));
 }
 
-/** The Flow states before the `recall` Stage: no judge's answer yet. */
+/** The Flow states before the `recall` Stage: no reader's answer yet. */
 const PRE_RECALL_TAGS = new Set([
   "loading",
   "sealed",
@@ -703,7 +703,7 @@ const PRE_RECALL_TAGS = new Set([
   "open_failed",
 ]);
 
-/** The judge's-answer prefix of the Mark copy, without its value placeholder. */
+/** The reader's-answer prefix of the Mark copy, without its value placeholder. */
 const MARK_PREFIX = CEREMONY_COPY.markAnswer.split("{")[0]?.trim() ?? "";
 
 describe("Property 2: no split seal, open flap or Mark before its Stage", () => {
@@ -756,7 +756,7 @@ describe("Property 2: no split seal, open flap or Mark before its Stage", () => 
         const html = render(state);
         expect(
           html.includes(MARK_PREFIX),
-          `${state.tag} must not draw the judge's answer Mark`,
+          `${state.tag} must not draw the reader's answer Mark`,
         ).toBe(false);
       }),
       { numRuns: 100 },

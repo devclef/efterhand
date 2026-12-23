@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 05-reveal-ceremony, 07-judge-journey
 //
 // SealBreak: the Seal_Break view (design.md "Seal_Break", R6, Property 5,
 // Property 14, Property 19, Property 20, Property 21). The wax seal is the

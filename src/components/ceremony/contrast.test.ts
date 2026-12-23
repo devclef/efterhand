@@ -159,7 +159,7 @@ describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Spec 07 (judge journey), R4 and Property 9: Scene token pairs.
+// R4 and Property 9: Scene token pairs.
 //
 // The Scene's colours live in scene/tokens.css. This block reads them,
 // composites partly transparent tokens over the surface beneath them (R4.2),

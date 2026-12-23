@@ -1,4 +1,4 @@
-// Feature: 07-judge-journey (spec 07 task 2, Property 9)
+// spec 07 task 2, Property 9 
 //
 // Geometry check: no Envelope_Front text box reaches the lower band of the front
 // (the bottom 22 % of its height, kept clear of the text) at the smallest and

@@ -9,7 +9,6 @@ import {
   type VisibleTick,
 } from "./tick-layout";
 
-// Feature: 08-judge-polish, Task 1 (tick labels, R6.5).
 // Property 14: Tick labels never overlap.
 // Validates: Requirements 6.5
 // Feature: 09-demo-polish, A10 (even ticks).

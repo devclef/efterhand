@@ -5,13 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CATALOGUE } from "@/lib/figures";
-import { firstPoliticalTerm } from "@/lib/personas/banned-terms";
 import { checkRecallSubject } from "@/lib/recall";
 
 import { AuthorQuestions, type AuthorQuestionsProps } from "./AuthorQuestions";
 import { focusAfterRemove } from "./author-questions";
 import { DEFAULT_QUESTION } from "./occasions";
 import { LIVE_COPY } from "./copy";
+import { firstPoliticalTerm } from "./political-terms.test";
 
 const noop = () => {};
 

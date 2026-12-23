@@ -1,7 +1,7 @@
-// Feature: 08-judge-polish, task 3 (issue #190): source scan for the recall
+// task 3 (issue #190): source scan for the recall
 // number parser (spec 08 design.md, "The Recall_Number_Parser", R32).
 //
-// Only parse-number.ts may read what a judge typed into the recall number
+// Only parse-number.ts may read what a reader typed into the recall number
 // field. Any other module under src/components/ceremony that parses a number
 // from text, or that mentions the removed `draftNumber` state, fails here.
 //

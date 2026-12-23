@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, spec 07 task 6 (design.md "Close")
-//
 // Close renders the R18.6 note for a live letter and nothing for a real one. Tests use
 // renderToStaticMarkup, the house style for component tests in this repo.
 

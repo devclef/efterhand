@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
 // Property 10 extended to recall and marks (design.md Property 10). The Ghost's
 // horizontal placement, its classes and every horizontal style value are the
 // same in intact, recall, marks and seal, in both layouts. Only the pose (the

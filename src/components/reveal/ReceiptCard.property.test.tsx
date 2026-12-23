@@ -148,7 +148,7 @@ describe("ReceiptCard, Property 4: 'Your answer' appears once in every card", ()
     );
   });
 
-  it("shows the answer once in the row when the judge answered", () => {
+  it("shows the answer once in the row when the reader answered", () => {
     const html = renderToStaticMarkup(
       createElement(
         ReceiptCard,
@@ -159,7 +159,7 @@ describe("ReceiptCard, Property 4: 'Your answer' appears once in every card", ()
     expect(html).toContain("3.90 USD per gallon");
   });
 
-  it("shows 'No answer' in the row when the judge did not answer", () => {
+  it("shows 'No answer' in the row when the reader did not answer", () => {
     const html = renderToStaticMarkup(
       createElement(
         ReceiptCard,

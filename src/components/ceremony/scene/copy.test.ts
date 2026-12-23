@@ -4,7 +4,6 @@
 // character, and no Scene_Copy_Module string holds a scoring word (R24.6, R24.7).
 // Only string values are checked, never identifiers.
 
-import { CEREMONY_COPY } from "../copy";
 import { describe, expect, it } from "vitest";
 
 import { SCENE_COPY } from "./copy";
@@ -41,31 +40,9 @@ describe("SCENE_COPY is exact (Property 23)", () => {
     expect(SCENE_COPY.demoChip).toBe("Demo");
   });
 
-  it("holds the persona notice in CEREMONY_COPY, not in SCENE_COPY", () => {
-    expect(CEREMONY_COPY.personaNotice).toBe(
-      "{name} is fictional. This letter was prepared later as a demo.",
-    );
-    expect(SCENE_COPY).not.toHaveProperty("personaNotice");
-  });
-
-  it("holds the demo link copy", () => {
-    expect(SCENE_COPY.landing.demoLink).toBe("Open the demo letters");
-  });
-
-  it("no longer holds the retired landing keys or the persona open-letter control", () => {
+  it("holds no landing or open-letter copy", () => {
     expect(SCENE_COPY).not.toHaveProperty("openLetter");
-    for (const key of [
-      "paragraphs",
-      "demoLinkOne",
-      "demoLinkMany",
-      "realLink",
-      "liveLink",
-      "liveNote",
-      "howLink",
-      "sourceLink",
-    ]) {
-      expect(SCENE_COPY.landing).not.toHaveProperty(key);
-    }
+    expect(SCENE_COPY).not.toHaveProperty("landing");
   });
 });
 

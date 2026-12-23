@@ -22,7 +22,7 @@ import {
 // The unreadable message shows only after a check (blur or Next attempt) has
 // found the text unreadable, and only while every edit since that check has
 // left the text unreadable. A scale move or a picked reading clears it.
-// Check events never change what the judge's answer resolves to.
+// Check events never change what the reader's answer resolves to.
 
 const NUM_RUNS = 200;
 
@@ -117,7 +117,7 @@ describe("Property 9: the number message waits for a check", () => {
     );
   });
 
-  it("does not show the message while the judge is still typing (4. and 12a, focused)", () => {
+  it("does not show the message while the reader is still typing (4. and 12a, focused)", () => {
     // 11.1: nothing shows before a check. 11.3: "4." is still being written.
     let s = initialField({ text: "", noAnswer: false });
     s = typeText(s, "4.");

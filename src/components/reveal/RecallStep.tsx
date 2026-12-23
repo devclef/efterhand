@@ -9,8 +9,8 @@ import styles from "./reveal.module.css";
 
 /**
  * The recall step (R8, product.md "Recall first"). Shown for the `recall`
- * state. A letter reaches it from `unlocking`, with no judge action in between
- * (spec 10 C1). The judge answers,
+ * state. A letter reaches it from `unlocking`, with no reader action in between
+ * (spec 10 C1). The reader answers,
  * from memory, what each tracked figure cost "then"; their answers are
  * encrypted and stored before the reveal. This
  * view never shows a sealed figure, a period, a source or any hint of which way
@@ -28,7 +28,7 @@ import styles from "./reveal.module.css";
 export type RecallStepProps = {
   /** The opened letter; its payload holds the sealed questions and metrics. */
   opened: Opened;
-  /** The judge's in-progress answers, keyed by question ID. */
+  /** The reader's in-progress answers, keyed by question ID. */
   drafts: Readonly<Record<string, Draft>>;
   /** The question IDs that failed validation on the last submit (R8.4, R11.10). */
   invalid: readonly string[];
@@ -37,9 +37,9 @@ export type RecallStepProps = {
    * false in `submit_failed`. Disables the submit control (R8.9).
    */
   submitting: boolean;
-  /** Dispatches `EDIT_DRAFT` as the judge types a number. */
+  /** Dispatches `EDIT_DRAFT` as the reader types a number. */
   onEdit: (id: string, text: string) => void;
-  /** Dispatches `TOGGLE_NO_ANSWER` as the judge toggles the checkbox. */
+  /** Dispatches `TOGGLE_NO_ANSWER` as the reader toggles the checkbox. */
   onToggleNoAnswer: (id: string, noAnswer: boolean) => void;
   /** Dispatches a submit attempt. The reducer/effect runner validate. */
   onSubmit: () => void;

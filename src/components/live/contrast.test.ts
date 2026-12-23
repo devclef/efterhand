@@ -1,6 +1,4 @@
 // Feature: 06-lock-and-unlock, Task 5 (R19.6, WCAG 2.2 AA contrast)
-// Feature: 07-judge-journey, task 3 (R17.6, R17.7, R17.8, R4.1)
-//
 // The live demo draws its text on the paper panel of the Seal_Page and
 // Unavailable state, and on the Letter_Page. Both load the scene tokens in
 // src/components/ceremony/scene/tokens.css (LiveLetter and SealPage import it),

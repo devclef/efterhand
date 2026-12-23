@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (#515 task 3)
-//
 // The Seal_Group's left edge. The old left value (the Ghost body's left edge
 // minus the gap and the group width) went below zero at 1280 and 1366 wide, so
 // Break the seal, the marks text and Skip to the receipts were cut off the left

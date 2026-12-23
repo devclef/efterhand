@@ -49,10 +49,7 @@ export function SealedLetterCaption({
       {letterId === undefined ? null : <WaxSeal patternKey={letterId} size={48} />}
 
       <p className={styles.period}>
-        {LIVE_COPY.sealedOn.replace(
-          "{sealedAt}",
-          formatLocalDateTime(opened.header.sealedAt),
-        )}
+        {LIVE_COPY.sealedOn.replace("{sealedAt}", formatLocalDateTime(opened.header.sealedAt))}
       </p>
     </>
   );

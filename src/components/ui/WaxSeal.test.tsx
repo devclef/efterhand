@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (R10.10, R10.11, R10.12) and 13-the-seal (U1.3, U2)
-//
 // Markup tests for WaxSeal. Rendered with `renderToStaticMarkup` so the full
 // output is a string we can scan and compare. Without a hash the seal is the
 // Blank_Signet, the same for every persona (R10.10). With a valid hash the seal

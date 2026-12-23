@@ -584,8 +584,6 @@ describe("CeremonyRoot host mode (spec X2)", () => {
   });
 });
 
-// Feature: 08-judge-polish (spec 08 focus table, R2.1 to R2.6)
-//
 // The focus rule is the pure `focusTargetFor` table (stages.ts). These cases pin
 // the rows of design.md "Focus after See the numbers". The DOM wiring (the
 // effect, the scroll and the re-check timer) cannot run in this node

@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish, task 2 (spec 10 R6)
-//
 // Property 15: Number_Line labels for three points, the third being "No answer",
 // never overlap, stay on the line, and handle coincident points (R6.1, R6.2).
 // placeLineLabels is pure, so the same input must always give the same boxes.

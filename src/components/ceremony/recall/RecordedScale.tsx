@@ -1,5 +1,5 @@
 // The recorded scale on the marks card (spec 08 design.md, "The marks card";
-// R6). It shows the judge's recorded answer as a record: a rail, the fixed tick
+// R6). It shows the reader's recorded answer as a record: a rail, the fixed tick
 // labels for the sealed unit, and one Mark. Nothing listens for input.
 //
 // The component has no state and no handlers. It has no slider role, no
@@ -51,7 +51,7 @@ function tickText(tick: number): string {
 }
 
 export function RecordedScale({ id, name, label, unitLabel: sealedUnit, value }: RecordedScaleProps) {
-  // The judge's answer is shown in the displayed unit (C8): the range, the unit
+  // The reader's answer is shown in the displayed unit (C8): the range, the unit
   // and the note all come from the sealed unit string. The value is shown as
   // recorded, with no conversion.
   const unitLabel = displayUnitFor(sealedUnit);

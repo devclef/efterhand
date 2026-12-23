@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (task 5)
-//
 // Tests for HeldSeal, the pointer target on the wax seal (R10.16, R12.11, R19.6).
 // It is a plain function component with no hooks, so the tests call it directly
 // and read its tree.

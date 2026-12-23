@@ -1,4 +1,4 @@
-// Feature: 07-judge-journey, R19.6: pointer target sizes on the Scene pages.
+// R19.6: pointer target sizes on the Scene pages.
 //
 // Every pointer target is at least 24 by 24 CSS px. The Pick_Up_Button, the seal,
 // "See the numbers" and every close link are at least 44 by 44 CSS px. The check

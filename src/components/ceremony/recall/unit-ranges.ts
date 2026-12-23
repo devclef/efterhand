@@ -1,7 +1,7 @@
 // The fixed Recall_Scale ranges per display unit (spec 08 design.md, "The
 // Unit_Range_Table"; spec 09 C8, option b).
 //
-// The table is keyed by the unit the judge sees. A sealed unit whose display is
+// The table is keyed by the unit the reader sees. A sealed unit whose display is
 // rescaled (`EUR per 1,000 litres`, shown as `EUR per litre`) is resolved with
 // `displayUnitFor` first, so the range, the ticks and the typed answer all use
 // the displayed unit. The stored answer is never converted.
@@ -64,7 +64,7 @@ export function scaleRangeFor(unit: string): ScaleRange {
 }
 
 /**
- * The unit the judge sees for a sealed unit string. A unit with a display
+ * The unit the reader sees for a sealed unit string. A unit with a display
  * rescale (C8) shows its display unit; every other unit shows itself. It reads
  * only the sealed unit string.
  */

@@ -1,6 +1,4 @@
-// Feature: 08-judge-polish, task 2
-//
-// Property 1: Number_Line labels never overlap and stay on the line
+// Feature: 08-judge-polish, Property 1: Number_Line labels never overlap and stay on the line
 // (design.md "Number_Line labels", R5.4 to R5.6). Also unit cases for the
 // fixed row order and the clamp at each end.
 

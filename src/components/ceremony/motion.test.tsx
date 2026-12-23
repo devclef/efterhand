@@ -148,7 +148,7 @@ describe("resolveMode — the pure mode resolution (behaviour 2 and 3)", () => {
   });
 
   it("flips to `calm` when the Calm control is turned on", () => {
-    // The judge's Calm control. resolveMode is exactly the provider's own
+    // The reader's Calm control. resolveMode is exactly the provider's own
     // mode useMemo, so this proves setCalm(true) -> `calm`.
     expect(resolveMode({ ...BASE, calmControl: true })).toBe("calm");
   });

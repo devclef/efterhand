@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
 // Envelope front layout: the narrow front holds only the two date lines, each
 // a data-date element that never wraps; the art is aria-hidden; and the front is
 // identical for every letter (Property 18, fast-check).

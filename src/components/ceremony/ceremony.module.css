@@ -189,7 +189,7 @@ h2[tabindex="-1"]:focus,
 
 /*
  * Calm_Mode / prefers-reduced-motion: no decorative motion runs (R11).
- * Both the OS preference and the judge's Calm control resolve to
+ * Both the OS preference and the reader's Calm control resolve to
  * data-ceremony-motion="calm" on the root; the media query covers the OS
  * preference directly.
  */

@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish (R19)
-//
 // Checks the per-route metadata that the pages export. Every route that has
 // its own title must have a different one, so a browser tab and a link preview
 // name each page. The two not-found pages are the exception: both use

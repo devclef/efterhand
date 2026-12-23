@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish, 09-demo-polish (F2)
-//
 // The Open Graph image route: its size export, its alt text, its rendered PNG
 // and the source that draws it (Eyebrow and Tagline, no Accent text).
 

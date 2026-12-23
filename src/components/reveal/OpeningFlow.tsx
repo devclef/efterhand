@@ -86,9 +86,8 @@ import styles from "./reveal.module.css";
 type KeyStepComponent = typeof import("@/components/live/UnlockView").UnlockView;
 
 /**
- * Load the key step on demand, so its chunk stays out of the letter page's
- * first-load JavaScript. A plain `import()` is used rather than `next/dynamic`,
- * which would add its own runtime.
+ * Load the key step on demand, so its chunk stays out of the first load. A plain
+ * `import()` is used, because `next/dynamic` would add its own runtime.
  */
 function useKeyStep(awaitingKey: boolean): KeyStepComponent | null {
   const [keyStep, setKeyStep] = useState<KeyStepComponent | null>(null);
@@ -112,9 +111,7 @@ function useKeyStep(awaitingKey: boolean): KeyStepComponent | null {
 
 export type OpeningFlowProps = {
   /**
-   * The letter's public ID. Passed straight to `useOpeningFlow`, which uses it
-   * for every API call and as the recall record's AAD. This component never
-   * reads it from the URL (R16.5).
+   * The letter's public ID, for the API calls and the record's AAD. Never read from the URL here.
    */
   letterId: string;
   /** The authenticator port. Defaults to the browser's. */
@@ -277,8 +274,7 @@ function selectView(
       return envelopeView("loading");
 
     case "sealed":
-      // The sealed notice and the countdown alone, with no envelope frame (spec
-      // 15, R10.2). The countdown makes one automatic re-check at zero.
+      // The notice and the countdown alone. The countdown re-checks once at zero.
       return (
         <StillSealed
           opensAt={state.opensAt}

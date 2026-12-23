@@ -64,9 +64,9 @@ describe("PersonaIntro content (spec 09 C1.1)", () => {
     expect(render({ flowMinutes: 2 })).toContain("It takes about 2 minutes.");
   });
 
-  it("does not render the fictional-persona notice: the Top_Bar carries it (spec 09 B1.4)", () => {
+  it("renders no fictional notice, and the intro line comes before the dates", () => {
     const html = render();
-    expect(html).not.toContain(CEREMONY_COPY.personaNotice.replace("{name}", "Maya"));
+    expect(html).not.toContain("is fictional");
     expect(html.indexOf("writes on a May Sunday")).toBeLessThan(html.indexOf("Written as of"));
   });
 
@@ -106,24 +106,22 @@ describe("PersonaIntro stages (spec 09 C1, emerging and sealed)", () => {
 });
 
 // P3.1 moves the written-as-of and opens lines to TestifyContext for the recall
-// Stage. The fictional-persona notice moved to the Top_Bar (spec 09 B1.4), so
-// this card never shows it. The content tests above use the `emerging` fixture,
+// Stage. The content tests above use the `emerging` fixture,
 // so they check what the card shows before recall.
 describe("PersonaIntro lines by stage (spec 09 P3.1)", () => {
-  const notice = CEREMONY_COPY.personaNotice.replace("{name}", "Maya");
   const written = CEREMONY_COPY.envelopeWrittenAsOf.replace("{date}", "12 May 2024");
   const opens = CEREMONY_COPY.envelopeOpens.replace("{date}", "5 November 2024");
 
   it.each(["emerging", "sealed"] as const)("shows both date lines and no notice in %s", (stage) => {
     const html = render({ stage });
-    expect(html).not.toContain(notice);
+    expect(html).not.toContain("is fictional");
     expect(html).toContain(written);
     expect(html).toContain(opens);
   });
 
   it("hides the date lines during recall, and never shows the notice", () => {
     const html = render({ stage: "recall" });
-    expect(html).not.toContain(notice);
+    expect(html).not.toContain("is fictional");
     expect(html).not.toContain(written);
     expect(html).not.toContain(opens);
   });
@@ -138,7 +136,7 @@ describe("PersonaIntro lines by stage (spec 09 P3.1)", () => {
     "shows both date lines and no notice in %s",
     (stage) => {
       const html = render({ stage });
-      expect(html).not.toContain(notice);
+      expect(html).not.toContain("is fictional");
       expect(html).toContain(written);
       expect(html).toContain(opens);
     },

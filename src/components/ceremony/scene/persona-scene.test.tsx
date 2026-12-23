@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
 // Property 19: server and client render the same Envelope markup for the same
 // props (fast-check). Property 20: the Ghost and the Soil strip render on the
 // persona scene, and the Envelope sits in the Ghost's held slot.

@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // Starts the Soil_Canvas (design.md "SceneBackdrop and the Soil", R6.1, R6.12,
 // R19.5). Pure: the Soil_Canvas module is reached only through the `load`

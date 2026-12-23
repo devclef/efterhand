@@ -103,8 +103,7 @@ export function StillSealed({
 
   const atZero = nowMs >= opensAtMs;
 
-  // The opening date reads in the browser's own zone, the zone it was sealed in
-  // (R15.1).
+  // The opening date reads in the browser's own zone, the zone it was sealed in.
   const zone: LetterZone = letterZoneFor("live", opensAt, browserTimeZone());
   const dateText = formatLetterDate(opensAt, zone);
   const bodyText = REVEAL_COPY.sealedBody.replace("{date}", dateText);

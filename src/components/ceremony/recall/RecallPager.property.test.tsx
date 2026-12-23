@@ -1,4 +1,4 @@
-// Feature: 07-judge-journey, task 3: the Recall_Pager properties (design.md
+// task 3: the Recall_Pager properties (design.md
 // Correctness Properties 3, 6 (recall), 14 and 23; spec R11).
 
 import { createElement } from "react";

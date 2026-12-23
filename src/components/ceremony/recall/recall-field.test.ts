@@ -19,7 +19,6 @@ import {
 import { TEXT_ANSWER_MAX_CODE_POINTS } from "@/lib/recall/limits";
 import { PAYLOAD_TEXT_1 } from "@/lib/recall/fixtures.test-data";
 
-// Feature: 08-judge-polish, Task 1 (field state and Mark rules, R32).
 // Property 30: The recall field never stores an unresolved number.
 // Validates: Requirements 7.6, 32.5, 32.6, 32.7, 32.12, 32.13
 
@@ -95,7 +94,7 @@ describe("pickReading — examples", () => {
     expect(pickReading(s, "decimal")).toBe(s);
   });
 
-  it("is dropped when the judge types again", () => {
+  it("is dropped when the reader types again", () => {
     const picked = pickReading(typed(empty, "1.585"), "grouping");
     const s = typed(picked, "1.585");
     expect(s.pick).toBeNull();
@@ -244,8 +243,6 @@ describe("canAdvanceText: a text question is ready when valid or No answer is se
     expect(canAdvanceText(question.text, false)).toBe(true);
   });
 });
-
-// Feature: 08-judge-polish, Task 1 (checked state and unreadable check, R32.7, R32.13).
 
 describe("isUnreadable", () => {
   it("is true for text that cannot be read, such as 12a or -3", () => {

@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 // The Ghost's drawing constants. The values must match the drawing the
 // Ghost has always shown (design.md "The Ghost").
 

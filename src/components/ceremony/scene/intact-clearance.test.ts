@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 2 fix, G1 and G2)
-//
 // Spec 10 C1.3 removes the intact Stage. The narrow and wide rules that placed
 // the intact seal card are gone with it. These tests read scene.module.css and
 // check that no intact rule is left, that the rules for recall, marks and seal

@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey
-//
 // Property checks for the pure soil model (design.md "SceneBackdrop and the
 // Soil", Property 11). The model must be identical for the same geometry, keep
 // dust at or under DUST_MAX_PARTICLES, and keep every soil shape inside the

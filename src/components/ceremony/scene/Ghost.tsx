@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The Ghost drawing (design.md "The Ghost", R5.1 to R5.14, R9.5 to R9.7). One
 // inline SVG drawn in this repository, recorded in ASSETS.md. It is the past

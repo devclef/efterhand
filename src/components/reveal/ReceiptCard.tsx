@@ -64,7 +64,7 @@ export type ReceiptCardProps = {
   name: string;
   /** The region the metric covers, shown in the card heading. */
   region: string;
-  /** The judge's answer in the shown unit, or `undefined` for "No answer". */
+  /** The reader's answer in the shown unit, or `undefined` for "No answer". */
   markValue?: string;
   /** The unit shown with the answer. */
   unit: string;

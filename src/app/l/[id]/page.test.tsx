@@ -11,7 +11,6 @@ import { LIVE_COPY } from "@/components/live/copy";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { UI_COPY } from "@/components/ui/copy";
-import { RETIRED_LETTER_IDS } from "@/lib/personas";
 
 // The effect toggle and the flow override are off unless a test turns them on.
 // With both off, the real React effect and the real opening hook run, so the
@@ -67,8 +66,8 @@ import LetterPage from "./page";
 import LetterNotFound from "./not-found";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// A real letter ID shape, the same one the persona list uses.
-const VALID_ID = RETIRED_LETTER_IDS[0];
+// A made-up ID in the real shape: 22 base64url characters for 16 bytes.
+const VALID_ID = "TestLetterTestLetter0A";
 
 beforeEach(() => {
   notFound.mockClear();

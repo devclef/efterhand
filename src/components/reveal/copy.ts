@@ -56,11 +56,11 @@ export const REVEAL_COPY = {
   /** The verification statement shown before the recall step (R7.5). */
   sealIntact: "The seal is intact. Nothing here has changed since it was sealed.",
 
-  /** The Testify_Context line naming the persona. `{name}` is the persona's name. */
+  /** The Testify_Context line naming who wrote the letter. `{name}` is their name. */
   contextFrom: "A letter from {name}",
 
   /**
-   * The Memory_Line on a persona letter (spec 10 C4.2): it frames the testimony
+   * The Memory_Line on a letter with a written-as-of date: it frames the testimony
    * as the reader's own memory of the written-as-of month. `{month}` is that
    * month in en-GB, taken from `written_as_of` (the month and year of the letter's date).
    */
@@ -73,13 +73,6 @@ export const REVEAL_COPY = {
 
   /** The label above each Text_Answer on the Author_Testimony (spec 10 C8.2). */
   saidJustNow: "You remembered, just now",
-
-  /**
-   * The Fictional_Label (spec 11 P1.7): shown next to every Persona_Answer on
-   * every screen that shows one, so a reader never takes her answer for the
-   * judge's own.
-   */
-  personaAnswerLabel: "Her answer (fictional)",
 
   // --- Errors ---
 
@@ -163,7 +156,7 @@ export const REVEAL_COPY = {
   askedOn: "On {date} you asked yourself:",
 
   /**
-   * The same line on a persona letter, where the date is its written-as-of
+   * The same line on a letter whose date is its written-as-of
    * day, not a sealing day. `{date}` is in the spec 03 R6.3 format.
    */
   askedAsOf: "As of {date} you asked yourself:",
@@ -316,7 +309,7 @@ export const REVEAL_COPY = {
 
   /**
    * The heading over the self-reported figures, after the official figures
-   * (spec 08 later-tasks, R26.6). Only the figures the judge typed sit under it.
+   * (spec 08 later-tasks, R26.6). Only the figures the reader typed sit under it.
    */
   selfReportedTitle: "Your own numbers",
 
@@ -459,7 +452,7 @@ export type RevealCopy = typeof REVEAL_COPY;
 
 /**
  * Live_Letter strings for the reveal (spec 06, R18). A live letter is the
- * reader's own letter, not a demo persona, so none of the demo wording
+ * reader's own letter, so none of the demo wording
  * ("Written as of", "Prepared later as a demo", "Sealed for the demo on")
  * appears in live mode.
  */

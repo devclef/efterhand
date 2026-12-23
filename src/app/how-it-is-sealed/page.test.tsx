@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish (R18)
-//
 // Markup and source tests for the How_Page at /how-it-is-sealed. Rendered with
 // `renderToStaticMarkup` in the node environment, like the other page tests.
 // They check that each R18.1 to R18.5 statement is on the page, that there is

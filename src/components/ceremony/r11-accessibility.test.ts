@@ -7,7 +7,7 @@
 //   - Calm_Mode starts no stage fade (reveal.module.css);
 //   - every control's target is at least 24 by 24 px (the stylesheets);
 //   - the recall scale has a plain control for the hold-still zoom;
-//   - the Mark is announced as the judge's answer, not as a position.
+//   - the Mark is announced as the reader's answer, not as a position.
 //
 // The repo has no DOM test environment, so the focus rule is a pure function
 // and the rest are read from the stylesheet source or rendered as static markup
@@ -124,7 +124,7 @@ describe("the recall scale has a plain control for the hold-still zoom", () => {
   });
 });
 
-describe("the Mark is announced as the judge's answer, not a position", () => {
+describe("the Mark is announced as the reader's answer, not a position", () => {
   it("speaks the answer prefix in edit mode too", () => {
     const markup = renderToStaticMarkup(
       createElement(RecallScale, {

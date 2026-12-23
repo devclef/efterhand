@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The pure soil model for the Soil_Canvas (design.md "SceneBackdrop and the
 // Soil", steps 1 to 7). It computes what to draw from the window size, the soil

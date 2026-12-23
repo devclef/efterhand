@@ -7,7 +7,7 @@ import { buildRecallRecord } from "@/lib/recall";
 
 /**
  * The marks stage (stage 1 of the reveal) shows each recall answer exactly as
- * the judge typed it. This drives the real path: the typed text goes through
+ * the reader typed it. This drives the real path: the typed text goes through
  * the Opening_Flow reducer (EDIT_DRAFT), is assembled by buildRecallRecord, and
  * is rendered by AnswerList. The diesel and gasoline answers are checked
  * separately and in both typing orders, so a value cannot land on the wrong
@@ -97,7 +97,7 @@ function renderMarks(record: ReturnType<typeof typeAnswers>): string {
   return renderRecallAnswers(OPENED, record);
 }
 
-/** The exact text a judge should see for a typed value. */
+/** The exact text a reader should see for a typed value. */
 function answerLine(value: string): string {
   return `${value} ${displayUnitFor("USD per gallon")}`;
 }

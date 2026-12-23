@@ -5,11 +5,11 @@ import styles from "./reveal.module.css";
 
 /**
  * The Answer_List (spec 09 A9, C4.1, P6.4; spec 10 C6.10; spec 11 P4.2): the
- * judge's recorded answers as a compact text list, Author_Questions first. It
+ * reader's recorded answers as a compact text list, Author_Questions first. It
  * takes items of two kinds:
  *
- * - `text`: an Author_Question and the free-text answer the judge gave (or "No
- *   answer"). The question and the answer are the judge's own content, so each
+ * - `text`: an Author_Question and the free-text answer the reader gave (or "No
+ *   answer"). The question and the answer are the reader's own content, so each
  *   carries `data-user-content`. The answer is clamped to
  *   `ANSWER_CLAMP_LINES_LETTER` lines with a show-full control (ClampedAnswer),
  *   and has a 3 px Accent left border, which marks "you" without colouring the
@@ -31,7 +31,7 @@ export type AnswerListItem =
       kind: "text";
       /** The Author_Question text, as sealed. */
       question: string;
-      /** The free-text answer the judge gave, or null for "No answer". */
+      /** The free-text answer the reader gave, or null for "No answer". */
       answer: string | null;
     }
   | {

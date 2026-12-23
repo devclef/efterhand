@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey (spec task 5, R13); spec 09 L6 (task 18, step 1)
 //
 // The letter stage (stage 2). The Caption_Block sits on the dark, in the sans,
 // above the paper. It holds the Stage heading, the seal line and the Seal_Verdict with its Fingerprint (`caption`). The paper is an

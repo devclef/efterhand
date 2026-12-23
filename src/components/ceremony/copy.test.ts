@@ -208,9 +208,6 @@ describe("CEREMONY_COPY tone and neutrality", () => {
     expect(CEREMONY_COPY.testimonyRecorded).toBe(
       "What you remembered is recorded.",
     );
-    expect(CEREMONY_COPY.recollectionsRead).toBe(
-      "You've read her recollections. Nothing of yours is recorded.",
-    );
     expect(CEREMONY_COPY.stageLive.marks).toBe(
       "What you remembered is recorded.",
     );
@@ -240,22 +237,16 @@ describe("CEREMONY_COPY tone and neutrality", () => {
 
   // Property 23 (spec 07 task 6): the Close strings, exact and checked.
   it("gives the Close strings their exact text (Property 23)", () => {
-    expect(CEREMONY_COPY.closeLine).toBe(
-      "What you remembered sits beside the record. What lies between them is yours to read.",
-    );
     expect(CEREMONY_COPY.closeLink).toBe("Seal your own. It opens 30 seconds after you seal it.");
     expect(CEREMONY_COPY.closeNote).toBe(
       "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
     );
-    expect(CEREMONY_COPY.startOver).toBe("Start over");
   });
 
   it("the Close strings have no '!', no scoring word and no sentence over 25 words (Property 23)", () => {
     const strings = [
-      CEREMONY_COPY.closeLine,
       CEREMONY_COPY.closeLink,
       CEREMONY_COPY.closeNote,
-      CEREMONY_COPY.startOver,
     ];
     for (const s of strings) {
       expect(s).not.toContain("!");
@@ -301,22 +292,9 @@ describe("spec 09 Step_Indicator and recall copy (C2, design.md Copy)", () => {
   });
 });
 
-// Feature: 09-demo-polish, task 17 (C4.2, C7.1, F5.1): the Skip_Link and close strings.
-describe("spec 09 Skip_Link and close copy (C4.2, C7.1, F5.1)", () => {
+// Feature: 09-demo-polish, task 17 (C4.2, C7.1, F5.1): the Skip_Link.
+describe("Skip_Link copy", () => {
   it("gives the Skip_Link its exact text (C4.2)", () => {
     expect(CEREMONY_COPY.skipToReceipts).toBe("Skip to the receipts");
-  });
-
-  it("names what you remembered and the record in the close line, and leaves the meaning to the reader (F5.1)", () => {
-    expect(CEREMONY_COPY.closeLine).toMatch(/remembered/);
-    expect(CEREMONY_COPY.closeLine).toMatch(/record/);
-    expect(CEREMONY_COPY.closeLine).toMatch(/yours to read\.$/);
-  });
-
-  it("keeps the close line free of judgement, direction and scoring words (F5.2)", () => {
-    expect(CEREMONY_COPY.closeLine).not.toContain("!");
-    expect(CEREMONY_COPY.closeLine).not.toMatch(
-      /\b(accuracy|score|off by|close|right|wrong|better|worse|rose|fell|rise|fall|up|down|more|less|higher|lower|increase|decrease|gain|loss|soar|drop|cheaper|dearer)\b/i,
-    );
   });
 });

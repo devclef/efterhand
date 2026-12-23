@@ -41,17 +41,12 @@ function render(index: number, extra: Record<string, unknown> = {}): string {
 }
 
 describe("RecallReader (Text_Persona reading view)", () => {
-  it("shows one question and her answer, labelled as fictional", () => {
+  it("shows one question and its answer", () => {
     const html = render(0);
     expect(html).toContain(TESTIMONY[0].question);
     expect(html).toContain(TESTIMONY[0].answer);
-    expect(html).toContain(REVEAL_COPY.personaAnswerLabel);
     expect(html).not.toContain(TESTIMONY[1].question);
     expect(html).not.toContain(TESTIMONY[1].answer);
-  });
-
-  it("uses the exact Fictional_Label copy", () => {
-    expect(REVEAL_COPY.personaAnswerLabel).toBe("Her answer (fictional)");
   });
 
   it("offers Next question on every question but the last", () => {
@@ -108,10 +103,9 @@ describe("RecallReader (Text_Persona reading view)", () => {
     expect(heading?.[1]).not.toContain("data-wax-disc");
   });
 
-  it("shows no \"Your answer, from memory\" label, and keeps the fictional label", () => {
+  it("shows no \"Your answer, from memory\" label", () => {
     const html = render(0);
     expect(html).not.toContain(REVEAL_COPY.answerFromMemory);
-    expect(html).toContain(REVEAL_COPY.personaAnswerLabel);
   });
 });
 
@@ -119,7 +113,6 @@ describe("RecallReader Memory_Line (spec 11 P1.6)", () => {
   it("renders the persona Testify_Context without a Memory_Line in the reading walk", () => {
     const html = render(0, { testify: PERSONA_TESTIFY });
     expect(html).toContain("data-testify-context");
-    expect(html).toContain(CEREMONY_COPY.personaNotice.replace("{name}", "Priya"));
     expect(html).not.toContain("data-memory-line");
     expect(html).not.toContain("Answer from your own memory");
   });
@@ -131,7 +124,6 @@ describe("RecallReader Memory_Line (spec 11 P1.6)", () => {
     expect(html).not.toContain("data-sample");
     expect(html).not.toContain(REVEAL_COPY.submit);
     expect(html).not.toContain(REVEAL_COPY.noAnswer);
-    expect(html).toContain(REVEAL_COPY.personaAnswerLabel);
     expect(html).toContain(TESTIMONY[0].answer);
   });
 

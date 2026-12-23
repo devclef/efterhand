@@ -1,6 +1,6 @@
-// Feature: 09-judge-polish, A9.2: one answer format.
+// A9.2: one answer format.
 //
-// Every file that shows a judge's recorded answer must format it through
+// Every file that shows a reader's recorded answer must format it through
 // answerText (recall/answer-text.ts). This is a source scan: each file must
 // import answerText, and none may interpolate a raw answer value or call the
 // old parsed-value formatter. The scan has a self-test on known-bad snippets,

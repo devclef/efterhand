@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey
-//
 // Checks the Scene_Frame and Soil values in scene.module.css against the
 // constants and the layout math (design.md "The Scene_Frame", "SceneBackdrop
 // and the Soil"; R6.3, R6.14, R8.14, R3.8). Reads the CSS file directly, so the

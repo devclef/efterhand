@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // Seeded pseudo-random number generator for the Soil_Canvas (design.md
 // "Soil_Canvas"). The same seed always gives the same sequence, so the soil

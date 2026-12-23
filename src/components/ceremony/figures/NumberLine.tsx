@@ -1,7 +1,7 @@
 "use client";
 
 // Feature: 05-reveal-ceremony, Task 4 (task 2 of the number-line work),
-// extended by 08-judge-polish task 2 (R5 Number_Line labels).
+// extended with the Number_Line labels.
 //
 // NumberLine: the drawn range for one comparable figure pair (design.md
 // "Number_Line geometry", "What the Number_Line draws", R10.6, R12.1-R12.4).
@@ -9,7 +9,7 @@
 // The geometry comes from number-line.ts. This component only places things:
 //  - the axis, ascending left to right, with no numbers of its own (R12.4);
 //  - a pin from the then Stamp (above) and from the now Stamp (below);
-//  - the Mark, when the judge gave an answer. With no answer there is no Mark
+//  - the Mark, when the reader gave an answer. With no answer there is no Mark
 //    element at all (R12.1).
 //  - three visible labels, "Then", "Now" and "Your answer {value} {unit}" (or
 //    "No answer"), placed by line-labels.ts (spec 08 R5).
@@ -57,7 +57,7 @@ export type NumberLineProps = {
   /** The period of the now figure, for the text alternative only. */
   nowPeriod: string;
   /**
-   * The Mark's value, as the judge typed it (the Recall_Record answer), or
+   * The Mark's value, as the reader typed it (the Recall_Record answer), or
    * `undefined` for "No answer". With `undefined` no Mark element is drawn.
    */
   markValue?: string;

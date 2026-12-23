@@ -78,7 +78,7 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
   // The Reveal_Host element. It is set once on mount and never changes, so the
   // portal target stays the same (spec 12, X1).
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  // Calm is on under reduced motion or the judge's Calm control. Calm scrolls
+  // Calm is on under reduced motion or the reader's Calm control. Calm scrolls
   // without animation.
   const calm = useCalmInForce();
   const previousStep = useRef<StepperStep>(state.step);

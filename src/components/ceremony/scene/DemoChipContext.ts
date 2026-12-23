@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The Demo chip in the Top_Bar can be turned on by a child of the Scene. The
 // Top_Bar sits above the page content (SceneShell renders it first), so the

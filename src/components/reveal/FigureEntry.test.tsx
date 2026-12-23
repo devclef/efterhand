@@ -121,7 +121,7 @@ describe("Your answer appears once, and the Number_Line label carries only the a
     expect(html).toContain(`>1.50 EUR per litre</span>`);
   });
 
-  it("shows No answer in the card row when the judge gave none", () => {
+  it("shows No answer in the card row when the reader gave none", () => {
     const html = plain(euRender());
     expect(count(html, `>${REVEAL_COPY.yourAnswer}</span>`)).toBe(1);
     expect(html).toContain(`>${REVEAL_COPY.noAnswer}</span>`);

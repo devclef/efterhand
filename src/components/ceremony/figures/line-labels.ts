@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish, task 2; extended by spec 10 X1 (Property 20)
 //
 // Number_Line label placement (spec 08 design.md, "Number_Line labels").
 // NumberLine no longer calls this placer. It places its labels with

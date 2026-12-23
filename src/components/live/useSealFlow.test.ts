@@ -158,7 +158,7 @@ describe("useSealFlow double-press guard", () => {
     expect(createSpy).not.toHaveBeenCalled();
   });
 
-  it("Retry after a cancelled passkey lets the judge press Create_Press again", async () => {
+  it("Retry after a cancelled passkey lets the writer press Create_Press again", async () => {
     const { deps, createSpy } = await buildDeps({ failure: "cancel_create" });
     const flow = mount(deps, draft());
     flow.onCreatePress();

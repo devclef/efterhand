@@ -12,10 +12,8 @@
  * - One attempt at a time (R7.1): `START` is accepted only in the initial
  *   state, in `unreachable` (retry) and in `sealed` (retry); every other state
  *   ignores it.
- * - No pick-up Stage (spec 10 C1.1, C1.2): `OPENED` in `unlocking` calls
- *   `enterRecall`, so the first recall question shows with no reader action in
- *   between. Recall questions render only in `recall`, and the reveal gate is
- *   still the only way into `reveal`.
+ * - No pick-up step: `OPENED` in `unlocking` calls `enterRecall`, so the first question
+ *   shows at once. Questions render only in `recall`, the one way into `reveal`.
  * - Single submission (R8.9): in `submitting`, `SUBMIT` and `RETRY_POST` are
  *   ignored.
  * - Retry resends the same record (R8.7): `submit_failed` keeps the sealed
@@ -164,7 +162,7 @@ export const INITIAL_STATE: FlowState = { tag: "loading" };
  *   `GET /api/letters/{id}/secret`.
  * - `OPENED` / `VERIFICATION_FAILED` / `OPEN_FAILED`: the outcome of
  *   `openLetter`.
- * - `EDIT_DRAFT` / `TOGGLE_NO_ANSWER`: the judge editing a recall answer.
+ * - `EDIT_DRAFT` / `TOGGLE_NO_ANSWER`: the reader editing a recall answer.
  * - `SUBMIT_INVALID`: a submit attempt whose answers did not all validate; the
  *   listed question IDs are invalid and the drafts stay as typed.
  * - `RECORD_SEALED`: the effect runner has validated and encrypted the record;
@@ -172,7 +170,7 @@ export const INITIAL_STATE: FlowState = { tag: "loading" };
  * - `POST_OK`: the opening was stored; enter the reveal at stage 1.
  * - `POST_FAILED`: the post failed; keep the sealed record for retry.
  * - `RETRY_POST`: post the same sealed bytes again.
- * - `ADVANCE` / `SHOW_ALL`: reveal pacing, driven only by the judge.
+ * - `ADVANCE` / `SHOW_ALL`: reveal pacing, driven only by the reader.
  */
 export type FlowEvent =
   | { type: "START" }

@@ -1,5 +1,3 @@
-// Feature: 05-reveal-ceremony, 07-judge-journey (task 5)
-//
 // Markup and source tests for SealBreak (design.md "Seal_Break"; Property 2's
 // seal clauses, Property 19's seal clause, Property 21). The hold logic moved to
 // `useSealBreak` and is tested in `useSealBreak.test.ts`; the pointer target is

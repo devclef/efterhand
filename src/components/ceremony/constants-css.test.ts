@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, R18.1
-//
 // Every CSS duration and easing in the ceremony's CSS modules equals a value in
 // constants.ts, or is on the exemption list below with its reason. design.md
 // "Constants": the CSS repeats the CSS-side values, and this test keeps the two

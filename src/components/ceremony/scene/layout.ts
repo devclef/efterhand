@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // Pure geometry for the Scene_Frame and the Soil (design.md "The Scene_Frame",
 // "SceneBackdrop and the Soil"). The CSS in scene.module.css repeats these

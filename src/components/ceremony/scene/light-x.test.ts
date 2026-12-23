@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey
-//
 // The light x rule (design.md "Light x", R5.16, R6.17). At or above 900 px it
 // is frameL + 0.72 × frameW with frameW = min(w, 1440). Below 900 px it is w / 2.
 

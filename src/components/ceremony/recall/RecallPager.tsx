@@ -58,7 +58,7 @@ import styles from "./RecallPager.module.css";
 export type RecallPagerProps = {
   /** The sealed payload. Only its questions and metric units are read. */
   payload: Pick<OpenedPayload, "metrics" | "recall_questions">;
-  /** The judge's in-progress answers, keyed by question ID. */
+  /** The reader's in-progress answers, keyed by question ID. */
   drafts: Readonly<Record<string, Draft>>;
   /** The question IDs that failed validation on the last submit (R11.10). */
   invalid: readonly string[];
@@ -71,7 +71,7 @@ export type RecallPagerProps = {
    * figure question shows "sealed on {date}" in the counter.
    */
   writtenOn?: { sealedAt: string; timeZone: string };
-  /** Dispatches `EDIT_DRAFT` as the judge types, or moves the Recall_Scale Mark. */
+  /** Dispatches `EDIT_DRAFT` as the reader types, or moves the Recall_Scale Mark. */
   onEdit: (id: string, text: string) => void;
   /** Dispatches `TOGGLE_NO_ANSWER` for one question (R11.7). */
   onToggleNoAnswer: (id: string, noAnswer: boolean) => void;
@@ -81,7 +81,7 @@ export type RecallPagerProps = {
   initialIndex?: number;
 };
 
-/** The empty draft used for a question the judge has not touched yet. */
+/** The empty draft used for a question the reader has not touched yet. */
 const EMPTY_DRAFT: Draft = { text: "", noAnswer: false };
 
 /** Fill `{name}` placeholders in a copy string. */
@@ -112,14 +112,14 @@ export function RecallPager({
     total === 0 ? 0 : Math.min(Math.max(initialIndex, 0), total - 1),
   );
   // The number field's state per question (recall-field.ts). Each one starts
-  // from the draft the first time the judge reaches it, then keeps what was
+  // from the draft the first time the reader reaches it, then keeps what was
   // typed through Previous and Next.
   const [fields, setFields] = useState<Record<string, FieldState>>({});
   // Bumped on every paging action and invalid submit. The focus effect reads it,
   // so a view-local move focuses the shown field without a Flow event.
   const [focusRequest, setFocusRequest] = useState(0);
   // The text question whose submit was refused for its text (C4.6). The invalid
-  // message shows on it until the judge pages away.
+  // message shows on it until the reader pages away.
   const [rejectedId, setRejectedId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // The field group (the field and its Next or submit control). It stays inside
@@ -172,7 +172,7 @@ export function RecallPager({
   }
 
   // A number question is ready when its field resolves to a value, or the
-  // judge ticked "no answer" (R32.13). Other questions are always ready.
+  // reader ticked "no answer" (R32.13). Other questions are always ready.
   function isReady(target: (typeof questions)[number]): boolean {
     if (target.answer_type !== "number") return true;
     return canAdvance(fieldFor(target.id), drafts[target.id]?.noAnswer ?? false);
@@ -199,7 +199,7 @@ export function RecallPager({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (question.answer_type === "number") checkNumberField(question.id);
-    // A text answer that is empty or too long is refused here, so the judge
+    // A text answer that is empty or too long is refused here, so the reader
     // sees the message and the question does not advance (C4.6).
     const current = drafts[question.id] ?? EMPTY_DRAFT;
     if (
@@ -254,7 +254,7 @@ export function RecallPager({
     question.answer_type === "number"
       ? unitByMetricId.get(question.metric_id)
       : undefined;
-  // The judge answers in the displayed unit (C8): per litre for a per-1,000-litre
+  // The reader answers in the displayed unit (C8): per litre for a per-1,000-litre
   // figure. The stored answer is the typed value, so nothing is converted.
   const unit = sealedUnit === undefined ? undefined : displayUnitFor(sealedUnit);
   const unitText =
@@ -315,7 +315,7 @@ export function RecallPager({
     .join(" ");
 
   // The two readings, decimal first. Each label is written in words, with the
-  // judge's own digits (R32.4). "000" is left out of the grouping reading.
+  // reader's own digits (R32.4). "000" is left out of the grouping reading.
   const readingLabels =
     reading === null
       ? null

@@ -5,12 +5,10 @@
 // The motion mode and the Skip registration come from mocks, so the Skip state
 // can be set per test.
 //
-// Covered: slot order on every Stage of a persona page and on /, /demo,
+// Covered: slot order on every Stage and on /, the index variant,
 // /demo/live and /how-it-is-sealed; the reserved Skip slot while no sequence is
 // registered, and a live Skip first in the group while one is; no disabled
-// control anywhere (spec 15 Requirement 5.1); the persona notice rendered once
-// and never in TestifyContext or PersonaIntro; the /l/[id] bar with no Calm,
-// sound or Skip; and controls="none" rendering none of them.
+// control anywhere; the /l/[id] bar with no Calm, sound or Skip; and controls="none" rendering none of them.
 //
 // The Demo chip and the no-backdrop checks for /how-it-is-sealed belong to
 // task 16, so they are not asserted here.
@@ -19,8 +17,6 @@
 // old tests expected a disabled Skip last in the group; they now expect the
 // reserved slot first while idle, and a live Skip first while a sequence runs.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -29,7 +25,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CEREMONY_COPY } from "../copy";
 import type { Stage } from "../stages";
 import { SceneShell, type SceneShellProps } from "./SceneShell";
-import { TopBar, personaNoticeText, type TopBarSound } from "./TopBar";
+import { TopBar, type TopBarSound } from "./TopBar";
 
 let skipActive = false;
 
@@ -47,7 +43,7 @@ vi.mock("../skip", () => ({
   SkipProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-/** Every Stage of a persona page, in the order the reveal reaches them. */
+/** Every Stage, in the order the reveal reaches them. */
 const ALL_STAGES: Stage[] = [
   "emerging",
   "sealed",
@@ -61,7 +57,6 @@ const ALL_STAGES: Stage[] = [
   "error",
 ];
 
-const PERSONA = "Maya";
 const SOUND: TopBarSound = { enabled: false, onChange: () => {} };
 const SKIP = CEREMONY_COPY.skip;
 
@@ -105,15 +100,14 @@ function skipTag(header: string): string {
 const child = createElement("p", null, "CHILD_CONTENT");
 
 describe("Top_Bar slot order (spec 14 B1.1, spec 15 R5.1)", () => {
-  it("renders the persona bar in the order wordmark, chip, notice, Calm, sound on every Stage while no sequence runs", () => {
+  it("renders the bar in the order wordmark, chip, Calm, sound on every Stage while no sequence runs", () => {
     for (const stage of ALL_STAGES) {
       const header = headerOf(
-        renderTopBar({ personaName: PERSONA, stage, sound: SOUND }),
+        renderTopBar({ stage, sound: SOUND }),
       );
       expect(slotOrder(header), `${stage} order`).toEqual([
         "wordmark",
         "chip",
-        "notice",
         "calm",
         "sound",
       ]);
@@ -123,12 +117,11 @@ describe("Top_Bar slot order (spec 14 B1.1, spec 15 R5.1)", () => {
   it("puts the live Skip first in the group, before Calm and sound, while a sequence runs", () => {
     for (const stage of ALL_STAGES) {
       const header = headerOf(
-        renderTopBar({ personaName: PERSONA, stage, sound: SOUND }, true),
+        renderTopBar({ stage, sound: SOUND }, true),
       );
       expect(slotOrder(header), `${stage} order`).toEqual([
         "wordmark",
         "chip",
-        "notice",
         "skip",
         "calm",
         "sound",
@@ -138,7 +131,7 @@ describe("Top_Bar slot order (spec 14 B1.1, spec 15 R5.1)", () => {
 
   it("reserves the Skip slot before Calm while no sequence runs", () => {
     const header = headerOf(
-      renderTopBar({ personaName: PERSONA, sound: SOUND }),
+      renderTopBar({ sound: SOUND }),
     );
     expect(reserveAt(header)).toBeGreaterThanOrEqual(0);
     expect(reserveAt(header)).toBeLessThan(
@@ -181,17 +174,17 @@ describe("Top_Bar slot order (spec 14 B1.1, spec 15 R5.1)", () => {
 });
 
 describe("Top_Bar Skip (spec 15 R5.1, no disabled control)", () => {
-  it("renders no Skip control on any persona Stage while no sequence is registered", () => {
+  it("renders no Skip control on any Stage while no sequence is registered", () => {
     for (const stage of ALL_STAGES) {
       const header = headerOf(
-        renderTopBar({ personaName: PERSONA, stage, sound: SOUND }),
+        renderTopBar({ stage, sound: SOUND }),
       );
       expect(header, `${stage} Skip`).not.toContain('data-topbar-slot="skip"');
     }
   });
 
   it("renders Skip enabled, last-marked off, while a sequence is registered", () => {
-    const header = headerOf(renderTopBar({ personaName: PERSONA }, true));
+    const header = headerOf(renderTopBar({}, true));
     expect(skipTag(header)).not.toMatch(/disabled/);
     expect(skipTag(header)).toContain(`aria-label="${SKIP}"`);
   });
@@ -209,57 +202,15 @@ describe("Top_Bar Skip (spec 15 R5.1, no disabled control)", () => {
     }
     for (const stage of ALL_STAGES) {
       const header = headerOf(
-        renderTopBar({ personaName: PERSONA, stage, sound: SOUND }),
+        renderTopBar({ stage, sound: SOUND }),
       );
       expect(header, `${stage} disabled`).not.toMatch(/disabled/);
     }
   });
 
   it("gives Skip the accessible name from the copy while it runs", () => {
-    const header = headerOf(renderTopBar({ personaName: PERSONA }, true));
+    const header = headerOf(renderTopBar({}, true));
     expect(skipTag(header)).toContain(`aria-label="${SKIP}"`);
-  });
-});
-
-describe("the persona notice (spec 14 B1.4)", () => {
-  it("renders personaNoticeText exactly once in the Top_Bar on every persona Stage", () => {
-    const text = personaNoticeText(PERSONA);
-    for (const stage of ALL_STAGES) {
-      const html = renderTopBar({ personaName: PERSONA, stage, sound: SOUND });
-      expect(html.split(text).length - 1, `${stage} count`).toBe(1);
-      expect(headerOf(html), `${stage} inside the header`).toContain(text);
-    }
-  });
-
-  it("renders the notice exactly once on the whole persona page", () => {
-    const html = renderShell({
-      variant: "persona",
-      personaName: PERSONA,
-      children: child,
-    });
-    expect(html.split(personaNoticeText(PERSONA)).length - 1).toBe(1);
-  });
-
-  it("never renders the notice on the landing, /demo or /demo/live bars", () => {
-    const shells: SceneShellProps[] = [
-      { variant: "landing", children: child },
-      { variant: "index", children: child },
-      { variant: "plain", demo: true, backdrop: true, children: child },
-    ];
-    for (const props of shells) {
-      const html = renderShell(props);
-      expect(html).not.toContain("is fictional");
-    }
-  });
-
-  it("is not in the TestifyContext or PersonaIntro source", () => {
-    // These two components used to show the notice. The Top_Bar owns it now,
-    // so neither file may reference the notice copy.
-    const dir = resolve(process.cwd(), "src/components/ceremony/intro");
-    for (const file of ["TestifyContext.tsx", "PersonaIntro.tsx"]) {
-      const source = readFileSync(resolve(dir, file), "utf8");
-      expect(source, file).not.toMatch(/personaNotice/);
-    }
   });
 });
 
@@ -297,7 +248,7 @@ describe('the /l/[id] bar and controls="none" (spec 14 B1)', () => {
 
   it('renders no Calm or Skip from TopBar with controls="none", and keeps the sound control', () => {
     const header = headerOf(
-      renderTopBar({ personaName: PERSONA, controls: "none", sound: SOUND }),
+      renderTopBar({ controls: "none", sound: SOUND }),
     );
     expect(slotOrder(header)).not.toContain("calm");
     expect(slotOrder(header)).not.toContain("skip");

@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // The persona Ghost (design.md "The Ghost", R5.5 to R5.8, R9.5 to R9.14,
 // R12.6 to R12.10). This client wrapper owns everything that needs the

@@ -9,8 +9,6 @@ import {
   valueAtIn,
 } from "./scale-math";
 
-// Feature: 08-judge-polish, Task 1 (range-taking forms of scale-math).
-//
 // The Fallback_Range forms are in scale-math.test.ts and are unchanged. These
 // tests cover the new range-taking forms. Property 3 covers every range the
 // table and the Fallback_Range give.

@@ -1,4 +1,4 @@
-// Feature: 08-judge-polish, task 2 (issue #190): the marks card record (R6).
+// task 2 (issue #190): the marks card record (R6).
 //
 // RecordedScale is a static view. These tests read its markup and stylesheet.
 // They cover what R6 asks for: no slider, no tab stop, no handlers, the default

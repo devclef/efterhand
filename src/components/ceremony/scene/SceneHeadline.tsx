@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey, 09-demo-polish (F7, C1)
 //
 // The Scene headline (design.md "SceneShell, TopBar and the landing page",
 // R3.18, and spec 09 F7). The only h1 on the page that renders it. It

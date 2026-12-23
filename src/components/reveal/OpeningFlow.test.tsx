@@ -307,7 +307,7 @@ describe("OpeningFlow view selection", () => {
   });
 
   it("has no pick-up step: the opening leads straight to the recall question (spec 10 C1)", () => {
-    // The first question renders from `recall` with no judge action between
+    // The first question renders from `recall` with no reader action between
     // the opening and the question. No pick-up control sits in front of it.
     // The seal line is the Testify_Context's, shown above the question (C4.3).
     const html = render({

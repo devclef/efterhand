@@ -1,6 +1,6 @@
 // Field state for the recall number input (spec 08 design.md, "Field state", R32).
 //
-// The judge's typed text lives in the pager. The draft only ever receives the
+// The reader's typed text lives in the pager. The draft only ever receives the
 // canonical value or "". An ambiguous, unreadable or too-long entry therefore
 // never reaches the Recall_Record as a guessed number.
 //
@@ -13,7 +13,7 @@ import {
   type RecallNumberParse,
 } from "./parse-number";
 
-/** The reading the judge picked for an Ambiguous_Input. */
+/** The reading the reader picked for an Ambiguous_Input. */
 export type Reading = "decimal" | "grouping";
 
 /** Everything the pager keeps for one recall number field. */
@@ -64,7 +64,7 @@ export function isUnreadableEntry(text: string): boolean {
 }
 
 /**
- * Whether the text is unreadable while the judge types. A number still being
+ * Whether the text is unreadable while the reader types. A number still being
  * written, such as "4." before its digits, is not unreadable here, so typeText
  * never keeps the message for it. The check on blur, submit or paging uses
  * isUnreadableEntry instead.
@@ -76,7 +76,7 @@ export function isUnreadable(text: string): boolean {
 }
 
 /**
- * The field after the judge types. The pick is dropped (R32.12). The Mark
+ * The field after the reader types. The pick is dropped (R32.12). The Mark
  * moves for a value, clears for an empty field, and otherwise stays where it
  * was (R32.5, R32.7). `checked` survives only while the text stays unreadable.
  */
@@ -109,7 +109,7 @@ export function unreadableShown(s: FieldState): boolean {
 }
 
 /**
- * The field after the judge picks one reading of an Ambiguous_Input (R32.6).
+ * The field after the reader picks one reading of an Ambiguous_Input (R32.6).
  * Outside an ambiguous parse it changes nothing.
  */
 export function pickReading(prev: FieldState, reading: Reading): FieldState {
@@ -120,7 +120,7 @@ export function pickReading(prev: FieldState, reading: Reading): FieldState {
 }
 
 /**
- * The field after the judge moves the scale. The typed text becomes the
+ * The field after the reader moves the scale. The typed text becomes the
  * canonical value of the new position, and the pick is dropped.
  */
 export function setFromScale(prev: FieldState, canonical: string): FieldState {
@@ -159,7 +159,7 @@ export function canAdvance(s: FieldState, noAnswer: boolean): boolean {
 // Text answers (spec 10 C4.5, C4.6). A text question holds plain text, not a
 // number, so it has its own rules. The count and the limit use the trimmed
 // text: that is the text the Recall_Record stores (record-v2.ts), so the count
-// the judge sees matches what is kept.
+// the reader sees matches what is kept.
 // ---------------------------------------------------------------------------
 
 /** The validity of a text answer before "No answer" is considered. */

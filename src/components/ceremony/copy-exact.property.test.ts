@@ -77,11 +77,7 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(SCENE_COPY).not.toHaveProperty("headlineAccent");
   });
 
-  it("holds the landing button, persona notice and Demo chip", () => {
-    expect(CEREMONY_COPY.personaNotice).toBe(
-      "{name} is fictional. This letter was prepared later as a demo.",
-    );
-    expect(SCENE_COPY).not.toHaveProperty("personaNotice");
+  it("holds the Demo chip", () => {
     expect(SCENE_COPY.demoChip).toBe("Demo");
   });
 
@@ -109,17 +105,13 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 
-  it("holds the close line, close link, close note and restart", () => {
-    expect(CEREMONY_COPY.closeLine).toBe(
-      "What you remembered sits beside the record. What lies between them is yours to read.",
-    );
+  it("holds the close link and the close note", () => {
     expect(CEREMONY_COPY.closeLink).toBe(
       "Seal your own. It opens 30 seconds after you seal it.",
     );
     expect(CEREMONY_COPY.closeNote).toBe(
       "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
     );
-    expect(CEREMONY_COPY.startOver).toBe("Start over");
   });
 
   it("holds the changed Ceremony error line (R24.8)", () => {

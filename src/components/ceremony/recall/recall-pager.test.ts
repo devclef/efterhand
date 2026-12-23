@@ -9,7 +9,7 @@ import {
 } from "./recall-pager";
 import { initialField, typeText } from "./recall-field";
 
-// Feature: 07-judge-journey, task 3: the Recall_Pager's paging rules (R11.3,
+// task 3: the Recall_Pager's paging rules (R11.3,
 // R11.4, R11.5, R11.10, R11.11). Pure functions, so no DOM is needed.
 
 describe("paging moves one question at a time and stops at the ends", () => {

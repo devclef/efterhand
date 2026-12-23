@@ -18,7 +18,7 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
  * The marks stage (stage 1 of the reveal) shows each number answer on a
- * read-only recall scale, with the Mark at the value the judge recorded. Built
+ * read-only recall scale, with the Mark at the value the reader recorded. Built
  * with `renderToStaticMarkup`, like the other reveal markup tests.
  */
 

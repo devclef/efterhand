@@ -71,10 +71,10 @@ const INERT_SEAL: SealController = {
  * after the encrypted recall record has been stored; the reducer enters the
  * `reveal` state only on `POST_OK`, always at stage 1. This component renders
  * the stages the current `stage` has reached and the controls that let the
- * judge move forward, one part at a time.
+ * reader move forward, one part at a time.
  *
  * - Stage 1 is the `marks` Stage (design.md "Seal_Break"): the marks column.
- *   It shows the "Your testimony" heading, each answer with the judge's
+ *   It shows the "Your testimony" heading, each answer with the reader's
  *   value in the Accent (or "No answer"), the read-only recall scales, then the
  *   seal, its instruction line and the "Break the seal" and "Show everything"
  *   buttons, all owned by `SealBreak`, with the sound toggle and its note under
@@ -101,7 +101,7 @@ const INERT_SEAL: SealController = {
  * heading whenever the Stage changes, so this component holds no focus code.
  * "Show everything" therefore lands focus on stage 3's heading.
  *
- * Pacing is driven only by the judge, never by a timer (R9.1): stage 1 is paced
+ * Pacing is driven only by the reader, never by a timer (R9.1): stage 1 is paced
  * by the seal break (hold or button), stage 2's `stage2Next` button dispatches
  * `ADVANCE`, and "Show everything" dispatches `SHOW_ALL`. The stage-2 controls
  * are shown only while a stage is still hidden (`stage === 2`) and disappear
@@ -114,7 +114,7 @@ const INERT_SEAL: SealController = {
 export type RevealProps = {
   /** The opened letter; its payload holds the sealed content. */
   opened: Opened;
-  /** The stored recall record: what the judge remembered. */
+  /** The stored recall record: what the reader remembered. */
   record: RecallRecordV1 | RecallRecordV2;
   /** The letter's id. It seeds the wax seal's pattern (spec 06, R18.2). */
   letterId: string;
@@ -131,8 +131,7 @@ export type RevealProps = {
    */
   seal?: SealController;
   /**
-   * What the close shows (design.md "Close"). OpeningFlow passes it. Without it
-   * no close is rendered.
+   * What the close shows. Without it no close is rendered.
    */
   close?: CloseProps;
   /**
@@ -249,7 +248,7 @@ function RevealBody({
   const figureCount = opened.payload.figures.length;
 
   // The marks stage shows each number answer as a recorded scale (R6): the Mark
-  // at the recorded value, and nothing a judge can drag or press. A question with
+  // at the recorded value, and nothing a reader can drag or press. A question with
   // no stored number shows no Mark. The unit comes from the sealed metric; the
   // answer comes from the stored record.
   const unitByMetricId = new Map<string, string>();
@@ -324,7 +323,7 @@ function RevealBody({
   );
   const answerItems: AnswerListItem[] = [...textItems, ...numberItems];
 
-  // Each sealed question with the judge's value in the Accent fill, or "No
+  // Each sealed question with the reader's value in the Accent fill, or "No
   // answer". The unit comes from the sealed metric, never re-fetched (R8.2).
   const marksRows = opened.payload.recall_questions.map((question) => {
     const answer = answerByQuestionId.get(question.id);

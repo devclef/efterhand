@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey (task 5)
 //
 // When the Ghost is mounted (design.md "The dissolve on break", R12.6, R12.8 to
 // R12.10). The Ghost holds the envelope while the reader is still holding the

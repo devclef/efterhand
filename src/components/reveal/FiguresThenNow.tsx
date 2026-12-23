@@ -69,9 +69,9 @@ function rescaleFor(sealedUnit: string): Readonly<DisplayRescale> | undefined {
  *   Not comparable: both figures are shown with their own periods, plus the one
  *   neutral reason sentence for the first failing check (R12.x,
  *   data-integrity.md). Comparable: a {@link FigureEntry}, which holds the then
- *   and now stamps, the Number_Line with the judge's Mark, and the one neutral
+ *   and now stamps, the Number_Line with the reader's Mark, and the one neutral
  *   change line (R9.1, R12.9).
- * - The Mark for a metric is the judge's answer to its number question in the
+ * - The Mark for a metric is the reader's answer to its number question in the
  *   stored record (`record`, optional). No record, or "No answer", draws no Mark.
  *
  * The display rescale comes from the sealed unit string (`displayRescaleForUnit`,
@@ -150,7 +150,7 @@ function nowLookup(
 }
 
 /**
- * The judge's typed answer for the number question about `metricId`, or
+ * The reader's typed answer for the number question about `metricId`, or
  * `undefined` for "No answer", no record, or no number question for the metric.
  */
 function markValueFor(
@@ -505,7 +505,7 @@ export function SelfReportedOnly({ payload }: { payload: OpenedPayload }) {
 }
 
 /**
- * One self-reported figure as the judge typed it: the name, region, value, unit
+ * One self-reported figure as the reader typed it: the name, region, value, unit
  * and period, labelled "self-reported". The value is shown exactly as typed
  * (data-integrity.md). There is no now figure, no change and no Number_Line
  * (spec 08 later-tasks, R26.6). Every typed field carries data-user-content.

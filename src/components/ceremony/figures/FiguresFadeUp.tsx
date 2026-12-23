@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey, spec 07 task 6 (design.md "Figures", "Fade-up")
 //
 // FiguresFadeUp wraps the figures column of stage 3. Each entry (any element
 // marked `data-figure-entry`) gets one Web Animation: opacity 0 and

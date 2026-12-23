@@ -1,4 +1,4 @@
-// Feature: 08-judge-polish, task 2 (issue #190): the recall number field and the
+// task 2 (issue #190): the recall number field and the
 // unit helper line in the Recall_Pager (R32.4, R32.7, R32.8, R32.13, R7.8).
 //
 // The pager is rendered to static markup, so these tests read the first paint:
@@ -240,7 +240,7 @@ describe("number question order and the Nav_Row main button (T2.1, T2.3, T2.5)",
 // checked two ways: the state sequence below runs the same functions the pager
 // calls, and the source guard confirms each event is wired to them.
 describe("the unreadable message follows the check (11.1 to 11.4, 11.6)", () => {
-  it("shows no message for \"4.\" or \"12a\" while the judge is still typing", () => {
+  it("shows no message for \"4.\" or \"12a\" while the reader is still typing", () => {
     let s = initialField({ text: "", noAnswer: false });
     s = typeText(s, "4.");
     expect(unreadableShown(s)).toBe(false);

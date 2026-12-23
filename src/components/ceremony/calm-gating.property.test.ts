@@ -13,7 +13,7 @@
 //   - no Emergence rise is found in a list of animations that has none, so the
 //     Pick_Up_Button shows at once (useEmergence settles to `done`);
 //   - a break with sound off, and a sound toggle turned off, load no sound
-//     module. The sound chunk loads only after the judge turns sound on.
+//     module. The sound chunk loads only after the reader turns sound on.
 //
 // The Ghost's unmount in the ADVANCE render and the Calm pass-through of the
 // break hold are covered by `useSealBreak.test.ts`.

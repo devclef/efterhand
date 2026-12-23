@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish, 09-demo-polish (F2)
 //
 // The Open Graph image, 1200 x 630 (design.md "Icons and Open Graph"). It shows
 // the Eyebrow and the Tagline from Brand_Copy beside the ghost. No text uses the

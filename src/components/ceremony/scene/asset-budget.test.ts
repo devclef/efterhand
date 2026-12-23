@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, R21.5 to R21.7
-//
 // The image and texture files a Scene route loads total at most 150 kB, and at
 // most 40 kB before first paint (R21.5, R21.6, spec 05 R13.5). No Scene image
 // or texture goes through a data: or blob: URL (R21.7). The Scene draws its

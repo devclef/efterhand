@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (#515 task 2 fit, recall column top)
-//
 // The recall Stage sits in the persona column and is pinned under the Soil strip
 // on narrow widths. Its top rules keep the question, field and Next control in
 // the first viewport. These tests fail if the recall column top rule is removed

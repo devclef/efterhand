@@ -61,7 +61,7 @@ export type FigureEntryProps = {
   /** The series' display rescale, when one applies (display-only). */
   rescale?: Readonly<DisplayRescale>;
   /**
-   * The judge's answer for this metric, as the decimal string they typed, or
+   * The reader's answer for this metric, as the decimal string they typed, or
    * `undefined` for "No answer" (or no answer to this metric at all).
    */
   markValue?: string;

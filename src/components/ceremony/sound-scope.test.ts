@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey, R22.4 and R22.5: no spec 07 code calls the sound
 // code or the browser's vibration API.
 //
 // Sound and vibration are spec 05 R14 behaviour, and the Seal_Break is the one

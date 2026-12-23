@@ -103,11 +103,11 @@ export type OpeningFlow = {
   state: FlowState;
   /** Retry from the start (sealed countdown finished, or an unreachable error). */
   retry: () => void;
-  /** The judge edited one recall answer's text. */
+  /** The reader edited one recall answer's text. */
   editDraft: (id: string, text: string) => void;
-  /** The judge toggled one recall answer's "No answer" control. */
+  /** The reader toggled one recall answer's "No answer" control. */
   toggleNoAnswer: (id: string, noAnswer: boolean) => void;
-  /** The judge submitted the recall answers. Validates, encrypts, then posts. */
+  /** The reader submitted the recall answers. Validates, encrypts, then posts. */
   submit: () => void;
   /** Retry the post of the same sealed record after a failed submit (R8.7). */
   retryPost: () => void;
@@ -123,8 +123,7 @@ export type OpeningFlow = {
  * Drive the Opening_Flow for one letter.
  *
  * @param letterId the letter's public ID, used for every API call and as the
- *   AAD when encrypting the recall record. This hook never reads it from the URL
- *   or anywhere else.
+ *   AAD when encrypting the recall record. This hook never reads the URL.
  */
 export function useOpeningFlow(
   letterId: string,
@@ -436,11 +435,7 @@ export function useOpeningFlow(
 
   const live: LiveFlow = {
     demo,
-    unlock: {
-      ready: cryptoReady,
-      passkey: passkeyUnlock,
-      backup: backupUnlock,
-    },
+    unlock: { ready: cryptoReady, passkey: passkeyUnlock, backup: backupUnlock },
   };
 
   // Submit validates then encrypts (R3.4, R8.3, R8.4). It reads the live state
@@ -454,8 +449,7 @@ export function useOpeningFlow(
       return;
     }
     const { opened, drafts } = current;
-    // Every letter posts a Recall_Record_V2 (spec 10 C3.8). No letter has sample
-    // answers, so the samples map is empty.
+    // Every letter posts a Recall_Record_V2, with no sample answers.
     const built = buildRecallRecordV2(opened.payload.recall_questions, drafts, {});
     if (!built.ok) {
       safeDispatch({ type: "SUBMIT_INVALID", invalid: built.invalid });

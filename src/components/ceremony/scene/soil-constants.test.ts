@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey
-//
 // The Soil_Canvas block in ceremony/constants.ts (design.md "Constants",
 // "Soil_Canvas"). Pins the values the spec names so a change shows up here.
 

@@ -201,7 +201,7 @@ describe("Property 9: values beyond the track sit at the ends and look the same"
 
 // Feature: 05-reveal-ceremony, Property 10: The zoom reads nothing but the marker and the pointer
 describe("Property 10: the zoom reads nothing but the marker and the pointer", () => {
-  it("the props are only id, label, unit label, value, the judge's own answer text, no-answer, onEdit, the read-only flags and the display-only rescale note (C8)", () => {
+  it("the props are only id, label, unit label, value, the reader's own answer text, no-answer, onEdit, the read-only flags and the display-only rescale note (C8)", () => {
     expectTypeOf<keyof RecallScaleProps>().toEqualTypeOf<
       | "id"
       | "label"

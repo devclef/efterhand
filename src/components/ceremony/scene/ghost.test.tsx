@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, R5.1 to R5.3, R5.9, R5.15, R9.5 to R9.7, R9.14, R5.10 to R5.14
-
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

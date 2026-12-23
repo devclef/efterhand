@@ -224,7 +224,7 @@ describe("SealedView — backup key card offer (R21.3, R21.4)", () => {
     expect(html).not.toContain("data-live-backup-offer");
   });
 
-  it("shows the card markup only after the judge asks for it, so the offer alone shows no key", () => {
+  it("shows the card markup only after the writer asks for it, so the offer alone shows no key", () => {
     const html = renderHtml({ state: sealed({ factors: "both" }), getBackupKeyText: () => KEY_TEXT });
     expect(html).not.toContain("data-live-backup-card");
     expect(html).not.toContain("data-live-key");

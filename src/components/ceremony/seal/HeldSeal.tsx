@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // HeldSeal: the pointer target on the wax seal (design.md "HeldSeal", R10.16,
 // R12.11, R19.6). It wraps the seal and forwards pointer presses to the

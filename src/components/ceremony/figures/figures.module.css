@@ -95,7 +95,7 @@
   color: var(--muted);
 }
 
-/* The judge's own answer. Its text takes the surface colour, not --accent: a
+/* The reader's own answer. Its text takes the surface colour, not --accent: a
    figure label never carries the accent (spec 20 R9). The orange Mark ring
    above still marks "you" on the axis. */
 .lineLabelAccent {

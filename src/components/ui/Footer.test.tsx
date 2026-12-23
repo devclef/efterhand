@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish (R12)
-//
 // Markup test for the shared footer. Rendered with `renderToStaticMarkup` in the
 // node environment, like the other component markup tests.
 

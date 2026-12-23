@@ -144,7 +144,7 @@ export const LIVE_COPY = {
   cannotLockNext1:
     "Try another device or browser. If your browser offers it, choose the option to use a phone or tablet.",
   cannotLockNext2:
-    "You can also seal with a backup key instead, or open a persona letter.",
+    "You can also seal with a backup key instead.",
   passkeyDeleteNote:
     'If your device created a passkey named "Revenant demo", you can delete it from your passkey manager.',
   fallbackButton: "Seal with a backup key instead",
@@ -172,7 +172,7 @@ export const LIVE_COPY = {
   /** The no-passkey instruction above the key and the last line (spec 15, task 9; screen 14). */
   noPrfPress: "Save the key and tick the box. Then choose Seal with this key.",
   noPrfOther:
-    "Other options: try another device or browser, or open a persona letter.",
+    "You can also try another device or browser.",
   savedLabel: "I have saved this key",
   sealWithKey: "Seal with this key",
   notNow: "Not now",
@@ -300,7 +300,7 @@ export const LIVE_COPY = {
   selfReportedMissing: "Still to fill in: {fields}. Fill them in, or remove this number.",
   /**
    * Shown under the Write heading and next to the Wait countdown on /demo/live
-   * only, so the judge knows the 30 seconds is a rehearsal.
+   * only, so the writer knows the 30 seconds is a rehearsal.
    */
   rehearsalLine:
     "This is a rehearsal: a real letter stays sealed for months, and this one opens in 30 seconds.",

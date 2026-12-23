@@ -1,4 +1,4 @@
-// Feature: 08-judge-polish, R15.5: letter dates are written one way.
+// R15.5: letter dates are written one way.
 //
 // There is exactly one letter-date module (`components/ui/letter-date.ts`), and
 // the browser-zone time-of-day formatter in `components/live/format.ts`

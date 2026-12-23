@@ -1,6 +1,6 @@
 // Test helper: renders the recalled answers of a record through AnswerList,
 // the component the reveal uses for "Your testimony". It maps number answers
-// the same way Reveal.tsx does (metric name, unit and the stored value), so the tests read the markup the judge sees.
+// the same way Reveal.tsx does (metric name, unit and the stored value), so the tests read the markup the reader sees.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

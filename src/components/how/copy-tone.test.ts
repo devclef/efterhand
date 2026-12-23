@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish (How_Page tone check)
-//
 // Every string in how/copy.ts passes the tone.md and neutrality.md checks.
 
 import { describe, expect, it } from "vitest";

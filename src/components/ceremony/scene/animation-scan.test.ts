@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, R21.4
-//
 // R21.4: every CSS animation, CSS transition and Web Animations API animation
 // on a Scene page changes only `transform` and `opacity`. This test scans every
 // @keyframes block, every `transition` and every `animation` in the Scene
