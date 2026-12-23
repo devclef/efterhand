@@ -13,7 +13,7 @@ import {
 } from "./live-walk-matrix";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
-const REPLAY = "src/test/integration/live-walk.test.ts";
+const REPLAY = "src/test/integration/press-test.test.ts";
 
 describe("WALK_MATRIX", () => {
   it("has eight runs: no figure and one figure, motion on and reduced, at each width", () => {
@@ -141,7 +141,7 @@ describe("walkEnabled", () => {
   });
 });
 
-describe("live-walk.test.ts with WALK unset", () => {
+describe("press-test.test.ts with WALK unset", () => {
   it("is skipped, runs no browser step, and exits 0", () => {
     const env: NodeJS.ProcessEnv = { ...process.env };
     delete env.WALK;

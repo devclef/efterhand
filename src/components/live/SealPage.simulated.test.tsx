@@ -6,8 +6,7 @@
  * page can only show Simulated_Mode after a change event. The tests therefore
  * render the Seal_Step, the failure screens and the Wait step directly, with
  * simulated values set. What needs a click (the port calls, the route sequence,
- * the factory count, the reload) is checked in the browser walk
- * (src/test/integration/simulated-walk.test.ts).
+ * the factory count, the reload) is not checked here.
  */
 
 import { createElement } from "react";
@@ -278,8 +277,7 @@ describe("Wait step of a Simulated_Letter (Requirement 12.6, 12.7)", () => {
  * Two of the ticket's checks need a mounted page: the factory count after the
  * mode is switched off and on, and the press being blocked until the factory
  * resolves. Both depend on React effects and clicks. This test environment is
- * Node with no DOM, so they are not checked here. The browser walk in
- * src/test/integration/simulated-walk.test.ts covers the page behaviour.
+ * Node with no DOM, so they are not checked here.
  */
 
 const COUNT_T0 = Date.parse("2026-11-02T10:00:00.000Z");

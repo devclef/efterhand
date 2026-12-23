@@ -236,7 +236,7 @@ describe("CEREMONY_COPY tone and neutrality", () => {
 
   // Property 23: the Close strings, exact and checked.
   it("gives the Close strings their exact text (Property 23)", () => {
-    expect(CEREMONY_COPY.closeLink).toBe("Seal your own. It opens 30 seconds after you seal it.");
+    expect(CEREMONY_COPY).not.toHaveProperty("closeLink");
     expect(CEREMONY_COPY.closeNote).toBe(
       "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
     );
@@ -244,7 +244,6 @@ describe("CEREMONY_COPY tone and neutrality", () => {
 
   it("the Close strings have no '!', no scoring word and no sentence over 25 words (Property 23)", () => {
     const strings = [
-      CEREMONY_COPY.closeLink,
       CEREMONY_COPY.closeNote,
     ];
     for (const s of strings) {

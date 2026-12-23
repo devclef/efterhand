@@ -2,11 +2,11 @@
  * Part C QA walk for the Seal_Button (spec 20, task 2.8; design "QA browser
  * steps, Part C"). Skipped unless WALK=1.
  *
- * Runs on /demo/live in headless Chromium at 1440 x 900 and 390 x 844, with
+ * Runs on /seal in headless Chromium at 1440 x 900 and 390 x 844, with
  * full motion and with Calm. Each check loads the page afresh, writes a letter
- * with one question and answer, folds to the Seal step and chooses the `card`
- * Backup_Choice. The spec 06 QA stub (`window.__qa`) replaces the passkey, so
- * `creates` counts the sealing prompts and `gets` counts the confirming prompts.
+ * with one question and answer, folds to the Seal step, picks an opening date
+ * and chooses the `card` Backup_Choice. The spec 06 QA stub (`window.__qa`)
+ * replaces the passkey, so `creates` counts the sealing prompts and `gets` counts the confirming prompts.
  *
  * The checks are:
  *   a  a quick down and up on the wax (150 ms) makes no prompt
@@ -93,7 +93,7 @@ type QaCounts = { creates: number; gets: number };
 
 type WalkCheck = {
   id: string;
-  route: "/demo/live";
+  route: "/seal";
   viewport: string;
   expected: string;
   observed: string;
@@ -152,7 +152,7 @@ async function clickSealButton(page: Page): Promise<void> {
 
 /** Open the page, set Calm if asked, write the letter and choose the card. */
 async function prepareSeal(page: Page, calm: boolean): Promise<void> {
-  await page.goto(`${WALK_BASE_URL}/demo/live`);
+  await page.goto(`${WALK_BASE_URL}/seal`);
   await page
     .locator('[data-live-step="write"]')
     .waitFor({ state: "visible", timeout: 30_000 });
@@ -194,6 +194,10 @@ async function prepareSeal(page: Page, calm: boolean): Promise<void> {
   await page
     .locator("[data-seal-step]")
     .waitFor({ state: "visible", timeout: 10_000 });
+  // The press stays blocked until an opening date is picked: one year from today.
+  const opensOn = new Date();
+  opensOn.setUTCFullYear(opensOn.getUTCFullYear() + 1);
+  await page.locator("#real-opens-on").fill(opensOn.toISOString().slice(0, 10));
   await page.locator('label[for="live-backup-choice-card"]').click();
   await page
     .locator("[data-seal-button]")
@@ -208,7 +212,7 @@ async function runCheck(id: CheckId, size: WalkSize): Promise<WalkCheck> {
     executablePath: process.env.CHROMIUM_PATH || undefined,
   });
   const viewport = size.name;
-  const base = { route: "/demo/live" as const, viewport };
+  const base = { route: "/seal" as const, viewport };
   try {
     const context = await browser.newContext({
       viewport: { width: size.width, height: size.height },

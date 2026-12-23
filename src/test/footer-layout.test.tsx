@@ -13,9 +13,6 @@ import { describe, expect, it, vi } from "vitest";
 import { FOOTER_SOURCE_URL } from "@/components/ui/Footer";
 import { UI_COPY } from "@/components/ui/copy";
 
-// page.tsx imports feature-flags.ts, which imports `server-only`.
-vi.mock("server-only", () => ({}));
-
 vi.mock("next/font/local", () => ({
   default: () => ({ variable: "" }),
 }));
@@ -125,13 +122,13 @@ describe("footer placement in the root layout", () => {
 
 // The viewport check needs a running app and a Chromium binary. It runs when
 // FOOTER_BROWSER_BASE (for example http://localhost:3000) is set, and uses
-// FOOTER_BROWSER_CHROMIUM as the browser path when that is set. The live
+// FOOTER_BROWSER_CHROMIUM as the browser path when that is set. The /seal
 // page needs no database to render its Stage and footer.
 describe.skipIf(!process.env.FOOTER_BROWSER_BASE)(
   "footer below all content at 360x640 (browser)",
   () => {
     const base = process.env.FOOTER_BROWSER_BASE ?? "";
-    const paths = ["/demo/live"];
+    const paths = ["/seal"];
 
     for (const path of paths) {
       it(`sits below every text block and control on ${path}`, async () => {

@@ -20,8 +20,6 @@ export const UI_COPY = {
     /** The not-found heading. Spec 15 prototype wording (docs/design/15-flow). */
     heading: "No letter here",
     body: "This link does not match a letter. Check the link and try again.",
-    /** The link to the live demo, shown on /seal while real sealing is off. */
-    liveLink: "Seal a demo letter",
   },
 
   error: {
@@ -49,11 +47,6 @@ export const UI_COPY = {
       title: "Seal a letter",
       description:
         "Write a letter to your future self, seal it, and open it on the date you choose.",
-    },
-    live: {
-      title: "Seal a demo letter",
-      description:
-        "Seal a short letter with your own passkey, then open it after a 30-second demo lock.",
     },
     letter: {
       title: "Your letter",

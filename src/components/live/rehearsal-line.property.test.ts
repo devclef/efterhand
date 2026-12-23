@@ -1,11 +1,11 @@
-// Property 19: the Rehearsal_Line appears only on the live demo (spec 11, L4.1,
+// Property 19: the Rehearsal_Line shows only when asked for (spec 11, L4.1,
 // L4.3, L4.4, L4.5).
 //
 // The line shows on the Wait step (checked here over every step, every prop
 // value and clocks on both sides of the opening time). Spec 14 takes it off the
 // Write step's footer; it returns under the Fold_Button (desk task 3). A source
-// scan then checks that no other page or component can show it: /seal, a
-// Real_Letter at /l/[id] and the persona pages.
+// scan then checks that no page can show it: not /seal, and not a letter at
+// /l/[id].
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -33,8 +33,8 @@ const sealed: SealedState = {
 
 type WaitStep = "wait" | "testify" | "receipts";
 
-// Feature: 11-any-letter, Property 19: The Rehearsal_Line appears only on the live demo
-describe("Property 19: the Rehearsal_Line appears only on the live demo", () => {
+// Feature: 11-any-letter, Property 19: The Rehearsal_Line appears only when asked for
+describe("Property 19: the Rehearsal_Line appears only when asked for", () => {
   it("shows on the Wait step, and only when the rehearsal prop is true", async () => {
     await fc.assert(
       fc.property(
@@ -88,11 +88,11 @@ describe("Property 19: no other page or component can show the line", () => {
     ]);
   });
 
-  it("only /demo/live passes the rehearsal prop, so /seal, /l/[id] and persona pages never get it", () => {
+  it("no route passes the rehearsal prop, so /seal and /l/[id] never get it", () => {
     const routeFiles = files
       .filter((file) => file.path.startsWith("src/app/"))
       .filter((file) => /\brehearsal\b/.test(file.text))
       .map((file) => file.path);
-    expect(routeFiles).toEqual(["src/app/demo/live/page.tsx"]);
+    expect(routeFiles).toEqual([]);
   });
 });

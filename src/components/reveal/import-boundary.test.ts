@@ -2,7 +2,7 @@
 // Structure/security rules (see .kiro/steering/structure.md and tech.md):
 //
 //   * `src/lib/crypto` is browser-only and must never be reached by server
-//     code. The live demo route under `src/app/demo/**` is a server component. It
+//     code. The sealing route under `src/app/seal/**` is a server component. It
 //     renders the client `SealPage`, which is where the browser crypto lives
 //     -- and crypto is pulled in there ONLY through a dynamic `import()`, never
 //     a static one. So nothing the SERVER graph reaches (walking static imports
@@ -36,7 +36,7 @@ const srcRoot = resolve(here, "..", "..");
 
 const cryptoRoot = join(srcRoot, "lib", "crypto");
 const recallGenerateBase = join(srcRoot, "lib", "recall", "generate");
-const demoRoot = join(srcRoot, "app", "demo");
+const sealRoute = join(srcRoot, "app", "seal");
 const componentsRoot = join(srcRoot, "components");
 const revealRoot = join(srcRoot, "components", "reveal");
 const ceremonyRoot = join(srcRoot, "components", "ceremony");
@@ -160,21 +160,21 @@ function isRecallGenerate(base: string): boolean {
   );
 }
 
-describe("import boundary: demo server graph must not reach lib/crypto (R14.6)", () => {
-  // Seed from every file under src/app/demo/**. Walk ONLY static imports, and
+describe("import boundary: /seal server graph must not reach lib/crypto (R14.6)", () => {
+  // Seed from every file under src/app/seal/**. Walk ONLY static imports, and
   // stop descending at any file that is a "use client" boundary -- its imports
   // are browser code, not server code.
-  const demoSeeds = collectSourceFiles(demoRoot);
+  const sealSeeds = collectSourceFiles(sealRoute);
 
-  it("has a non-empty seed set under src/app/demo (an empty scan must not pass)", () => {
-    expect(demoSeeds.length).toBeGreaterThan(0);
+  it("has a non-empty seed set under src/app/seal (an empty scan must not pass)", () => {
+    expect(sealSeeds.length).toBeGreaterThan(0);
   });
 
   it("reaches nothing under src/lib/crypto via static imports from the server graph", () => {
     const violations: string[] = [];
     const reached = new Set<string>();
     const queue: string[] = [];
-    for (const s of demoSeeds) {
+    for (const s of sealSeeds) {
       // Seeds themselves are server files (if a seed were "use client" its own
       // imports would already be browser code), so we still inspect the seed's
       // own static imports but do not descend THROUGH a client child.

@@ -105,10 +105,7 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 
-  it("holds the close link and the close note", () => {
-    expect(CEREMONY_COPY.closeLink).toBe(
-      "Seal your own. It opens 30 seconds after you seal it.",
-    );
+  it("holds the close note", () => {
     expect(CEREMONY_COPY.closeNote).toBe(
       "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
     );

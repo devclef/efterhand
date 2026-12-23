@@ -11,10 +11,8 @@ describe("LANDING_COPY", () => {
     expect(LANDING_COPY.primaryCta).toBe("Seal a real letter");
   });
 
-  it("has the secondary call to action to the live demo", () => {
-    expect(LANDING_COPY.secondaryCta).toBe(
-      "Seal your own. It opens 30 seconds after you seal it.",
-    );
+  it("holds only the one call to action", () => {
+    expect(Object.keys(LANDING_COPY)).toEqual(["primaryCta"]);
   });
 
   it("has no exclamation mark", () => {

@@ -81,7 +81,7 @@ describe("DEMO_COPY tone and neutrality", () => {
     }
   });
 
-  it("holds only the label that /demo/live still uses", () => {
+  it("holds only the label that the sealing components still use", () => {
     expect(DEMO_COPY).toEqual({ demoLabel: "Demo" });
   });
 });

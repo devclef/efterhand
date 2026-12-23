@@ -3,12 +3,9 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LANDING_COPY } from "@/components/landing/copy";
-
-// feature-flags.ts imports `server-only`, which throws outside a server bundle.
-vi.mock("server-only", () => ({}));
 
 import Home from "@/app/page";
 
@@ -32,14 +29,6 @@ function decode(html: string): string {
 }
 
 describe("landing page `/`", () => {
-  beforeEach(() => {
-    vi.stubEnv("REAL_SEALING", "on");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("renders exactly one h1 with the Tagline text", () => {
     const html = render();
     const h1s = html.match(/<h1[\s>]/g) ?? [];
@@ -68,14 +57,7 @@ describe("landing page `/`", () => {
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
     expect(links[0]).toContain('data-cta="primary"');
-    expect(html).not.toMatch(/href="\/demo(?!\/live")/);
-  });
-
-  it("renders no primary button while REAL_SEALING is off, and keeps the headline", () => {
-    vi.stubEnv("REAL_SEALING", "off");
-    const html = render();
-    expect(html).not.toContain('data-cta="primary"');
-    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).not.toContain('href="/demo');
   });
 
   it("includes the no-script light style as a noscript block", () => {
@@ -84,12 +66,10 @@ describe("landing page `/`", () => {
     expect(html).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
   });
 
-  it("leaves How and GitHub to the footer, and links no /seal", () => {
-    vi.stubEnv("REAL_SEALING", "off");
+  it("leaves How and GitHub to the footer", () => {
     const html = decode(render());
     expect(html).not.toContain('href="/how-it-is-sealed"');
     expect(html).not.toContain('href="https://github.com/devclef/Revenant"');
-    expect(html).not.toMatch(/href="\/seal[";/]/);
   });
 
   it("imports nothing from crypto, the opening flow, the API, or the database", () => {
@@ -197,14 +177,6 @@ function elementAround(html: string, marker: string): string {
 }
 
 describe("landing Ghost in the server HTML (R9.15)", () => {
-  beforeEach(() => {
-    vi.stubEnv("REAL_SEALING", "on");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it("server-renders one backdrop Ghost pit in the static HTML, with no hero Ghost", () => {
     const html = renderToStaticMarkup(createElement(Home));
     expect(html.match(/data-ghost-pit/g)).toHaveLength(1);
@@ -243,9 +215,8 @@ describe("landing Ghost in the server HTML (R9.15)", () => {
   });
 });
 
-// R10.1 and R10.2 (spec 09 B1): the primary call to action links to /seal while
-// REAL_SEALING is on, and the live-demo call to action shows only while
-// Demo_2_On (RP_ID is set).
+// R10.1 (spec 09 B1): the call to action links to /seal, whatever the settings
+// are. There is no second one.
 
 /** The text of one anchor, found by its exact href. */
 function anchorText(html: string, href: string): string | null {
@@ -256,26 +227,20 @@ function anchorText(html: string, href: string): string | null {
   return match === null ? null : match[1].replace(/<[^>]+>/g, "").trim();
 }
 
-describe("landing page call-to-action text and targets (R10.1 and R10.2)", () => {
+describe("landing page call-to-action text and target (R10.1)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("shows the primary call to action to /seal only while REAL_SEALING is on", () => {
-    vi.stubEnv("REAL_SEALING", "on");
-    expect(anchorText(decode(render()), "/seal")).toBe(LANDING_COPY.primaryCta);
-
-    vi.stubEnv("REAL_SEALING", "off");
-    expect(anchorText(decode(render()), "/seal")).toBeNull();
-  });
-
-  it("shows the live-demo call to action only while RP_ID is set", () => {
-    vi.stubEnv("RP_ID", "revenant.devclef.se");
-    const on = decode(render());
-    expect(anchorText(on, "/demo/live")).toBe(LANDING_COPY.secondaryCta);
-
-    vi.stubEnv("RP_ID", "   ");
-    const off = decode(render());
-    expect(off).not.toContain('href="/demo/live"');
+  it.each([
+    ["", ""],
+    ["off", "localhost"],
+    ["on", "localhost"],
+  ])("shows only the /seal one with REAL_SEALING=%j, RP_ID=%j", (realSealing, rpId) => {
+    vi.stubEnv("REAL_SEALING", realSealing);
+    vi.stubEnv("RP_ID", rpId);
+    const html = decode(render());
+    expect(anchorText(html, "/seal")).toBe(LANDING_COPY.primaryCta);
+    expect(html.match(/data-cta="/g)).toHaveLength(1);
   });
 });

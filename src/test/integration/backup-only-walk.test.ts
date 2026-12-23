@@ -3,9 +3,8 @@
  * steps, Part A"). Skipped unless WALK=1 and DATABASE_URL is set, and skipped
  * per test when the app or a Chromium browser cannot be reached.
  *
- * It runs twice, once on /demo/live (demo letter) and once on /seal with
- * REAL_SEALING=on (real letter). Each check loads the page afresh, writes a
- * letter with one question and answer and folds to the Seal_Step. The QA stub
+ * It runs on /seal. Each check loads the page afresh, writes a letter with one
+ * question and answer, folds to the Seal_Step and picks an opening date. The QA stub
  * (`window.__qa`) refuses every passkey prompt and counts them, and it logs each
  * fetch the page makes after the stub is installed.
  *
@@ -13,9 +12,8 @@
  *   a      after Backup_Only_Start: no passkey prompt, no request to a letter route
  *   b      after "Not now": the Seal_Step heading has focus and the letter text is kept
  *   c      after a second start, the tick and "Seal with this key": no passkey prompt,
- *          and the requests are that mode's prepare and seal routes only
+ *          and the requests are the real prepare and seal routes only
  *   d      the backup key card shows the key from the Backup_Fallback screen
- *   demo   the countdown ends, the letter opens with that key and reaches Testify
  *   real   the letter link shows the still-sealed state and no letter content
  *
  * Product failures fail the test, so each failing check shows its route,
@@ -24,7 +22,6 @@
  * How to run by hand, against a production build with a database:
  *   WALK=1 DATABASE_URL=<url> RP_ID=localhost APP_ORIGIN=http://localhost:3000 \
  *     npx vitest run src/test/integration/backup-only-walk.test.ts
- * The real mode needs the app started with REAL_SEALING=on.
  */
 import type { Browser, Page } from "playwright-core";
 import {
@@ -65,32 +62,27 @@ const QA_STUB = `(() => {
 type QaState = { creates: number; gets: number; log: string[] };
 
 type Mode = {
-  name: "demo" | "real";
-  route: "/demo/live" | "/seal";
+  route: "/seal";
   prepare: string;
   seal: string;
   otherPrepare: string;
   otherSeal: string;
 };
 
-const MODES: readonly Mode[] = [
-  {
-    name: "demo",
-    route: "/demo/live",
-    prepare: "/api/letters/demo/prepare",
-    seal: "/api/letters/demo/seal",
-    otherPrepare: "/api/letters/prepare",
-    otherSeal: "/api/letters/seal",
-  },
-  {
-    name: "real",
-    route: "/seal",
-    prepare: "/api/letters/prepare",
-    seal: "/api/letters/seal",
-    otherPrepare: "/api/letters/demo/prepare",
-    otherSeal: "/api/letters/demo/seal",
-  },
-];
+const REAL: Mode = {
+  route: "/seal",
+  prepare: "/api/letters/prepare",
+  seal: "/api/letters/seal",
+  otherPrepare: "/api/letters/demo/prepare",
+  otherSeal: "/api/letters/demo/seal",
+};
+
+/** The opening date the walk picks: one year from today, past the three-month minimum. */
+function openingDateOneYearAhead(): string {
+  const date = new Date();
+  date.setUTCFullYear(date.getUTCFullYear() + 1);
+  return date.toISOString().slice(0, 10);
+}
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -155,6 +147,8 @@ async function openSealStep(page: Page, mode: Mode): Promise<void> {
   await page
     .locator("[data-seal-step]")
     .waitFor({ state: "visible", timeout: 10_000 });
+  // The backup-only start stays blocked until an opening date is picked.
+  await page.locator("#real-opens-on").fill(openingDateOneYearAhead());
 }
 
 async function startBackupOnly(page: Page): Promise<void> {
@@ -246,8 +240,8 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
     return browser as Browser;
   }
 
-  for (const mode of MODES) {
-    describe(`${mode.name} (${mode.route})`, () => {
+  for (const mode of [REAL]) {
+    describe(mode.route, () => {
       it(`check a: Backup_Only_Start makes no prompt and no letter request`, async (ctx) => {
         const b = requireWalk(ctx);
         await withPage(b, async (page) => {
@@ -306,7 +300,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
         });
       }, 120_000);
 
-      it(`check c: the second start seals with that mode's routes only and no prompt`, async (ctx) => {
+      it(`check c: the second start seals with the real routes only and no prompt`, async (ctx) => {
         const b = requireWalk(ctx);
         await withPage(b, async (page) => {
           await openSealStep(page, mode);
@@ -369,53 +363,9 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
     });
   }
 
-  it("demo: after the countdown the letter opens with that key and reaches Testify", async (ctx) => {
-    const b = requireWalk(ctx);
-    const mode = MODES[0] as Mode;
-    await withPage(b, async (page) => {
-      await openSealStep(page, mode);
-      await startBackupOnly(page);
-      const key = await fallbackKey(page);
-      await sealWithKey(page);
-      await page
-        .locator('[data-live-countdown="ready"]')
-        .waitFor({ state: "visible", timeout: 90_000 });
-      await page.locator("[data-live-open]").first().click();
-
-      const field = page.locator("#unlock-backup-key");
-      const asked = await field
-        .waitFor({ state: "visible", timeout: 5_000 })
-        .then(() => true)
-        .catch(() => false);
-      if (asked) {
-        await field.fill(key);
-        await page
-          .getByRole("button", { name: LIVE_COPY.backupSubmit, exact: true })
-          .first()
-          .click();
-      }
-      const testify = page
-        .locator('[data-live-stepper] [data-step="testify"]')
-        .first();
-      const reached = await testify
-        .waitFor({ state: "visible", timeout: 30_000 })
-        .then(() => true)
-        .catch(() => false);
-      const message = describeCheck(
-        mode,
-        "demo",
-        "letter opens with the backup key and reaches Testify",
-        `key field shown ${asked}, Testify reached ${reached}`,
-        reached,
-      );
-      console.log(message);
-      expect(reached, message).toBe(true);
-    });
-  }, 240_000);
-
   it("real: the letter link shows the still-sealed state and no letter content", async (ctx) => {
     const b = requireWalk(ctx);
-    const mode = MODES[1] as Mode;
+    const mode = REAL;
     await withPage(b, async (page) => {
       await openSealStep(page, mode);
       await startBackupOnly(page);

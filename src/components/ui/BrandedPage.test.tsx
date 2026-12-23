@@ -56,19 +56,6 @@ describe("BrandedPage structure", () => {
     expect(html).not.toContain('href="/demo');
   });
 
-  it("replaces the /seal link, and keeps the home link, when a page gives its own", () => {
-    const own = renderToStaticMarkup(
-      createElement(BrandedPage, {
-        heading: HEADING,
-        body: BODY,
-        link: { href: "/demo/live", label: UI_COPY.notFound.liveLink },
-      }),
-    );
-    expect(own).toContain(`href="/demo/live">${UI_COPY.notFound.liveLink}<`);
-    expect(own).not.toContain('href="/seal"');
-    expect(own).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
-  });
-
   it("renders the Top_Bar with the wordmark and the Calm control", () => {
     expect(html).toContain("data-topbar");
     expect(html).toContain("data-wordmark");
@@ -145,7 +132,6 @@ describe("BrandedPage copy", () => {
     expect(UI_COPY.notFound.body).toBe(
       "This link does not match a letter. Check the link and try again.",
     );
-    expect(UI_COPY.notFound.liveLink).toBe("Seal a demo letter");
   });
 });
 

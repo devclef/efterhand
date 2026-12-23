@@ -1,11 +1,10 @@
 /**
- * Helpers for the Live_Walk (spec 12, Q1 and Q2). Most are pure. The browser and
+ * Helpers for the browser walks (spec 12, Q1 and Q2). Most are pure. The browser and
  * container helpers at the end of this file start headless Chromium with a virtual
  * passkey, and a throwaway Postgres container for the real walk. They run only when
- * a walk test calls them. The walk replay in `live-walk.test.ts` uses the pure
- * helpers to name Step_Shots, list the expected set, report missing shots, count
- * Motion_Controls, look for placeholder figures in the final reveal, and record
- * each step's result.
+ * a walk test calls them. The pure helpers name Step_Shots, list the expected
+ * set, report missing shots, count Motion_Controls, look for placeholder figures
+ * in the final reveal, and record each step's result.
  */
 
 import { execFile } from "node:child_process";
@@ -41,7 +40,7 @@ export const WALK_STEP_NAMES = [
 
 export type WalkStepName = (typeof WALK_STEP_NAMES)[number];
 
-/** The app the Live_Walk and the Press_Test drive: a local production build. */
+/** The app the browser walks drive: a local production build. */
 export const WALK_BASE_URL = "http://localhost:3000";
 
 /** The two widths every Step_Shot is taken at (Q2.1). */
@@ -642,7 +641,7 @@ export function defectsFromChecks(
 }
 
 /* ---------------------------------------------------------------------------
- * Per-run checks used by live-walk.test.ts (Q1, Q2).
+ * Per-run checks (Q1, Q2).
  * ------------------------------------------------------------------------- */
 
 /**
@@ -730,9 +729,8 @@ export function checkOwnNumberRowsBlank(
 export type SettleState = { last: string; since: number };
 
 /**
- * One poll of the stable-wait condition (see `waitForStable` in
- * live-walk.test.ts). `state` is the Stage name and the count of finite running
- * animations. The screen is settled once that state has not changed for
+ * One poll of the stable-wait condition for a walk. `state` is the Stage name
+ * and the count of finite running animations. The screen is settled once that state has not changed for
  * `settleMs`. A change restarts the clock and is never settled on the same poll.
  */
 export function advanceSettle(
@@ -781,7 +779,7 @@ export function shotsMissingFromRecord(
 }
 
 /* ---------------------------------------------------------------------------
- * Passkey prompt counting and the Q1.2 fail rules (live-walk.test.ts).
+ * Passkey prompt counting and the Q1.2 fail rules.
  * ------------------------------------------------------------------------- */
 
 /**

@@ -1,22 +1,15 @@
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { SealPage } from "@/components/live/SealPage";
 import { Unavailable } from "@/components/live/Unavailable";
-import { BrandedPage } from "@/components/ui/BrandedPage";
 import { UI_COPY } from "@/components/ui/copy";
-import { realSealingOn } from "@/lib/feature-flags";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata(UI_COPY.pageMeta.seal, "/seal");
 
 /**
- * The Real_Seal_Page at `/seal`. A server component.
- * While REAL_SEALING is not exactly "on" it renders the branded not-found
- * screen in place of the sealing flow, with the live demo
- * link in place of the default link back to this same page. The sealing flow
- * code below stays intact for when real sealing is switched on. Otherwise it
- * renders the Seal_Page in `real` mode. It reads
- * RP_ID and APP_ORIGIN at request time. When RP_ID is empty it shows the
- * Unavailable state with no seal control.
+ * The Real_Seal_Page at `/seal`, the only way to seal a letter. A server
+ * component. It reads RP_ID and APP_ORIGIN at request time. When RP_ID is empty
+ * it shows the Unavailable state with no seal control.
  *
  * The page sits on the plain Scene shell with no Demo chip: a Real_Letter is
  * not a demo.
@@ -26,16 +19,6 @@ export const metadata = pageMetadata(UI_COPY.pageMeta.seal, "/seal");
 export const dynamic = "force-dynamic";
 
 export default function RealSealPage() {
-  if (!realSealingOn()) {
-    return (
-      <BrandedPage
-        heading={UI_COPY.notFound.heading}
-        body={UI_COPY.notFound.body}
-        link={{ href: "/demo/live", label: UI_COPY.notFound.liveLink }}
-      />
-    );
-  }
-
   const rpId = (process.env.RP_ID ?? "").trim();
   const appOrigin = (process.env.APP_ORIGIN ?? "").trim().replace(/\/+$/, "");
 

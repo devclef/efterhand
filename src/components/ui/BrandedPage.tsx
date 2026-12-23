@@ -26,14 +26,9 @@ export type BrandedPageProps = {
   body: string;
   /** An optional control below the copy, for example the error page's retry button. */
   action?: ReactNode;
-  /** The link shown before the home link. Defaults to /seal; /seal passes its own while it is not served. */
-  link?: { href: string; label: string };
 };
 
-/** The default link: the sealing flow. */
-const SEAL_LINK = { href: "/seal", label: UI_COPY.branded.sealLink };
-
-export function BrandedPage({ heading, body, action, link = SEAL_LINK }: BrandedPageProps) {
+export function BrandedPage({ heading, body, action }: BrandedPageProps) {
   return (
     <SceneShell variant="plain" demo={false}>
       <SoilStrip />
@@ -42,8 +37,8 @@ export function BrandedPage({ heading, body, action, link = SEAL_LINK }: Branded
         <p className={styles.body}>{body}</p>
         {action === undefined ? null : <div className={styles.action}>{action}</div>}
         <p className={styles.next}>
-          <Link href={link.href} className={styles.link}>
-            {link.label}
+          <Link href="/seal" className={styles.link}>
+            {UI_COPY.branded.sealLink}
           </Link>
         </p>
         <p className={styles.next}>

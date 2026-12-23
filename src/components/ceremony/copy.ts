@@ -191,9 +191,7 @@ export const CEREMONY_COPY = {
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */
   stepTrackPhone: "Step {n} of {total} · {label}",
 
-  /** The Accent link to /demo/live, shown only while Demo_2_On is true. */
-  closeLink: "Seal your own. It opens 30 seconds after you seal it.",
-  /** The smaller note under the link. */
+  /** The note at the end of the letter. */
   closeNote:
     "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
 } as const;

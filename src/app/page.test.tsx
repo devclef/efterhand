@@ -10,9 +10,6 @@ import { BRAND_COPY } from "@/components/brand/copy";
 import { LANDING_COPY } from "@/components/landing/copy";
 import { COVEN_LINKS } from "@/components/landing/CovenStrip";
 
-// page.tsx imports feature-flags.ts, which imports `server-only`.
-vi.mock("server-only", () => ({}));
-
 /**
  * Markup tests for the landing hero. Renders with
  * `renderToStaticMarkup` and `createElement`, no DOM library and no JSX.
@@ -49,9 +46,8 @@ function countOf(haystack: string, needle: string): number {
 
 describe("landing page hero markup (B1)", () => {
   beforeEach(() => {
-    // Keep Demo_2_On off so the only call to action is the primary one.
-    vi.stubEnv("RP_ID", "");
-    vi.stubEnv("REAL_SEALING", "on");
+    vi.stubEnv("RP_ID", "localhost");
+    vi.stubEnv("REAL_SEALING", "");
   });
 
   afterEach(() => {
@@ -82,9 +78,9 @@ describe("landing page hero markup (B1)", () => {
     expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
   });
 
-  it("links to no persona letter", () => {
+  it("links to no demo page", () => {
     const html = render();
-    expect(html).not.toContain("/demo/personas/");
+    expect(html).not.toContain('href="/demo');
   });
 
   it("renders no Ghost Envelope and no ghost-envelope marker", () => {
@@ -327,34 +323,18 @@ describe("landing A4 integration in globals.css", () => {
   });
 });
 
-describe("landing page Accent button follows REAL_SEALING", () => {
-  beforeEach(() => {
-    vi.stubEnv("RP_ID", "");
-  });
-
+describe("landing page Accent button does not depend on the settings", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  // One module, one import: REAL_SEALING is read per call, so the same Home
-  // function is rendered twice with the env changed in between.
-  it("links the one Accent button to /seal with REAL_SEALING=on, and shows none with off", () => {
-    vi.stubEnv("REAL_SEALING", "on");
-    const on = renderPage();
-    const link = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(on);
+  it.each(["", "off", "on"])("links it to /seal with REAL_SEALING=%j", (value) => {
+    vi.stubEnv("REAL_SEALING", value);
+    const html = renderPage();
+    const link = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
     expect(link?.[0]).toContain('data-cta="primary"');
     expect(textOf(link?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
-    expect(countOf(on, 'href="/seal"')).toBe(1);
-
-    vi.stubEnv("REAL_SEALING", "off");
-    const off = renderPage();
-    expect(off).not.toContain('data-cta="primary"');
-    expect(off).not.toContain('href="/seal"');
-    expect(textOf(off)).not.toContain(LANDING_COPY.primaryCta);
-  });
-
-  it("no longer renders the quiet real seal link the Accent button replaced", () => {
-    vi.stubEnv("REAL_SEALING", "on");
-    expect(renderPage()).not.toContain("data-real-seal");
+    expect(countOf(html, 'href="/seal"')).toBe(1);
+    expect(html).not.toContain("data-real-seal");
   });
 });

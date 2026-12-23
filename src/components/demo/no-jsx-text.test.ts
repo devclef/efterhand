@@ -5,7 +5,7 @@
 // straight into the markup (the literals rule). A stray literal is how
 // untracked, unreviewed copy slips onto a page that tone.md and neutrality.md
 // govern, so this test reads the SOURCE of every `.tsx` file under
-// `src/components/demo` and `src/app/demo` and fails if any JSX child text node
+// `src/components/demo` and `src/app/seal` and fails if any JSX child text node
 // contains letters. It is a source scan, not a runtime check, so it catches the
 // literal even on a branch the other tests never render.
 //
@@ -30,12 +30,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "..", "..");
 
 // The directories whose `.tsx` files render demo/ceremony markup. The ceremony
-// flow renders on `/demo/live`, so its literals fall under the same
+// flow renders on `/l/[id]`, so its literals fall under the same
 // Guards the no-literals rule. `tsxFilesIn` is flat; the ceremony tree nests a `desk/`
 // subdirectory, so it is walked recursively by `tsxFilesUnder` below.
 const scannedDirs = [
   resolve(srcRoot, "components", "demo"),
-  resolve(srcRoot, "app", "demo"),
+  resolve(srcRoot, "app", "seal"),
   resolve(srcRoot, "components", "live"),
   // The pages of the letter route (`/l/[id]`) are scanned
   // with the same rule.
@@ -73,7 +73,7 @@ function tsxFilesUnder(dir: string): string[] {
 
 const ceremonyFiles = tsxFilesUnder(ceremonyDir);
 
-// The app routes nest (`demo/live`, `l/[id]`), so they are walked
+// The app routes nest (`seal`, `l/[id]`), so they are walked
 // recursively. The component folders are flat and walk the same way.
 const scannedFiles = [...scannedDirs.flatMap(tsxFilesUnder), ...ceremonyFiles];
 

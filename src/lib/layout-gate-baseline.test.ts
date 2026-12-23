@@ -24,7 +24,6 @@ const LAYOUT_CHECK_PATH = resolve(REPO_ROOT, "tools/qa/layout-check.mjs");
 /** Files that hold walk expectations or baseline rows and must not hold a sample value. */
 const SAMPLE_FREE_FILES = [
   "tools/qa/layout-gate-baseline.json",
-  "src/test/integration/live-walk.test.ts",
   "src/test/integration/live-walk-helpers.ts",
   "src/test/integration/live-walk-helpers.test.ts",
 ];
