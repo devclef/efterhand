@@ -62,7 +62,7 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { unlock: {} }, ...handlers }),
 }));
 
 // --- the mocked motion context ----------------------------------------------
@@ -531,7 +531,7 @@ describe("CeremonyRoot controls prop", () => {
 
 // --- host mode -----------------------------------------------------
 //
-// `controls="host"` is the embedded Live_Reveal. The page holds the one motion
+// `controls="host"` is the Opening_Flow. The page holds the one motion
 // control, so the region renders no Calm and no Skip, even while a sequence
 // runs. The default Stage announcement stays as in region mode; the persona
 // step lines never appear. The sound control lives in the Top_Bar only.

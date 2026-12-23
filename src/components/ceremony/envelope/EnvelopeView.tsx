@@ -27,9 +27,8 @@
 //     render stays deterministic (Property 21: no Date.now in ceremony render).
 //
 // R3.6 / R3.7: the envelope's size, folds and markup never read the letter. Its
-// only per-letter inputs are the persona list fields (two dates and the demo
-// flag). With no persona it shows no dates and the
-// Envelope draws the same fixed seal, so the spec 03 renders are unchanged.
+// only per-letter inputs are the persona list fields (two dates). With no
+// persona it shows no dates and the Envelope draws the same fixed seal, so the spec 03 renders are unchanged.
 //
 // R15.1: every user-facing string comes from a copy module (REVEAL_COPY here,
 // and StillSealed's own strings also come from reveal/copy.ts). This component
@@ -91,7 +90,7 @@ export type EnvelopeViewProps = {
    * on the persona page", R10.13). When `held` is true the Stage renders only
    * its statement or StillSealed panel in the content column and
    * draws NO in-column envelope frame, so the column stays clear of the Soil
-   * strip and the Ghost body (R6.15, R5.19). Defaults to false (the `/demo` and
+   * strip and the Ghost body (R6.15, R5.19). Defaults to false (the
    * `/l/[id]` column, which draws the envelope inline).
    */
   held?: boolean;
@@ -146,7 +145,7 @@ export function EnvelopeView({
   frameWidth = "min(84vw, 26rem)",
 }: EnvelopeViewProps): ReactElement {
   // On the persona page the Ghost holds the Envelope, so the column draws no
-  // envelope frame; elsewhere (the /demo and /l/[id] column) it draws inline.
+  // envelope frame; elsewhere (the /l/[id] column) it draws inline.
   const frame = (state: EnvelopeState) =>
     held ? null : (
       <EnvelopeFrame state={state} persona={persona} width={frameWidth} />

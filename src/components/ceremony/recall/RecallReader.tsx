@@ -20,23 +20,26 @@ import { WaxDisc } from "@/components/live/desk/WaxDisc";
 import { formatCalendarDate, formatLetterDate } from "@/components/ui/letter-date";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { CEREMONY_COPY } from "../copy";
-import { TestifyContext, type TestifyContextProps } from "../intro/TestifyContext";
 import introStyles from "../intro/intro.module.css";
 import styles from "./RecallReader.module.css";
 
 /** One question with the answer written for it. Display only. */
 export type TestimonyEntry = { question: string; answer: string };
 
-type PersonaTestify = Extract<TestifyContextProps, { kind: "persona" }>;
+/** What the block above the card names: who wrote the letter and when it opens. */
+export type ReadingTestifyProps = {
+  /** The writer's display name, for the "A letter from" line. */
+  personaName: string;
+  /** UTC instant the letter opens. */
+  opensAt: string;
+};
 
 /**
- * The persona Testify_Context for the reading walk (spec 11 P1.6). It has the
- * same lines as TestifyContext, the notice, "A letter from", the two dates and
- * the seal line, but no Memory_Line: the reader answers nothing on this walk.
- * It is written here, not in TestifyContext, so the recall walk keeps its
- * Memory_Line unchanged.
+ * The context block for the reading walk (spec 11 P1.6): "A letter from", the
+ * opening date and the seal line. It has no Memory_Line, because the reader
+ * answers nothing on this walk.
  */
-function ReadingTestify({ testify }: { testify: PersonaTestify }) {
+function ReadingTestify({ testify }: { testify: ReadingTestifyProps }) {
   const opensText = CEREMONY_COPY.envelopeOpens.replace(
     "{date}",
     formatLetterDate(testify.opensAt, { kind: "utc" }),
@@ -67,8 +70,8 @@ export type RecallReaderProps = {
   onReadDone: () => void;
   /** The persona's written-as-of date (`YYYY-MM-DD`), for the counter. */
   writtenAsOf?: string;
-  /** The Testify_Context above the card. The Memory_Line is always off here. */
-  testify?: TestifyContextProps;
+  /** The context block above the card. */
+  testify?: ReadingTestifyProps;
 };
 
 export function RecallReader({
@@ -94,11 +97,7 @@ export function RecallReader({
 
   return (
     <>
-      {testify === undefined ? null : testify.kind === "persona" ? (
-        <ReadingTestify testify={testify} />
-      ) : (
-        <TestifyContext {...testify} />
-      )}
+      {testify === undefined ? null : <ReadingTestify testify={testify} />}
       <section className={`${paper.paper} ${styles.reader}`} data-paper="" data-recall-reader="">
         <p className={styles.counter} data-fit="counter">
           {counter}

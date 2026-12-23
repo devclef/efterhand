@@ -49,14 +49,14 @@
  *
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`, statically or
  * otherwise. Crypto is reached only through the dynamic `import()` inside
- * `useOpeningFlow`, so the demo route never pulls crypto into a static import
+ * `useOpeningFlow`, so the letter page never pulls crypto into a static import
  * graph. The import-boundary test enforces this.
  *
  * Every string comes from the copy modules (R15.1); this component holds no
  * inline user-facing literal.
  */
 
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { SoundSlotContext } from "@/components/ceremony/scene/SoundSlotContext";
 import { CeremonyRoot } from "@/components/ceremony/CeremonyRoot";
 import { MotionProvider } from "@/components/ceremony/motion";
@@ -66,7 +66,6 @@ import {
   type EnvelopeViewVariant,
 } from "@/components/ceremony/envelope/EnvelopeView";
 import { useSealBreak, type SealController } from "@/components/ceremony/seal/useSealBreak";
-import { DemoChipReportContext } from "@/components/ceremony/scene/DemoChipContext";
 import { browserTimeZone } from "@/components/ui/letter-date";
 import { useOpeningFlow } from "./useOpeningFlow";
 import { LIVE_COPY } from "@/components/live/copy";
@@ -121,13 +120,6 @@ export type OpeningFlowProps = {
    * the key field. The reader still submits it by hand (R21.6).
    */
   initialBackupKey?: string;
-  /**
-   * Set when the flow sits inside the live stepper (spec 09, D5). The flow then
-   * drops its own Demo label, because the stepper card shows it, and reports
-   * each phase change so the stepper can move to Testify or Receipts. It is the
-   * only embedding hook; the flow's states and requests are unchanged.
-   */
-  embedded?: { onPhase: (tag: FlowState["tag"]) => void };
 };
 
 /**
@@ -147,7 +139,6 @@ export function OpeningFlow({
   letterId,
   port,
   initialBackupKey,
-  embedded,
 }: OpeningFlowProps) {
   const flow = useOpeningFlow(letterId, { port });
   const { state, retry } = flow;
@@ -158,25 +149,6 @@ export function OpeningFlow({
     reportSoundSlot();
   }, [reportSoundSlot]);
   const KeyStep = useKeyStep(state.tag === "awaiting_key");
-  // An embedded flow is the Live_Reveal inside the stepper (spec X2).
-  const isEmbedded = embedded !== undefined;
-
-  // A live demo letter turns the Top_Bar's Demo chip on once its header says so
-  // (spec 15, A3). An embedded flow never reports: the stepper card shows the
-  // demo label. A real letter never reports, so its page shows no chip.
-  const reportDemoChip = useContext(DemoChipReportContext);
-  const showsDemoChip = flow.live.demo && !isEmbedded;
-  useEffect(() => {
-    if (showsDemoChip) reportDemoChip?.(true);
-  }, [showsDemoChip, reportDemoChip]);
-
-  // Reports each phase to the embedding stepper. The latest callback is read
-  // through a ref, so the effect runs only when the phase changes.
-  const onPhaseRef = useRef(embedded?.onPhase);
-  onPhaseRef.current = embedded?.onPhase;
-  useEffect(() => {
-    onPhaseRef.current?.(state.tag);
-  }, [state.tag]);
 
   // The Seal_Break controller (task 5). Called once here, in reveal stage 1, and
   // passed to Reveal's SealBreak. Its ADVANCE and SHOW_ALL go through the flow.
@@ -207,13 +179,12 @@ export function OpeningFlow({
         <CeremonyRoot
           state={state}
           personaName={LIVE_COPY.regionLabel}
-          className={isEmbedded ? `${styles.flow} ${styles.flowLive}` : styles.flow}
+          className={styles.flow}
           controls="host"
         >
-          {/* The three-step track of `/l/{id}` (spec 15, R10.1). It is drawn for
-              a live letter that is not embedded in the stepper, which has its
-              own track. The still-sealed state draws none (R10.2). */}
-          {!isEmbedded && letterTrackStep(state.tag) !== null ? (
+          {/* The three-step track of `/l/{id}` (spec 15, R10.1). The
+              still-sealed state draws none (R10.2). */}
+          {letterTrackStep(state.tag) !== null ? (
             <StepTrack
               steps={REVEAL_COPY.letterTrackSteps}
               current={letterTrackStep(state.tag)}
@@ -358,8 +329,6 @@ function selectView(
       );
 
     case "reveal":
-      // The close (design.md "Close"): the live note for a demo letter, nothing
-      // for a real one. Reveal shows it only once the figures have settled.
       return (
         <Reveal
           opened={state.opened}
@@ -369,7 +338,6 @@ function selectView(
           onAdvance={flow.advance}
           onShowAll={flow.showAll}
           seal={seal}
-          close={{ kind: live.demo ? "live" : "real" }}
         />
       );
 

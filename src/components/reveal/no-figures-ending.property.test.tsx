@@ -1,7 +1,6 @@
 // Feature: 11-any-letter, Property 11: A reveal with no figures ends on the letter
 //
-// For any letter kind (persona text-only, Live_Letter, Real_Letter) with no
-// official figure, and any local view: stageFor returns `close` at stages 2 and 3,
+// For any letter with no official figure, and any local view: stageFor returns `close` at stages 2 and 3,
 // and the stage list has no `figures` Stage, so the letter comes before the close.
 // The rendered Reveal holds no "then and now" heading, no Receipt_Card, no
 // Number_Line, no figures heading and no "See the receipts" or "See the numbers"
@@ -27,7 +26,7 @@ import type { FlowState, Opened } from "./opening-machine";
 import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
-import { Reveal, type RevealProps } from "./Reveal";
+import { Reveal } from "./Reveal";
 import { REVEAL_COPY } from "./copy";
 
 const { useFiguresSpy } = vi.hoisted(() => ({ useFiguresSpy: vi.fn() }));
@@ -42,10 +41,6 @@ vi.mock("./figures-api", async (importOriginal) => {
     },
   };
 });
-
-type Kind = "live" | "real";
-
-const KINDS: readonly Kind[] = ["live", "real"];
 
 const OPENED: Opened = {
   letterId: "letter-no-figures-property",
@@ -85,14 +80,9 @@ const localViewArb: fc.Arbitrary<LocalView> = fc.record({
   figures: fc.constantFrom<LocalView["figures"]>("running", "settled"),
 });
 
-const kindArb = fc.constantFrom<Kind>(...KINDS);
 const stageArb = fc.constantFrom<2 | 3>(2, 3);
 
-function kindProps(kind: Kind): Partial<RevealProps> {
-  return { close: { kind } };
-}
-
-function renderReveal(kind: Kind, stage: 2 | 3): string {
+function renderReveal(stage: 2 | 3): string {
   return renderToStaticMarkup(
     createElement(
       MotionProvider,
@@ -114,7 +104,6 @@ function renderReveal(kind: Kind, stage: 2 | 3): string {
               onAdvance: () => {},
               onShowAll: () => {},
               phone: false,
-              ...kindProps(kind),
             }),
           ),
         ),
@@ -159,13 +148,13 @@ describe("Property 11: a reveal with no figures ends on the letter (spec 11 L5)"
     );
   });
 
-  it("renders no figures markup and makes no figures request for every kind and stage", async () => {
+  it("renders no figures markup and makes no figures request at every stage", async () => {
     useFiguresSpy.mockClear();
     await fc.assert(
-      fc.property(kindArb, stageArb, (kind, stage) => {
-        const html = renderReveal(kind, stage);
+      fc.property(stageArb, (stage) => {
+        const html = renderReveal(stage);
         for (const marker of FIGURES_MARKERS) {
-          expect(html, `${kind} stage ${stage}: ${marker}`).not.toContain(
+          expect(html, `stage ${stage}: ${marker}`).not.toContain(
             marker,
           );
         }

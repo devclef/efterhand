@@ -212,6 +212,12 @@ describe("WriteForm write step receipt control (spec 11, W6)", () => {
         onBackupCardChange: () => {},
         onCreatePress: () => {},
         onConfirmPress: () => {},
+        realDate: {
+          value: "2027-06-01",
+          min: "2027-01-01",
+          timeZoneFallback: false,
+          onChange: () => {},
+        },
         section: "write",
         onNext: () => {},
       }),

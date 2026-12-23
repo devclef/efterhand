@@ -57,7 +57,7 @@ function sentencesOf(text: string): string[] {
 
 // Feature: 16-remember-first, Property 12: Press the seal shows each sentence once
 describe("Seal step text (spec 16, Property 12)", () => {
-  it("shows the warning once, Revenant demo once, and no sentence twice", async () => {
+  it("shows the warning once, the passkey's name once, and no sentence twice", async () => {
     await fc.assert(
       fc.property(
         tagArb,
@@ -94,7 +94,7 @@ describe("Seal step text (spec 16, Property 12)", () => {
           const text = visibleText(html);
 
           expect(countOf(text, LIVE_COPY.warning)).toBe(1);
-          expect(countOf(text, "Revenant demo")).toBe(1);
+          expect(countOf(text, "named for this letter's opening date")).toBe(1);
 
           const sentences = sentencesOf(text);
           expect(new Set(sentences).size).toBe(sentences.length);

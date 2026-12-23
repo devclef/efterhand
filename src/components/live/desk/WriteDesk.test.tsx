@@ -57,13 +57,6 @@ describe("WriteDesk markup (spec 14, W1 and W2)", () => {
     );
   });
 
-  it("shows the eyebrow as a paragraph, not a heading (W2.2)", () => {
-    const html = render();
-    expect(html).toMatch(
-      new RegExp(`<p class="[^"]*eyebrow[^"]*">${LIVE_COPY.liveHeading}</p>`),
-    );
-  });
-
   it('lists the five Occasion pills in order, with "A blank page" pressed first', () => {
     const html = render();
     const pills = [

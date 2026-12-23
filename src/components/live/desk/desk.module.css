@@ -9,17 +9,6 @@
   max-width: 620px;
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: #bdb4dc;
-}
-
 .heading {
   margin: 0;
   font-family: var(--font-sans);

@@ -2,7 +2,6 @@
 
 import { useId, useMemo } from "react";
 
-import { DemoLabel } from "@/components/demo/DemoLabel";
 import paper from "@/components/ui/paper.module.css";
 import { encodeQr, qrPath } from "@/lib/cards";
 
@@ -28,8 +27,6 @@ export interface BackupKeyCardProps {
   appOrigin: string;
   /** The printed key from formatBackupKey: 27 characters with hyphens. */
   keyText: string;
-  /** Show the Demo label on the card. Defaults to true. */
-  showDemoLabel?: boolean;
 }
 
 /**
@@ -44,7 +41,6 @@ export function BackupKeyCard({
   letterId,
   appOrigin,
   keyText,
-  showDemoLabel = true,
 }: BackupKeyCardProps) {
   const headingId = useId();
   const linkText = letterLinkText(appOrigin, letterId);
@@ -61,7 +57,6 @@ export function BackupKeyCard({
       data-surface="paper"
       data-paper=""
     >
-      {showDemoLabel ? <DemoLabel /> : null}
       <h2 id={headingId} className={styles.cardTitle}>
         {LIVE_COPY.backupCardTitle}
       </h2>

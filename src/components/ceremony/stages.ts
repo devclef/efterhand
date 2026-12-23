@@ -72,7 +72,7 @@ export function stageIsAfterRecall(stage: Stage): boolean {
  *   once it has finished or Skip has finished it.
  * - `sealing`: a Seal_Break is in progress (stage 1 only).
  * - `figures`: the stage 3 figures fade-up; `"settled"` is the final state
- *   and the Close mounts from it.
+ *   and the close Stage follows from it.
  */
 export type LocalView = {
   emergence: "running" | "done";
@@ -121,7 +121,7 @@ export function stageFor(state: FlowState, local: LocalView): Stage {
 
     case "reveal": {
       // A letter with no figures has no figures stage: stages 2 and 3 both
-      // resolve to `close`, the letter and the Close (spec 10 C8.6).
+      // resolve to `close`, the letter and the close (spec 10 C8.6).
       switch (state.stage) {
         case 1:
           return local.sealing ? "seal" : "marks";

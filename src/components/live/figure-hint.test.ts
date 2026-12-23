@@ -8,7 +8,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { PickableSeries } from "./catalogue-list";
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { pickerHint } from "./figure-hint";
 import { FigurePicker } from "./FigurePicker";
 import { MAX_FIGURES } from "./constants";
@@ -91,16 +91,16 @@ describe("Property 5: the picker never states a zero limit", () => {
         const max = figureLimit(count);
 
         if (max === 1) {
-          expect(html).toContain(LIVE_COPY.figuresHintOne);
+          expect(html).toContain(REAL_COPY.figuresHintRealOne);
           expect(html).not.toContain("between 1 and");
         } else if (max === 0) {
           expect(html).toContain(LIVE_COPY.figuresNoneAvailable);
-          expect(html).not.toContain(LIVE_COPY.figuresHintOne);
+          expect(html).not.toContain(REAL_COPY.figuresHintRealOne);
           expect(html).not.toContain("between 1 and");
           expect(html).not.toContain("no more than");
         } else {
           expect(html).toContain(
-            LIVE_COPY.figuresHint.replace("{max}", String(max)),
+            REAL_COPY.figuresHintReal.replace("{max}", String(max)),
           );
         }
       }),
@@ -112,7 +112,7 @@ describe("Property 5: the picker never states a zero limit", () => {
       const html = renderPicker(count);
       const max = Math.min(MAX_FIGURES, count);
       if (max >= 2) {
-        expect(html).toContain(`up to ${max}.`);
+        expect(html).toContain(`up to ${max} figures`);
       }
     }
   });

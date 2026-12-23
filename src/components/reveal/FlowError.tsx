@@ -16,10 +16,10 @@ import styles from "./reveal.module.css";
  * is shown").
  *
  * The kinds map one to one onto a copy string:
- *   letterNotFound     -> the live link matches no letter (404).
+ *   letterNotFound     -> the link matches no letter (404).
  *   unreachable        -> network, 5xx or malformed response.
  *   verificationFailed -> the sealed hash did not match.
- *   wrongKey           -> the demo key did not open the letter.
+ *   wrongKey           -> the key did not open the letter.
  *   tampered           -> the decrypted contents did not match their seal.
  *   unsupportedFormat  -> a `format_version` this build can't read.
  *   invalidPayload     -> the letter opened but its contents are malformed.

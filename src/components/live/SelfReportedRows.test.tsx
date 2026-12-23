@@ -9,7 +9,6 @@ import { SelfReportedRows, type SelfReportedRowsProps } from "./SelfReportedRows
 import { INITIAL_TOUCHED, markAttempted, markTouched } from "./touched";
 import {
   INITIAL_WRITE_DRAFT,
-  initialWriteDraft,
   type SelfReportedRow,
 } from "./write-draft";
 
@@ -160,7 +159,7 @@ describe("SelfReportedRows blank and partly filled rows (spec 08 later-tasks, R2
     LIVE_COPY.selfReportedMissing.replace("{fields}", text);
 
   it("starts with no row, so a new letter shows no number", () => {
-    const draft = initialWriteDraft("real");
+    const draft = INITIAL_WRITE_DRAFT;
     expect(draft.selfReported).toEqual([]);
     expect(INITIAL_WRITE_DRAFT.selfReported).toEqual([]);
     expect(rowsOf(render({ rows: draft.selfReported }))).toHaveLength(0);

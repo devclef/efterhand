@@ -7,8 +7,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
-
 import { BackupKeyCard, backupKeyFragmentUrl } from "./BackupKeyCard";
 import { LIVE_COPY } from "./copy";
 import { letterLinkText } from "./keepsake-files";
@@ -37,9 +35,8 @@ describe("backupKeyFragmentUrl", () => {
 });
 
 describe("BackupKeyCard — static markup", () => {
-  it("renders the Demo label, the card title and the card's plain statements", () => {
+  it("renders the card title and the card's plain statements", () => {
     const html = renderCard();
-    expect(html).toContain(DEMO_COPY.demoLabel);
     expect(html).toContain(LIVE_COPY.backupCardTitle);
     expect(html).toContain(LIVE_COPY.backupCardWhat);
     expect(html).toContain(LIVE_COPY.backupCardKeep);
@@ -79,27 +76,8 @@ describe("BackupKeyCard — static markup", () => {
   });
 });
 
-describe("BackupKeyCard — showDemoLabel", () => {
-  it("omits the Demo label and its marker when showDemoLabel is false", () => {
-    const html = renderToStaticMarkup(
-      createElement(BackupKeyCard, {
-        letterId: LETTER_ID,
-        appOrigin: APP_ORIGIN,
-        keyText: KEY,
-        showDemoLabel: false,
-      }),
-    );
-    expect(html).not.toContain("data-demo-label");
-    expect(html).not.toContain(DEMO_COPY.demoLabel);
-    expect(html).toContain(LIVE_COPY.backupCardTitle);
-    expect(html).toContain("data-live-backup-card");
-  });
-});
-
 describe("BackupKeyCard — paper surface", () => {
-  // The card takes no mode prop: passkey, backup-only and Simulated_Mode
-  // letters all render this same component. Each variant below is checked
-  // with the props that mode passes.
+  // Passkey and backup-only letters render this same component.
   // CSS modules hash class names in tests (`_paper_<hash>`), so match the
   // local name inside the class attribute.
   const PAPER_CLASS = /class="[^"]*_paper_[^"]*"/;
@@ -107,40 +85,8 @@ describe("BackupKeyCard — paper surface", () => {
     return html.match(/<section[^>]*data-live-backup-card[^>]*>/)?.[0] ?? "";
   }
 
-  it("the root carries the paper class and data-surface on a passkey render", () => {
+  it("the root carries the paper class and data-surface", () => {
     const tag = rootTag(renderCard());
-    expect(tag).toMatch(PAPER_CLASS);
-    expect(tag).toContain('data-surface="paper"');
-    expect(tag).toContain('data-paper=""');
-  });
-
-  it("the root carries the paper class and data-surface on a backup-only render", () => {
-    const tag = rootTag(
-      renderToStaticMarkup(
-        createElement(BackupKeyCard, {
-          letterId: LETTER_ID,
-          appOrigin: APP_ORIGIN,
-          keyText: KEY,
-          showDemoLabel: false,
-        }),
-      ),
-    );
-    expect(tag).toMatch(PAPER_CLASS);
-    expect(tag).toContain('data-surface="paper"');
-    expect(tag).toContain('data-paper=""');
-  });
-
-  it("the root carries the paper class and data-surface on a Simulated_Mode render", () => {
-    const tag = rootTag(
-      renderToStaticMarkup(
-        createElement(BackupKeyCard, {
-          letterId: LETTER_ID,
-          appOrigin: APP_ORIGIN,
-          keyText: KEY,
-          showDemoLabel: true,
-        }),
-      ),
-    );
     expect(tag).toMatch(PAPER_CLASS);
     expect(tag).toContain('data-surface="paper"');
     expect(tag).toContain('data-paper=""');

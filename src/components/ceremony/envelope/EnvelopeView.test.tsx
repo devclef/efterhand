@@ -44,7 +44,6 @@ const PERSONA: EnvelopePersona = {
   // A past opening instant, so StillSealed's static (seeded) frame is at zero
   // and shows the "Try again" control deterministically.
   opens_at: "2024-11-05T00:00:00.000Z",
-  demo: true,
 };
 
 const render = (props: EnvelopeViewProps): string =>

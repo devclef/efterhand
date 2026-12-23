@@ -57,7 +57,7 @@
   gap: 0.75rem;
 }
 
-/* Shared shape for both calls to action. Both are at least 44 px tall. */
+/* The shape of the call to action. It is at least 44 px tall. */
 .cta {
   display: inline-flex;
   align-items: center;
@@ -74,13 +74,6 @@
 .accent {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-/* The secondary call to action: outlined, in --text on --bg, not Accent. */
-.outlined {
-  background: transparent;
-  border: 2px solid var(--text);
-  color: var(--text);
 }
 
 .cta:focus-visible {
@@ -141,8 +134,8 @@
   z-index: 1;
 }
 
-/* Short phones (360 x 640): the envelope is narrower and the calls to action
-   are 44 px tall, so both calls to action end inside the first viewport (PH1). */
+/* Short phones (360 x 640): the envelope is narrower and the call to action
+   is 44 px tall, so it ends inside the first viewport (PH1). */
 @media (max-width: 599.98px) and (max-height: 700px) {
   .sealFrame {
     width: min(100%, 200px);
@@ -235,10 +228,8 @@
   }
 }
 
-/* At 900 px and wider the hero drops its top padding, so the two calls to
-   action (the second wraps under the first when the live demo is on) end above
-   the Soil strip. At 1280 x 800 the secondary button then ends at y 580, and the
-   strip starts at y 592 (the seal-your-own text sat on the strip before). */
+/* At 900 px and wider the hero drops its top padding, so the call to action
+   ends above the Soil strip. */
 @media (min-width: 900px) {
   .hero {
     padding-top: 0;

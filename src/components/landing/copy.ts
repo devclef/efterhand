@@ -1,6 +1,6 @@
 // Feature: 09-demo-polish (landing hero, B1 and B2)
 //
-// User-facing strings for the landing hero's calls to action. Copied from
+// User-facing strings for the landing hero's call to action. Copied from
 // design.md "Copy" (landing/copy.ts rows). The hero's own eyebrow, tagline and
 // sentence come from Brand_Copy, not from this module.
 //
@@ -10,11 +10,8 @@
 import { BRAND_COPY } from "@/components/brand/copy";
 
 export const LANDING_COPY = {
-  /** The primary call to action, to /seal, shown while REAL_SEALING is on. */
+  /** The primary call to action, to /seal. */
   primaryCta: "Seal a real letter",
-
-  /** The outlined call to action to the live demo, shown while Demo_2_On. */
-  secondaryCta: "Seal your own. It opens 30 seconds after you seal it.",
 } as const;
 
 export type LandingCopy = typeof LANDING_COPY;

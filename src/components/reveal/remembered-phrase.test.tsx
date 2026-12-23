@@ -67,9 +67,6 @@ const RECORD: RecallRecordV2 = {
   answers: [{ question_id: "q-first", kind: "text", value: "The first answer." }],
 };
 
-const LIVE_CLOSE = { kind: "live" as const };
-const REAL_CLOSE = { kind: "real" as const };
-
 function renderReveal(extra: Partial<RevealProps>): string {
   return renderToStaticMarkup(
     createElement(
@@ -91,7 +88,6 @@ function renderReveal(extra: Partial<RevealProps>): string {
               stage: 1,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: REAL_CLOSE,
               phone: false,
               ...extra,
             } as RevealProps),
@@ -136,22 +132,14 @@ describe("the Remembered_Phrase copy (spec 16, task 2)", () => {
 });
 
 describe("the reader's side on the reveal stages (spec 16, task 2)", () => {
-  it("shows the Remembered_Phrase and no 'Your answer' on a live letter at every stage", () => {
+  it("shows the Remembered_Phrase and no 'Your answer' at every stage", () => {
     useFiguresSpy.mockClear();
     for (const stage of [1, 2, 3] as const) {
-      const html = renderReveal({ stage, close: LIVE_CLOSE });
+      const html = renderReveal({ stage });
       expect(html, `stage ${stage}`).not.toContain(REVEAL_COPY.answerSpokenPrefix);
       expect(html, `stage ${stage}`).not.toContain("Your answer");
     }
-    const stage1 = renderReveal({ stage: 1, close: LIVE_CLOSE });
+    const stage1 = renderReveal({ stage: 1 });
     expect(stage1).toContain(REVEAL_COPY.stage1Title);
   });
-
-  it("shows no 'Your answer' on a real letter at every stage", () => {
-    for (const stage of [1, 2, 3] as const) {
-      const html = renderReveal({ stage });
-      expect(html, `stage ${stage}`).not.toContain("Your answer");
-    }
-  });
-
 });

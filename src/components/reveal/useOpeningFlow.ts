@@ -84,10 +84,8 @@ export type OpeningFlowOptions = {
   port?: AuthenticatorPort;
 };
 
-/** What the letter route said about the letter, and its key-step controls. */
+/** What the key step needs from the flow. */
 export type LiveFlow = {
-  /** True when the letter is a demo letter (the route sent `demo: true`). */
-  demo: boolean;
   /** The key-step controls. */
   unlock: UnlockControls;
 };
@@ -115,7 +113,7 @@ export type OpeningFlow = {
   advance: () => void;
   /** Reveal pacing: show every stage at once. */
   showAll: () => void;
-  /** The demo flag and the key-step controls. */
+  /** The key-step controls. */
   live: LiveFlow;
 };
 
@@ -132,9 +130,7 @@ export function useOpeningFlow(
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
   const port = options.port;
 
-  // `demo` comes from the letter route;
   // `cryptoReady` turns the key controls on once the barrel has loaded.
-  const [demo, setDemo] = useState(false);
   const [cryptoReady, setCryptoReady] = useState(false);
   // Memory-only refs (R7.10): the released secret, the passkey header bytes,
   // the loaded barrel and the one factor for the next unlock. None is in state.
@@ -199,9 +195,6 @@ export function useOpeningFlow(
     }
     void (async () => {
       const result = await getLetter(letterId);
-      if ("demo" in result && result.demo === true) {
-        if (mounted.current) setDemo(true);
-      }
       switch (result.outcome) {
         case "sealed":
           safeDispatch({ type: "LETTER_SEALED", opensAt: result.opensAt });
@@ -434,7 +427,6 @@ export function useOpeningFlow(
   );
 
   const live: LiveFlow = {
-    demo,
     unlock: { ready: cryptoReady, passkey: passkeyUnlock, backup: backupUnlock },
   };
 

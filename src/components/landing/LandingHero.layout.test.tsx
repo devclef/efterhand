@@ -40,9 +40,7 @@ function phoneBlock(): string {
 
 describe("LandingHero copy from BRAND_COPY", () => {
   it("renders the exact hero sentence inside the sentence block", () => {
-    const html = renderToStaticMarkup(
-      <LandingHero demo2On={false} realSealing />,
-    );
+    const html = renderToStaticMarkup(<LandingHero />);
     const sentence = html.match(
       /<p [^>]*data-block="sentence"[^>]*>([^<]*)<\/p>/,
     );

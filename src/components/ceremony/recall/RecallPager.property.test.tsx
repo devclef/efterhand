@@ -14,7 +14,6 @@ import {
   submitAction,
 } from "./recall-pager";
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { DEMO_COPY } from "@/components/demo/copy";
 import {
   reduce,
   type FlowState,
@@ -297,8 +296,8 @@ describe("Property 23: the new strings are exact and clear of scoring words (exa
     }
   });
 
-  it("keeps the reveal and demo copy free of scoring words (R24.6, R24.7)", () => {
-    for (const text of [...Object.values(REVEAL_COPY), ...Object.values(DEMO_COPY)]) {
+  it("keeps the reveal copy free of scoring words (R24.6, R24.7)", () => {
+    for (const text of Object.values(REVEAL_COPY)) {
       if (typeof text !== "string") continue;
       expect(SCORING_ALWAYS.test(text), `"${text}" scoring word`).toBe(false);
       expect(SCORING_SCENE.test(text), `"${text}" scene scoring word`).toBe(false);

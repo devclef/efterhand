@@ -1,6 +1,6 @@
 // Feature: 14-write-desk, Property 1: The Step_Track marks one current step
 //
-// For any step of /demo/live, the Step_Track has six items in order, exactly
+// For any step of /seal, the Step_Track has three items in order, exactly
 // one of them is current, the items before it are done and the items after it
 // are todo. The track also gives exactly one aria-current="step" in markup.
 // Validates spec 14 S1.1, S1.3, S1.5 and Q2.5.
@@ -18,10 +18,10 @@ import {
   LIVE_STEP_NAMES,
   stepIndex,
   stepTrackStates,
-  type LiveStep,
+  type StepperStep,
 } from "./live-steps";
 
-const stepArb: fc.Arbitrary<LiveStep> = fc.constantFrom(...LIVE_STEPS);
+const stepArb: fc.Arbitrary<StepperStep> = fc.constantFrom(...LIVE_STEPS);
 
 // Feature: 14-write-desk, Property 1: The Step_Track marks one current step
 describe("Property 1: the Step_Track marks one current step", () => {
@@ -53,7 +53,7 @@ describe("Property 1: the Step_Track marks one current step", () => {
     await fc.assert(
       fc.property(stepArb, (step) => {
         const index = stepIndex(step);
-        const states = stepTrackStates(index);
+        const states = stepTrackStates(index, LIVE_STEPS.length);
 
         states.forEach((state, position) => {
           if (position < index) expect(state).toBe("done");
@@ -64,7 +64,7 @@ describe("Property 1: the Step_Track marks one current step", () => {
     );
   });
 
-  it('renders six items in order, with one aria-current="step"', async () => {
+  it('renders three items in order, with one aria-current="step"', async () => {
     await fc.assert(
       fc.property(stepArb, (step) => {
         const html = renderToStaticMarkup(

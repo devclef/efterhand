@@ -59,9 +59,8 @@ describe("Property 13: validateWrite matches the write rules", () => {
         metricIdsArb,
         fc.boolean(),
         questionsArb,
-        fc.constantFrom("demo" as const, "real" as const),
-        (text, metricIds, warningTicked, questions, mode) => {
-          const problems = validateWrite({ text, metricIds, warningTicked, questions, mode });
+        (text, metricIds, warningTicked, questions) => {
+          const problems = validateWrite({ text, metricIds, warningTicked, questions });
 
           const codePoints = [...text].length;
           const blank = text.trim().length === 0;
@@ -93,24 +92,21 @@ describe("Property 13: validateWrite matches the write rules", () => {
     );
   });
 
-  it("reports nothing_to_testify with zero figures and no question, in both modes", () => {
-    for (const mode of ["demo", "real"] as const) {
-      expect(
-        validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: [], mode }),
-      ).toEqual(["nothing_to_testify"]);
-      expect(
-        validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: ["  "], mode }),
-      ).toEqual(["nothing_to_testify"]);
-      expect(
-        validateWrite({
-          text: "A letter.",
-          metricIds: [],
-          warningTicked: true,
-          questions: ["What did you expect?"],
-          mode,
-        }),
-      ).toEqual([]);
-    }
+  it("reports nothing_to_testify with zero figures and no question", () => {
+    expect(
+      validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: [] }),
+    ).toEqual(["nothing_to_testify"]);
+    expect(
+      validateWrite({ text: "A letter.", metricIds: [], warningTicked: true, questions: ["  "] }),
+    ).toEqual(["nothing_to_testify"]);
+    expect(
+      validateWrite({
+        text: "A letter.",
+        metricIds: [],
+        warningTicked: true,
+        questions: ["What did you expect?"],
+      }),
+    ).toEqual([]);
   });
 
   it("accepts a letter of exactly 5000 code points and rejects 5001", () => {

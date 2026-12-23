@@ -87,14 +87,6 @@ describe("the Write desk container and row (W1)", () => {
 });
 
 describe("the Write step header (W2)", () => {
-  it("sets the eyebrow to 12 px weight 600, .16em tracking, capitals, #bdb4dc", () => {
-    expect(valuesOf(css, ".eyebrow", "font-size")).toContain("12px");
-    expect(valuesOf(css, ".eyebrow", "font-weight")).toContain("600");
-    expect(valuesOf(css, ".eyebrow", "letter-spacing")).toContain("0.16em");
-    expect(valuesOf(css, ".eyebrow", "text-transform")).toContain("uppercase");
-    expect(valuesOf(css, ".eyebrow", "color")).toContain("#bdb4dc");
-  });
-
   it("sets the h1 to Inter 56 px, weight 900, -0.03em, 1.02 line height, #ffffff", () => {
     expect(valuesOf(css, ".heading", "font-size")).toContain("56px");
     expect(valuesOf(css, ".heading", "font-weight")).toContain("900");

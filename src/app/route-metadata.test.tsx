@@ -6,12 +6,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Metadata } from "next";
 
-// The /seal page imports the feature flags, which import `server-only`. The
-// metadata is plain data, so the test only needs that import to load.
+// The letter page imports server-only modules. The metadata is plain data, so
+// the test only needs those imports to load.
 vi.mock("server-only", () => ({}));
 
 import { size as ogSize } from "./opengraph-image";
-import { metadata as liveMetadata } from "./demo/live/page";
 import { metadata as sealMetadata } from "./seal/page";
 import { metadata as howMetadata } from "./how-it-is-sealed/page";
 import { generateMetadata as letterMetadata } from "./l/[id]/page";
@@ -28,7 +27,6 @@ function titleOf(meta: Metadata): string {
 describe("route titles", () => {
   it("gives each non-not-found route its own unique title", async () => {
     const titles = [
-      titleOf(liveMetadata),
       titleOf(sealMetadata),
       titleOf(howMetadata),
       titleOf(await letterMetadata({ params: Promise.resolve({ id: "x" }) })),
@@ -36,7 +34,6 @@ describe("route titles", () => {
 
     expect(new Set(titles).size).toBe(titles.length);
     expect(titles).toEqual([
-      "Seal a demo letter",
       "Seal a letter",
       "How a letter is sealed",
       "Your letter",

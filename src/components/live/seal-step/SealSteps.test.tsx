@@ -25,7 +25,7 @@ describe("SealSteps", () => {
     );
     expect(html).toMatch(/data-seal-step-state="done"/);
     expect(html).toMatch(/data-seal-step-state="current"/);
-    expect(html).toContain(PRESS_COPY.stepPasskeyMade.replace(/"/g, "&quot;"));
+    expect(html).toContain(REAL_COPY.stepPasskeyMade.replace(/'/g, "&#x27;"));
     expect(html).not.toContain(PRESS_COPY.stepTwoHint);
   });
 
@@ -45,19 +45,11 @@ describe("SealSteps", () => {
   });
 });
 
-describe("SealSteps real input (spec 19)", () => {
-  it("renders the REAL_COPY first-press hint when real is set", () => {
-    const html = renderToStaticMarkup(
-      <SealSteps tag="write" backupChoice="card" real />,
-    );
-    expect(html).toContain(REAL_COPY.stepOneHint.replace(/'/g, "&#x27;"));
-    expect(html).not.toContain(PRESS_COPY.stepOneHint.replace(/"/g, "&quot;"));
-  });
-
-  it("renders the demo hint when real is omitted", () => {
+describe("SealSteps first press hint (spec 19)", () => {
+  it("says the passkey is named for the opening date", () => {
     const html = renderToStaticMarkup(
       <SealSteps tag="write" backupChoice="card" />,
     );
-    expect(html).toContain(PRESS_COPY.stepOneHint.replace(/"/g, "&quot;"));
+    expect(html).toContain(REAL_COPY.stepOneHint.replace(/'/g, "&#x27;"));
   });
 });

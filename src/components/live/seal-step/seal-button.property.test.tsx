@@ -12,7 +12,7 @@ import * as fc from "fast-check";
 
 import { SealButton } from "./SealButton";
 import { sealButtonLabel } from "./seal-button";
-import { pressStatusLine, type PressStatusTag } from "./press-status";
+import type { PressStatusTag } from "./press-status";
 import { PRESS_COPY } from "../press/copy";
 
 const RUNS = { numRuns: 200 };
@@ -107,56 +107,17 @@ describe("Property 3: the Seal_Button is a native button with aria-disabled and 
   });
 });
 
-// Property 3, simulated flag (spec 20, Part B, Requirements 1.9, 11.7). The
-// Seal_Button label follows the Seal_State and the Simulated_Mode flag. A false
-// flag gives the passkey label, and a true flag gives the simulated label only
-// in write and creating.
 // Feature: 20-easier-sealing-and-receipts, Property 3: The Seal_Button and the wax agree, and the label follows the Seal_State
-describe("Property 3: the Seal_Button label follows the Seal_State and the simulated flag", () => {
-  it("gives the passkey label with simulated false and no flag, and the simulated label in write and creating when true", async () => {
+describe("Property 3: the Seal_Button label follows the Seal_State", () => {
+  it("makes the passkey in write and creating, and sets the seal after that", async () => {
     await fc.assert(
-      fc.property(fc.constantFrom(...TAGS), fc.boolean(), (tag, simulated) => {
-        const label = sealButtonLabel(tag, simulated);
-        expect(label.length).toBeGreaterThan(0);
-        if (simulated && (tag === "write" || tag === "creating")) {
-          expect(label).toBe(PRESS_COPY.sealButtonCreateSimulated);
-        } else if (tag === "write" || tag === "creating") {
-          expect(label).toBe(PRESS_COPY.sealButtonCreate);
-        } else {
-          expect(label).toBe(PRESS_COPY.sealButtonSet);
-        }
-        if (!simulated) {
-          expect(label).toBe(sealButtonLabel(tag));
-        }
+      fc.property(fc.constantFrom(...TAGS), (tag) => {
+        expect(sealButtonLabel(tag)).toBe(
+          tag === "write" || tag === "creating"
+            ? PRESS_COPY.sealButtonCreate
+            : PRESS_COPY.sealButtonSet,
+        );
       }),
-      RUNS,
-    );
-  });
-
-  it("keeps the Seal_Button label in created, confirming, preparing and sealing with simulated true", async () => {
-    await fc.assert(
-      fc.property(
-        fc.constantFrom<PressStatusTag>("created", "confirming", "preparing", "sealing"),
-        (tag) => {
-          expect(sealButtonLabel(tag, true)).toBe(PRESS_COPY.sealButtonSet);
-        },
-      ),
-      RUNS,
-    );
-  });
-
-  it("gives the same Press_Status_Line with simulated false as with no flag", async () => {
-    await fc.assert(
-      fc.property(
-        fc.constantFrom(...TAGS),
-        fc.constantFrom<"card" | "skip" | null>("card", "skip", null),
-        fc.constantFrom<"full" | "reduced" | "calm">("full", "reduced", "calm"),
-        (tag, backupChoice, motion) => {
-          expect(
-            pressStatusLine({ tag, backupChoice, motion, simulated: false }),
-          ).toEqual(pressStatusLine({ tag, backupChoice, motion }));
-        },
-      ),
       RUNS,
     );
   });

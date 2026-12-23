@@ -5,7 +5,7 @@ import { browserTimeZone } from "@/components/ui/letter-date";
 import { formatSheetDate, localCalendarDay } from "./sheet-date";
 
 /**
- * The sealing day the Write step uses on /demo/live (spec 14, W4.2, W12.2): the
+ * The day the Letter_Sheet shows (spec 14, W4.2, W12.2): the
  * visitor's local calendar day, and the sheet date text for it.
  *
  * Before the first effect runs (on the server and on the first client render)

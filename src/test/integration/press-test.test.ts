@@ -1,8 +1,7 @@
 /**
  * Press_Test (spec 16, Requirements 1.11, 1.12 and 17.2). Skipped unless WALK=1.
  *
- * Runs against a local production build, like the Live_Walk, in headless
- * Chromium. On the Write desk of /demo/live it types a letter and answers
+ * Runs against a local production build in headless Chromium. On the Write desk of /seal it types a letter and answers
  * questions, then presses each control in PRESS_TARGETS with a real mouse
  * hold (down, 600 ms, up) and checks that scrollY is the same at pointer
  * down and pointer up. It then folds the letter: by mouse hold at both sizes
@@ -10,7 +9,7 @@
  * After each fold it checks that "Press the seal" is the current step within
  * 2,000 ms.
  *
- * Unlike the Live_Walk, a product failure fails this test. The rules are in
+ * A product failure fails this test. The rules are in
  * `press-test-helpers.ts`. Every failing check is printed and then asserted.
  *
  * How to run by hand:
@@ -456,7 +455,7 @@ async function runPressTest(run: PressRun): Promise<PressCheck[]> {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
 
-    await page.goto(`${WALK_BASE_URL}/demo/live`);
+    await page.goto(`${WALK_BASE_URL}/seal`);
     await page
       .locator('[data-live-step="write"]')
       .waitFor({ state: "visible", timeout: 30_000 });

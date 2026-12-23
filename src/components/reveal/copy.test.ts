@@ -8,8 +8,7 @@ import { REVEAL_COPY } from "./copy";
  * tone.md and neutrality.md constraints the opening flow must satisfy. No DOM
  * library: these are plain string assertions.
  *
- * The checks mirror the demo copy test (src/components/demo/copy.test.ts) so
- * both copy modules are held to the same bar:
+ * The checks:
  *
  *   - no exclamation mark anywhere.
  *   - no sentence over 25 words; none of tone.md's clichés/puns and none

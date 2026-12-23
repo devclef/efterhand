@@ -5,11 +5,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { realLetterSealApi, realSealApi, REAL_PREPARE_PATH, REAL_SEAL_PATH, PREPARE_PATH, SEAL_PATH } from "./api";
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
 import { shortUnit } from "./desk/figure-row-text";
-import { DEMO_COPY } from "@/components/demo/copy";
 import { figuresResponseFrom } from "@/components/reveal/figures-stub";
 import { displayFigureValue } from "@/components/reveal/display-figure";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
@@ -50,7 +48,7 @@ vi.mock("./prf-hint", async (importOriginal) => ({
 // page behaves as before: no response yet, and the real stepper on Write.
 const pageStub = vi.hoisted(() => ({
   figures: null as import("@/components/reveal/figures-api").FiguresState | null,
-  step: null as null | import("./stepper/live-steps").LiveStep,
+  step: null as null | import("./stepper/live-steps").StepperStep,
 }));
 
 vi.mock("@/components/reveal/figures-api", async (importOriginal) => ({
@@ -72,99 +70,35 @@ vi.mock("./stepper/LiveStepper", async (importOriginal) => {
         next: () => {},
         back: () => {},
         canGoBack: false,
-        advanceTo: () => {},
-        host: null,
-      } as import("./stepper/LiveStepper").StepView);
+      });
     },
   };
 });
 
-import { SealPage, sealApiFor } from "./SealPage";
+import { SealPage } from "./SealPage";
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
-describe("sealApiFor (the API each mode posts to)", () => {
-  it("uses the Live_Letter routes in demo mode, the default", () => {
-    expect(sealApiFor("demo")).toBe(realSealApi);
-  });
-
-  it("uses the Real_Letter routes in real mode", () => {
-    expect(sealApiFor("real")).toBe(realLetterSealApi);
-  });
-
-  it("an injected api wins over the mode", () => {
-    const injected = { prepare: vi.fn(), seal: vi.fn() };
-    expect(sealApiFor("real", injected)).toBe(injected);
-    expect(sealApiFor("demo", injected)).toBe(injected);
-  });
-
-  it("real mode posts to /api/letters/prepare and /api/letters/seal, never to a demo route", async () => {
-    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 404 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await realLetterSealApi.prepare();
-    await realLetterSealApi.seal({
-      letterId: "L",
-      envelope: {},
-      envelopeHash: "h",
-    });
-
-    const urls = fetchMock.mock.calls.map((call) => call[0]);
-    expect(urls).toEqual([REAL_PREPARE_PATH, REAL_SEAL_PATH]);
-    expect(urls.some((url) => String(url).includes("/demo/"))).toBe(false);
-    expect(REAL_PREPARE_PATH).not.toBe(PREPARE_PATH);
-  });
-});
-
-describe("SealPage in real mode", () => {
-  it("puts the demo Write step's occasion control inside the data-seal-mode=demo root", () => {
-    // /demo/live renders SealPage with no mode (demo by default). The root div
-    // opens before its children, so the occasion control follows that marker.
-    const demo = renderToStaticMarkup(
+describe("SealPage on first load", () => {
+  it("puts the Write step's occasion control inside the data-seal-mode root", () => {
+    const html = renderToStaticMarkup(
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
       }),
     );
-    const root = demo.indexOf('data-seal-mode="demo"');
+    // The QA walks read this marker, so it stays on the page root.
+    const root = html.indexOf('data-seal-mode="real"');
     expect(root).toBeGreaterThanOrEqual(0);
-    const occasions = demo.search(/<fieldset class="[^"]*occasions[^"]*"/);
+    const occasions = html.search(/<fieldset class="[^"]*occasions[^"]*"/);
     expect(occasions).toBeGreaterThan(root);
     // The Write step is the desk (spec 14, W1): its root carries data-write-desk.
-    expect(demo).toContain('data-write-desk=""');
+    expect(html).toContain('data-write-desk=""');
   });
 
-  it("defaults to demo mode when no mode is given", () => {
+  it("holds no validation message, including the date (spec 09, A4.4)", () => {
     const html = renderToStaticMarkup(
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
-      }),
-    );
-    expect(html).toContain('data-seal-mode="demo"');
-  });
-
-  it("holds no validation message on first load in demo mode (spec 09, A4.4)", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
-      }),
-    );
-    expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
-    expect(html).not.toContain(esc(LIVE_COPY.nothingToTestify));
-    expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
-  });
-
-  it("holds no validation message on first load in real mode, including the date (spec 09, A4.4)", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
-        mode: "real",
       }),
     );
     expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
@@ -184,8 +118,7 @@ function esc(text: string): string {
     .replace(/'/g, "&#x27;");
 }
 
-describe("the Sealing_Flow step order (same in both modes)", () => {
-  // The flow is one reducer shared by both modes; mode changes only the API.
+describe("the Sealing_Flow step order", () => {
   // The happy path goes Write, creating (passkey 1), created, confirming
   // (passkey 2), preparing, sealing, sealed. The figures and PRF_Check come
   // before the passkey on the Write step and are not reducer states.
@@ -224,42 +157,10 @@ describe("the Sealing_Flow step order (same in both modes)", () => {
   });
 });
 
-describe("SealPage in demo mode (/demo/live)", () => {
-  it("holds no page heading on the Write step; the desk's own h1 holds the heading", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
-      }),
-    );
-    expect(LIVE_COPY.liveHeading).toBe("Seal your own letter");
-    // The eyebrow carries the step's name as plain text, not as a heading (W2.2).
-    expect(html).toMatch(/<p class="[^"]*eyebrow[^"]*">Seal your own letter<\/p>/);
-    expect(html).toMatch(
-      /<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Write to the you who opens this\.<\/h1>/,
-    );
-    expect(html.split("<h1").length - 1).toBe(1);
-  });
-
-  it("does not show the demo heading in real mode", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "revenant.devclef.se",
-        appOrigin: "https://revenant.devclef.se",
-        mode: "real",
-      }),
-    );
-    // The Real_Mode desk has no demo heading: the eyebrow is left out there.
-    expect(html).not.toContain("Seal your own letter");
-  });
-});
-
-describe("SealPage has exactly one h1 per demo step", () => {
+describe("SealPage has exactly one h1 per step", () => {
   const base = {
     rpId: "revenant.devclef.se",
     appOrigin: "https://revenant.devclef.se",
-    mode: "demo" as const,
   };
 
   afterEach(() => {
@@ -280,34 +181,6 @@ describe("SealPage has exactly one h1 per demo step", () => {
         ),
       );
       expect(html.split("<h1").length - 1, step).toBe(1);
-      if (step === "seal") {
-        expect(html, step).not.toContain("Seal your own letter");
-      }
-    }
-  });
-
-  it("holds one focusable page h1 on Wait, and no h2 before the step content (issue #710, A5)", () => {
-    pageStub.step = "wait";
-    const html = renderToStaticMarkup(createElement(SealPage, base));
-    expect(html).toMatch(
-      /<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Seal your own letter<\/h1>/,
-    );
-    expect(html.split("<h1").length - 1).toBe(1);
-    // The step name is not drawn as a heading: no h2 comes before the content.
-    const h1At = html.indexOf("<h1");
-    const h2At = html.indexOf("<h2");
-    expect(h2At === -1 || h2At > h1At).toBe(true);
-  });
-
-  it("holds one h1 and no h2 before the content on Testify, break and Receipts", () => {
-    for (const step of ["testify", "break", "receipts"] as const) {
-      pageStub.step = step;
-      const html = renderToStaticMarkup(createElement(SealPage, base));
-      expect(html, step).toMatch(/<h1[^>]*>Seal your own letter<\/h1>/);
-      expect(html.split("<h1").length - 1, step).toBe(1);
-      const h1At = html.indexOf("<h1");
-      const h2At = html.indexOf("<h2");
-      expect(h2At === -1 || h2At > h1At, step).toBe(true);
     }
   });
 });
@@ -327,7 +200,6 @@ describe("SealPage passes each figure's value and source into the picker", () =>
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
       }),
     );
 
@@ -362,7 +234,6 @@ describe("SealPage passes each figure's value and source into the picker", () =>
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
       }),
     );
 
@@ -370,20 +241,11 @@ describe("SealPage passes each figure's value and source into the picker", () =>
   });
 });
 
-describe("SealPage rehearsal line (spec 11, L4.1, L4.3)", () => {
+describe("SealPage Write step wording (spec 11, L4.3)", () => {
   const base = { rpId: "revenant.devclef.se", appOrigin: "https://revenant.devclef.se" };
 
-  it("shows the rehearsal line once on the Write step, under the Fold_Button (spec 14, W13.4)", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, { ...base, rehearsal: true }));
-    expect(html.split('data-live-rehearsal=""').length - 1).toBe(1);
-    expect(html.indexOf(LIVE_COPY.rehearsalLine)).toBeGreaterThan(
-      html.indexOf("data-fold-button"),
-    );
-    expect(html).toContain('data-live-step="write"');
-  });
-
   it("carries no retired starter phrase or time word on the Write step", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, { ...base, rehearsal: true }));
+    const html = renderToStaticMarkup(createElement(SealPage, base));
     // Placeholder text is display text in the author's voice, not a question
     // or a line of the letter (spec 14, Decisions), so it is left out of this
     // scan. The rest of the Write step still has to pass.
@@ -391,8 +253,8 @@ describe("SealPage rehearsal line (spec 11, L4.1, L4.3)", () => {
     // The default Occasion question "What is on my mind right now?" is the one
     // place "right now" may appear on the Write step. Spec 15 Requirement 8.2
     // allows it, and nothing else on the Write step may use it. Only that exact
-    // question text inside a textarea is removed before the scan. The rehearsal
-    // line, the intro and the sign-off are still scanned for "right now".
+    // question text inside a textarea is removed before the scan. The
+    // intro and the sign-off are still scanned for "right now".
     const questionText = new RegExp(
       `(<textarea[^>]*>)${DEFAULT_QUESTION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(</textarea>)`,
       "g",
@@ -423,34 +285,6 @@ describe("SealPage rehearsal line (spec 11, L4.1, L4.3)", () => {
       expect(text).not.toMatch(/\btoday\b/);
     }
   });
-
-  it("puts no Demo label above the letter field, from the Write desk's start", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, { ...base, rehearsal: true }));
-    const paperAt = html.indexOf('data-write-desk=""');
-    const fieldAt = html.indexOf('id="live-letter"');
-    expect(paperAt).toBeGreaterThan(-1);
-    expect(fieldAt).toBeGreaterThan(paperAt);
-    const above = html.slice(paperAt, fieldAt);
-    expect(above).not.toContain(`>${DEMO_COPY.demoLabel}</span>`);
-    expect(above).toContain(DESK_COPY.startFrom);
-  });
-
-  it("omits the sealed-in-the-browser sentence from the Write step", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, { ...base, rehearsal: true }));
-    expect(html).not.toContain(LIVE_COPY.intro);
-  });
-
-  it("shows no rehearsal line without the prop, the default", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, base));
-    expect(html).not.toContain("data-live-rehearsal");
-    expect(html).not.toContain(LIVE_COPY.rehearsalLine);
-  });
-
-  it("shows no rehearsal line on the real /seal page", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, { ...base, mode: "real" }));
-    expect(html).toContain('data-live-step="write"');
-    expect(html).not.toContain(LIVE_COPY.rehearsalLine);
-  });
 });
 
 describe("SealPage backup-only seal (spec 06, Part A)", () => {
@@ -460,21 +294,6 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
     pageStub.step = null;
   });
 
-  it("each mode's backup-only seal posts only to that mode's routes", async () => {
-    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 404 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    for (const mode of ["demo", "real"] as const) {
-      fetchMock.mockClear();
-      const api = sealApiFor(mode);
-      await api.prepare();
-      await api.seal({ letterId: "L", envelope: {}, envelopeHash: "h" });
-      const urls = fetchMock.mock.calls.map((call) => String(call[0]));
-      const expected = mode === "demo" ? [PREPARE_PATH, SEAL_PATH] : [REAL_PREPARE_PATH, REAL_SEAL_PATH];
-      expect(urls, mode).toEqual(expected);
-    }
-  });
-
   it("the write step offers Backup_Only_Start on the Seal step", () => {
     pageStub.step = "seal";
     flowStub.state = { tag: "write" };
@@ -482,13 +301,12 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
       }),
     );
     expect(html).toContain("data-backup-only-start");
   });
 
-  it("the demo fallback_key screen has exactly one h1, from either origin", () => {
+  it("the fallback_key screen has exactly one h1, from either origin", () => {
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     for (const origin of ["seal_step", "cannot_lock"] as const) {
       pageStub.step = origin === "seal_step" ? "seal" : null;
@@ -497,8 +315,7 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
         createElement(SealPage, {
           rpId: "revenant.devclef.se",
           appOrigin: "https://revenant.devclef.se",
-          mode: "demo",
-        }),
+          }),
       );
       expect(html.split("<h1").length - 1, origin).toBe(1);
     }
@@ -516,7 +333,7 @@ describe("SealPage shows the Seal_Button only on the Press the seal step (spec 2
     envelopeHash: "a".repeat(64),
   };
 
-  function render(state: SealState, step: null | import("./stepper/live-steps").LiveStep = "seal"): string {
+  function render(state: SealState, step: null | import("./stepper/live-steps").StepperStep = "seal"): string {
     flowStub.state = state;
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     pageStub.step = step;
@@ -524,7 +341,6 @@ describe("SealPage shows the Seal_Button only on the Press the seal step (spec 2
       createElement(SealPage, {
         rpId: "revenant.devclef.se",
         appOrigin: "https://revenant.devclef.se",
-        mode: "demo",
       }),
     );
   }

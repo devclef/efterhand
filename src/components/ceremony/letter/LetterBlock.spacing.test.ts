@@ -43,9 +43,6 @@ function clampPx(expr: string, viewportPx: number): number {
 const letterBlock = stripComments(
   readFileSync(resolve(here, "LetterBlock.module.css"), "utf8"),
 );
-const close = stripComments(
-  readFileSync(resolve(here, "../close/close.module.css"), "utf8"),
-);
 
 describe("LetterBlock paper (C7.3)", () => {
   it("sets the desktop paper padding to clamp(1rem, 3vw, 1.5rem)", () => {
@@ -77,27 +74,6 @@ describe("LetterBlock paper (C7.3)", () => {
   );
 });
 
-describe("Close card (C7.3)", () => {
-  it("keeps the top and bottom padding plus the 1 px border within 48 px", () => {
-    const body = ruleBody(close, ".close");
-    const padding = body.match(/padding:\s*([\d.]+)rem\s+[\d.]+rem;/);
-    const border = body.match(/border:\s*(\d+)px solid/);
-    expect(padding).not.toBeNull();
-    expect(border).not.toBeNull();
-    const emptyPx =
-      2 * parseFloat(padding![1]) * REM_PX + 2 * parseFloat(border![1]);
-    expect(emptyPx).toBeLessThanOrEqual(MAX_EMPTY_PX);
-  });
-});
-
-describe("Close controls next to what they act on (C7.2)", () => {
-  it("sets the Close controls in a column with a 1 rem gap and 44 px targets", () => {
-    expect(ruleBody(close, ".close")).toMatch(/gap:\s*1rem;/);
-    expect(ruleBody(close, ".cta")).toMatch(/min-height:\s*44px;/);
-    expect(ruleBody(close, ".quietLink")).toMatch(/min-height:\s*44px;/);
-  });
-});
-
 describe("Letter controls next to what they act on (C7.2)", () => {
   it("puts the letter caption 1 rem above the paper, within 48 px", () => {
     expect(ruleBody(letterBlock, ".caption")).toMatch(/margin:\s*0 0 1rem;/);
@@ -114,7 +90,6 @@ describe("No Stage renders a card of controls only (C7.3)", () => {
       "../../reveal/Reveal.tsx",
       "../../reveal/SealedLetter.tsx",
       "../../reveal/FiguresThenNow.tsx",
-      "../close/Close.tsx",
       "./LetterBlock.tsx",
       "../figures/FiguresFadeUp.tsx",
     ];

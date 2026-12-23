@@ -117,15 +117,6 @@
   color: var(--text);
 }
 
-/* The Memory_Line is the smallest line of the block, so the first question and
-   its primary control stay in the first viewport at 1280 x 800 (R1). */
-.testifyMemory {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.35;
-  color: var(--text);
-}
-
 .testifyDates {
   margin: 0;
   font-size: 0.9rem;
@@ -145,7 +136,7 @@
   }
 }
 
-/* Below 600 px the Testify_Context is nine short lines above the first question.
+/* Below 600 px the Testify_Context is a few short lines above the first question.
    Their line spacing and gaps are tightened so the question, the field and the
    Next button stay inside the 360 x 640 First_Viewport at scrollY 0 (layout check
    R1). The size stays at the phone size rule; the colours are unchanged. */
@@ -159,19 +150,16 @@
   .testifyNotice,
   .testifyFrom,
   .testifyDates,
-  .testifySeal,
-  .testifyMemory {
+  .testifySeal {
     font-size: 0.9375rem;
     line-height: 1.25;
   }
 }
 
-/* At 430 px and narrower (390 x 844 is the reference phone), the Memory_Line
-   pushes the recall stage down far enough that the page's bottom controls
-   ("Turn off motion", "Turn sound on") land inside the Ghost_Body_Box when the
-   page scrolls to the bottom. The gaps and line spacing are tightened here so
-   the block is shorter. Only margins and line spacing change: no height, no
-   padding and no clip, so the text still reflows with its content. */
+/* At 430 px and narrower (390 x 844 is the reference phone), the gaps and line
+   spacing are tightened again so the block stays short. Only margins and line
+   spacing change: no height, no padding and no clip, so the text still reflows
+   with its content. */
 @media (max-width: 430px) {
   .testify {
     gap: 0;
@@ -181,8 +169,7 @@
   .testifyNotice,
   .testifyFrom,
   .testifyDates,
-  .testifySeal,
-  .testifyMemory {
+  .testifySeal {
     line-height: 1.2;
   }
 }

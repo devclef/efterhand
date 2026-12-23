@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { CATALOGUE } from "@/lib/figures/catalogue";
 
 import { LIVE_COPY, REAL_COPY } from "./copy";
@@ -10,7 +8,7 @@ import { RECALL_SUBJECTS } from "./recall-subjects";
 import type { SealState } from "./seal-machine";
 
 /**
- * The failure screens for the live Seal_Page (spec 06-lock-and-unlock,
+ * The failure screens for the Seal_Page (spec 06-lock-and-unlock,
  * design.md "Seal_Page"; R15.6–R15.8, R19.1). One component renders the three
  * terminal failure tags of the SealState union:
  *
@@ -19,8 +17,8 @@ import type { SealState } from "./seal-machine";
  * - `failed`: one body per SealFailureKind.
  *
  * No screen states or implies the letter was sealed (R15.6–R15.8): none of
- * them carries the sealed title, the countdown, or the go-to-letter copy. Every
- * reader string comes from LIVE_COPY (R19.1); there are no literals here.
+ * them carries the sealed title, the opening date or the go-to-letter copy. Every
+ * reader string comes from the copy file (R19.1); there are no literals here.
  *
  * `onRetry` moves the flow back to the write step (the RETRY event). The
  * `onFallbackStart` starts the backup-key fallback from cannot_lock. Without
@@ -54,27 +52,14 @@ export interface SealFailureProps {
    * is rendered disabled.
    */
   onFallbackStart?: () => void;
-  /**
-   * Real mode (the `/seal` letter). The home page link and the demo-only
-   * passkey wording are left out, and the copy comes from REAL_COPY.
-   */
-  real?: boolean;
-  /**
-   * Simulated_Mode: the passkey-deletion note is left out, since no passkey is
-   * made on the device (spec 20, Requirement 11.8).
-   */
-  simulated?: boolean;
 }
 
-function failedBody(
-  state: Extract<SealState, { tag: "failed" }>,
-  real: boolean,
-): string {
+function failedBody(state: Extract<SealState, { tag: "failed" }>): string {
   switch (state.kind) {
     case "clock":
-      return real ? REAL_COPY.clockBody : LIVE_COPY.clockBody;
+      return REAL_COPY.clockBody;
     case "busy":
-      return real ? REAL_COPY.busyBody : LIVE_COPY.busyBody;
+      return REAL_COPY.busyBody;
     case "missing_then":
       return LIVE_COPY.missingThenBody.replace(
         "{name}",
@@ -95,8 +80,6 @@ export function SealFailure({
   state,
   onRetry,
   onFallbackStart,
-  real = false,
-  simulated = false,
 }: SealFailureProps) {
   if (state.tag === "cannot_lock") {
     return (
@@ -105,10 +88,8 @@ export function SealFailure({
         <p className={styles.intro}>{LIVE_COPY.cannotLockBody}</p>
         <p className={styles.intro}>{LIVE_COPY.cannotLockNext1}</p>
         <p className={styles.intro}>{LIVE_COPY.cannotLockNext2}</p>
-        {state.passkeyCreated && !simulated ? (
-          <p className={styles.intro}>
-            {real ? REAL_COPY.passkeyDeleteNote : LIVE_COPY.passkeyDeleteNote}
-          </p>
+        {state.passkeyCreated ? (
+          <p className={styles.intro}>{REAL_COPY.passkeyDeleteNote}</p>
         ) : null}
         <div className={styles.actions}>
           <button
@@ -120,13 +101,6 @@ export function SealFailure({
             {LIVE_COPY.fallbackButton}
           </button>
         </div>
-        {real ? null : (
-          <p>
-            <Link className={styles.backLink} href="/">
-              {LIVE_COPY.backToHome}
-            </Link>
-          </p>
-        )}
       </div>
     );
   }
@@ -147,7 +121,7 @@ export function SealFailure({
 
   return (
     <div className={styles.panel} data-live-failure={`failed-${state.kind}`}>
-      <p className={styles.intro}>{failedBody(state, real)}</p>
+      <p className={styles.intro}>{failedBody(state)}</p>
       <div className={styles.actions}>
         <button type="button" className={styles.primary} onClick={onRetry}>
           {LIVE_COPY.tryAgain}

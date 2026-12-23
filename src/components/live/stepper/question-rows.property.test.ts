@@ -3,7 +3,7 @@
 //
 // SealPage holds the rows in the stepper's draft and moves between steps with
 // reduceStepper. An oracle folds the same row events with reduceWriteDraft from
-// the mode's starting draft, so the expected rows do not come from the reducer
+// the starting draft, so the expected rows do not come from the reducer
 // under test. After every action, the stepper's question rows and self-reported
 // rows equal the oracle's. The cancelled, failed, cannot_lock and Try again
 // screens are driven through the flow reducer, which must not change either.
@@ -15,7 +15,7 @@ import { SELF_REPORTED_FIELDS } from "../form";
 import { sealReducer, INITIAL_SEAL_STATE } from "../seal-machine";
 import {
   DEFAULT_QUESTION,
-  initialWriteDraft,
+  INITIAL_WRITE_DRAFT,
   reduceWriteDraft,
   type WriteDraft,
   type WriteDraftEvent,
@@ -78,14 +78,13 @@ const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
 
 // Feature: 10-own-questions, Property 5: The Write draft survives every way back
 describe("Property 5: the question rows survive every way back", () => {
-  it("the rows and the self-reported rows match the oracle after every action, for both modes", async () => {
+  it("the rows and the self-reported rows match the oracle after every action", async () => {
     await fc.assert(
       fc.property(
-        fc.constantFrom("demo" as const, "real" as const),
         fc.array(actionArb, { maxLength: 40 }),
-        (mode, actions) => {
-          let state = initialStepperState("write", mode);
-          let oracle: WriteDraft = initialWriteDraft(mode);
+        (actions) => {
+          let state = initialStepperState("write");
+          let oracle: WriteDraft = INITIAL_WRITE_DRAFT;
 
           for (const action of actions) {
             if (action.type === "DRAFT") {
@@ -100,17 +99,14 @@ describe("Property 5: the question rows survive every way back", () => {
     );
   });
 
-  it("a demo draft and a real draft both start with the DEFAULT_QUESTION row, so neither is blocked", () => {
-    expect(initialStepperState("write", "demo").draft.questions).toEqual([
-      DEFAULT_QUESTION,
-    ]);
-    expect(initialStepperState("write", "real").draft.questions).toEqual([
+  it("the draft starts with the DEFAULT_QUESTION row, so it is not blocked", () => {
+    expect(initialStepperState("write").draft.questions).toEqual([
       DEFAULT_QUESTION,
     ]);
   });
 
   it("keeps the rows through cancelled, failed, cannot_lock and Try again", () => {
-    let state = initialStepperState("write", "demo");
+    let state = initialStepperState("write");
     state = reduceStepper(state, {
       type: "DRAFT",
       event: { type: "QUESTION_CHANGED", index: 0, text: "Kept row" },

@@ -37,6 +37,12 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    realDate: {
+      value: "2027-06-01",
+      min: "2027-01-01",
+      timeZoneFallback: false,
+      onChange: () => {},
+    },
     section: "write",
     onNext: () => {},
     ...overrides,

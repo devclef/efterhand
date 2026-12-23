@@ -139,17 +139,16 @@ function renderAt(
 
 const FUEL_METRIC_IDS = ["us-gasoline-regular", "us-diesel"];
 
-describe("the Remembered_Phrase on a real letter and a live letter (spec 16, task 6)", () => {
+describe("the Remembered_Phrase with and without figures (spec 16, task 6)", () => {
   for (const stage of STAGES) {
-    it(`shows no "Your answer" on a real letter at stage ${stage}`, () => {
+    it(`shows no "Your answer" on a letter with no figures at stage ${stage}`, () => {
       const html = renderAt(stage, {
-        opened: openedNoFigures("letter-real"),
-        close: { kind: "real" },
+        opened: openedNoFigures("letter-words"),
       });
       expect(html, `stage ${stage}`).not.toContain("Your answer");
     });
 
-    it(`shows no "Your answer" on a live letter with figures at stage ${stage}`, () => {
+    it(`shows no "Your answer" on a letter with figures at stage ${stage}`, () => {
       const html = renderAt(stage, {
         opened: openedWithFigures(
           "letter-live",
@@ -157,7 +156,6 @@ describe("the Remembered_Phrase on a real letter and a live letter (spec 16, tas
           OPENS_AT,
           FUEL_METRIC_IDS,
         ),
-        close: { kind: "live" },
       });
       expect(html, `stage ${stage}`).not.toContain("Your answer");
     });
@@ -171,7 +169,6 @@ describe("the Remembered_Phrase on a real letter and a live letter (spec 16, tas
         OPENS_AT,
         FUEL_METRIC_IDS,
       ),
-      close: { kind: "live" },
     });
     expect(html).toContain(REVEAL_COPY.yourAnswer);
   });

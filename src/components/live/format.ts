@@ -49,24 +49,3 @@ export function formatLocalDateTime(iso: string): string {
   const zone = letterZoneFor("live", iso, browserTimeZone());
   return `${formatLetterDate(iso, zone)}, ${formatLocalTime(iso)}`;
 }
-
-function plural(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? "" : "s"}`;
-}
-
-/**
- * Formats a number of seconds as plain words, for example "1 minute 5
- * seconds". Fractions are dropped and negative values read as zero.
- */
-export function formatRemaining(seconds: number): string {
-  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-
-  const parts: string[] = [];
-  if (hours > 0) parts.push(plural(hours, "hour"));
-  if (minutes > 0) parts.push(plural(minutes, "minute"));
-  if (secs > 0 || parts.length === 0) parts.push(plural(secs, "second"));
-  return parts.join(" ");
-}

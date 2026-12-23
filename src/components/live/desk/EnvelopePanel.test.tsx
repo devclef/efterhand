@@ -5,8 +5,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { LIVE_COPY } from "../copy";
-
 import { DESK_COPY } from "./copy";
 import { EnvelopePanel, type EnvelopePanelProps } from "./EnvelopePanel";
 import type { WriteCheckInput } from "./write-check";
@@ -38,25 +36,6 @@ const count = (html: string, needle: string) =>
   html.split(needle).length - 1;
 
 describe("EnvelopePanel (spec 14, W1.3, W9, W13)", () => {
-  it("renders the Rehearsal_Line exactly once when the step asks for it", () => {
-    const html = render({ rehearsal: true });
-    expect(count(html, LIVE_COPY.rehearsalLine)).toBe(1);
-    expect(html).toMatch(/<p[^>]*data-live-rehearsal=""[^>]*>/);
-  });
-
-  it("renders no Rehearsal_Line when the step does not ask for it", () => {
-    const html = render({ rehearsal: false });
-    expect(html).not.toContain(LIVE_COPY.rehearsalLine);
-    expect(html).not.toContain("data-live-rehearsal");
-  });
-
-  it("renders the Rehearsal_Line after the Fold_Button", () => {
-    const html = render({ rehearsal: true });
-    expect(html.indexOf("data-live-rehearsal")).toBeGreaterThan(
-      html.indexOf("data-fold-button"),
-    );
-  });
-
   it("renders the In_The_Envelope_Card, the Fold_Button and the panel marker", () => {
     const html = render();
     expect(html).toMatch(/<div[^>]*data-envelope-panel=""[^>]*>/);

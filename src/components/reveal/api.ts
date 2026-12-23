@@ -60,21 +60,20 @@ const BASE_INIT = {
 // Each schema is deliberately narrow: it names only the fields the flow reads,
 // and `GET /api/letters/{id}` is a discriminated union on `status` so a sealed
 // body can never be read as an openable one. Unknown extra keys are ignored by
-// a plain `z.object`, which is fine — the flow reads only the named fields —
+// a plain `z.object`, which is fine — the flow reads only the named fields, so
+// the `demo` flag the route still sends is dropped here —
 // but a missing or wrong-typed named field fails the parse and the call maps to
 // `unreachable`.
 
 const letterSealedSchema = z.object({
   status: z.literal("sealed"),
   opensAt: z.string(),
-  demo: z.boolean().optional(),
 });
 
 const letterOpenableSchema = z.object({
   status: z.literal("openable"),
   envelope: z.unknown(),
   envelopeHash: z.string(),
-  demo: z.boolean().optional(),
 });
 
 const letterBodySchema = z.discriminatedUnion("status", [
@@ -94,8 +93,8 @@ const secretForbiddenSchema = z.object({
 
 /** The outcome of reading a letter's public status. */
 export type GetLetterResult =
-  | { outcome: "sealed"; opensAt: string; demo?: true }
-  | { outcome: "openable"; envelope: unknown; envelopeHash: string; demo?: true }
+  | { outcome: "sealed"; opensAt: string }
+  | { outcome: "openable"; envelope: unknown; envelopeHash: string }
   | { outcome: "not_placed" }
   | { outcome: "unreachable" };
 
@@ -104,7 +103,7 @@ export type GetLetterResult =
  *
  * - 200 with a well-formed `sealed` body -> `sealed`.
  * - 200 with a well-formed `openable` body -> `openable`.
- * - 404 -> `not_placed` (the demo letter has not been placed yet).
+ * - 404 -> `not_placed` (no letter has this ID).
  * - A network error, 5xx, any other non-200 status, or a 200 body that does not
  *   match the schema -> `unreachable`.
  */
@@ -132,17 +131,13 @@ export async function getLetter(id: string): Promise<GetLetterResult> {
     return { outcome: "unreachable" };
   }
 
-  // `demo: true` is passed through only when the route sent it. A real letter's
-  // body has no demo flag, so its result is unchanged.
-  const demo = parsed.data.demo === true ? { demo: true as const } : {};
   if (parsed.data.status === "sealed") {
-    return { outcome: "sealed", opensAt: parsed.data.opensAt, ...demo };
+    return { outcome: "sealed", opensAt: parsed.data.opensAt };
   }
   return {
     outcome: "openable",
     envelope: parsed.data.envelope,
     envelopeHash: parsed.data.envelopeHash,
-    ...demo,
   };
 }
 

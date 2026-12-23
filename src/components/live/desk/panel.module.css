@@ -180,15 +180,6 @@
   color: #ffffff;
 }
 
-.rehearsal {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: center;
-  color: #bdb4dc;
-}
-
 @media (max-width: 599px) {
   .checklist {
     display: none;

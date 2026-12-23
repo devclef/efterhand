@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { LIVE_COPY } from "../copy";
 import { envelopeChecklist } from "./checklist";
 import { FoldButton } from "./FoldButton";
 import { InTheEnvelopeCard } from "./InTheEnvelopeCard";
@@ -16,8 +15,6 @@ export interface EnvelopePanelProps {
   failed: boolean;
   /** Runs the Write_Check and moves on when it passes. */
   onFold: () => void;
-  /** Shows the Rehearsal_Line under the Fold_Button. Set only on /demo/live. */
-  rehearsal?: boolean;
   /** The receipt card (ReceiptPanel), the only way to add a receipt (W10.2). */
   receipts: ReactNode;
   /** Extra class for the column, from the desk's layout (flex and width). */
@@ -29,7 +26,7 @@ const STICKY_MARGIN_PX = 32;
 
 /**
  * The Envelope_Panel (spec 14, W1.3 and W1.6, W9, W13): a column with the
- * In_The_Envelope_Card, the receipts, the Fold_Button and the Rehearsal_Line.
+ * In_The_Envelope_Card, the receipts and the Fold_Button.
  *
  * It is sticky only while it fits under the Top_Bar and shares a line with the
  * Letter_Sheet. Otherwise it scrolls with the page, so the Fold_Button can
@@ -40,7 +37,6 @@ export function EnvelopePanel({
   checkInput,
   failed,
   onFold,
-  rehearsal = false,
   receipts,
   className,
 }: EnvelopePanelProps) {
@@ -94,11 +90,6 @@ export function EnvelopePanel({
       <InTheEnvelopeCard checklist={checklist} ready={ready} />
       {receipts}
       <FoldButton onFold={onFold} failed={failed} />
-      {rehearsal ? (
-        <p className={styles.rehearsal} data-live-rehearsal="">
-          {LIVE_COPY.rehearsalLine}
-        </p>
-      ) : null}
     </div>
   );
 }

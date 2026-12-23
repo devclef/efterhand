@@ -244,7 +244,6 @@ const SCENE_FOLDERS: ReadonlyArray<string> = [
   "recall",
   "figures",
   "seal",
-  "close",
   "sound",
 ];
 

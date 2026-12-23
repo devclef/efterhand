@@ -5,7 +5,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEMO_COPY } from "@/components/demo/copy";
 import { LIVE_COPY } from "@/components/live/copy";
 import { REVEAL_COPY } from "./copy";
 import type { FlowState, UnlockInfo } from "./opening-machine";
@@ -16,7 +15,7 @@ import { stageFor, stageListFor } from "@/components/ceremony/stages";
  * Markup tests for the live mode of `OpeningFlow`. The hook is mocked, so each `FlowState` is rendered
  * without effects or network. The fetch guard fails any call during render.
  *
- * Covered: no Demo label drawn by the flow for a demo letter, the key step only in
+ * Covered: no Demo label drawn by the flow, the key step only in
  * `awaiting_key`, the verifying scene in `unlocking`, the still-sealed view for
  * a live letter with the precise countdown, and that a persona route shows no
  * passkey control.
@@ -61,19 +60,15 @@ function esc(text: string): string {
     .replace(/'/g, "&#x27;");
 }
 
-function liveFlow(demo: boolean): unknown {
+function liveFlow(): unknown {
   return {
-    demo,
     unlock: { ready: true, passkey: () => {}, backup: () => {} },
   };
 }
 
-function renderLive(
-  state: FlowState,
-  options: { demo?: boolean } = {},
-): string {
+function renderLive(state: FlowState): string {
   currentState = state;
-  currentLive = liveFlow(options.demo ?? false);
+  currentLive = liveFlow();
   return renderToStaticMarkup(
     createElement(OpeningFlow, {
       letterId: LETTER_ID,
@@ -101,16 +96,11 @@ describe("OpeningFlow live mode: options to the hook", () => {
 });
 
 describe("OpeningFlow live mode: the Demo label", () => {
-  it("draws no Demo label of its own for a demo letter; the Top_Bar chip carries it (spec 15 A3)", () => {
-    // The chip is reported to the Scene by OpeningFlow.demo-chip.test.tsx.
-    const markup = renderLive({ tag: "loading" }, { demo: true });
-    expect(markup).not.toContain("data-demo-label");
-    expect(markup).toContain(esc(REVEAL_COPY.loading));
-  });
-
   it("shows no Demo label for a real letter", () => {
-    const markup = renderLive({ tag: "loading" }, { demo: false });
-    expect(markup).not.toContain(esc(DEMO_COPY.demoLabel));
+    const markup = renderLive({ tag: "loading" });
+    expect(markup).not.toContain("data-demo-label");
+    expect(markup).not.toMatch(/\bdemo\b/i);
+    expect(markup).toContain(esc(REVEAL_COPY.loading));
   });
 });
 

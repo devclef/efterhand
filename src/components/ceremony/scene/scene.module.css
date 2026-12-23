@@ -450,8 +450,8 @@
   }
 }
 
-/* Below 600 px the persona layer scrolls with the page. The landing Ghost and
-   the live demo keep the fixed layer above. The persona Stage nests the layer
+/* Below 600 px the persona layer scrolls with the page. The landing Ghost
+   keeps the fixed layer above. The persona Stage nests the layer
    inside its ceremony wrapper, so the rule matches the layer at any depth under
    the Scene that holds the persona column. Its containing block is then the
    positioned Stage, which starts at the top of the document, so the Ghost stays

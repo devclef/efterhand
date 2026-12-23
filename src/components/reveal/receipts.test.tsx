@@ -142,11 +142,8 @@ describe("SealLine (spec 15 R12.6)", () => {
 });
 
 describe("EndCard (spec 15 R12.2)", () => {
-  it("wraps its end actions in the end card section", () => {
-    const html = renderToStaticMarkup(
-      createElement(EndCard, null, createElement("p", null, "END_ACTION")),
-    );
-    expect(html).toContain('data-end-card=""');
-    expect(html).toContain("END_ACTION");
+  it("closes the column and adds no copy of its own", () => {
+    const html = renderToStaticMarkup(createElement(EndCard));
+    expect(html).toMatch(/^<section[^>]*data-end-card=""[^>]*><\/section>$/);
   });
 });

@@ -13,7 +13,7 @@
  *   - call order: create, get, prepare, then seal, with no request before the
  *     two presses;
  *   - zero Seal_Route calls on each PRF_Check failure (R15.6);
- *   - the 429 busy, 422 clock and network messages (R15.8);
+ *   - the 429 busy, 422 too early and network messages (R15.8);
  *   - cancelled offering "Try again" and keeping the typed letter (R15.7);
  *   - the warning gate before the first press (R15.11, R22.7).
  */
@@ -38,7 +38,7 @@ import {
   type SealEvent,
   type SealState,
 } from "./seal-machine";
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { validateWrite } from "./form";
 import { BRAND_COPY } from "@/components/brand/copy";
 import { loadFigures } from "@/components/reveal/figures-api";
@@ -53,6 +53,9 @@ import {
 
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");
 
+/** The passkey name for the draft's opening date. */
+const USER_NAME = "Revenant letter · opens 1 June 2027";
+
 const PREPARED: PrepareResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
@@ -64,7 +67,7 @@ const SEALED: SealPostResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
   sealedAt: "2026-11-02T10:00:00.000Z",
-  opensAt: "2026-11-02T10:00:30.000Z",
+  opensAt: "2027-06-01T00:00:00.000Z",
   envelopeHash: "a".repeat(64),
 };
 
@@ -78,6 +81,8 @@ function goodDraft(): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       },
     ]),
+    opensOn: "2027-06-01",
+    timeZone: "UTC",
   };
 }
 
@@ -153,7 +158,7 @@ async function runFlow(h: Harness): Promise<{ state: SealState; events: SealEven
   };
 
   send({ type: "CREATE_PRESS" });
-  const created = await pressCreate(h.deps);
+  const created = await pressCreate(h.deps, USER_NAME);
   if (!created.ok) {
     send(created.event);
     return { state, events };
@@ -251,8 +256,8 @@ describe("the route failures carry the right message (R15.8)", () => {
     const { state } = await runFlow(h);
     expect(h.api.seal).not.toHaveBeenCalled();
     expect(state).toMatchObject({ tag: "failed", kind: "busy" });
-    expect(LIVE_COPY.busyBody).toContain("busy");
-    expect(LIVE_COPY.busyBody).toContain("Nothing was sealed");
+    expect(REAL_COPY.busyBody).toContain("busy");
+    expect(REAL_COPY.busyBody).toContain("Nothing was sealed");
   });
 
   it("seal 429 busy gives the busy message", async () => {
@@ -261,12 +266,11 @@ describe("the route failures carry the right message (R15.8)", () => {
     expect(state).toMatchObject({ tag: "failed", kind: "busy" });
   });
 
-  it("seal 422 clock gives the clock message", async () => {
+  it("seal 422 gives the too-early message", async () => {
     const h = await makeHarness({ seal: { ok: false, kind: "clock" } });
     const { state } = await runFlow(h);
-    expect(state).toMatchObject({ tag: "failed", kind: "clock" });
-    expect(LIVE_COPY.clockBody).toContain("clock");
-    expect(LIVE_COPY.clockBody).toContain("Nothing was sealed");
+    expect(state).toMatchObject({ tag: "failed", kind: "too_early" });
+    expect(REAL_COPY.tooEarly.length).toBeGreaterThan(0);
   });
 
   it("a prepare network error gives the failed message", async () => {
@@ -345,7 +349,7 @@ const neverAnsweringFetch = ((_url: string, init?: RequestInit) =>
   })) as typeof fetch;
 
 /**
- * The stepper as the visitor leaves the Write step: the demo's default question
+ * The stepper as the visitor leaves the Write step: the default question
  * kept and the letter typed. The Write step has no figures step any more (L1.6),
  * so the next step is Press the seal.
  */
@@ -354,7 +358,7 @@ function stepperAtPressTheSeal(): StepperState {
     { type: "DRAFT", event: { type: "QUESTION_CHANGED", index: 0, text: FIGURES_LETTER } },
     { type: "GOTO", step: "seal" },
   ];
-  return actions.reduce(reduceStepper, initialStepperState("write", "demo"));
+  return actions.reduce(reduceStepper, initialStepperState("write"));
 }
 
 describe("the figures copy the reader sees while the request is in flight or failed", () => {
@@ -387,6 +391,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),
+      opensOn: "2027-06-01",
+      timeZone: "UTC",
       questions: stepper.draft.questions,
       answers: (stepper.draft.questions ?? []).map(() => "My answer."),
     };
@@ -425,6 +431,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),
+      opensOn: "2027-06-01",
+      timeZone: "UTC",
       questions: stepper.draft.questions,
       answers: (stepper.draft.questions ?? []).map(() => "My answer."),
     };

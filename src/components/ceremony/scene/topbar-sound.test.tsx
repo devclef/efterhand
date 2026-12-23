@@ -215,10 +215,8 @@ describe("the sound control on a plain page (spec 09 sound placement)", () => {
     expect(shell).toMatch(/setSoundSlotReady\(true\)/);
   });
 
-  it("passes sound to the plain Scene on the live demo page and the letter page", () => {
-    const live = readFileSync(resolve(__dirname, "..", "..", "..", "app", "demo", "live", "page.tsx"), "utf8");
+  it("passes sound to the plain Scene on the letter page", () => {
     const letter = readFileSync(resolve(__dirname, "..", "..", "..", "app", "l", "[id]", "page.tsx"), "utf8");
-    expect(live).toMatch(/variant="plain"[^>]*\bsound\b/);
     expect(letter).toMatch(/variant="plain"[^>]*\bsound\b/);
   });
 });

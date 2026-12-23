@@ -1,8 +1,7 @@
 /**
- * Draft and request goldens for the seal flow (spec 19, task 1.2).
+ * Draft and request golden for the seal flow (spec 19, task 1.2).
  *
- * SealPage renders once per mode (demo, real) with renderToStaticMarkup. A spy
- * on useSealFlow records the SealDeps and the SealDraft that the page builds.
+ * SealPage renders once with renderToStaticMarkup. A spy on useSealFlow records the SealDeps and the SealDraft that the page builds.
  * The test then seals that recorded draft through the real pressCreate,
  * pressConfirm and sealWithPasskey, with:
  *   - a fake authenticator port (fixed PRF output),
@@ -12,7 +11,7 @@
  * The sealed envelope is then opened with openLetter, so the golden holds the
  * decrypted payload as well as the request list.
  *
- * Real mode: a static render cannot pick a date, so the harness fixes
+ * A static render cannot pick a date, so the harness fixes
  * `opensOn` to REAL_OPENS_ON on the recorded draft. Everything else is the
  * draft the page built.
  *
@@ -38,13 +37,8 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { encodeBase64url } from "@/lib/seal-format";
 
 import type { CryptoModule } from "./crypto-module";
-import {
-  PREPARE_PATH,
-  REAL_PREPARE_PATH,
-  REAL_SEAL_PATH,
-  SEAL_PATH,
-} from "./api";
-import { checkRealOpening, type RealOpening } from "./real-opening";
+import { PREPARE_PATH, SEAL_PATH } from "./api";
+import { checkRealOpening } from "./real-opening";
 import {
   pressConfirm,
   pressCreate,
@@ -54,7 +48,6 @@ import {
   type SealDraft,
 } from "./seal-runner";
 import type { WriteDraft } from "./write-draft";
-import type { SealPageMode } from "./SealPage";
 
 const hold = vi.hoisted(() => ({
   crypto: null as unknown as CryptoModule,
@@ -114,10 +107,9 @@ const RP_ID = "localhost";
 const APP_ORIGIN = "http://localhost:3000";
 const NOW_MS = Date.parse("2026-11-24T14:00:00.000Z");
 const NOW_ISO = "2026-11-24T14:00:00.000Z";
-/** Real mode cannot pick a date in a static render, so the harness fixes it. */
+/** Nothing can pick a date in a static render, so the harness fixes it. */
 const REAL_OPENS_ON = "2027-06-01";
 const REAL_OPENS_AT = "2027-06-01T00:00:00.000Z";
-const DEMO_OPENS_AT = "2026-11-24T14:00:30.000Z";
 const SERVER_SECRET = Uint8Array.from(
   { length: 32 },
   (_, i) => (i * 5 + 3) & 0xff,
@@ -126,10 +118,7 @@ const LETTER_ID = Uint8Array.from(
   { length: 16 },
   (_, i) => (i * 11 + 7) & 0xff,
 );
-const SEED: Record<SealPageMode, number> = { demo: 0x5eed01, real: 0x5eed02 };
-
-const DEMO_ROUTES: readonly string[] = [PREPARE_PATH, SEAL_PATH];
-const REAL_ROUTES: readonly string[] = [REAL_PREPARE_PATH, REAL_SEAL_PATH];
+const SEED = 0x5eed02;
 
 /** The one fixed draft: letter text, two questions with answers, one figure. */
 function fixedWriteDraft(): WriteDraft {
@@ -189,19 +178,19 @@ function stubFetch(requests: RequestRecord[]): void {
     const body: unknown =
       typeof init?.body === "string" ? JSON.parse(init.body) : null;
     requests.push({ method, path, body });
-    if (path === PREPARE_PATH || path === REAL_PREPARE_PATH) {
+    if (path === PREPARE_PATH) {
       return json(201, {
         letterId: encodeBase64url(LETTER_ID),
         serverSecret: encodeBase64url(SERVER_SECRET),
         serverNow: NOW_ISO,
       });
     }
-    if (path === SEAL_PATH || path === REAL_SEAL_PATH) {
+    if (path === SEAL_PATH) {
       const sent = body as { letterId: string; envelopeHash: string };
       return json(201, {
         letterId: sent.letterId,
         sealedAt: NOW_ISO,
-        opensAt: REAL_ROUTES.includes(path) ? REAL_OPENS_AT : DEMO_OPENS_AT,
+        opensAt: REAL_OPENS_AT,
         envelopeHash: sent.envelopeHash,
       });
     }
@@ -217,7 +206,6 @@ function toJsonable(_key: string, value: unknown): unknown {
 }
 
 interface SealGolden {
-  mode: SealPageMode;
   draft: unknown;
   requests: RequestRecord[];
   outcome: unknown;
@@ -226,41 +214,33 @@ interface SealGolden {
   payload: unknown;
 }
 
-/** Renders SealPage in one mode, then seals the recorded draft through the runner. */
-async function sealRecordedDraft(mode: SealPageMode): Promise<SealGolden> {
+/** Renders SealPage, then seals the recorded draft through the runner. */
+async function sealRecordedDraft(): Promise<SealGolden> {
   const requests: RequestRecord[] = [];
   hold.recorded = [];
   stubFetch(requests);
-  seedRandom(SEED[mode]);
+  seedRandom(SEED);
 
   renderToStaticMarkup(
     createElement(SealPage, {
       rpId: RP_ID,
       appOrigin: APP_ORIGIN,
-      mode,
       deps: { port: hold.createFake(), nowMs: () => NOW_MS },
     }),
   );
   const recorded = hold.recorded.at(-1);
   if (recorded === undefined) throw new Error("useSealFlow was not rendered");
   const { deps } = recorded;
-  const draft: SealDraft =
-    recorded.draft.real !== undefined
-      ? {
-          ...recorded.draft,
-          real: { opensOn: REAL_OPENS_ON, timeZone: "UTC" } as RealOpening,
-        }
-      : recorded.draft;
+  const draft: SealDraft = {
+    ...recorded.draft,
+    opensOn: REAL_OPENS_ON,
+    timeZone: "UTC",
+  };
 
-  const check =
-    draft.real !== undefined ? checkRealOpening(draft.real, deps.now()) : null;
-  if (check !== null && !check.ok)
-    throw new Error(`date refused: ${check.kind}`);
+  const check = checkRealOpening(draft, deps.now());
+  if (!check.ok) throw new Error(`date refused: ${check.kind}`);
 
-  const created = await pressCreate(
-    deps,
-    check?.ok ? check.userName : undefined,
-  );
+  const created = await pressCreate(deps, check.userName);
   if (!created.ok) throw new Error(`create refused: ${created.event.type}`);
   const confirmed = await pressConfirm(deps, created.created);
   if (!confirmed.ok)
@@ -293,7 +273,6 @@ async function sealRecordedDraft(mode: SealPageMode): Promise<SealGolden> {
   expect(JSON.stringify(opened.payload)).toContain(draft.text);
 
   return {
-    mode,
     draft,
     requests,
     outcome: outcome.event,
@@ -310,7 +289,7 @@ const GOLDEN_DIR = join(
 );
 const RECORD = process.env.RECORD_GOLDEN === "1";
 
-describe("seal draft and request goldens (spec 19, task 1.2)", () => {
+describe("seal draft and request golden (spec 19, task 1.2)", () => {
   beforeAll(async () => {
     hold.crypto = (await import("@/lib/crypto")) as unknown as CryptoModule;
     const fake = await import("@/lib/crypto/testing/fake-authenticator");
@@ -322,26 +301,23 @@ describe("seal draft and request goldens (spec 19, task 1.2)", () => {
     Reflect.deleteProperty(globalThis.crypto, "getRandomValues");
   });
 
-  for (const mode of ["demo", "real"] as const) {
-    it(`${mode}: seals the recorded draft and matches its golden`, async () => {
-      const golden = await sealRecordedDraft(mode);
+  it("seals the recorded draft and matches its golden", async () => {
+    const golden = await sealRecordedDraft();
 
-      const allowed = mode === "demo" ? DEMO_ROUTES : REAL_ROUTES;
-      const other = mode === "demo" ? REAL_ROUTES : DEMO_ROUTES;
-      const paths = golden.requests.map((r) => r.path);
-      expect(paths.length).toBeGreaterThan(0);
-      expect(paths.every((p) => allowed.includes(p))).toBe(true);
-      expect(paths.some((p) => other.includes(p))).toBe(false);
+    // The two real routes, in order, and nothing else.
+    expect(golden.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+      "POST /api/letters/prepare",
+      "POST /api/letters/seal",
+    ]);
 
-      const text = `${JSON.stringify(golden, toJsonable, 2)}\n`;
-      const path = join(GOLDEN_DIR, `${mode}.json`);
-      if (RECORD) {
-        mkdirSync(GOLDEN_DIR, { recursive: true });
-        writeFileSync(path, text, "utf8");
-        return;
-      }
-      expect(existsSync(path), `missing golden ${mode}.json`).toBe(true);
-      expect(readFileSync(path, "utf8")).toBe(text);
-    });
-  }
+    const text = `${JSON.stringify(golden, toJsonable, 2)}\n`;
+    const path = join(GOLDEN_DIR, "real.json");
+    if (RECORD) {
+      mkdirSync(GOLDEN_DIR, { recursive: true });
+      writeFileSync(path, text, "utf8");
+      return;
+    }
+    expect(existsSync(path), "missing golden real.json").toBe(true);
+    expect(readFileSync(path, "utf8")).toBe(text);
+  });
 });

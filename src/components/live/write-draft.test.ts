@@ -19,7 +19,6 @@ import {
   DEFAULT_QUESTION,
   INITIAL_WRITE_DRAFT,
   answersForOccasion,
-  initialWriteDraft,
   reduceWriteDraft,
   type WriteDraft,
 } from "./write-draft";
@@ -29,21 +28,8 @@ function typeLetter(draft: WriteDraft, text: string): WriteDraft {
 }
 
 describe("the write draft starts empty", () => {
-  it("has no letter, no figures, an unticked warning and the demo prefill row", () => {
+  it("has no letter, no figures, an unticked warning and the default question row, so it is never blocked (C2.13, C9.5)", () => {
     expect(INITIAL_WRITE_DRAFT).toEqual({
-      text: "",
-      metricIds: [],
-      warningTicked: false,
-      backupChoice: null,
-      backupCardTicked: false,
-      questions: [DEFAULT_QUESTION],
-      answers: [""],
-      selfReported: [],
-    });
-  });
-
-  it("starts a real letter with the default question row, so it is never blocked (C2.13, C9.5)", () => {
-    expect(initialWriteDraft("real")).toEqual({
       text: "",
       metricIds: [],
       warningTicked: false,
@@ -200,7 +186,7 @@ describe("the self-reported rows (R1)", () => {
   });
 
   it("starts a real letter with no rows and clears them after a 201", () => {
-    expect(initialWriteDraft("real").selfReported).toEqual([]);
+    expect(INITIAL_WRITE_DRAFT.selfReported).toEqual([]);
     expect(CLEARED_WRITE_DRAFT.selfReported).toEqual([]);
   });
 });

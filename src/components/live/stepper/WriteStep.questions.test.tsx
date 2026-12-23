@@ -54,6 +54,12 @@ function renderWriteStep(state: StepperState): string {
           onBackupCardChange: () => undefined,
           onCreatePress: () => undefined,
           onConfirmPress: () => undefined,
+          realDate: {
+            value: null,
+            min: "2027-01-01",
+            timeZoneFallback: false,
+            onChange: () => undefined,
+          },
         } satisfies WriteFormProps),
     }),
   );
@@ -74,7 +80,7 @@ function rowValues(html: string): string[] {
 
 describe("Write step: Author_Question rows on the Live_Stepper", () => {
   it("keeps the Live_Prefill row as the first row by default", () => {
-    const state = initialStepperState("write", "demo");
+    const state = initialStepperState("write");
     expect(state.draft.questions).toEqual([DEFAULT_QUESTION]);
 
     const html = renderWriteStep(state);
@@ -90,7 +96,7 @@ describe("Write step: Author_Question rows on the Live_Stepper", () => {
 
   it("adds a row typed after the Live_Prefill row", () => {
     const state = run(
-      initialStepperState("write", "demo"),
+      initialStepperState("write"),
       { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
       {
         type: "DRAFT",
@@ -108,7 +114,7 @@ describe("Write step: Author_Question rows on the Live_Stepper", () => {
   });
 
   it("removes a row, so it no longer renders or seals", () => {
-    const state = run(initialStepperState("write", "demo"), {
+    const state = run(initialStepperState("write"), {
       type: "DRAFT",
       event: { type: "QUESTION_REMOVED", index: 0 },
     });
@@ -122,7 +128,7 @@ describe("Write step: Author_Question rows on the Live_Stepper", () => {
   });
 
   it("clears a row to empty text, which keeps the row but seals nothing", () => {
-    const state = run(initialStepperState("write", "demo"), {
+    const state = run(initialStepperState("write"), {
       type: "DRAFT",
       event: { type: "QUESTION_CHANGED", index: 0, text: "   " },
     });
@@ -136,7 +142,7 @@ describe("Write step: Author_Question rows on the Live_Stepper", () => {
     // Three rows: row 1 cleared to empty, row 2 kept with surrounding spaces,
     // row 3 typed then removed. The sealed list keeps only the trimmed text.
     let state = run(
-      initialStepperState("write", "real"),
+      initialStepperState("write"),
       { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
       {
         type: "DRAFT",
@@ -164,8 +170,8 @@ describe("Write step: Author_Question rows on the Live_Stepper", () => {
     expect(questionsForSeal(state.draft.questions)).toEqual(["Kept"]);
   });
 
-  it("seals the demo prefill as the only question when nothing else is typed", () => {
-    const state = initialStepperState("write", "demo");
+  it("seals the prefill as the only question when nothing else is typed", () => {
+    const state = initialStepperState("write");
     expect(questionsForSeal(state.draft.questions)).toEqual([
       DEFAULT_QUESTION,
     ]);

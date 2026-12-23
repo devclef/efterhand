@@ -1,31 +1,30 @@
-// The landing hero's two calls to action, for every pair of
-// settings:
-//   - the primary call to action is the one Accent button, it links to /seal,
-//     and it is present exactly when realSealing is on;
-//   - the secondary call to action, to /demo/live, is present exactly when
-//     Demo_2_On is on, whatever realSealing is.
+// The landing hero has one call to action. It is the one Accent button, it links
+// to /seal, and it shows whatever the server's settings are.
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LandingHero } from "./LandingHero";
 
-describe("LandingHero shows each call to action only while its page is served", () => {
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("LandingHero always shows its one call to action", () => {
   it.each([
-    [false, false],
-    [false, true],
-    [true, false],
-    [true, true],
-  ])("demo2On %s, realSealing %s", (demo2On, realSealing) => {
-    const html = renderToStaticMarkup(
-      <LandingHero demo2On={demo2On} realSealing={realSealing} />,
-    );
-    expect(html.includes('data-cta="primary"')).toBe(realSealing);
-    expect(html.includes('href="/seal"')).toBe(realSealing);
-    expect(html.match(/class="[^"]*accent/g) ?? []).toHaveLength(
-      realSealing ? 1 : 0,
-    );
-    expect(html.includes('data-cta="secondary"')).toBe(demo2On);
-    expect(html.includes('href="/demo/live"')).toBe(demo2On);
+    ["", ""],
+    ["", "localhost"],
+    ["off", "localhost"],
+    ["on", "localhost"],
+  ])("REAL_SEALING %j, RP_ID %j", (realSealing, rpId) => {
+    vi.stubEnv("REAL_SEALING", realSealing);
+    vi.stubEnv("RP_ID", rpId);
+    const html = renderToStaticMarkup(<LandingHero />);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain('data-cta="primary"');
+    expect(html).toContain('href="/seal"');
+    expect(html.match(/class="[^"]*accent/g)).toHaveLength(1);
+    expect(html).not.toContain('data-cta="secondary"');
+    expect(html).not.toContain("/demo");
   });
 });

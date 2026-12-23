@@ -33,7 +33,7 @@ const SEALED: SealPostResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
   sealedAt: "2026-11-02T10:00:00.000Z",
-  opensAt: "2026-11-02T10:00:30.000Z",
+  opensAt: "2027-06-01T00:00:00.000Z",
   envelopeHash: "a".repeat(64),
 };
 
@@ -69,6 +69,8 @@ function draft(text: string): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       },
     ]),
+    opensOn: "2027-06-01",
+    timeZone: "UTC",
   };
 }
 

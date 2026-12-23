@@ -51,6 +51,12 @@ function render(extra: Partial<WriteFormProps> = {}): string {
     onBackupCardChange: () => undefined,
     onCreatePress: () => undefined,
     onConfirmPress: () => undefined,
+    realDate: {
+      value: "2027-06-01",
+      min: "2027-01-01",
+      timeZoneFallback: false,
+      onChange: () => {},
+    },
     ...extra,
   };
   return renderToStaticMarkup(createElement(WriteForm, props));

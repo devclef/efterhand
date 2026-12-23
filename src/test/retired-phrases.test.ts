@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import Home from "@/app/page";
 import { Footer } from "@/components/ui/Footer";
@@ -15,9 +15,6 @@ import {
   userStringsOfTs,
   type UserString,
 } from "./user-strings";
-
-// page.tsx imports feature-flags.ts, which imports `server-only`.
-vi.mock("server-only", () => ({}));
 
 /**
  * Framing guard (spec 09, F8.1 and F8.2, design.md "F. Framing"). Retired

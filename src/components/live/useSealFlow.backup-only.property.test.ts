@@ -35,7 +35,7 @@ const SEALED: SealPostResult = {
   ok: true,
   letterId: encodeBase64url(new Uint8Array(16)),
   sealedAt: "2026-11-02T10:00:00.000Z",
-  opensAt: "2026-11-02T10:00:30.000Z",
+  opensAt: "2027-06-01T00:00:00.000Z",
   envelopeHash: "a".repeat(64),
 };
 
@@ -49,6 +49,8 @@ function draft(): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       },
     ]),
+    opensOn: "2027-06-01",
+    timeZone: "UTC",
   };
 }
 
@@ -69,12 +71,12 @@ const writeDraftEventArb: fc.Arbitrary<WriteDraftEvent> = fc.oneof(
     .map((metricId): WriteDraftEvent => ({ type: "FIGURE_TOGGLED", metricId })),
 );
 
-/** A Real_Mode opening day, YYYY-MM-DD, within about ten years of 2027. */
+/** An opening day, YYYY-MM-DD, within about ten years of 2027. */
 const openingDayArb: fc.Arbitrary<string> = fc
   .integer({ min: 0, max: 3650 })
   .map((days) => new Date(Date.UTC(2027, 0, 1) + days * 86_400_000).toISOString().slice(0, 10));
 
-/** The sealing input built from a write draft, with a Real_Mode opening date. */
+/** The sealing input built from a write draft, with an opening date. */
 function toSealDraft(writeDraft: WriteDraft, opensOn: string): SealDraft {
   return {
     text: writeDraft.text,
@@ -85,7 +87,8 @@ function toSealDraft(writeDraft: WriteDraft, opensOn: string): SealDraft {
         figures: [{ period: "2026-10-26", value: "3.412" }],
       })),
     ),
-    real: { opensOn, timeZone: "UTC" },
+    opensOn,
+    timeZone: "UTC",
   };
 }
 
@@ -184,7 +187,7 @@ describe("Property 8: A backup-only start makes one key and touches no port", ()
 
           // The letter, its figures and its opening date equal their values before the start.
           expect(letter).toEqual(before);
-          expect(letter.real?.opensOn).toBe(opensOn);
+          expect(letter.opensOn).toBe(opensOn);
           expect(generateSpy).toHaveBeenCalledTimes(2);
           expect(createSpy).not.toHaveBeenCalled();
           expect(getSpy).not.toHaveBeenCalled();

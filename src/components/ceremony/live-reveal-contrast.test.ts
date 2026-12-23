@@ -235,7 +235,7 @@ function renderedKeys(html: string): Map<string, Set<string>> {
   // CSS modules are hashed per file: `_key_<hash>`. The hash identifies the file.
   const suffixOf = (sample: string) =>
     sample.slice(sample.lastIndexOf("_") + 1);
-  const revealHash = suffixOf(revealStyles.flowLive);
+  const revealHash = suffixOf(revealStyles.flow);
   const letterHash = suffixOf(letterStyles.letterBlock);
   const byFile = new Map<string, Set<string>>([
     ["reveal", new Set()],

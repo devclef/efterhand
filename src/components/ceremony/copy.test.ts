@@ -8,8 +8,7 @@ import type { Stage } from "./stages";
  * Scans every user-facing string in the ceremony copy module against the
  * tone.md and neutrality.md constraints the reveal ceremony must satisfy. No
  * DOM library: these are plain string assertions, mirroring
- * reveal/copy.test.ts and demo/copy.test.ts so all three copy modules are held
- * to the same bar:
+ * reveal/copy.test.ts so both copy modules are held to the same bar:
  *
  *   - no exclamation mark anywhere.
  *   - no sentence over 25 words; none of tone.md's clichés/puns and none
@@ -234,24 +233,14 @@ describe("CEREMONY_COPY tone and neutrality", () => {
     expect(line).not.toMatch(/\b(close|right|wrong|accuracy|score|off by)\b/i);
   });
 
-  // Property 23: the Close strings, exact and checked.
-  it("gives the Close strings their exact text (Property 23)", () => {
-    expect(CEREMONY_COPY.closeLink).toBe("Seal your own. It opens 30 seconds after you seal it.");
-    expect(CEREMONY_COPY.closeNote).toBe(
-      "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
-    );
+  it("has no close strings, because the close draws nothing", () => {
+    expect(CEREMONY_COPY).not.toHaveProperty("closeLink");
+    expect(CEREMONY_COPY).not.toHaveProperty("closeNote");
   });
 
-  it("the Close strings have no '!', no scoring word and no sentence over 25 words (Property 23)", () => {
-    const strings = [
-      CEREMONY_COPY.closeLink,
-      CEREMONY_COPY.closeNote,
-    ];
-    for (const s of strings) {
-      expect(s).not.toContain("!");
-      expect(s).not.toMatch(/\b(close|right|wrong|accuracy|score|off by)\b/i);
-      expect(s.split(/[.!?]+/).every((sentence) => sentence.trim().split(/\s+/).filter(Boolean).length <= 25)).toBe(true);
-    }
+  it("uses the exact Skip_Link text, with and without figures (spec 11 L5.4)", () => {
+    expect(CEREMONY_COPY.skipToLetter).toBe("Skip to the letter");
+    expect(CEREMONY_COPY.skipToReceipts).toBe("Skip to the receipts");
   });
 });
 

@@ -203,12 +203,6 @@ describe("panel.module.css (spec 14, W13)", () => {
     expect(valueOf(css, ".fold:hover", "background")).toBe("#ff8f3d");
   });
 
-  it("centres the Rehearsal_Line in 13 px #bdb4dc", () => {
-    expect(valueOf(css, ".rehearsal", "font-size")).toBe("13px");
-    expect(valueOf(css, ".rehearsal", "color")).toBe("#bdb4dc");
-    expect(valueOf(css, ".rehearsal", "text-align")).toBe("center");
-  });
-
   it("gives the Fold_Button an accent focus ring", () => {
     expect(valueOf(css, ".fold:focus-visible", "outline")).toBe(
       "2px solid #ff7b1c",
@@ -251,11 +245,5 @@ describe("panel.module.css contrast (spec 14, W13.1, G2.8)", () => {
   it("passes the card text colours on the card background #15111f", () => {
     expect(contrast("#bdb4dc", "#15111f")).toBeGreaterThanOrEqual(AA_NORMAL);
     expect(contrast("#ffffff", "#15111f")).toBeGreaterThanOrEqual(AA_NORMAL);
-  });
-
-  it("passes the Rehearsal_Line colour on the dark page background", () => {
-    // The desk is transparent over the step's dark page, --bg #0b0912
-    // (spec 14 S2.1), so the Rehearsal_Line text sits on that colour.
-    expect(contrast("#bdb4dc", "#0b0912")).toBeGreaterThanOrEqual(AA_NORMAL);
   });
 });

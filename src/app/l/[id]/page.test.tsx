@@ -3,49 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { DemoChipReportContext } from "@/components/ceremony/scene/DemoChipContext";
 import { LIVE_COPY } from "@/components/live/copy";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { UI_COPY } from "@/components/ui/copy";
-
-// The effect toggle and the flow override are off unless a test turns them on.
-// With both off, the real React effect and the real opening hook run, so the
-// other tests in this file see the same behaviour as before.
-const flow = vi.hoisted(() => ({
-  effects: false,
-  override: undefined as Record<string, unknown> | undefined,
-}));
-
-vi.mock("react", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react")>();
-  return {
-    ...actual,
-    useEffect: (effect: () => void | (() => void), deps?: unknown[]) => {
-      if (flow.effects) {
-        // Runs the effect during this static render, so the demo chip report
-        // is observable without a browser.
-        effect();
-        return;
-      }
-      actual.useEffect(effect, deps);
-    },
-  };
-});
-
-vi.mock("@/components/reveal/useOpeningFlow", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/reveal/useOpeningFlow")>();
-  return {
-    ...actual,
-    useOpeningFlow: (...args: Parameters<typeof actual.useOpeningFlow>) =>
-      (flow.override ?? actual.useOpeningFlow(...args)) as ReturnType<
-        typeof actual.useOpeningFlow
-      >,
-  };
-});
 
 /**
  * Tests for the Letter_Page server component at `/l/[id]`. The page calls `notFound()` unless the segment is a letter ID, and
@@ -168,49 +132,6 @@ describe("/l/[id] page", () => {
     expect(source).not.toMatch(/@\/lib\/crypto/);
     expect(source).not.toMatch(/letter-store/);
     expect(source).not.toMatch(/@\/lib\/db/);
-  });
-});
-
-describe("/l/[id] live flow reports the Demo chip", () => {
-  beforeEach(() => {
-    flow.effects = true;
-  });
-  afterEach(() => {
-    flow.effects = false;
-    flow.override = undefined;
-  });
-
-  it("a live demo letter's flow sets the Demo chip once and draws no data-demo-label", () => {
-    flow.override = { state: { tag: "loading" }, live: { demo: true } };
-    const report = vi.fn();
-    const markup = renderToStaticMarkup(
-      createElement(
-        DemoChipReportContext.Provider,
-        { value: report },
-        createElement(OpeningFlow, {
-          letterId: VALID_ID,
-        }),
-      ),
-    );
-    expect(report).toHaveBeenCalledWith(true);
-    expect(report).toHaveBeenCalledTimes(1);
-    expect(markup).not.toContain("data-demo-label");
-  });
-
-  it("a real letter's flow sets nothing", () => {
-    flow.override = { state: { tag: "loading" }, live: { demo: false } };
-    const report = vi.fn();
-    const markup = renderToStaticMarkup(
-      createElement(
-        DemoChipReportContext.Provider,
-        { value: report },
-        createElement(OpeningFlow, {
-          letterId: VALID_ID,
-        }),
-      ),
-    );
-    expect(report).not.toHaveBeenCalled();
-    expect(markup).not.toContain("data-demo-label");
   });
 });
 

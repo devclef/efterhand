@@ -146,7 +146,7 @@ describe("BackupFallback heading and copy", () => {
   });
 
   it("gives the h1 the same attributes for seal_step", () => {
-    const h1 = renderHtml({ origin: "seal_step", real: true }).match(/<h1[^>]*>/)?.[0] ?? "";
+    const h1 = renderHtml({ origin: "seal_step" }).match(/<h1[^>]*>/)?.[0] ?? "";
     expect(h1).toContain('data-step-heading=""');
     expect(h1).toContain('tabindex="-1"');
   });
@@ -157,21 +157,11 @@ describe("BackupFallback heading and copy", () => {
     expect(renderText()).toContain(LIVE_COPY.noPrfPress);
     expect(renderText()).not.toMatch(/press the wax/i);
   });
-
-  it("shows no Demo label in real mode for either origin", () => {
-    expect(renderHtml({ origin: "cannot_lock", real: true })).not.toContain("data-demo-label");
-    expect(renderHtml({ origin: "seal_step", real: true })).not.toContain("data-demo-label");
-  });
 });
 
-describe("BackupFallback real mode", () => {
-  it("shows the Demo label in demo mode", () => {
-    expect(renderHtml()).toContain("data-demo-label");
-  });
-
-  it("omits the Demo label in real mode and keeps the key, the warning and the no-passkey line", () => {
-    const html = renderHtml({ real: true });
-    expect(html).not.toContain("data-demo-label");
+describe("BackupFallback real letter", () => {
+  it("shows the key, the warning and the no-passkey line", () => {
+    const html = renderHtml();
     expect(html).toContain(LIVE_COPY.fallbackTitle);
     expect(html).toContain(LIVE_COPY.fallbackWarning);
     expect(html).toContain(LIVE_COPY.noPrfOther);

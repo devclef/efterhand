@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOGUE } from "@/lib/figures/catalogue";
 
-import { LIVE_COPY } from "./copy";
+import { LIVE_COPY, REAL_COPY } from "./copy";
 import { RECALL_SUBJECTS } from "./recall-subjects";
 import { SealFailure, seriesName, type SealFailureProps } from "./SealFailure";
 import type { SealState } from "./seal-machine";
@@ -52,9 +52,8 @@ function expectNoSealedCopy(txt: string): void {
   expect(txt).not.toContain(LIVE_COPY.sealedTitle);
   expect(txt).not.toContain(LIVE_COPY.sealedBody);
   expect(txt).not.toContain(LIVE_COPY.goToLetter);
-  // The countdown template, with its placeholder stripped, must not appear.
-  expect(txt).not.toContain("Time remaining");
-  expect(txt).not.toContain(LIVE_COPY.countdown.replace("{seconds}", "30"));
+  expect(txt).not.toContain(REAL_COPY.stillSealed);
+  expect(txt).not.toContain(LIVE_COPY.countdownDone);
 }
 
 describe("SealFailure — cannot_lock", () => {
@@ -70,11 +69,6 @@ describe("SealFailure — cannot_lock", () => {
     expect(txt).toContain(LIVE_COPY.cannotLockBody);
     expect(txt).toContain(LIVE_COPY.cannotLockNext1);
     expect(txt).toContain(LIVE_COPY.cannotLockNext2);
-  });
-
-  it("links back to the home page", () => {
-    expect(renderText(base)).toContain(LIVE_COPY.backToHome);
-    expect(renderHtml(base)).toContain('href="/"');
   });
 
   it("renders the backup-key fallback control disabled when no handler is given", () => {
@@ -93,13 +87,13 @@ describe("SealFailure — cannot_lock", () => {
 
   it("hides the deletion note when no passkey was created", () => {
     expect(renderText({ tag: "cannot_lock", passkeyCreated: false })).not.toContain(
-      LIVE_COPY.passkeyDeleteNote,
+      REAL_COPY.passkeyDeleteNote,
     );
   });
 
   it("shows the deletion note only when a passkey was created", () => {
     expect(renderText({ tag: "cannot_lock", passkeyCreated: true })).toContain(
-      LIVE_COPY.passkeyDeleteNote,
+      REAL_COPY.passkeyDeleteNote,
     );
   });
 
@@ -162,11 +156,11 @@ describe("SealFailure — failed", () => {
   });
 
   it("shows the clock body for the clock kind", () => {
-    expect(renderText(failed("clock"))).toContain(LIVE_COPY.clockBody);
+    expect(renderText(failed("clock"))).toContain(REAL_COPY.clockBody);
   });
 
   it("shows the busy body for the busy kind", () => {
-    expect(renderText(failed("busy"))).toContain(LIVE_COPY.busyBody);
+    expect(renderText(failed("busy"))).toContain(REAL_COPY.busyBody);
   });
 
   it("names the series for a missing_then failure", () => {

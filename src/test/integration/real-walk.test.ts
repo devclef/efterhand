@@ -219,6 +219,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
       {
         env: {
           ...databaseCommandEnv(db.databaseUrl),
+          // /seal always shows, but the prepare and seal routes still need this flag.
           REAL_SEALING: "on",
           RP_ID: "localhost",
           APP_ORIGIN: BASE_URL,
@@ -297,15 +298,6 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         // Every request that changes state goes to the letter API.
         const stray = writePaths.filter((requestPath) => !requestPath.startsWith("/api/letters/"));
         expect(stray, "seal requests outside /api/letters/").toEqual([]);
-
-        // The desk at /demo/live, then its seal step.
-        await page.goto(`${BASE_URL}/demo/live`);
-        await saveShot(page, "demo-live-write", size.width, size.height);
-        await writeLetter(page);
-        const next = page.getByRole("button", { name: DESK_COPY.fold, exact: true });
-        if ((await next.count()) > 0) await next.click();
-        await page.waitForTimeout(300);
-        await saveShot(page, "demo-live-seal", size.width, size.height);
       } finally {
         await context.close();
       }

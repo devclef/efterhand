@@ -2,7 +2,7 @@
 //
 // DEMO_FIGURES is the real figure file only. These tests keep it that way:
 // the set holds no fixture data, every persona's then and now figures are real,
-// and no persona file or demo page names a fixture metric. No network, no
+// and no persona file or sealing page names a fixture metric. No network, no
 // database.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -91,10 +91,10 @@ describe("persona then and now figures are real (R11.1)", () => {
   }
 });
 
-describe("no fixture metric IDs in persona content or demo pages (R11.3)", () => {
+describe("no fixture metric IDs in persona content or the sealing page (R11.3)", () => {
   const scanRoots = [
     join(ROOT, "content", "personas"),
-    join(SRC_ROOT, "app", "demo"),
+    join(SRC_ROOT, "app", "seal"),
   ];
 
   it("scans at least one file under each root", () => {

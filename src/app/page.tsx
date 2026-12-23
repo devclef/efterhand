@@ -6,7 +6,6 @@ import { LandingGhost } from "@/components/landing/LandingGhost";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { ResurrectionSection } from "@/components/landing/ResurrectionSection";
 import { RitualSection } from "@/components/landing/RitualSection";
-import { realSealingOn } from "@/lib/feature-flags";
 import { pageMetadata } from "@/lib/page-metadata";
 
 import {
@@ -17,11 +16,7 @@ import {
 /** The landing page keeps the site title and description (see pageMetadata). */
 export const metadata = pageMetadata(null, "/");
 
-/**
- * Read per request, never at build time. Demo_2_On comes from RP_ID and the
- * Accent button from REAL_SEALING. Both are set on the cluster and not in the
- * image build, so a prerendered page would keep the build-time values.
- */
+/** Rendered per request, like the root layout around it, never at build time. */
 export const dynamic = "force-dynamic";
 
 /**
@@ -41,18 +36,14 @@ const HERO_STYLE: CSSProperties = {
  * "use client", no crypto, no API or database import. It is the only route that
  * renders the Scene with `variant="landing"`.
  *
- * The LandingHero (the one h1, the Accent button to /seal while
- * REAL_SEALING is on, and the optional live-demo button) sits in the Scene with the light and the Landing_Ghost. The
- * Landing_Ghost is the page's one ghost: it rises from the Soil light on the
- * right at 900 px and wider and scrolls away with the hero. Below 900 px it is
+ * The LandingHero (the one h1 and the Accent button to /seal) sits in the Scene
+ * with the light and the Landing_Ghost. The Landing_Ghost is the page's one
+ * ghost: it rises from the Soil light on the right at 900 px and wider and scrolls away with the hero. Below 900 px it is
  * hidden by CSS (landing.module.css), so the server HTML is the same at every
  * width. How and GitHub are linked once, in the site footer from the root
  * layout.
  */
 export default function Home() {
-  const demo2On = (process.env.RP_ID ?? "").trim() !== "";
-  const realSealing = realSealingOn();
-
   return (
     <>
       <noscript>
@@ -73,7 +64,7 @@ export default function Home() {
           <LandingGhost />
         </LandingBackdrop>
         <div style={HERO_STYLE}>
-          <LandingHero demo2On={demo2On} realSealing={realSealing} />
+          <LandingHero />
         </div>
       </SceneShell>
     </>

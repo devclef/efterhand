@@ -5,8 +5,9 @@
 // The Backup_Choice on the Seal step (spec 13, P7; spec 14, S4). One fieldset
 // with two Backup_Cards and no option selected at the start. Each card is a
 // label that wraps a visually hidden native radio: the title is the radio's
-// accessible name and the help line is its description. Choosing "skip" is the
-// explicit confirmation that product.md requires for an unlock without a backup key.
+// accessible name, and the card option's help line is its description. Choosing
+// "skip" is the explicit confirmation that product.md requires for an unlock
+// without a backup key.
 
 import { LIVE_COPY } from "./copy";
 import type { BackupChoiceValue } from "./write-draft";
@@ -21,21 +22,13 @@ export interface BackupChoiceProps {
   problem?: string;
   /** The radios are disabled while a passkey prompt or the sealing runs (S4.7). */
   disabled?: boolean;
-  /**
-   * Whether the skip card shows its help line. Defaults to true. When false,
-   * the skip card shows only its title and has no help span or description link.
-   */
-  skipHelp?: boolean;
-  /** Disables the skip option (Simulated_Mode, spec 20, Requirement 12.2). Defaults to false. */
-  skipDisabled?: boolean;
-  /** A line under the options, named by the fieldset's aria-describedby. */
-  note?: string;
 }
 
 const OPTIONS: readonly {
   value: BackupChoiceValue;
   label: string;
-  help: string;
+  /** The help line. The skip card has none: its title says it all. */
+  help?: string;
   id: string;
 }[] = [
   {
@@ -47,7 +40,6 @@ const OPTIONS: readonly {
   {
     value: "skip",
     label: LIVE_COPY.backupChoiceSkip,
-    help: LIVE_COPY.backupChoiceSkipHelp,
     id: "live-backup-choice-skip",
   },
 ];
@@ -57,26 +49,19 @@ export function BackupChoice({
   onChange,
   problem,
   disabled = false,
-  skipHelp = true,
-  skipDisabled = false,
-  note,
 }: BackupChoiceProps) {
   const problemId = "live-backup-choice-problem";
-  const noteId = "live-backup-choice-note";
-  const describedBy = [note ? noteId : null, problem ? problemId : null]
-    .filter((id): id is string => id !== null)
-    .join(" ");
   return (
     <fieldset
       className={cards.backupChoice}
       data-backup-choice=""
-      aria-describedby={describedBy === "" ? undefined : describedBy}
+      aria-describedby={problem ? problemId : undefined}
     >
       <legend className={cards.legend}>{LIVE_COPY.backupChoiceLegend}</legend>
       <div className={cards.cards}>
         {OPTIONS.map((option) => {
           const helpId = `${option.id}-help`;
-          const showHelp = option.value !== "skip" || skipHelp;
+          const showHelp = option.help !== undefined;
           return (
             <label
               key={option.value}
@@ -91,7 +76,7 @@ export function BackupChoice({
                 value={option.value}
                 className={cards.radio}
                 aria-describedby={showHelp ? helpId : undefined}
-                disabled={disabled || (skipDisabled && option.value === "skip")}
+                disabled={disabled}
                 checked={value === option.value}
                 onChange={() => onChange(option.value)}
               />
@@ -106,11 +91,6 @@ export function BackupChoice({
           );
         })}
       </div>
-      {note ? (
-        <p id={noteId} className={cards.problem}>
-          {note}
-        </p>
-      ) : null}
       <p id={problemId} className={cards.problem}>
         {problem}
       </p>

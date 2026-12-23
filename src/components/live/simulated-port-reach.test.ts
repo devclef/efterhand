@@ -1,7 +1,6 @@
 /**
  * Requirement 13.3 (spec 20, Part B): the Simulated_Port module is reachable
- * only from the Seal_Page's dynamic crypto load, never from `/seal`, the
- * Letter_Page or LiveLetter.
+ * from no page: never from `/seal`, the Letter_Page or LiveLetter.
  *
  * The scan starts at every file under src/app/seal and src/app/l, and at
  * src/components/live/LiveLetter.tsx. It follows every static `import`,
@@ -123,6 +122,15 @@ describe("the Simulated_Port module is out of the /seal, Letter_Page and LiveLet
     const walk = walkStatic(entryFiles());
     expect(walk.reached.size).toBeGreaterThan(0);
     expect(walk.staticHits).toEqual([]);
+  });
+
+  it("no component or page source names the Simulated_Port factory", () => {
+    const sources = [join(SRC, "app"), join(SRC, "components")].flatMap(listSources);
+    expect(sources.length).toBeGreaterThan(0);
+    const hits = sources.filter((file) =>
+      readFileSync(file, "utf8").includes("createSimulatedPort"),
+    );
+    expect(hits.map((file) => relative(ROOT, file))).toEqual([]);
   });
 
   it("no reached file calls import() on the Simulated_Port module path", () => {

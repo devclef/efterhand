@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { useCalmInForce } from "@/components/ceremony/motion";
 
@@ -12,10 +12,10 @@ import { StepTrack } from "./StepTrack";
 import {
   canGoBack,
   hasPrimaryCard,
+  LIVE_STEP_NAMES,
   movesFocus,
   stepIndex,
   stepName,
-  stepNamesFor,
   type StepperAction,
   type StepperState,
   type StepperStep,
@@ -34,17 +34,6 @@ export interface StepView {
   back: () => void;
   /** Whether Back is offered on this step. */
   canGoBack: boolean;
-  /**
-   * Moves forward to a later step (spec 09, D5.4). Used by the embedded
-   * Opening_Flow when the reader reaches Testify or Receipts. It never moves
-   * back and never moves the stepper on its own.
-   */
-  advanceTo: (step: StepperStep) => void;
-  /**
-   * The Reveal_Host, a sibling after the Primary_Card (spec 12, X1). The
-   * embedded Opening_Flow is portalled into it. Null until the host mounts.
-   */
-  host: HTMLElement | null;
 }
 
 export interface LiveStepperProps {
@@ -60,11 +49,9 @@ export interface LiveStepperProps {
 }
 
 /**
- * The one-step-per-screen layout of /demo/live (spec 09 D2). It shows the
- * Step_Indicator and, for Write, Seal and Wait, one Primary_Card holding the
- * step's heading, its fields and its Next inside one `data-primary-control`
- * group. Testify and Receipts have no card. Below the card sits the
- * Reveal_Host, where the embedded Opening_Flow mounts (spec 12, X1). When the
+ * The one-step-per-screen layout of /seal (spec 09 D2). It shows the
+ * Step_Indicator and the current step. Write sits on one Primary_Card, a
+ * `data-primary-control` group; Seal and Keep bring their own surface. When the
  * step changes, focus moves to the new heading, if the step has one.
  */
 export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
@@ -75,9 +62,6 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
   // unmount cancels it too, so a stale frame never scrolls.
   const scrollFrame = useRef<number | null>(null);
   const primaryRef = useRef<HTMLDivElement>(null);
-  // The Reveal_Host element. It is set once on mount and never changes, so the
-  // portal target stays the same (spec 12, X1).
-  const [host, setHost] = useState<HTMLDivElement | null>(null);
   // Calm is on under reduced motion or the reader's Calm control. Calm scrolls
   // without animation.
   const calm = useCalmInForce();
@@ -117,25 +101,19 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
     dispatchDraft: (event) => dispatch({ type: "DRAFT", event }),
     next: () => dispatch({ type: "NEXT" }),
     back: () => dispatch({ type: "BACK" }),
-    canGoBack: canGoBack(state.step, state.sealed, state.mode),
-    advanceTo: (step) => dispatch({ type: "GOTO", step }),
-    host,
+    canGoBack: canGoBack(state.step, state.sealed),
   };
 
   // The section keeps its element type and position on every step, so the
-  // content inside it (the Wait step with its flow) is not remounted when the
-  // card drops away on Testify and Receipts.
+  // content inside it is not remounted when the card drops away after Write.
   const card = hasPrimaryCard(state.step);
-  // The mode's own step list, so the track, the announcement and the heading
-  // match the steps the reader actually sees.
-  const names = stepNamesFor(state.mode);
-  const position = stepIndex(state.step, state.mode);
+  const position = stepIndex(state.step);
 
   return (
     <div className={styles.stepper} data-live-stepper>
       <div ref={trackRef} className={styles.track}>
         <StepTrack
-          steps={names}
+          steps={LIVE_STEP_NAMES}
           current={position}
           label={LIVE_COPY.stepsLabel}
           phoneTemplate={LIVE_COPY.stepTrackPhone}
@@ -144,17 +122,13 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
         <p className={styles.announce} role="status" aria-live="polite">
           {LIVE_COPY.stepAnnounce
             .replace("{n}", String(position + 1))
-            .replace("{total}", String(names.length))
-            .replace("{label}", stepName(state.step, state.mode))}
+            .replace("{total}", String(LIVE_STEP_NAMES.length))
+            .replace("{label}", stepName(state.step))}
         </p>
       </div>
       <section
         className={
-          card
-            ? state.step === "write"
-              ? `${styles.card} ${styles.deskCard}`
-              : styles.card
-            : styles.bare
+          card ? `${styles.card} ${styles.deskCard}` : styles.bare
         }
         data-card={card ? "" : undefined}
         data-step={state.step}
@@ -167,7 +141,6 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
           {renderStep(view)}
         </div>
       </section>
-      <div ref={setHost} className={styles.revealHost} data-reveal-host="" />
     </div>
   );
 }

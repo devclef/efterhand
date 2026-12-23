@@ -47,8 +47,12 @@ export interface Confirmed {
   prfOutput: Uint8Array;
 }
 
-/** The letter the writer wrote and the figures picked. Held in memory only. */
-export interface SealDraft {
+/**
+ * The letter the writer wrote, the figures picked, and the opening date and zone
+ * (RealOpening). `opensAt` is 00:00 of that date. The date is checked before any
+ * request, so an unset date (null) seals nothing. Held in memory only.
+ */
+export interface SealDraft extends RealOpening {
   text: string;
   metricIds: readonly string[];
   figures: LoadedFigures;
@@ -74,12 +78,6 @@ export interface SealDraft {
    * Confirm_Press; the key itself is generated there, not here.
    */
   backupCard?: boolean;
-  /**
-   * Real_Letter mode only (`/seal`). The chosen opening date and zone. When it
-   * is set, opensAt is 00:00 of that date, not the 30-second demo lock, and the
-   * date is checked before any request. Demo mode leaves it unset.
-   */
-  real?: RealOpening;
 }
 
 export type SealedEvent = Extract<SealEvent, { type: "SEALED" }>;
@@ -135,12 +133,11 @@ function mapConfirm(result: ConfirmResult): ConfirmStep {
 
 /**
  * The Create_Press. Calls `createPasskey` synchronously, so the passkey prompt
- * is the first async operation of the click (R15.1 step 1). In real mode the
- * passkey is named for the opening date (`userName`); demo mode passes none.
+ * is the first async operation of the click (R15.1 step 1). The passkey is named
+ * for the opening date (`userName`, from checkRealOpening).
  */
-export function pressCreate(deps: SealDeps, userName?: string): Promise<CreateStep> {
-  const input = userName === undefined ? { rpId: deps.rpId } : { rpId: deps.rpId, userName };
-  return deps.crypto.createPasskey(deps.port, input).then(mapCreate);
+export function pressCreate(deps: SealDeps, userName: string): Promise<CreateStep> {
+  return deps.crypto.createPasskey(deps.port, { rpId: deps.rpId, userName }).then(mapCreate);
 }
 
 /**
@@ -211,15 +208,11 @@ async function runSeal(
   let serverSecret: Uint8Array | null = null;
 
   try {
-    // Real_Letter: the picked date is checked before the first request, so a
-    // date that became too early is refused with nothing sent. The `finally`
+    // The picked date is checked before the first request, so a missing date or
+    // one that became too early is refused with nothing sent. The `finally`
     // below still zeroes the PRF output.
-    let realOpensAt: string | undefined;
-    if (draft.real !== undefined) {
-      const check = checkRealOpening(draft.real, deps.now());
-      if (!check.ok) return { ok: false, event: failure(check.kind, passkeyCreated) };
-      realOpensAt = check.opensAt;
-    }
+    const opening = checkRealOpening(draft, deps.now());
+    if (!opening.ok) return { ok: false, event: failure(opening.kind, passkeyCreated) };
 
     // Step 3: the first request of the flow. Nothing is sent before this.
     const prepared = await deps.api.prepare();
@@ -236,7 +229,7 @@ async function runSeal(
       return { ok: false, event: failure("server", passkeyCreated) };
     }
 
-    // Step 4: sealedAt and opensAt from the server clock and the offset.
+    // Step 4: sealedAt from the server clock and the offset.
     const times = computeSealTimes({
       serverNow: prepared.serverNow,
       arrivedMs,
@@ -281,7 +274,7 @@ async function runSeal(
         serverSecret,
         ...factor,
         sealedAt: times.sealedAt,
-        opensAt: realOpensAt ?? times.opensAt,
+        opensAt: opening.opensAt,
       });
     } catch (error) {
       if (error instanceof deps.crypto.SealError && error.error.kind === "wrap_failed") {
@@ -297,20 +290,18 @@ async function runSeal(
       envelopeHash: sealed.envelopeHash,
     });
     if (!posted.ok) {
-      // Real_Letter: 422 (opens_at_too_early) and 400 (any refused request)
-      // both let the visitor pick another date with the letter kept.
+      // 422 (opens_at_too_early) and 400 (any refused request) both let the
+      // visitor pick another date with the letter kept.
       const kind: SealFailureKind =
-        draft.real !== undefined && posted.kind === "clock"
+        posted.kind === "clock"
           ? "too_early"
-          : draft.real !== undefined && posted.kind === "invalid"
+          : posted.kind === "invalid"
             ? "invalid_date"
             : posted.kind === "busy"
               ? "busy"
-              : posted.kind === "clock"
-                ? "clock"
-                : posted.kind === "network"
-                  ? "network"
-                  : "server";
+              : posted.kind === "network"
+                ? "network"
+                : "server";
       return { ok: false, event: failure(kind, passkeyCreated) };
     }
 

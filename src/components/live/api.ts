@@ -1,4 +1,4 @@
-// Client wrapper over the two Live_Letter sealing routes (spec 06-lock-and-unlock,
+// Client wrapper over the two sealing routes (spec 06-lock-and-unlock,
 // design.md "Seal_Page" and R15.4): the Prepare_Route and the Seal_Route.
 //
 // Every request:
@@ -14,12 +14,8 @@
 
 import { z } from "zod";
 
-export const PREPARE_PATH = "/api/letters/demo/prepare";
-export const SEAL_PATH = "/api/letters/demo/seal";
-
-/** The Real_Letter routes (spec 08, task 21). Used only by `mode="real"`. */
-export const REAL_PREPARE_PATH = "/api/letters/prepare";
-export const REAL_SEAL_PATH = "/api/letters/seal";
+export const PREPARE_PATH = "/api/letters/prepare";
+export const SEAL_PATH = "/api/letters/seal";
 
 const BASE_INIT = {
   cache: "no-store",
@@ -64,11 +60,11 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-/** POST a prepare route (the Live_Letter route by default). Never throws. */
-export async function prepareLetter(path: string = PREPARE_PATH): Promise<PrepareResult> {
+/** POST the Prepare_Route. Never throws. */
+export async function prepareLetter(): Promise<PrepareResult> {
   let response: Response;
   try {
-    response = await fetch(path, { ...BASE_INIT, method: "POST" });
+    response = await fetch(PREPARE_PATH, { ...BASE_INIT, method: "POST" });
   } catch {
     return { ok: false, kind: "network" };
   }
@@ -83,20 +79,17 @@ export async function prepareLetter(path: string = PREPARE_PATH): Promise<Prepar
 }
 
 /**
- * POST a seal route (the Live_Letter route by default) with exactly
- * `{ letterId, envelope, envelopeHash }`. Never throws.
+ * POST the Seal_Route with exactly `{ letterId, envelope, envelopeHash }`.
+ * Never throws.
  */
-export async function postSeal(
-  body: {
-    letterId: string;
-    envelope: unknown;
-    envelopeHash: string;
-  },
-  path: string = SEAL_PATH,
-): Promise<SealPostResult> {
+export async function postSeal(body: {
+  letterId: string;
+  envelope: unknown;
+  envelopeHash: string;
+}): Promise<SealPostResult> {
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(SEAL_PATH, {
       ...BASE_INIT,
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -123,20 +116,10 @@ export async function postSeal(
 }
 
 /**
- * The real API. The fetch global is read on every call, not captured at load,
- * so a replacement installed after import (the QA stub) is the one used.
+ * The one seal API. The fetch global is read on every call, not captured at
+ * load, so a replacement installed after import (the QA stub) is the one used.
  */
-export const realSealApi: SealApi = {
+export const sealApi: SealApi = {
   prepare: () => prepareLetter(),
   seal: (body) => postSeal(body),
-};
-
-/**
- * The Real_Letter API for `mode="real"`. It posts to the Real_Letter routes and
- * reads the same response shapes. `realSealApi` above still targets the demo
- * routes and stays as it is for the Live_Letter flow.
- */
-export const realLetterSealApi: SealApi = {
-  prepare: () => prepareLetter(REAL_PREPARE_PATH),
-  seal: (body) => postSeal(body, REAL_SEAL_PATH),
 };

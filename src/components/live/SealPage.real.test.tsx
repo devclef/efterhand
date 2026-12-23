@@ -7,9 +7,8 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import {
   PREPARE_PATH,
-  REAL_PREPARE_PATH,
-  REAL_SEAL_PATH,
-  realLetterSealApi,
+  SEAL_PATH,
+  sealApi,
 } from "./api";
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
@@ -92,7 +91,6 @@ import { SealPage } from "./SealPage";
 const BASE = {
   rpId: "revenant.devclef.se",
   appOrigin: "https://revenant.devclef.se",
-  mode: "real" as const,
 };
 
 const SEALED: SealState = {
@@ -132,7 +130,6 @@ const FORBIDDEN_MARKUP = [
   LIVE_COPY.backToHome,
   "data-demo-label",
   "data-live-rehearsal",
-  LIVE_COPY.backupChoiceSkipHelp,
   TEST_NOTICE,
 ];
 
@@ -168,7 +165,7 @@ export const PAIRS: Pair[] = [
     name: "seal / failed",
     step: "seal",
     state: { tag: "failed", kind: "network", passkeyCreated: false },
-    h1: stepName("seal", "real"),
+    h1: stepName("seal"),
   },
   {
     name: "seal / fallback_key",
@@ -246,7 +243,7 @@ for (const pair of PAIRS) {
       if (pair.h1 !== undefined) expect(headings[0]).toContain(pair.h1);
     });
 
-    it("carries no demo link, demo label, rehearsal line, skip help or Test_Notice markup", () => {
+    it("carries no home link, demo label, rehearsal line or Test_Notice markup", () => {
       const html = renderReal(pair.step, pair.state);
       for (const marker of FORBIDDEN_MARKUP) {
         expect(html, marker).not.toContain(marker);
@@ -297,7 +294,6 @@ describe("Real_Mode Write step", () => {
   it("shows no 'Seal your own letter' text on the desk", () => {
     const html = renderReal("write", { tag: "write" });
     expect(html).toContain('data-write-desk=""');
-    expect(html).not.toContain(LIVE_COPY.liveHeading);
     expect(html).not.toContain("Seal your own letter");
   });
 });
@@ -317,7 +313,6 @@ describe("Real_Mode press with no opening date", () => {
         onCreatePress: () => {},
         onConfirmPress: () => {},
         onAttempt: () => {},
-        real: true,
         needsDate,
       }),
     );
@@ -343,7 +338,7 @@ describe("Real_Mode press with no opening date", () => {
 
 describe("Real_Mode Back from the Seal step", () => {
   it("returns to Write with the draft unchanged", () => {
-    const start = initialStepperState("seal", "real");
+    const start = initialStepperState("seal");
     const back = reduceStepper(start, { type: "BACK" });
     expect(back.step).toBe("write");
     expect(back.draft).toEqual(start.draft);
@@ -355,7 +350,7 @@ describe("Real_Mode requests and failure screens", () => {
     for (const pair of PAIRS) renderReal(pair.step, pair.state);
     expect(stub.calls.length).toBeGreaterThan(0);
     for (const call of stub.calls) {
-      expect((call.deps as SealDeps).api).toBe(realLetterSealApi);
+      expect((call.deps as SealDeps).api).toBe(sealApi);
     }
   });
 
@@ -371,9 +366,8 @@ describe("Real_Mode requests and failure screens", () => {
     await deps.api.seal({ letterId: "L", envelope: {}, envelopeHash: "h" });
 
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
-    expect(urls).toEqual([REAL_PREPARE_PATH, REAL_SEAL_PATH]);
+    expect(urls).toEqual([PREPARE_PATH, SEAL_PATH]);
     expect(urls.some((url) => url.includes("/demo"))).toBe(false);
-    expect(urls).not.toContain(PREPARE_PATH);
   });
 
   for (const tag of FAILURE_TAGS) {
@@ -383,7 +377,7 @@ describe("Real_Mode requests and failure screens", () => {
       const html = renderReal(pair.step, pair.state);
       expect(html).not.toContain("data-seal-intro");
       expect(html).not.toContain("data-write-desk");
-      expect(html).toContain(stepName("seal", "real"));
+      expect(html).toContain(stepName("seal"));
       expect(countOf(html, 'data-state="current"')).toBe(1);
     });
   }
@@ -411,7 +405,7 @@ describe("Real_Mode failure screens carry no demo or test-notice text", () => {
       renderReal(pair.step, pair.state);
       expect(stub.calls.length).toBeGreaterThan(0);
       for (const call of stub.calls) {
-        expect((call.deps as SealDeps).api).toBe(realLetterSealApi);
+        expect((call.deps as SealDeps).api).toBe(sealApi);
       }
     });
   }

@@ -9,7 +9,7 @@
 // letters. It is a source scan, not a runtime check, so it catches the literal
 // even on a branch the other tests never render.
 //
-// Approach, modelled on src/components/demo/no-jsx-text.test.ts: walk the
+// Approach, modelled on src/components/no-jsx-text.test.ts: walk the
 // reveal directory for `.tsx` files, then parse each one with the TypeScript
 // compiler and visit every node. A `JsxText` node is exactly a literal text
 // child of a JSX element; a `{...}` expression container parses as a
