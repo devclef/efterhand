@@ -28,7 +28,7 @@ export interface FigureDetail {
   seriesId: string;
   /** Link a visitor can follow to check the figure. */
   sourceUrl: string;
-  /** When Revenant fetched the figure (UTC). */
+  /** When the app fetched the figure (UTC). */
   retrievedAt: string;
   /** The period the value describes, as the figure gives it. */
   period: string;

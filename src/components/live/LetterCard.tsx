@@ -9,7 +9,7 @@ import { formatFingerprint } from "@/lib/seal-format";
 
 import { LIVE_COPY } from "./copy";
 import { formatLocalDateTime } from "./format";
-import { downloadTextFile, letterLinkText } from "./keepsake-files";
+import { downloadTextFile, letterCardFileName, letterLinkText } from "./keepsake-files";
 import styles from "./live.module.css";
 
 /**
@@ -65,7 +65,7 @@ export function LetterCard({
       // The same seal the page draws, from the same hash (U4.3).
       seal: { hash: envelopeHash },
     });
-    downloadTextFile(svg, `revenant-letter-card-${letterId.replace(/[^A-Za-z0-9-]/g, "")}.svg`, "image/svg+xml;charset=utf-8");
+    downloadTextFile(svg, letterCardFileName(letterId), "image/svg+xml;charset=utf-8");
   }
 
   return (

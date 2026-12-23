@@ -5,12 +5,15 @@
 
 import { describe, expect, it } from "vitest";
 
+import { BRAND } from "@/lib/brand";
+
 import { LIVE_COPY } from "./copy";
 import {
   buildKeepsakeIcs,
   domainOf,
   downloadTextFile,
   icsFileName,
+  letterCardFileName,
   letterLinkText,
   type DownloadEnv,
 } from "./keepsake-files";
@@ -35,7 +38,7 @@ describe("domainOf", () => {
   });
 
   it("falls back when the origin is not a URL", () => {
-    expect(domainOf("")).toBe("revenant");
+    expect(domainOf("")).toBe(BRAND.fileSlug);
   });
 });
 
@@ -46,10 +49,10 @@ describe("buildKeepsakeIcs", () => {
     expect(text.replace(/\r\n/g, "").includes("\n")).toBe(false);
   });
 
-  it("has one VEVENT with the Revenant product id", () => {
+  it("has one VEVENT with the product id built from the brand name", () => {
     const text = ics();
     expect(text.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
-    expect(text).toContain("PRODID:-//Revenant//Letter//EN");
+    expect(text).toContain(`PRODID:-//${BRAND.name}//Letter//EN`);
     expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(text.match(/END:VEVENT/g)).toHaveLength(1);
   });
@@ -66,6 +69,11 @@ describe("buildKeepsakeIcs", () => {
     expect(text).toContain(`UID:${LETTER_ID}@revenant.devclef.se`);
     expect(text).toContain(`URL:${APP_ORIGIN}/l/${LETTER_ID}`);
     expect(text).toContain(`${APP_ORIGIN}/l/${LETTER_ID}`);
+  });
+
+  it("uses the brand slug as the UID domain when the origin is not a URL", () => {
+    const text = buildKeepsakeIcs({ letterId: LETTER_ID, appOrigin: "", opensAt: OPENS_AT, dtstamp: DTSTAMP });
+    expect(text).toContain(`UID:${LETTER_ID}@${BRAND.fileSlug}\r\n`);
   });
 
   it("uses the fixed event copy and an alarm at the start", () => {
@@ -85,7 +93,13 @@ describe("buildKeepsakeIcs", () => {
 
 describe("icsFileName", () => {
   it("keeps letters, digits and hyphens only", () => {
-    expect(icsFileName("abc-123/../x")).toBe("revenant-letter-abc-123x.ics");
+    expect(icsFileName("abc-123/../x")).toBe(`${BRAND.fileSlug}-letter-abc-123x.ics`);
+  });
+});
+
+describe("letterCardFileName", () => {
+  it("starts with the brand slug and keeps letters, digits and hyphens only", () => {
+    expect(letterCardFileName("abc-123/../x")).toBe(`${BRAND.fileSlug}-letter-card-abc-123x.svg`);
   });
 });
 

@@ -3,7 +3,7 @@
 //
 // Every request:
 // - uses one of two fixed relative paths, so the browser talks only to
-//   Revenant's own origin;
+//   the app's own origin;
 // - sends `cache: "no-store"`, `credentials: "same-origin"` and
 //   `referrerPolicy: "no-referrer"`;
 // - carries only the fields the route defines.

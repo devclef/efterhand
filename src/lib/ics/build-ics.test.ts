@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BRAND } from "@/lib/brand";
 import { buildIcs, escapeText, type IcsInput } from "./build-ics";
 import { parseIcs } from "./test-support";
 
@@ -7,7 +8,7 @@ const BASE: IcsInput = {
   opensAt: "2026-11-02T20:00:00.000Z",
   link: "https://revenant.devclef.se/l/abc123",
   summary: "Your letter opens",
-  description: "Open your Revenant letter: https://revenant.devclef.se/l/abc123",
+  description: "Open your letter: https://revenant.devclef.se/l/abc123",
   domain: "revenant.devclef.se",
   dtstamp: "2026-11-01T10:00:00.000Z",
 };
@@ -22,14 +23,14 @@ describe("buildIcs output", () => {
     const expected = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Revenant//Letter//EN",
+      `PRODID:-//${BRAND.name}//Letter//EN`,
       "BEGIN:VEVENT",
       "UID:abc123@revenant.devclef.se",
       "DTSTAMP:20261101T100000Z",
       "DTSTART:20261102T200000Z",
       "DTEND:20261102T201500Z",
       "SUMMARY:Your letter opens",
-      "DESCRIPTION:Open your Revenant letter: https://revenant.devclef.se/l/abc123",
+      "DESCRIPTION:Open your letter: https://revenant.devclef.se/l/abc123",
       "URL:https://revenant.devclef.se/l/abc123",
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
@@ -59,7 +60,7 @@ describe("buildIcs output", () => {
     expect(parsed.endsAt).toBe("2026-11-02T20:15:00.000Z");
     expect(parsed.uid).toBe("abc123@revenant.devclef.se");
     expect(parsed.url).toBe(BASE.link);
-    expect(parsed.prodid).toBe("-//Revenant//Letter//EN");
+    expect(parsed.prodid).toBe(`-//${BRAND.name}//Letter//EN`);
   });
 
   it("carries a display alarm that fires at the start", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { BRAND } from "@/lib/brand";
 import { opensAtFor } from "@/lib/seal-format";
 
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
@@ -151,7 +152,7 @@ describe("the passkey name", () => {
     await pressCreate(deps, REAL_COPY.passkeyUserName.replace("{date}", "12 May 2027"));
     expect(createPasskey).toHaveBeenCalledWith(deps.port, {
       rpId: "revenant.devclef.se",
-      userName: "Revenant letter · opens 12 May 2027",
+      userName: BRAND.passkey.userName("12 May 2027"),
     });
   });
 });

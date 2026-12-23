@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 /**
  * User-facing strings of the Write desk (spec 14, W2 and W3). The Occasion
  * labels come from LIVE_COPY.occasionLabels, so only the strings new to the
@@ -87,7 +89,7 @@ export const DESK_COPY = {
   /** The sealing day under the own number fields, `{date}` a formatted day (W12.2). */
   dated: "Dated {date}",
   /** The self-reported line under the own number fields (W12.2). */
-  ownMarked: "Marked self-reported. Revenant doesn't check it.",
+  ownMarked: `Marked self-reported. ${BRAND.name} doesn't check it.`,
   /** Names the empty fields of a partly filled own number (W12.4). `{fields}` is a list. */
   ownMissing: "Still to fill in: {fields}.",
 } as const;

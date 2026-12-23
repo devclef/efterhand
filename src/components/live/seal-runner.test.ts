@@ -10,6 +10,7 @@ import { describe, it, expect, vi } from "vitest";
 
 import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import { BRAND } from "@/lib/brand";
 import { encodeBase64url } from "@/lib/seal-format";
 import { catalogueMetric, makeFigures } from "./test-figures";
 import {
@@ -25,7 +26,7 @@ import {
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");
 
 /** The passkey name for the draft's opening date. */
-const USER_NAME = "Revenant letter · opens 1 June 2027";
+const USER_NAME = BRAND.passkey.userName("1 June 2027");
 
 const PREPARED: PrepareResult = {
   ok: true,

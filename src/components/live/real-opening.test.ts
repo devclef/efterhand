@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { BRAND } from "@/lib/brand";
 import { earliestOpeningDate, opensAtFor } from "@/lib/seal-format";
 
 import { checkRealOpening, resolveTimeZone } from "./real-opening";
@@ -34,7 +35,7 @@ describe("checkRealOpening", () => {
     expect(check).toEqual({
       ok: true,
       opensAt: opensAtFor("2027-05-12", tz),
-      userName: "Revenant letter · opens 12 May 2027",
+      userName: BRAND.passkey.userName("12 May 2027"),
     });
   });
 
