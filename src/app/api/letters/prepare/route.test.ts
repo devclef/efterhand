@@ -1,18 +1,14 @@
 // Unit tests for POST /api/letters/prepare with `createDraft` mocked.
 //
-// Covers the REAL_SEALING flag (every value other than "on" returns 404 and
-// creates nothing), that real drafts go to `letter_drafts`, the RP_ID check, the
-// 429 busy and 500 mappings, and the 201 shape.
+// Covers that the route serves with REAL_SEALING unset (there is no switch),
+// that real drafts go to `letter_drafts`, the RP_ID check, the 429 busy and
+// 500 mappings, and the 201 shape.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { letterDrafts } from "@/lib/db/schema/letters";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 import type { Draft } from "@/lib/letter-store/drafts";
 import { encodeBase64url } from "@/lib/seal-format";
 import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
-
-// feature-flags.ts imports `server-only`, which throws outside a server bundle.
-vi.mock("server-only", () => ({}));
 
 const createDraftSpy = vi.fn<(...args: unknown[]) => Promise<Draft>>();
 
@@ -39,7 +35,7 @@ beforeEach(() => {
   previousRpId = process.env.RP_ID;
   previousFlag = process.env.REAL_SEALING;
   process.env.RP_ID = "localhost";
-  process.env.REAL_SEALING = "on";
+  delete process.env.REAL_SEALING;
   resetLimiterForTests();
   createDraftSpy.mockReset();
   createDraftSpy.mockResolvedValue(draftFixture());
@@ -61,27 +57,24 @@ afterEach(() => {
 describe("POST /api/letters/prepare", () => {
   it.each([
     ["unset", undefined],
-    ["yes", "yes"],
-    ["ON", "ON"],
-    ["true", "true"],
-    ["1", "1"],
-  ])("REAL_SEALING %s gives 404 real_sealing_off and creates no draft", async (_label, value) => {
+    ["off", "off"],
+    ["on", "on"],
+  ])("serves with REAL_SEALING %s: 201 and one draft", async (_label, value) => {
     if (value === undefined) {
       delete process.env.REAL_SEALING;
     } else {
       process.env.REAL_SEALING = value;
     }
     const res = await POST(new Request(URL_UNDER_TEST, { method: "POST" }));
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "real_sealing_off" });
-    expect(createDraftSpy).not.toHaveBeenCalled();
+    expect(res.status).toBe(201);
+    expect(createDraftSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("creates the draft in letter_drafts and returns 201 with the draft shape", async () => {
+  it("creates the draft and returns 201 with the draft shape", async () => {
     const res = await POST(new Request(URL_UNDER_TEST, { method: "POST" }));
     expect(res.status).toBe(201);
     expect(createDraftSpy).toHaveBeenCalledTimes(1);
-    expect(createDraftSpy.mock.calls[0][1]).toBe(letterDrafts);
+    expect(createDraftSpy.mock.calls[0]).toEqual([]);
     const body = await res.json();
     expect(body).toEqual({
       letterId: draftFixture().letterId,

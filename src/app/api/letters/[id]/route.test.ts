@@ -1,11 +1,11 @@
 // Unit tests for GET /api/letters/[id] with `findLetter` fully mocked.
 //
 // These tests pin the design Routes table for the letter status endpoint:
-//   - Sealed (now < opensAt): 200 with EXACTLY {status,opensAt,demo}, revealing
+//   - Sealed (now < opensAt): 200 with EXACTLY {status,opensAt}, revealing
 //     nothing about the contents (R6.1).
 //   - Openable (now >= opensAt): 200 with EXACTLY
-//     {status,opensAt,demo,envelope,envelopeHash} (R6.2).
-//   - `demo` reflects the source table per row.
+//     {status,opensAt,envelope,envelopeHash} (R6.2).
+//   - No response carries a `demo` field.
 //   - `opensAt` is the millisecond-precision UTC ISO string.
 //   - Malformed and unknown IDs return the byte-identical 404 body and headers
 //     (Property 17), so the two cannot be told apart.
@@ -55,8 +55,6 @@ function sealedRow(overrides: Partial<LetterRow> = {}): LetterRow {
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2027-02-01T00:00:00.000Z"),
     serverSecret: Buffer.alloc(32, 7),
-    demo: false,
-    kind: "real",
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
     ...overrides,
   };
@@ -81,8 +79,8 @@ beforeEach(() => {
 });
 
 describe("GET /api/letters/[id] — sealed letter", () => {
-  it("returns 200 with EXACTLY {status,opensAt,demo} before the opening date", async () => {
-    findLetterSpy.mockResolvedValueOnce(sealedRow({ demo: false }));
+  it("returns 200 with EXACTLY {status,opensAt} before the opening date", async () => {
+    findLetterSpy.mockResolvedValueOnce(sealedRow());
 
     const res = await GET(new Request("http://x/l"), ctx(VALID_ID));
     expect(res.status).toBe(200);
@@ -91,17 +89,16 @@ describe("GET /api/letters/[id] — sealed letter", () => {
     expect(body).toEqual({
       status: "sealed",
       opensAt: "2027-02-01T00:00:00.000Z",
-      demo: false,
     });
     // No envelope or hash leaks before the opening date.
-    expect(Object.keys(body).sort()).toEqual(["demo", "opensAt", "status"]);
+    expect(Object.keys(body).sort()).toEqual(["opensAt", "status"]);
   });
 
-  it("carries the demo flag from the row", async () => {
-    findLetterSpy.mockResolvedValueOnce(sealedRow({ demo: true }));
+  it("carries no demo field", async () => {
+    findLetterSpy.mockResolvedValueOnce(sealedRow());
     const res = await GET(new Request("http://x/l"), ctx(VALID_ID));
     const body = (await bodyOf(res)) as Record<string, unknown>;
-    expect(body.demo).toBe(true);
+    expect(body).not.toHaveProperty("demo");
   });
 
   it("sets Cache-Control: no-store", async () => {
@@ -112,13 +109,12 @@ describe("GET /api/letters/[id] — sealed letter", () => {
 });
 
 describe("GET /api/letters/[id] — openable letter", () => {
-  it("returns 200 with EXACTLY {status,opensAt,demo,envelope,envelopeHash}", async () => {
+  it("returns 200 with EXACTLY {status,opensAt,envelope,envelopeHash}", async () => {
     const envelope = { formatVersion: 1, ciphertext: "abc" };
     findLetterSpy.mockResolvedValueOnce(
       openableRow({
         envelope: JSON.stringify(envelope),
         envelopeHash: "b".repeat(64),
-        demo: false,
       }),
     );
 
@@ -129,12 +125,10 @@ describe("GET /api/letters/[id] — openable letter", () => {
     expect(body).toEqual({
       status: "openable",
       opensAt: "2024-11-05T00:00:00.000Z",
-      demo: false,
       envelope,
       envelopeHash: "b".repeat(64),
     });
     expect(Object.keys(body).sort()).toEqual([
-      "demo",
       "envelope",
       "envelopeHash",
       "opensAt",
@@ -162,11 +156,11 @@ describe("GET /api/letters/[id] — openable letter", () => {
     expect(body.status).toBe("openable");
   });
 
-  it("carries the demo flag from the row", async () => {
-    findLetterSpy.mockResolvedValueOnce(openableRow({ demo: true }));
+  it("carries no demo field", async () => {
+    findLetterSpy.mockResolvedValueOnce(openableRow());
     const res = await GET(new Request("http://x/l"), ctx(VALID_ID));
     const body = (await bodyOf(res)) as Record<string, unknown>;
-    expect(body.demo).toBe(true);
+    expect(body).not.toHaveProperty("demo");
   });
 
   it("sets Cache-Control: no-store", async () => {
@@ -294,14 +288,13 @@ describe("Property 16 — the server clock decides GET /api/letters/[id]", () =>
       fc.property(
         timeMs,
         timeMs,
-        fc.boolean(),
         clientTime,
-        async (opensMs, nowMs, demo, headerDate) => {
+        async (opensMs, nowMs, headerDate) => {
           findLetterSpy.mockReset();
           const opensAt = new Date(opensMs);
           const dbNow = new Date(nowMs);
           findLetterSpy.mockResolvedValueOnce(
-            openableRow({ opensAt, dbNow, demo }),
+            openableRow({ opensAt, dbNow }),
           );
 
           // A client Date header carrying an arbitrary value must make no
@@ -320,11 +313,11 @@ describe("Property 16 — the server clock decides GET /api/letters/[id]", () =>
           expect(body.opensAt as string).toMatch(
             /^[+-]?\d{4,}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
           );
-          expect(body.demo).toBe(demo);
+          expect(body).not.toHaveProperty("demo");
           expect(Object.keys(body).sort()).toEqual(
             open
-              ? ["demo", "envelope", "envelopeHash", "opensAt", "status"]
-              : ["demo", "opensAt", "status"],
+              ? ["envelope", "envelopeHash", "opensAt", "status"]
+              : ["opensAt", "status"],
           );
           return true;
         },

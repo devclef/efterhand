@@ -22,8 +22,8 @@ import {
   envelopeHash,
   REAL_LOCK_MONTHS,
 } from "@/lib/seal-format";
-import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import { DRAFT_LIFETIME_MS } from "@/lib/letter-store/draft-rules";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 
 import {
   SEALED_AT_TOLERANCE_MINUTES,
@@ -96,8 +96,6 @@ interface LetterFakeRow {
 interface FakeOptions {
   drafts?: DraftRow[];
   letters?: LetterFakeRow[];
-  /** IDs already present in `demo_letters`. */
-  demoIds?: string[];
   /** Make the insert fail with a Postgres unique violation (SQLSTATE 23505). */
   uniqueViolationOnInsert?: boolean;
   /** Make the insert fail with a driver error that carries a secret-looking value. */
@@ -120,7 +118,6 @@ function makeFakeDb(seed: FakeOptions = {}) {
   let state = {
     drafts: (seed.drafts ?? []).map((d) => ({ ...d })),
     letters: (seed.letters ?? []).map((l) => ({ ...l })),
-    demoIds: [...(seed.demoIds ?? [])],
   };
   const statements: string[] = [];
   let lockCalls = 0;
@@ -145,8 +142,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
     }
     if (text.startsWith("SELECT 1 AS present")) {
       const id = params[0] as string;
-      const present =
-        state.letters.some((l) => l.id === id) || state.demoIds.includes(id);
+      const present = state.letters.some((l) => l.id === id);
       return present ? [{ present: 1 }] : [];
     }
     if (text.includes("FOR UPDATE")) {
@@ -390,6 +386,20 @@ describe("storeRealLetter", () => {
     expect(fake.drafts()).toHaveLength(1);
   });
 
+  it.each([
+    ["30 seconds", CLOCK.getTime() + 30_000],
+    ["three calendar months minus 1 second", EARLIEST.getTime() - 1_000],
+  ])("rejects opens_at %s after the database clock, and keeps the draft", async (_label, opensAtMs) => {
+    const early = realEnvelope(new Date(opensAtMs));
+
+    const error = await errorFrom(storeRealLetter(await submit(early)));
+
+    expect(error).toBeInstanceOf(LetterStoreError);
+    expect((error as LetterStoreError).check).toBe("opens_at_too_early");
+    expect(fake.letters()).toHaveLength(0);
+    expect(fake.drafts()).toHaveLength(1);
+  });
+
   it("rejects an envelope that does not parse, before any database access", async () => {
     const error = await errorFrom(
       storeRealLetter({ envelope: { formatVersion: 99 }, envelopeHash: "0".repeat(64) }),
@@ -450,14 +460,15 @@ describe("storeRealLetter", () => {
     expect(fake.drafts()).toHaveLength(1);
   });
 
-  it("rejects with duplicate_id when a demo letter already has the ID", async () => {
-    useFake({ drafts: [draftAged(ID, 1_000)], demoIds: [ID] });
+  it("checks the ID against letters only, never a demo table", async () => {
+    await storeRealLetter(await submit(VALID_ENVELOPE));
 
-    const error = await errorFrom(storeRealLetter(await submit(VALID_ENVELOPE)));
-
-    expect((error as LetterStoreError).check).toBe("duplicate_id");
-    expect(fake.letters()).toHaveLength(0);
-    expect(fake.drafts()).toHaveLength(1);
+    const idChecks = fake
+      .statements()
+      .filter((s) => s.startsWith("SELECT 1 AS present"));
+    expect(idChecks).toHaveLength(1);
+    expect(idChecks[0]).toContain('"letters"');
+    expect(idChecks[0]).not.toContain("demo_");
   });
 
   it("maps a unique violation on insert to duplicate_id and keeps the draft", async () => {

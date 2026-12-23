@@ -13,11 +13,13 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDb } from "@/lib/db/client";
-import { letterDrafts } from "@/lib/db/schema/letters";
 import { encodeBase64url, isLetterId } from "@/lib/seal-format/base64url";
-import { DRAFT_LIFETIME_MS } from "@/lib/seal-format/live-constants";
-import { DRAFT_CAP, PREPARE_ID_ATTEMPTS } from "@/lib/letter-store/live-constants";
-import { LetterStoreError } from "@/lib/letter-store/store";
+import {
+  DRAFT_CAP,
+  DRAFT_LIFETIME_MS,
+  PREPARE_ID_ATTEMPTS,
+} from "@/lib/letter-store/draft-rules";
+import { LetterStoreError } from "@/lib/letter-store/errors";
 
 import { createDraft } from "./drafts";
 
@@ -38,7 +40,7 @@ const dialect = new PgDialect();
 
 /**
  * Build a fake database. `drafts` is the mutable table; `taken` holds IDs that
- * already exist in `demo_letters` or `letters`. `clockReads` and `lockCalls`
+ * already exist in `letters`. `clockReads` and `lockCalls`
  * count the statements that must run exactly once per transaction.
  */
 function makeFakeDb(seed: { drafts?: FakeDraft[]; taken?: string[] } = {}) {
@@ -248,7 +250,7 @@ describe("createDraft", () => {
       expect(random.calls).toEqual([16, 16, 32]);
     });
 
-    it("retries when the first ID is already a demo or real letter", async () => {
+    it("retries when the first ID is already a sealed letter", async () => {
       useFake({ taken: [encodeBase64url(ZEROS)] });
       const random = scriptedRandom([ZEROS, ONES]);
 
@@ -276,49 +278,36 @@ describe("createDraft", () => {
     });
   });
 
-  describe("table argument", () => {
+  describe("draft table", () => {
     // The draft-table statements: the cleanup DELETE, the cap COUNT and the INSERT.
-    // The ID-collision EXISTS query names every table and is not checked here.
     const isDraftTableStatement = (s: string) =>
       s.startsWith("DELETE FROM") ||
       s.startsWith("INSERT INTO") ||
       s.includes("count(*)");
 
-    it("writes to demo_letter_drafts when no table is given", async () => {
+    it("writes only to letter_drafts", async () => {
       useFake();
 
-      await createDraft(scriptedRandom([ONES]).fn);
-
-      const writes = fake.statements().filter(isDraftTableStatement);
-      expect(writes.length).toBeGreaterThan(0);
-      for (const s of writes) {
-        expect(s).toContain('"demo_letter_drafts"');
-        expect(s).not.toMatch(/"letter_drafts"/);
-      }
-    });
-
-    it("writes to letter_drafts when given the real table", async () => {
-      useFake();
-
-      const draft = await createDraft(scriptedRandom([ONES]).fn, letterDrafts);
+      const draft = await createDraft(scriptedRandom([ONES]).fn);
 
       const writes = fake.statements().filter(isDraftTableStatement);
       expect(writes.length).toBeGreaterThan(0);
       for (const s of writes) {
         expect(s).toContain('"letter_drafts"');
-        expect(s).not.toContain('"demo_letter_drafts"');
       }
       expect(fake.drafts).toHaveLength(1);
       expect(fake.drafts[0].id).toBe(draft.letterId);
       expect(fake.drafts[0].createdAt).toEqual(CLOCK);
     });
 
-    it("applies the cap to the table it is given", async () => {
-      useFake({ drafts: freshDrafts(DRAFT_CAP + 1, "fresh") });
+    it("never names a demo_ table in any statement", async () => {
+      useFake();
 
-      await expect(
-        createDraft(scriptedRandom([ONES]).fn, letterDrafts),
-      ).rejects.toMatchObject({ check: "busy" });
+      await createDraft(scriptedRandom([ONES]).fn);
+
+      for (const s of fake.statements()) {
+        expect(s).not.toContain("demo_");
+      }
     });
   });
 

@@ -5,8 +5,7 @@ import {
   decryptOpeningRecord,
   sealLetter,
   openLetter,
-  parseBackupKey,
-  PUBLIC_DEMO_BACKUP_KEY,
+  generateBackupKey,
 } from "@/lib/crypto";
 import type { PayloadV1 } from "@/lib/seal-format";
 import { recallRecordSchemaFor, type RecallRecordV1 } from "./record";
@@ -20,7 +19,7 @@ import { recallRecordSchemaFor, type RecallRecordV1 } from "./record";
 // the record that went in, as validated by the letter's bound schema.
 //
 // The opening key is obtained the way the design does it: seal a fresh letter
-// with the PUBLIC demo backup key, then open it (openLetter) to get the
+// with a fresh backup key, then open it (openLetter) to get the
 // non-extractable openingKey CryptoKey. WebCrypto runs under the node test
 // environment via globalThis.crypto.
 
@@ -54,17 +53,13 @@ function minimalPayload(): PayloadV1 {
   };
 }
 
-/** The parsed public demo backup key (for demo letters only). */
-function demoBackupKey() {
-  const parsed = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
-  if (!parsed.ok) {
-    throw new Error("the public demo backup key must parse");
-  }
-  return parsed.key;
+/** A fresh backup key for one test letter. */
+function testBackupKey() {
+  return generateBackupKey();
 }
 
 /**
- * Seal a fresh letter with the demo backup key and open it to obtain the
+ * Seal a fresh letter with a fresh backup key and open it to obtain the
  * per-letter opening key and the exact letter ID bytes that key is bound to.
  * This mirrors how the Opening_Flow gets the opening key in the design.
  */
@@ -74,7 +69,7 @@ async function freshOpeningKey(): Promise<{
 }> {
   const letterId = freshLetterId();
   const serverSecret = freshServerSecret();
-  const backupKey = demoBackupKey();
+  const backupKey = testBackupKey();
 
   const { envelope, envelopeHash } = await sealLetter({
     payload: minimalPayload(),

@@ -56,8 +56,6 @@ function sealedRow(overrides: Partial<LetterRow> = {}): LetterRow {
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2027-02-01T00:00:00.000Z"),
     serverSecret: Buffer.alloc(32, 7),
-    demo: false,
-    kind: "real",
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
     ...overrides,
   };
@@ -272,9 +270,8 @@ describe("Property 16 — the server clock decides GET /api/letters/[id]/secret"
       fc.property(
         timeMs,
         timeMs,
-        fc.boolean(),
         clientTime,
-        async (opensMs, nowMs, demo, headerDate) => {
+        async (opensMs, nowMs, headerDate) => {
           findLetterSpy.mockReset();
           const opensAt = new Date(opensMs);
           const dbNow = new Date(nowMs);
@@ -282,7 +279,7 @@ describe("Property 16 — the server clock decides GET /api/letters/[id]/secret"
             Array.from({ length: 32 }, (_, i) => (i * 13 + 1) & 0xff),
           );
           findLetterSpy.mockResolvedValueOnce(
-            openableRow({ opensAt, dbNow, demo, serverSecret: secret }),
+            openableRow({ opensAt, dbNow, serverSecret: secret }),
           );
 
           const res = await GET(

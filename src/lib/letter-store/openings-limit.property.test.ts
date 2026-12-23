@@ -14,7 +14,6 @@ import {
   OPENINGS_CLIENT_BYTES_BUCKET,
   OPENINGS_LETTER_BUCKET,
   OPENINGS_LETTER_BYTES_BUCKET,
-  OPENINGS_PERSONA_BYTES_BUCKET,
   type Bucket,
 } from "./rate-limit";
 
@@ -23,7 +22,6 @@ const BUCKETS: Bucket[] = [
   OPENINGS_CLIENT_BYTES_BUCKET,
   OPENINGS_LETTER_BUCKET,
   OPENINGS_LETTER_BYTES_BUCKET,
-  OPENINGS_PERSONA_BYTES_BUCKET,
 ];
 
 // Count buckets cost one unit per record. Byte buckets cost the ciphertext size.

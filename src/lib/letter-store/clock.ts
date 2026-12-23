@@ -14,7 +14,7 @@
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `lib/db/client.ts` and
-// `lib/letter-store/store.ts`.
+// `lib/letter-store/errors.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/clock.ts is server-only and must not be imported in the browser.",

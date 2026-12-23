@@ -31,13 +31,13 @@ const scannedFiles = [
   "app/api/openings/route.ts",
   "app/api/letters/prepare/route.ts",
   "app/api/letters/seal/route.ts",
-  "app/api/letters/demo/prepare/route.ts",
-  "app/api/letters/demo/seal/route.ts",
   "lib/letter-store/clock.ts",
   "lib/letter-store/http.ts",
   "lib/letter-store/rate-limit.ts",
   "lib/letter-store/queries.ts",
-  "lib/letter-store/store.ts",
+  "lib/letter-store/drafts.ts",
+  "lib/letter-store/real.ts",
+  "lib/letter-store/errors.ts",
 ].map((rel) => resolve(srcRoot, rel));
 
 // Matches console.log, console.error, console.warn, console["log"], etc.

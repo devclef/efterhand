@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { openLetter } from "./open";
 import { generateBackupKey, parseBackupKey } from "./backup-key";
-import { PUBLIC_DEMO_BACKUP_KEY } from "./demo-key";
+import { GOLDEN_BACKUP_KEY } from "./golden.test-data";
 import {
   envelopeHash as computeEnvelopeHash,
   parseEnvelope,
@@ -15,7 +15,7 @@ import {
 
 // Known-answer test for the version 2 golden fixture
 // (src/lib/seal-format/__fixtures__/golden-v2-envelope.json). The fixture is a
-// real sealed envelope, produced once with the public demo backup key and a
+// real sealed envelope, produced once with the golden backup key (golden.test-data.ts) and a
 // fixed server secret. Opening it must reproduce the payload below exactly.
 // The version 1 golden fixture is not touched by this file.
 
@@ -75,10 +75,10 @@ describe("version 2 golden fixture", () => {
     expect(await computeEnvelopeHash(golden.envelope)).toBe(golden.envelopeHash);
   });
 
-  it("opens from the fixed demo key and server secret to the sealed payload", async () => {
+  it("opens from the fixed golden key and server secret to the sealed payload", async () => {
     const golden = readGoldenV2();
-    const parsedKey = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
-    if (!parsedKey.ok) throw new Error("demo key does not parse");
+    const parsedKey = parseBackupKey(GOLDEN_BACKUP_KEY);
+    if (!parsedKey.ok) throw new Error("golden key does not parse");
 
     const result = await openLetter({
       envelope: golden.envelope,
@@ -94,8 +94,8 @@ describe("version 2 golden fixture", () => {
 
   it("returns each sealed answer through sealedAnswerOf", async () => {
     const golden = readGoldenV2();
-    const parsedKey = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
-    if (!parsedKey.ok) throw new Error("demo key does not parse");
+    const parsedKey = parseBackupKey(GOLDEN_BACKUP_KEY);
+    if (!parsedKey.ok) throw new Error("golden key does not parse");
 
     const result = await openLetter({
       envelope: golden.envelope,
@@ -127,8 +127,8 @@ describe("version 2 golden fixture", () => {
 
   it("a wrong server secret cannot open the fixture -> wrong_key with no payload", async () => {
     const golden = readGoldenV2();
-    const parsedKey = parseBackupKey(PUBLIC_DEMO_BACKUP_KEY);
-    if (!parsedKey.ok) throw new Error("demo key does not parse");
+    const parsedKey = parseBackupKey(GOLDEN_BACKUP_KEY);
+    if (!parsedKey.ok) throw new Error("golden key does not parse");
     const wrongSecret = goldenServerSecret();
     wrongSecret[0] ^= 0x01;
 

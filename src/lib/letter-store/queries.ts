@@ -6,8 +6,7 @@
 // never reads a client clock; it passes `dbNow` to the pure `isOpenable`.
 //
 // `insertOpening` appends one encrypted recall-answer record to the append-only
-// `openings` table, writing `letter_id` XOR `demo_letter_id` so the table's
-// `num_nonnulls(...) = 1` CHECK holds (R4.9, R7.4).
+// `openings` table, writing `letter_id` (R7.4).
 //
 // Import boundary: this module imports only `@/lib/db/client` and
 // `@/lib/db/schema/letters`. It never imports `@/lib/crypto`; it holds no key
@@ -20,8 +19,7 @@
 // chained via `cause`, so no driver detail leaks.
 //
 // This module must never be imported by browser code. The guard below throws if
-// it is bundled into a client component, matching `clock.ts`, `http.ts` and
-// `store.ts`.
+// it is bundled into a client component, matching `clock.ts` and `http.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/queries.ts is server-only and must not be imported in the browser.",
@@ -30,16 +28,16 @@ if (typeof window !== "undefined") {
 
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { demoLetters, letters, openings } from "@/lib/db/schema/letters";
+import { letters, openings } from "@/lib/db/schema/letters";
 
 /**
  * A sealed-letter row as the routes need it, plus the database clock read in the
  * same statement.
  *
  * `serverSecret` is the raw 32 time-lock bytes (`bytea`, surfaced as a Node
- * `Buffer`). `demo` is `true` when the row came from `demo_letters`. `dbNow` is
- * the database `now()` captured in the same query, so the open/sealed decision
- * is made against the server clock, never a client-supplied time.
+ * `Buffer`). `dbNow` is the database `now()` captured in the same query, so the
+ * open/sealed decision is made against the server clock, never a
+ * client-supplied time.
  */
 export interface LetterRow {
   /** The 22-character letter ID. */
@@ -52,30 +50,17 @@ export interface LetterRow {
   opensAt: Date;
   /** The 32-byte per-letter time-lock secret. */
   serverSecret: Buffer;
-  /** `true` for a demo (persona) letter, `false` for a real letter. */
-  demo: boolean;
-  /**
-   * The letter kind: `real` for `letters`, or the `kind` column of
-   * `demo_letters` (`persona` or `live`).
-   */
-  kind: LetterKind;
   /** The database `now()`, read in the same statement as the row. */
   dbNow: Date;
 }
 
-/** The three kinds of letter a row can be. */
-export type LetterKind = "real" | "persona" | "live";
-
 /**
- * Read a letter by ID from either `letters` or `demo_letters`, together with the
- * database `now()`, in a single parameterised statement.
+ * Read a letter by ID from `letters`, together with the database `now()`, in a
+ * single parameterised statement.
  *
- * The `id` is bound as a query parameter (never interpolated), and the same
- * `now()` is returned on every candidate row so the route decides openability
- * against the database clock read atomically with the row (R6.4, R8.4). A real
- * letter yields `demo = false`; a demo letter yields `demo = true`. Letter IDs
- * are unique across both tables in practice (128-bit random), so at most one
- * row matches; `LIMIT 1` is defensive.
+ * The `id` is bound as a query parameter (never interpolated), and `now()` is
+ * returned with the row so the route decides openability against the database
+ * clock read atomically with the row (R6.4, R8.4).
  *
  * @param id The letter ID to look up. Bound as a parameter.
  * @returns The row with `dbNow`, or `null` when no letter has that ID.
@@ -91,24 +76,9 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
         ${letters.envelopeHash}  AS envelope_hash,
         ${letters.opensAt}       AS opens_at,
         ${letters.serverSecret}  AS server_secret,
-        false                    AS demo,
-        'real'                   AS kind,
         now()                    AS db_now
       FROM ${letters}
       WHERE ${letters.id} = ${id}
-      UNION ALL
-      SELECT
-        ${demoLetters.id}           AS id,
-        ${demoLetters.envelope}     AS envelope,
-        ${demoLetters.envelopeHash} AS envelope_hash,
-        ${demoLetters.opensAt}      AS opens_at,
-        ${demoLetters.serverSecret} AS server_secret,
-        true                        AS demo,
-        ${demoLetters.kind}         AS kind,
-        now()                       AS db_now
-      FROM ${demoLetters}
-      WHERE ${demoLetters.id} = ${id}
-      LIMIT 1
     `);
   } catch {
     // Any postgres-js error (connection, timeout, a constraint) can carry a
@@ -128,8 +98,6 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
     envelopeHash: String(row.envelope_hash),
     opensAt: toDate(row.opens_at),
     serverSecret: toBuffer(row.server_secret),
-    demo: row.demo === true,
-    kind: toLetterKind(row.kind),
     dbNow: toDate(row.db_now),
   };
 }
@@ -138,8 +106,6 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
 export interface InsertOpeningArgs {
   /** The letter being opened. */
   letterId: string;
-  /** `true` when the letter lives in `demo_letters`, `false` for `letters`. */
-  demo: boolean;
   /** The encrypted recall-answer record ciphertext (1–65,536 bytes). */
   ciphertext: Buffer;
   /** The 12-byte AES-GCM nonce. */
@@ -158,29 +124,25 @@ export interface InsertOpeningResult {
  * Append one encrypted opening record to the append-only `openings` table and
  * return its generated ID and `opened_at`.
  *
- * Exactly one of `letter_id` or `demo_letter_id` is written, chosen by `demo`,
- * so the table's `num_nonnulls(letter_id, demo_letter_id) = 1` CHECK holds
- * (R4.9, R7.4). `opened_at` is left to the Postgres `DEFAULT now()`, so the
- * recorded opening time is the database clock's, not the client's. `id` is
- * defaulted to `gen_random_uuid()` by the column. Both values come back via
- * `RETURNING`.
+ * The row references the letter through `letter_id` (R7.4). `opened_at` is
+ * left to the Postgres `DEFAULT now()`, so the recorded opening time is the
+ * database clock's, not the client's. `id` is defaulted to
+ * `gen_random_uuid()` by the column. Both values come back via `RETURNING`.
  *
  * @returns The new opening's ID and `opened_at`.
  */
 export async function insertOpening(
   args: InsertOpeningArgs,
 ): Promise<InsertOpeningResult> {
-  const { letterId, demo, ciphertext, nonce } = args;
+  const { letterId, ciphertext, nonce } = args;
   const db = getDb();
   let rows: Record<string, unknown>[];
   try {
     rows = await db
       .insert(openings)
       .values({
-        // Write letter_id XOR demo_letter_id per the row's table, so
-        // num_nonnulls(...) = 1. opened_at and id use their column defaults.
-        letterId: demo ? null : letterId,
-        demoLetterId: demo ? letterId : null,
+        // opened_at and id use their column defaults.
+        letterId,
         ciphertext,
         nonce,
       })
@@ -212,16 +174,6 @@ export async function insertOpening(
  */
 function toDate(value: unknown): Date {
   return value instanceof Date ? value : new Date(value as string | number);
-}
-
-/**
- * Check a driver-returned letter kind. Only the three known kinds pass. Any
- * other value means the row is not one this code can read, so it fails
- * value-free rather than guessing.
- */
-function toLetterKind(value: unknown): LetterKind {
-  if (value === "real" || value === "persona" || value === "live") return value;
-  throw new Error("The letter could not be read.");
 }
 
 /**

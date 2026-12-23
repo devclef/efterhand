@@ -8,6 +8,9 @@
  * the project's own files (`@/` and relative paths). It fails if that walk
  * reaches the Simulated_Port module, or if any file it reaches calls `import()`
  * on that module's path.
+ *
+ * Issue 41 removed the module. The guard stays: the file must stay absent, and
+ * nothing may bring the import edge back.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -108,8 +111,9 @@ function walkStatic(entries: readonly string[]): Walk {
 }
 
 describe("the Simulated_Port module is out of the /seal, Letter_Page and LiveLetter graph (Requirement 13.3)", () => {
-  it("the Simulated_Port module exists, so the scan has a real target", () => {
-    expect(existsSync(SIMULATED_PORT)).toBe(true);
+  it("the Simulated_Port module is gone (issue 41 removed it)", () => {
+    expect(existsSync(SIMULATED_PORT)).toBe(false);
+    expect(existsSync(join(SRC, "lib", "crypto", "simulated-port.tsx"))).toBe(false);
   });
 
   it("the entry points exist", () => {

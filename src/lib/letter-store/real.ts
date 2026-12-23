@@ -8,15 +8,16 @@
 // clock and not later than `opensAt`.
 //
 // `findRealDraft` and `findRealLetter` are the read side. They touch only the
-// `letter_drafts` and `letters` tables; demo rows are never read or written here.
+// `letter_drafts` and `letters` tables.
 //
 // Import boundary: this module imports `@/lib/db/client`, `@/lib/db/schema/letters`,
-// `@/lib/seal-format` and `@/lib/letter-store/store` and `live-rules`. It never
+// `@/lib/seal-format` and the letter-store `errors`, `seal-lock` and
+// `draft-rules` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
 // No `console.*`: driver errors are replaced with value-free errors.
 //
 // This module must never be imported by browser code. The guard below throws if
-// it is bundled into a client component, matching `drafts.ts` and `store.ts`.
+// it is bundled into a client component, matching `drafts.ts`.
 if (typeof window !== "undefined") {
   throw new Error(
     "src/lib/letter-store/real.ts is server-only and must not be imported in the browser.",
@@ -25,19 +26,19 @@ if (typeof window !== "undefined") {
 
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { demoLetters, letterDrafts, letters } from "@/lib/db/schema/letters";
+import { letterDrafts, letters } from "@/lib/db/schema/letters";
 import {
   canonicalize,
   envelopeHash,
   meetsRealLock,
   parseEnvelope,
 } from "@/lib/seal-format";
-import { SEAL_LOCK_KEY } from "@/lib/letter-store/live-constants";
-import { draftIsFresh } from "@/lib/letter-store/live-rules";
+import { SEAL_LOCK_KEY } from "@/lib/letter-store/seal-lock";
+import { draftIsFresh } from "@/lib/letter-store/draft-rules";
 import {
   LetterStoreError,
   isUniqueViolation,
-} from "@/lib/letter-store/store";
+} from "@/lib/letter-store/errors";
 
 /** Allowed absolute difference, in minutes, between header `sealedAt` and the database clock. */
 export const SEALED_AT_TOLERANCE_MINUTES = 5;
@@ -89,7 +90,7 @@ export interface RealLetterRow {
  *      and not later than `opensAt`, else `envelope`.
  *   4. Lock the draft row in `letter_drafts` (`SELECT ... FOR UPDATE`). No row,
  *      or a draft that is not fresh, throws `draft_not_found`.
- *   5. The ID must be absent from `letters` and `demo_letters`, else
+ *   5. The ID must be absent from `letters`, else
  *      `duplicate_id`.
  *   6. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
  *   7. Insert into `letters` with `sealed_at = now` and the draft's
@@ -155,7 +156,6 @@ export async function storeRealLetter(
       const taken = await tx.execute(sql`
         SELECT 1 AS present
         WHERE EXISTS (SELECT 1 FROM ${letters} WHERE ${letters.id} = ${id})
-           OR EXISTS (SELECT 1 FROM ${demoLetters} WHERE ${demoLetters.id} = ${id})
       `);
       if (taken.length > 0) {
         throw new LetterStoreError("duplicate_id");

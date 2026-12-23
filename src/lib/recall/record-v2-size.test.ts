@@ -6,7 +6,7 @@ import {
   encodeBase64url,
 } from "@/lib/seal-format";
 import { recallRecordV2Schema, type RecallRecordV2 } from "./record-v2";
-import { freshOpeningKey } from "./fixtures.test-data";
+import { freshOpeningKey } from "@/lib/crypto/opening-key.test-data";
 
 // Feature: 10-own-questions, requirement C3.6 (design.md "The Max_Record size").
 //

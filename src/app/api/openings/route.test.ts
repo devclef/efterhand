@@ -93,8 +93,6 @@ function openableRow(overrides: Partial<LetterRow> = {}): LetterRow {
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2024-11-05T00:00:00.000Z"),
     serverSecret: Buffer.alloc(32, 7),
-    demo: false,
-    kind: "real",
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
     ...overrides,
   };
@@ -146,8 +144,8 @@ describe("POST /api/openings — 201 on success", () => {
     expect(Object.keys(body).sort()).toEqual(["openedAt", "openingId"]);
   });
 
-  it("passes the decoded ciphertext and nonce bytes and the row's id/demo to insertOpening", async () => {
-    findLetterSpy.mockResolvedValueOnce(openableRow({ demo: true }));
+  it("passes the decoded ciphertext and nonce bytes and the row's id to insertOpening", async () => {
+    findLetterSpy.mockResolvedValueOnce(openableRow());
     insertOpeningSpy.mockResolvedValueOnce(insertResult());
 
     await POST(postJson(validBody()));
@@ -155,7 +153,7 @@ describe("POST /api/openings — 201 on success", () => {
     expect(insertOpeningSpy).toHaveBeenCalledTimes(1);
     const arg = insertOpeningSpy.mock.calls[0][0];
     expect(arg.letterId).toBe(VALID_ID);
-    expect(arg.demo).toBe(true);
+    expect(arg).not.toHaveProperty("demo");
     expect(Array.from(arg.ciphertext)).toEqual(Array(16).fill(5));
     expect(Array.from(arg.nonce)).toEqual(Array(12).fill(9));
   });
@@ -464,16 +462,15 @@ describe("Property 16 — the server clock decides POST /api/openings", () => {
       fc.property(
         timeMs,
         timeMs,
-        fc.boolean(),
         clientTime,
-        async (opensMs, nowMs, demo, headerDate) => {
+        async (opensMs, nowMs, headerDate) => {
           findLetterSpy.mockReset();
           insertOpeningSpy.mockReset();
           resetOpeningsLimitsForTests();
           const opensAt = new Date(opensMs);
           const dbNow = new Date(nowMs);
           findLetterSpy.mockResolvedValueOnce(
-            openableRow({ opensAt, dbNow, demo }),
+            openableRow({ opensAt, dbNow }),
           );
           insertOpeningSpy.mockResolvedValueOnce(insertResult());
 
@@ -604,8 +601,23 @@ describe("openings budgets", () => {
     return { "X-Forwarded-For": `203.0.113.${n}` };
   }
 
+  /**
+   * Make `findLetter` return a different openable letter on every call, so the
+   * per-letter budgets never limit a run of posts from one client.
+   */
+  function eachCallANewLetter(): void {
+    let n = 0;
+    findLetterSpy.mockImplementation(async () => {
+      n += 1;
+      const bytes = new Uint8Array(16);
+      bytes[0] = n & 0xff;
+      bytes[1] = (n >> 8) & 0xff;
+      return openableRow({ id: encodeBase64url(bytes) });
+    });
+  }
+
   it("limits the 31st post in 10 minutes from one key and inserts nothing for it", async () => {
-    findLetterSpy.mockResolvedValue(openableRow({ kind: "persona" }));
+    eachCallANewLetter();
     insertOpeningSpy.mockResolvedValue(insertResult());
     const headers = { "X-Forwarded-For": "198.51.100.7" };
 
@@ -622,8 +634,8 @@ describe("openings budgets", () => {
     expect(insertOpeningSpy).not.toHaveBeenCalled();
   });
 
-  it("limits the 11th record in an hour for one live letter", async () => {
-    findLetterSpy.mockResolvedValue(openableRow({ kind: "live" }));
+  it("limits the 11th record in an hour for one letter", async () => {
+    findLetterSpy.mockResolvedValue(openableRow());
     insertOpeningSpy.mockResolvedValue(insertResult());
 
     // Ten posts from ten different clients, so only the per-letter budget counts.
@@ -639,26 +651,35 @@ describe("openings budgets", () => {
     expect(insertOpeningSpy).not.toHaveBeenCalled();
   });
 
-  it("limits a persona letter once 8 MiB of ciphertext is recorded in 24 hours", async () => {
-    findLetterSpy.mockResolvedValue(openableRow({ kind: "persona" }));
+  it("limits one letter once 1 MiB of ciphertext is recorded in 24 hours", async () => {
+    findLetterSpy.mockResolvedValue(openableRow());
     insertOpeningSpy.mockResolvedValue(insertResult());
-    // 65,536 bytes per post. 128 posts make exactly 8 MiB.
+    // 65,536 bytes per post. 16 posts make exactly 1 MiB. The posts are 7
+    // minutes apart, so the 10-per-hour record budget never limits them.
     const full = encodeBase64url(new Uint8Array(65_536).fill(1));
+    const start = Date.parse("2026-11-15T09:30:00.000Z");
+    const step = 7 * 60_000;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (let i = 0; i < 16; i++) {
+        vi.setSystemTime(start + i * step);
+        const res = await POST(
+          postJson(validBody({ ciphertext: full }), fromClient(i)),
+        );
+        expect(res.status).toBe(201);
+      }
+      insertOpeningSpy.mockClear();
 
-    for (let i = 0; i < 128; i++) {
-      const res = await POST(
-        postJson(validBody({ ciphertext: full }), fromClient(i)),
+      vi.setSystemTime(start + 16 * step);
+      const limited = await POST(
+        postJson(validBody({ ciphertext: full }), fromClient(200)),
       );
-      expect(res.status).toBe(201);
+      expect(limited.status).toBe(429);
+      expect(await bodyOf(limited)).toEqual({ error: "busy" });
+      expect(insertOpeningSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
     }
-    insertOpeningSpy.mockClear();
-
-    const limited = await POST(
-      postJson(validBody({ ciphertext: full }), fromClient(200)),
-    );
-    expect(limited.status).toBe(429);
-    expect(await bodyOf(limited)).toEqual({ error: "busy" });
-    expect(insertOpeningSpy).not.toHaveBeenCalled();
   });
 
   it("does not count 404, 403 or 413 responses against any budget", async () => {
@@ -672,7 +693,7 @@ describe("openings budgets", () => {
       expect((await POST(postJson(validBody(), headers))).status).toBe(404);
     }
 
-    findLetterSpy.mockResolvedValue(sealedRow({ kind: "persona" }));
+    findLetterSpy.mockResolvedValue(sealedRow());
     for (let i = 0; i < 40; i++) {
       expect((await POST(postJson(validBody(), headers))).status).toBe(403);
     }
@@ -683,7 +704,7 @@ describe("openings budgets", () => {
     }
 
     // The 30 successful posts that follow are all accepted.
-    findLetterSpy.mockResolvedValue(openableRow({ kind: "persona" }));
+    eachCallANewLetter();
     insertOpeningSpy.mockResolvedValue(insertResult());
     for (let i = 0; i < 30; i++) {
       expect((await POST(postJson(validBody(), headers))).status).toBe(201);

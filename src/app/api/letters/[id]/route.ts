@@ -56,11 +56,10 @@ export async function GET(
     const opensAt = row.opensAt.toISOString();
 
     if (!isOpenable(row.opensAt, row.dbNow)) {
-      // Still sealed: reveal only the status, opening instant and demo flag.
+      // Still sealed: reveal only the status and opening instant.
       return json(200, {
         status: "sealed",
         opensAt,
-        demo: row.demo,
       });
     }
 
@@ -70,7 +69,6 @@ export async function GET(
     return json(200, {
       status: "openable",
       opensAt,
-      demo: row.demo,
       envelope: JSON.parse(row.envelope),
       envelopeHash: row.envelopeHash,
     });

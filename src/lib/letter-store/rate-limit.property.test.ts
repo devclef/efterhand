@@ -13,13 +13,12 @@ import { describe, expect, it } from "vitest";
 import {
   clientKey,
   createLimiter,
-  DEMO_SEAL_BUCKET,
   PREPARE_BUCKET,
   REAL_SEAL_BUCKET,
   type Bucket,
 } from "./rate-limit";
 
-const BUCKETS: Bucket[] = [PREPARE_BUCKET, DEMO_SEAL_BUCKET, REAL_SEAL_BUCKET];
+const BUCKETS: Bucket[] = [PREPARE_BUCKET, REAL_SEAL_BUCKET];
 const KEYS = ["10.0.0.1", "10.0.0.2", "203.0.113.7"];
 
 // A gap is either a short step (several requests inside one window) or a long

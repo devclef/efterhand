@@ -6,7 +6,7 @@ import { decryptOpeningRecord, encryptOpeningRecord } from "@/lib/crypto";
 import { recallRecordV1Schema, type RecallRecordV1 } from "./record";
 import { recallRecordV2Schema, type RecallRecordV2 } from "./record-v2";
 import { parseRecallRecord } from "./parse-record";
-import { freshOpeningKey } from "./fixtures.test-data";
+import { freshOpeningKey } from "@/lib/crypto/opening-key.test-data";
 
 // Requirements C3.7, C3.10, C3.11. Properties 12 and 13 (design.md).
 

@@ -1,7 +1,6 @@
 // POST /api/letters/seal — store a sealed real letter and consume its draft.
 //
 // Checks stop at the first failure, in this order:
-//   0.  REAL_SEALING is not exactly "on"                       -> 404 real_sealing_off
 //   1.  Content-Length or body text over SEAL_BODY_MAX_CHARS   -> 413 too_large
 //   2.  body is not JSON                                       -> 400 invalid_body
 //   3.  body fails the Zod shape                               -> 400 invalid_body
@@ -24,7 +23,6 @@
 // value. This route imports nothing from `@/lib/crypto` and never logs.
 
 import { z } from "zod";
-import { realSealingOn } from "@/lib/feature-flags";
 import { readRpId } from "@/lib/letter-store/config";
 import {
   HASH_MISMATCH,
@@ -33,12 +31,11 @@ import {
   NOT_CONFIGURED,
   NOT_FOUND,
   OPENS_AT_TOO_EARLY,
-  REAL_SEALING_OFF,
   TOO_LARGE,
   invalidBody,
   json,
 } from "@/lib/letter-store/http";
-import { SEAL_BODY_MAX_CHARS } from "@/lib/letter-store/live-constants";
+import { SEAL_BODY_MAX_CHARS } from "@/lib/letter-store/body-limit";
 import {
   LIMITED_RESPONSE,
   REAL_SEAL_BUCKET,
@@ -49,7 +46,7 @@ import { storeRealLetter } from "@/lib/letter-store/real";
 import {
   LetterStoreError,
   type LetterStoreCheck,
-} from "@/lib/letter-store/store";
+} from "@/lib/letter-store/errors";
 import { envelopeHash, meetsRealLock, parseEnvelope } from "@/lib/seal-format";
 
 // This route writes to the database and must reflect the server clock on every
@@ -83,10 +80,6 @@ const STORE_ERROR_RESPONSE: Partial<
  * @returns A JSON response: 201 with the stored header fields on success.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!realSealingOn()) {
-    return json(404, REAL_SEALING_OFF);
-  }
-
   // Client_Limit: checked before the body is read. A request with no proxy
   // address skips the limit entirely.
   const key = clientKey(request.headers);

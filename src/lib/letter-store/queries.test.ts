@@ -4,12 +4,10 @@
 // These tests run with no Postgres: `@/lib/db/client` is replaced so `getDb`
 // returns a spy. They pin the invariants the routes rely on:
 //   - `findLetter` issues ONE parameterised statement that reads `now()`
-//     alongside the row, binds `id` as a parameter (never interpolated), maps
-//     `demo` from the source table, and returns `null` on an empty result
-//     (R6.4, R8.4).
-//   - `insertOpening` writes `letter_id` XOR `demo_letter_id` by `demo`, leaves
-//     `opened_at` to the DB default, and returns the DB `opened_at` / id
-//     (R4.9, R7.4).
+//     alongside the row from `letters` only, binds `id` as a parameter (never
+//     interpolated), and returns `null` on an empty result (R6.4, R8.4).
+//   - `insertOpening` writes `letter_id`, leaves `opened_at` to the DB default,
+//     and returns the DB `opened_at` / id (R7.4).
 //
 // The real-Postgres behaviour (the integration suite) is task 5, out of scope
 // here; the point of mocking is to assert the SHAPE of the statements without a
@@ -92,8 +90,9 @@ describe("findLetter", () => {
     const { text } = inspectSql(statement);
     // The DB clock is read in the same statement as the row.
     expect(text.toLowerCase()).toContain("now()");
-    // Both source tables are read in one UNION ALL statement.
-    expect(text.toLowerCase()).toContain("union all");
+    // Only the letters table is read: no UNION over a second table.
+    expect(text.toLowerCase()).not.toContain("union");
+    expect(text.toLowerCase()).not.toContain("demo");
   });
 
   it("binds the id as a parameter, never interpolated into the SQL text", async () => {
@@ -114,7 +113,7 @@ describe("findLetter", () => {
     await expect(findLetter("AAECAwQFBgcICQoLDA0ODw")).resolves.toBeNull();
   });
 
-  it("maps a real letter row to demo = false and surfaces dbNow from the DB", async () => {
+  it("maps a letter row and surfaces dbNow from the DB", async () => {
     const opensAt = new Date("2027-02-01T00:00:00.000Z");
     const dbNow = new Date("2026-11-15T09:30:00.000Z");
     const serverSecret = Buffer.alloc(32, 7);
@@ -125,77 +124,25 @@ describe("findLetter", () => {
         envelope_hash: "a".repeat(64),
         opens_at: opensAt,
         server_secret: serverSecret,
-        demo: false,
-        kind: "real",
         db_now: dbNow,
       },
     ]);
 
     const row = await findLetter("AAECAwQFBgcICQoLDA0ODw");
     expect(row).not.toBeNull();
-    expect(row!.demo).toBe(false);
-    expect(row!.kind).toBe("real");
+    expect(Object.keys(row!).sort()).toEqual([
+      "dbNow",
+      "envelope",
+      "envelopeHash",
+      "id",
+      "opensAt",
+      "serverSecret",
+    ]);
+    expect(row).not.toHaveProperty("demo");
     expect(row!.opensAt.getTime()).toBe(opensAt.getTime());
     // dbNow is the value the DB returned, not any client clock.
     expect(row!.dbNow.getTime()).toBe(dbNow.getTime());
     expect(row!.serverSecret.equals(serverSecret)).toBe(true);
-  });
-
-  it("maps a demo letter row to demo = true", async () => {
-    executeSpy.mockResolvedValueOnce([
-      {
-        id: "AAECAwQFBgcICQoLDA0ODw",
-        envelope: "{}",
-        envelope_hash: "b".repeat(64),
-        opens_at: new Date("2024-11-05T00:00:00.000Z"),
-        server_secret: Buffer.alloc(32, 1),
-        demo: true,
-        kind: "persona",
-        db_now: new Date("2026-11-15T09:30:00.000Z"),
-      },
-    ]);
-
-    const row = await findLetter("AAECAwQFBgcICQoLDA0ODw");
-    expect(row!.demo).toBe(true);
-    expect(row!.kind).toBe("persona");
-  });
-
-  it("maps a live demo letter row to kind = live with demo = true", async () => {
-    executeSpy.mockResolvedValueOnce([
-      {
-        id: "AAECAwQFBgcICQoLDA0ODw",
-        envelope: "{}",
-        envelope_hash: "e".repeat(64),
-        opens_at: new Date("2026-11-15T09:30:30.000Z"),
-        server_secret: Buffer.alloc(32, 3),
-        demo: true,
-        kind: "live",
-        db_now: new Date("2026-11-15T09:30:00.000Z"),
-      },
-    ]);
-
-    const row = await findLetter("AAECAwQFBgcICQoLDA0ODw");
-    expect(row!.demo).toBe(true);
-    expect(row!.kind).toBe("live");
-  });
-
-  it("refuses a row with an unknown letter kind, value-free", async () => {
-    executeSpy.mockResolvedValueOnce([
-      {
-        id: "AAECAwQFBgcICQoLDA0ODw",
-        envelope: "{}",
-        envelope_hash: "f".repeat(64),
-        opens_at: new Date("2027-02-01T00:00:00.000Z"),
-        server_secret: Buffer.alloc(32, 4),
-        demo: true,
-        kind: "other",
-        db_now: new Date("2026-11-15T09:30:00.000Z"),
-      },
-    ]);
-
-    await expect(findLetter("AAECAwQFBgcICQoLDA0ODw")).rejects.toThrow(
-      "The letter could not be read.",
-    );
   });
 
   it("maps a timestamp returned as a string to a Date", async () => {
@@ -206,8 +153,6 @@ describe("findLetter", () => {
         envelope_hash: "c".repeat(64),
         opens_at: "2027-02-01T00:00:00.000Z",
         server_secret: Buffer.alloc(32, 2),
-        demo: false,
-        kind: "real",
         db_now: "2026-11-15T09:30:00.000Z",
       },
     ]);
@@ -228,8 +173,6 @@ describe("findLetter", () => {
         envelope_hash: "d".repeat(64),
         opens_at: new Date("1999-01-01T00:00:00.000Z"),
         server_secret: Buffer.alloc(32, 0),
-        demo: false,
-        kind: "real",
         db_now: ancient,
       },
     ]);
@@ -259,13 +202,12 @@ describe("insertOpening", () => {
     vi.mocked(getDb).mockClear();
   });
 
-  it("writes letter_id and leaves demo_letter_id null for a real letter", async () => {
+  it("writes letter_id and no demo_letter_id", async () => {
     returningResult = [
       { id: "11111111-1111-1111-1111-111111111111", openedAt: new Date() },
     ];
     await insertOpening({
       letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demo: false,
       ciphertext: Buffer.alloc(16, 9),
       nonce: Buffer.alloc(12, 3),
     });
@@ -273,25 +215,8 @@ describe("insertOpening", () => {
     expect(insertSpy).toHaveBeenCalledTimes(1);
     expect(insertedValues).toMatchObject({
       letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demoLetterId: null,
     });
-  });
-
-  it("writes demo_letter_id and leaves letter_id null for a demo letter", async () => {
-    returningResult = [
-      { id: "22222222-2222-2222-2222-222222222222", openedAt: new Date() },
-    ];
-    await insertOpening({
-      letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demo: true,
-      ciphertext: Buffer.alloc(16, 9),
-      nonce: Buffer.alloc(12, 3),
-    });
-
-    expect(insertedValues).toMatchObject({
-      letterId: null,
-      demoLetterId: "AAECAwQFBgcICQoLDA0ODw",
-    });
+    expect(insertedValues).not.toHaveProperty("demoLetterId");
   });
 
   it("does not set opened_at (left to the DB DEFAULT now())", async () => {
@@ -300,7 +225,6 @@ describe("insertOpening", () => {
     ];
     await insertOpening({
       letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demo: false,
       ciphertext: Buffer.alloc(16, 9),
       nonce: Buffer.alloc(12, 3),
     });
@@ -316,7 +240,6 @@ describe("insertOpening", () => {
     ];
     const result = await insertOpening({
       letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demo: false,
       ciphertext: Buffer.alloc(16, 9),
       nonce: Buffer.alloc(12, 3),
     });
@@ -331,7 +254,6 @@ describe("insertOpening", () => {
     ];
     const result = await insertOpening({
       letterId: "AAECAwQFBgcICQoLDA0ODw",
-      demo: true,
       ciphertext: Buffer.alloc(16, 9),
       nonce: Buffer.alloc(12, 3),
     });
@@ -345,8 +267,7 @@ describe("insertOpening", () => {
     await expect(
       insertOpening({
         letterId: "AAECAwQFBgcICQoLDA0ODw",
-        demo: false,
-        ciphertext: Buffer.alloc(16, 9),
+          ciphertext: Buffer.alloc(16, 9),
         nonce: Buffer.alloc(12, 3),
       }),
     ).rejects.toThrow("The opening could not be recorded.");
@@ -359,8 +280,7 @@ describe("insertOpening", () => {
     await expect(
       insertOpening({
         letterId: "AAECAwQFBgcICQoLDA0ODw",
-        demo: false,
-        ciphertext: Buffer.alloc(16, 9),
+          ciphertext: Buffer.alloc(16, 9),
         nonce: Buffer.alloc(12, 3),
       }),
     ).rejects.toThrow("The opening could not be recorded.");
