@@ -1,4 +1,4 @@
-// Feature: 07-judge-journey, spec 07 task 2: one emerging status line.
+// One emerging status line.
 //
 // The emerging Stage's role=status line and the envelope's visible statement
 // must be the same string. This pins emergingStatus to the REVEAL_COPY strings
@@ -16,10 +16,9 @@ describe("emergingStatus (one line for the emerging Stage)", () => {
     expect(emergingStatus("loading")).toBe(REVEAL_COPY.loading);
   });
 
-  it("gives the verifying statement for openable and verifying", () => {
+  it("gives the verifying statement for openable", () => {
     expect(emergingStatus("openable")).toBe("Checking the seal.");
-    expect(emergingStatus("verifying")).toBe("Checking the seal.");
-    expect(emergingStatus("verifying")).toBe(REVEAL_COPY.verifying);
+    expect(emergingStatus("openable")).toBe(REVEAL_COPY.verifying);
   });
 
   it("no longer has the old 'being brought out' line in the Stage copy", () => {

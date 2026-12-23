@@ -2,7 +2,7 @@
  * The Text_Persona's `recall` Stage (spec 11 P1.6, design.md "Text_Persona
  * flow"): one question at a time, each with her answer and the Fictional_Label.
  * There is no answer field, no "No answer" control, no Sample_Answer, no
- * "Record my answers" and no Memory_Line. The judge reads, then goes on. Nothing
+ * "Record my answers" and no Memory_Line. The reader reads, then goes on. Nothing
  * here is posted or stored.
  *
  * The control is "Next question" on every question but the last, and
@@ -22,15 +22,17 @@ import { REVEAL_COPY } from "@/components/reveal/copy";
 import { CEREMONY_COPY } from "../copy";
 import { TestifyContext, type TestifyContextProps } from "../intro/TestifyContext";
 import introStyles from "../intro/intro.module.css";
-import type { TestimonyEntry } from "@/components/reveal/opening-machine";
 import styles from "./RecallReader.module.css";
+
+/** One question with the answer written for it. Display only. */
+export type TestimonyEntry = { question: string; answer: string };
 
 type PersonaTestify = Extract<TestifyContextProps, { kind: "persona" }>;
 
 /**
  * The persona Testify_Context for the reading walk (spec 11 P1.6). It has the
  * same lines as TestifyContext, the notice, "A letter from", the two dates and
- * the seal line, but no Memory_Line: the judge answers nothing on this walk.
+ * the seal line, but no Memory_Line: the reader answers nothing on this walk.
  * It is written here, not in TestifyContext, so the recall walk keeps its
  * Memory_Line unchanged.
  */
@@ -45,9 +47,6 @@ function ReadingTestify({ testify }: { testify: PersonaTestify }) {
       data-testify-context=""
       data-block="testify-context"
     >
-      <p className={introStyles.testifyNotice}>
-        {CEREMONY_COPY.personaNotice.replace("{name}", testify.personaName)}
-      </p>
       <p className={introStyles.testifyFrom}>
         {REVEAL_COPY.contextFrom.replace("{name}", testify.personaName)}
       </p>
@@ -116,9 +115,6 @@ export function RecallReader({
             <span data-user-content="">{entry.question}</span>
           </h2>
         </div>
-        <p className={styles.label} data-fictional-label="">
-          {REVEAL_COPY.personaAnswerLabel}
-        </p>
         <p className={styles.answer}>{entry.answer}</p>
         <div className={styles.controls}>
           <button

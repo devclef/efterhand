@@ -1,10 +1,9 @@
 // Feature: 07-judge-journey, Property 23 (design.md)
 //
 // Every string in scene/copy.ts matches its design.md text character for
-// character, and no Scene_Copy_Module string holds a scoring word (R24.6, R24.7).
+// character, and no Scene_Copy_Module string holds a scoring word.
 // Only string values are checked, never identifiers.
 
-import { CEREMONY_COPY } from "../copy";
 import { describe, expect, it } from "vitest";
 
 import { SCENE_COPY } from "./copy";
@@ -25,9 +24,9 @@ function flatten(obj: Record<string, unknown>, prefix = ""): Array<[string, stri
 
 const ENTRIES = flatten(SCENE_COPY as unknown as Record<string, unknown>);
 
-/** Scoring_Words_Always (R24.6): banned in every copy module. */
+/** Scoring_Words_Always: banned in every copy module. */
 const SCORING_ALWAYS = ["accuracy", "score", "off by"];
-/** Scoring_Words_Scene (R24.7): banned in the Scene_Copy_Modules. */
+/** Scoring_Words_Scene: banned in the Scene_Copy_Modules. */
 const SCORING_SCENE = ["close", "right", "wrong"];
 
 describe("SCENE_COPY is exact (Property 23)", () => {
@@ -41,31 +40,9 @@ describe("SCENE_COPY is exact (Property 23)", () => {
     expect(SCENE_COPY.demoChip).toBe("Demo");
   });
 
-  it("holds the persona notice in CEREMONY_COPY, not in SCENE_COPY", () => {
-    expect(CEREMONY_COPY.personaNotice).toBe(
-      "{name} is fictional. This letter was prepared later as a demo.",
-    );
-    expect(SCENE_COPY).not.toHaveProperty("personaNotice");
-  });
-
-  it("holds the demo link copy", () => {
-    expect(SCENE_COPY.landing.demoLink).toBe("Open the demo letters");
-  });
-
-  it("no longer holds the retired landing keys or the persona open-letter control", () => {
+  it("holds no landing or open-letter copy", () => {
     expect(SCENE_COPY).not.toHaveProperty("openLetter");
-    for (const key of [
-      "paragraphs",
-      "demoLinkOne",
-      "demoLinkMany",
-      "realLink",
-      "liveLink",
-      "liveNote",
-      "howLink",
-      "sourceLink",
-    ]) {
-      expect(SCENE_COPY.landing).not.toHaveProperty(key);
-    }
+    expect(SCENE_COPY).not.toHaveProperty("landing");
   });
 });
 

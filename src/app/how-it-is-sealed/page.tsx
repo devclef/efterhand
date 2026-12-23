@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish (R18), 09-demo-polish (F4)
 //
 // The How_Page at /how-it-is-sealed. A server component on the plain Scene
 // shell (design.md "Pages and the Top_Bar"): the Top_Bar with the wordmark link

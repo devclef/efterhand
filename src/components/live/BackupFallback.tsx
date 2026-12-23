@@ -10,7 +10,7 @@ import styles from "./live.module.css";
 /**
  * The backup-key screen for the live Seal_Page (spec 06-lock-and-unlock,
  * design.md "Backup_Fallback"; R20.1–R20.6, R19.1). It is shown in the
- * `fallback_key` state, after the judge chooses the backup key on a cannot_lock
+ * `fallback_key` state, after the writer chooses the backup key on a cannot_lock
  * screen, or after the Seal_Step's Backup_Only_Start (spec 20, Part A).
  *
  * It shows:

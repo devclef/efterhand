@@ -1,4 +1,4 @@
-// Static-markup tests for FigurePicker (spec 06, Task 5; R13.1, R13.7, R19.1).
+// Static-markup tests for FigurePicker.
 // Rendered with renderToStaticMarkup and createElement, as the reveal tests do.
 
 import { createElement } from "react";
@@ -130,11 +130,11 @@ describe("FigurePicker", () => {
     expect(html).not.toContain("between 1 and");
   });
 
-  it("shows the none message with a link to /demo and no list when nothing can be sealed", () => {
+  it("shows the none message with no link and no list when nothing can be sealed", () => {
     const html = render([]);
 
     expect(html).toContain("No figure can be sealed right now.");
-    expect(html).toContain('href="/demo"');
+    expect(html).not.toContain("<a");
     expect(html).not.toContain("<ul");
     expect(html).not.toContain("between 1 and");
   });
@@ -250,7 +250,7 @@ describe("FigurePicker value and source details", () => {
   });
 });
 
-// Property tests for spec 12 K3: the picker's value matches the Receipt_Card,
+// Property tests: the picker's value matches the Receipt_Card,
 // no stored value changes, and the Picker_Note appears once or not at all.
 
 const RECEIPT_UNITS = [
@@ -307,7 +307,7 @@ describe("FigurePicker property: picker value matches the Receipt_Card", () => {
             name: "Regular gasoline",
             region,
             unit,
-            then: receiptFigureOf(figure, "then", "persona"),
+            then: receiptFigureOf(figure, "then"),
             now: { message: null },
             source: receiptSourceOf(figure, "Regular gasoline"),
           };
@@ -517,7 +517,7 @@ describe("FigurePicker Receipt_Row (spec 11, W7)", () => {
   });
 });
 
-// Receipt_Row order (spec 11, W4). Short_Name is on the first line. The value
+// Receipt_Row order. Short_Name is on the first line. The value
 // and unit come next, with the period and region beside them on the second
 // line. Region moved off the name line so the row fits the two-line limit at
 // 1440 by 900 (the layout check reads these lines).

@@ -143,7 +143,7 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
 }));
 
 // The motion mode is `full` for the layout pass. `MotionProvider` passes
@@ -170,7 +170,7 @@ import { FiguresFadeUp } from "./figures/FiguresFadeUp";
 import { LiveRegionProvider } from "./LiveRegion";
 import { LocalViewProvider } from "./local-view";
 
-/** The two layouts the ceremony is checked at (spec 11 X5.4). */
+/** The two layouts the ceremony is checked at. */
 const LAYOUTS = [
   { name: "wide", width: 1280, height: 800 },
   { name: "phone", width: 360, height: 640 },
@@ -179,11 +179,7 @@ const LAYOUTS = [
 function renderFlow(state: FlowState): string {
   currentState = state;
   return renderToStaticMarkup(
-    createElement(OpeningFlow, {
-      letterId: "letter-1",
-      personaName: "Maya",
-      mode: "persona",
-    }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -254,7 +250,6 @@ describe("focusable elements under aria-hidden, every Stage (spec 11 X5.4)", () 
             null,
             createElement(SealBreak, {
               patternKey: "maya",
-              recorded: true,
               seal: stubSeal(),
               calm: false,
               hasFigures: true,

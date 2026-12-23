@@ -14,25 +14,6 @@
  * (neutrality.md, tone.md).
  */
 
-/* Live reveal lock note link (R18.6). The note box itself is styled as .liveNote
-   in close/close.module.css. */
-.lockNote p:last-child {
-  margin-bottom: 0;
-}
-
-.lockNoteLink {
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.lockNoteLink:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-}
-
 .panel {
   position: relative;
   max-width: 40rem;
@@ -958,7 +939,7 @@
   overflow-x: clip;
 }
 
-/* The way back to the demo, above every Sealing_Flow state. It sits on the
+/* The way back to the home page, above every Sealing_Flow state. It sits on the
    desk, so it sets the desk text colour and meets AA on --bg. */
 .backToDemo {
   margin: 0 0 0.5rem;

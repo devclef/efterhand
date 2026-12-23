@@ -1,4 +1,4 @@
-// Feature: spec 15 (the flow), task 11.1: author questions and persona
+// Author questions and persona
 // recollections on the Testify step. Covers the prototype screens testify-text,
 // testify-number and testify-last (docs/design/15-flow/README.md, entries 23 to
 // 25).
@@ -103,16 +103,6 @@ describe("testify-text: an author question (spec 15, 11.1)", () => {
     const markup = render(textPayload);
     expect(markup).toContain(`${escaped(REVEAL_COPY.dontRemember)}</label>`);
     expect(markup).not.toContain(`${REVEAL_COPY.noAnswer}</label>`);
-  });
-
-  it("uses the persona's as-of date when the letter has one", () => {
-    const markup = render(textPayload, {
-      writtenOn: undefined,
-      writtenAsOf: "2024-05-12",
-    });
-    expect(markup).toContain(
-      escaped(REVEAL_COPY.askedAsOf.replace("{date}", "12 May 2024")),
-    );
   });
 
   it("shows no asked line when the sealing instant does not parse", () => {

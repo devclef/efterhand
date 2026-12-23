@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (task 5)
-//
 // Unit tests for useSealBreak. The default Vitest environment is node, so the
 // hook runs through a small harness: while `harness.active` is set, the mocked
 // React hooks below use stored slots, so the hook's state, refs and effects run

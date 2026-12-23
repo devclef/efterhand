@@ -10,7 +10,7 @@ import { DemoChipReportContext } from "@/components/ceremony/scene/DemoChipConte
 import { LIVE_COPY } from "@/components/live/copy";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { RETIRED_LETTER_IDS } from "@/lib/personas";
+import { UI_COPY } from "@/components/ui/copy";
 
 // The effect toggle and the flow override are off unless a test turns them on.
 // With both off, the real React effect and the real opening hook run, so the
@@ -48,8 +48,7 @@ vi.mock("@/components/reveal/useOpeningFlow", async (importOriginal) => {
 });
 
 /**
- * Tests for the Letter_Page server component at `/l/[id]` (spec 06 task 8,
- * R17.1). The page calls `notFound()` unless the segment is a letter ID, and
+ * Tests for the Letter_Page server component at `/l/[id]`. The page calls `notFound()` unless the segment is a letter ID, and
  * imports no crypto or database module. The fetch guard fails any request made
  * during render.
  */
@@ -66,8 +65,8 @@ import LetterPage from "./page";
 import LetterNotFound from "./not-found";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// A real letter ID shape, the same one the persona list uses.
-const VALID_ID = RETIRED_LETTER_IDS[0];
+// A made-up ID in the real shape: 22 base64url characters for 16 bytes.
+const VALID_ID = "TestLetterTestLetter0A";
 
 beforeEach(() => {
   notFound.mockClear();
@@ -92,23 +91,20 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(element);
     // LiveLetter renders nothing on the server. It reads the backup key from
     // the fragment in its mount effect and renders the flow after that, so the
-    // loading scene is absent from the static markup (R21.6).
+    // loading scene is absent from the static markup.
     expect(markup).not.toContain(
       REVEAL_COPY.loading.replace(/'/g, "&#x27;"),
     );
-    // No passkey control before the Server_Secret is released (R17.2).
+    // No passkey control before the Server_Secret is released.
     expect(markup).not.toContain(LIVE_COPY.unlockPasskey);
   });
 
   it("renders no Ghost and no Soil on the live flow (spec 07 task 2)", () => {
-    // The live flow is the same OpeningFlow the persona page uses, minus the
-    // persona-only scene. Its loading view is the server markup: the Ghost, the
+    // The loading view is the server markup: the Ghost, the
     // Soil strip and the Soil canvas must all be absent.
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup).toContain('data-ceremony="');
@@ -137,8 +133,6 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup).toContain('data-ceremony="');
@@ -160,8 +154,6 @@ describe("/l/[id] page", () => {
     const markup = renderToStaticMarkup(
       createElement(OpeningFlow, {
         letterId: VALID_ID,
-        personaName: LIVE_COPY.regionLabel,
-        mode: "live",
       }),
     );
     expect(markup.match(/data-step-track/g)?.length ?? 0).toBe(1);
@@ -197,8 +189,6 @@ describe("/l/[id] live flow reports the Demo chip", () => {
         { value: report },
         createElement(OpeningFlow, {
           letterId: VALID_ID,
-          personaName: LIVE_COPY.regionLabel,
-          mode: "live",
         }),
       ),
     );
@@ -216,8 +206,6 @@ describe("/l/[id] live flow reports the Demo chip", () => {
         { value: report },
         createElement(OpeningFlow, {
           letterId: VALID_ID,
-          personaName: LIVE_COPY.regionLabel,
-          mode: "live",
         }),
       ),
     );
@@ -227,11 +215,12 @@ describe("/l/[id] live flow reports the Demo chip", () => {
 });
 
 describe("/l/[id] not-found page", () => {
-  it("shows the letter-not-found copy and a link to /demo", () => {
+  it("shows the letter-not-found copy and links to / and /seal", () => {
     const markup = renderToStaticMarkup(createElement(LetterNotFound));
     expect(markup).toContain(
       LIVE_COPY.letterNotFound.replace(/'/g, "&#x27;"),
     );
-    expect(markup).toMatch(/href="\/demo"/);
+    expect(markup).toContain('href="/seal"');
+    expect(markup).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
   });
 });

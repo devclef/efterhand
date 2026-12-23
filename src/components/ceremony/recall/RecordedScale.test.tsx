@@ -1,9 +1,9 @@
-// Feature: 08-judge-polish, task 2 (issue #190): the marks card record (R6).
+// The marks card record.
 //
 // RecordedScale is a static view. These tests read its markup and stylesheet.
-// They cover what R6 asks for: no slider, no tab stop, no handlers, the default
+// They cover: no slider, no tab stop, no handlers, the default
 // cursor, the Mark at the recorded value, "No answer" with no Mark, the
-// Unit_Helper_Line, and the R6.5 rule that tick labels never overlap.
+// Unit_Helper_Line, and the rule that tick labels never overlap.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey
-//
 // Property 11 (design.md "Correctness Properties"): the Soil_Canvas draws the
 // same thing from the seed. Runs the pure soil model and draw code against a
 // recording fake 2D context, so no DOM or canvas package is needed.

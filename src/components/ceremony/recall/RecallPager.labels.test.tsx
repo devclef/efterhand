@@ -1,18 +1,13 @@
-// Feature: 08-judge-polish (A13.1, A13.2, A13.3)
-//
 // The recall field is named by its question heading (aria-labelledby) and keeps
 // its unit and helper text in aria-describedby. These tests render every
-// question of both persona letters, built the same way the sealing script builds
-// them: the real catalogue metrics and each persona's recall subjects, passed to
-// generateRecallQuestions. Each question is rendered on its own.
+// question of two test letters, built from the real catalogue metrics and a
+// recall subject for each, passed to generateRecallQuestions. Each question is rendered on its own.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import { CATALOGUE } from "@/lib/figures";
-import { PERSONAS } from "@/lib/personas";
 import { generateRecallQuestions } from "@/lib/recall";
 import type { MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 
@@ -20,23 +15,33 @@ import { RecallPager } from "./RecallPager";
 
 type Payload = Pick<PayloadV1, "metrics" | "recall_questions">;
 
-/** The sealed-shape payload for one persona, from its real metrics and subjects. */
-function personaPayload(key: string): {
+/** Two test letters: catalogue metrics, each with a recall subject. */
+const TEST_LETTERS: Record<string, { metric_id: string; recall_subject: string }[]> = {
+  "US fuel": [
+    { metric_id: "us-gasoline-regular", recall_subject: "a gallon of regular gasoline" },
+    { metric_id: "us-diesel", recall_subject: "a gallon of diesel" },
+  ],
+  "EU fuel": [
+    { metric_id: "eu-petrol-euro95", recall_subject: "a litre of unleaded petrol" },
+    { metric_id: "eu-diesel", recall_subject: "a litre of diesel" },
+  ],
+};
+
+/** The sealed-shape payload for one test letter. */
+function testPayload(key: string): {
   payload: Payload;
-  writtenAsOf: string;
   metricCount: number;
 } {
-  const persona = PERSONAS.find((p) => p.key === key);
-  if (persona === undefined) throw new Error(`no persona ${key}`);
+  const picked = TEST_LETTERS[key];
 
-  const metrics: MetricDefinitionV1[] = persona.metrics.map((m) => {
+  const metrics: MetricDefinitionV1[] = picked.map((m) => {
     const series = CATALOGUE.find((s) => s.metric.id === m.metric_id);
     if (series === undefined) throw new Error(`no series ${m.metric_id}`);
     return series.metric as MetricDefinitionV1;
   });
 
   const recall_questions = generateRecallQuestions(
-    persona.metrics.map((m, i) => ({
+    picked.map((m, i) => ({
       metric: metrics[i],
       recall_subject: m.recall_subject,
     })),
@@ -47,15 +52,13 @@ function personaPayload(key: string): {
       metrics,
       recall_questions,
     } as unknown as Payload,
-    writtenAsOf: persona.written_as_of,
-    metricCount: persona.metrics.length,
+    metricCount: picked.length,
   };
 }
 
 /** The first paint of the pager, showing the question at `index`. */
 function renderQuestion(
   payload: Payload,
-  writtenAsOf: string,
   index: number,
 ): string {
   return renderToStaticMarkup(
@@ -64,7 +67,6 @@ function renderQuestion(
       drafts: {},
       invalid: [],
       submitting: false,
-      writtenAsOf,
       initialIndex: index,
       onEdit: () => undefined,
       onToggleNoAnswer: () => undefined,
@@ -85,10 +87,10 @@ function attr(tag: string, name: string): string | null {
   return match === null ? null : match[1];
 }
 
-describe.each(["us-maya", "eu-tomas"])(
-  "recall field labelling for persona %s",
+describe.each(Object.keys(TEST_LETTERS))(
+  "recall field labelling for the %s letter",
   (key) => {
-    const { payload, writtenAsOf, metricCount } = personaPayload(key);
+    const { payload, metricCount } = testPayload(key);
 
     it("has one question for every recall subject of the letter", () => {
       expect(payload.recall_questions).toHaveLength(metricCount);
@@ -98,7 +100,7 @@ describe.each(["us-maya", "eu-tomas"])(
       const n = i + 1;
       const fieldId = `recall-q${n}`;
       const headingId = `recall-q${n}-title`;
-      const markup = renderQuestion(payload, writtenAsOf, i);
+      const markup = renderQuestion(payload, i);
       const tag = inputTag(markup, fieldId);
 
       describe(`question ${n}`, () => {
@@ -130,29 +132,3 @@ describe.each(["us-maya", "eu-tomas"])(
     });
   },
 );
-
-// Feature: spec 14 (T7): a persona keeps its "as of" counter. The written-on
-// form is for live and real letters only.
-describe.each(["us-maya", "eu-tomas"])(
-  "persona %s keeps the as-of counter (spec 14, T7)",
-  (key) => {
-    const { payload, writtenAsOf, metricCount } = personaPayload(key);
-    const asOf = formatCalendarDate(writtenAsOf);
-
-    it("shows Question n of N with the as-of date on the first question", () => {
-      const markup = renderQuestion(payload, writtenAsOf, 0);
-      expect(counterText(markup)).toBe(
-        `Question 1 of ${metricCount} · as of ${asOf}`,
-      );
-      expect(markup).not.toContain("you wrote this on");
-    });
-  },
-);
-
-/** The text of the question counter paragraph, with its markup removed. */
-function counterText(markup: string): string {
-  const match = /<p class="[^"]*" data-fit="counter"[^>]*>(.*?)<\/p>/.exec(
-    markup,
-  );
-  return (match?.[1] ?? "").replace(/<[^>]+>/g, "");
-}

@@ -79,10 +79,10 @@ export type EnvelopeViewProps = {
    */
   sealedOpensAt?: string;
   /**
-   * Extra StillSealed options for the `sealed` variant: `precise` and `onZero`
-   * (live letters). Absent, the persona countdown is unchanged.
+   * Extra StillSealed options for the `sealed` variant: `onZero`
+   * (live letters).
    */
-  stillSealed?: Pick<StillSealedProps, "precise" | "onZero">;
+  stillSealed?: Pick<StillSealedProps, "onZero">;
   /** The `unlock` variant's content, placed under the envelope (the key step). */
   children?: ReactNode;
   /**
@@ -162,7 +162,7 @@ export function EnvelopeView({
       // is a brief transition with no statement of its own.
       const statement =
         variant === "verifying" || variant === "loading"
-          ? emergingStatus(variant === "loading" ? "loading" : "verifying")
+          ? emergingStatus(variant === "loading" ? "loading" : "openable")
           : undefined;
       return (
         <section className={`${paper.paper} ${styles.envelopeStage}`} data-paper="">

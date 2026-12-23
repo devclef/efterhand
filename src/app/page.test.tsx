@@ -9,13 +9,12 @@ import { Footer } from "@/components/ui/Footer";
 import { BRAND_COPY } from "@/components/brand/copy";
 import { LANDING_COPY } from "@/components/landing/copy";
 import { COVEN_LINKS } from "@/components/landing/CovenStrip";
-import { PERSONAS } from "@/lib/personas";
 
 // page.tsx imports feature-flags.ts, which imports `server-only`.
 vi.mock("server-only", () => ({}));
 
 /**
- * Markup tests for the B1 landing hero (spec 09, issue #256). Renders with
+ * Markup tests for the landing hero. Renders with
  * `renderToStaticMarkup` and `createElement`, no DOM library and no JSX.
  *
  * The How_Page and GitHub links live in the site footer, which the root layout
@@ -52,6 +51,7 @@ describe("landing page hero markup (B1)", () => {
   beforeEach(() => {
     // Keep Demo_2_On off so the only call to action is the primary one.
     vi.stubEnv("RP_ID", "");
+    vi.stubEnv("REAL_SEALING", "on");
   });
 
   afterEach(() => {
@@ -68,18 +68,18 @@ describe("landing page hero markup (B1)", () => {
     expect(textOf(html)).toContain(BRAND_COPY.heroSentence);
   });
 
-  it("renders exactly one Accent button, and it links to /demo", () => {
+  it("renders exactly one Accent button, and it links to /seal", () => {
     const html = render();
     const accents = html.match(/class="[^"]*accent[^"]*"/g) ?? [];
     expect(accents).toHaveLength(1);
 
-    const links = html.match(/<a [^>]*href="\/demo"[^>]*>/g) ?? [];
+    const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
     expect(links[0]).toContain('data-cta="primary"');
     expect(links[0]).toContain("accent");
 
-    const anchor = /<a [^>]*href="\/demo"[^>]*>(.*?)<\/a>/s.exec(html);
-    expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCtaMany);
+    const anchor = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
+    expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
   });
 
   it("links to no persona letter", () => {
@@ -87,16 +87,8 @@ describe("landing page hero markup (B1)", () => {
     expect(html).not.toContain("/demo/personas/");
   });
 
-  it("names no persona display name", () => {
-    expect(PERSONAS.length).toBeGreaterThan(0);
-    const html = render();
-    for (const persona of PERSONAS) {
-      expect(html).not.toContain(persona.display_name);
-    }
-  });
-
   it("renders no Ghost Envelope and no ghost-envelope marker", () => {
-    // The hero now draws the shared Envelope (issue #429), which carries
+    // The hero now draws the shared Envelope, which carries
     // data-envelope-state, so only the retired ghost marker is checked here.
     const html = render();
     expect(html).not.toContain("data-ghost-envelope");
@@ -215,7 +207,7 @@ describe("landing page render on / (H1)", () => {
   });
 });
 
-// H1 step 3: the describe was called "wrapper" when the sections sat in a
+// The describe was called "wrapper" when the sections sat in a
 // `landingBelow` div. They now go through SceneShell `below`, so it is renamed.
 describe("landing sections below the hero and heading colour (H1)", () => {
   beforeEach(() => {
@@ -312,7 +304,7 @@ describe("landing A4 integration in globals.css", () => {
       /@media \(max-width: 899\.98px\) \{\s*\[data-landing-backdrop\] > \[aria-hidden="true"\]:first-child\s*\{[^}]*top:\s*calc\(-1 \* 6rem\)/,
     );
     // 380-599 px: the Soil sits under the hero's last control, so the calls to
-    // action stay in the flow under the envelope (PH2, spec 21 R6.3).
+    // action stay in the flow under the envelope.
     const phone = css.slice(
       css.indexOf("@media (min-width: 380px) and (max-width: 599.98px)"),
     );
@@ -335,7 +327,7 @@ describe("landing A4 integration in globals.css", () => {
   });
 });
 
-describe("landing page real seal link follows REAL_SEALING (B1)", () => {
+describe("landing page Accent button follows REAL_SEALING", () => {
   beforeEach(() => {
     vi.stubEnv("RP_ID", "");
   });
@@ -346,33 +338,23 @@ describe("landing page real seal link follows REAL_SEALING (B1)", () => {
 
   // One module, one import: REAL_SEALING is read per call, so the same Home
   // function is rendered twice with the env changed in between.
-  it("renders exactly one Real_Seal_Link between the actions and seal blocks with REAL_SEALING=on, then none with off", () => {
+  it("links the one Accent button to /seal with REAL_SEALING=on, and shows none with off", () => {
     vi.stubEnv("REAL_SEALING", "on");
     const on = renderPage();
-
-    const actionsAt = on.indexOf('data-block="actions"');
-    const realSealAt = on.indexOf("data-real-seal");
-    const sealAt = on.indexOf('data-block="seal"');
-    expect(actionsAt).toBeGreaterThan(-1);
-    expect(realSealAt).toBeGreaterThan(-1);
-    expect(sealAt).toBeGreaterThan(-1);
-    expect(countOf(on, "data-real-seal")).toBe(1);
-    expect(actionsAt).toBeLessThan(realSealAt);
-    expect(realSealAt).toBeLessThan(sealAt);
-
-    const linkMatch = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(on);
-    expect(linkMatch).not.toBeNull();
-    expect(linkMatch?.[0]).not.toContain("data-cta");
-    expect(textOf(linkMatch?.[1] ?? "")).toBe(LANDING_COPY.realSealLink);
-    expect(textOf(on)).toContain(LANDING_COPY.realSealLink);
-    expect(countOf(on, 'data-cta="')).toBeLessThanOrEqual(2);
+    const link = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(on);
+    expect(link?.[0]).toContain('data-cta="primary"');
+    expect(textOf(link?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
+    expect(countOf(on, 'href="/seal"')).toBe(1);
 
     vi.stubEnv("REAL_SEALING", "off");
     const off = renderPage();
-
-    expect(off).not.toContain("data-real-seal");
+    expect(off).not.toContain('data-cta="primary"');
     expect(off).not.toContain('href="/seal"');
-    expect(textOf(off)).not.toContain(LANDING_COPY.realSealLink);
-    expect(countOf(off, 'data-cta="')).toBeLessThanOrEqual(2);
+    expect(textOf(off)).not.toContain(LANDING_COPY.primaryCta);
+  });
+
+  it("no longer renders the quiet real seal link the Accent button replaced", () => {
+    vi.stubEnv("REAL_SEALING", "on");
+    expect(renderPage()).not.toContain("data-real-seal");
   });
 });

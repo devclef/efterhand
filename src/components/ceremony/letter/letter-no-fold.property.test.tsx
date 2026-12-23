@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 import { LetterBlock, type LetterBlockProps } from "./LetterBlock";
 import { MotionProvider } from "../motion";
 import type { Opened } from "@/components/reveal/opening-machine";
-import type { LetterKind } from "@/components/reveal/FigureLine";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 function openedWith(letterText: string, writtenAsOf: string | undefined): Opened {
@@ -41,14 +40,7 @@ function openedWith(letterText: string, writtenAsOf: string | undefined): Opened
 const propsArb = fc.record({
   letterText: fc.string({ maxLength: 300 }),
   writtenAsOf: fc.option(fc.constant("2024-10-15"), { nil: undefined }),
-  variant: fc.option(fc.constantFrom("persona" as const, "live" as const), {
-    nil: undefined,
-  }),
   letterId: fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined }),
-  letterKind: fc.option(
-    fc.constantFrom<LetterKind>("persona", "live", "real"),
-    { nil: undefined },
-  ),
   still: fc.boolean(),
   hasCaption: fc.boolean(),
   // A prop that no longer exists. Passing it must not bring a disclosure back.
@@ -62,10 +54,7 @@ describe("Property 6: the letter is never folded", () => {
       fc.property(propsArb, (p) => {
         const props = {
           opened: openedWith(p.letterText, p.writtenAsOf),
-          personaName: "Maya",
-          variant: p.variant,
           letterId: p.letterId,
-          letterKind: p.letterKind,
           still: p.still,
           caption: p.hasCaption
             ? createElement("span", { "data-caption-slot": "" }, "verdict")

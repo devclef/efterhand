@@ -1,6 +1,4 @@
-// Feature: 07-judge-journey (task 5)
-//
-// Property 22, break clause (design.md "Property 22", R12.10, R12.9, R12.8): in
+// Property 22, break clause (design.md "Property 22"): in
 // Calm the break plan is empty and the Ghost unmounts in the ADVANCE render.
 // The Ghost stays mounted only for the leave of a full-motion break.
 

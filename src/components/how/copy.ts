@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish (R18)
 //
 // User-facing strings for the How_Page at /how-it-is-sealed (design.md "How_Page",
 // R18). Tone (tone.md) and neutrality (neutrality.md) apply. No exclamation marks.

@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey, R5.1 to R5.3, R5.9, R5.15, R9.5 to R9.7, R9.14, R5.10 to R5.14
-
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -136,11 +134,11 @@ describe("Emergence and Idle_Bob (CSS gates)", () => {
   });
 
   it("animates transform only", () => {
-    // The rise and the bob animate transform only (R5.12). The break exit
-    // (ghostLeave, ghostFade) is the one place opacity animates (R12.6), so it is
+    // The rise and the bob animate transform only. The break exit
+    // (ghostLeave, ghostFade) is the one place opacity animates, so it is
     // checked on its own below.
     const keyframeBodies = (css.match(/@keyframes [\s\S]*?\n\}\n/g) ?? []).filter(
-      // heroSettle (spec 08 R8.3) fades the Hero's opacity by design; it is checked in animation-scan.test.ts.
+      // heroSettle fades the Hero's opacity by design; it is checked in animation-scan.test.ts.
       (body) => !body.startsWith("@keyframes ghost") && !body.startsWith("@keyframes heroSettle"),
     );
     expect(keyframeBodies.length).toBeGreaterThan(0);

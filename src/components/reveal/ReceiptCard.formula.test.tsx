@@ -11,7 +11,7 @@ import { ChangeLine } from "./ChangeLine";
 import { receiptFigureOf, receiptSourceOf } from "./FigureLine";
 
 /**
- * Placement of the formula slot in ReceiptCard (R4.2). The formula and its
+ * Placement of the formula slot in ReceiptCard. The formula and its
  * check links sit after the change line and before the Source details, so they
  * stay visible while the details are closed. Without a formula, the check link
  * stays inside the Source details, so every figure keeps its link.
@@ -46,8 +46,8 @@ function props(withFormula: boolean): ReceiptCardProps {
     name: "Regular gasoline",
     region: THEN.region,
     unit: THEN.unit,
-    then: receiptFigureOf(THEN, "then", "persona"),
-    now: receiptFigureOf(NOW, "now", "persona"),
+    then: receiptFigureOf(THEN, "then"),
+    now: receiptFigureOf(NOW, "now"),
     change: createElement(ChangeLine, {
       changeText: formatChange(change, THEN.region),
       then: THEN,

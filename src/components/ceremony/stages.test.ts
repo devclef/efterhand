@@ -1,7 +1,7 @@
 // Feature: 05-reveal-ceremony, Property 1: Every Flow state maps to exactly one Stage
 // Feature: 07-judge-journey, Property 6: every Flow state and local view maps to exactly one Stage
 //
-// `stageFor` (stages.ts) is the executable form of the R3.1 "Stage resolution"
+// `stageFor` (stages.ts) is the executable form of the "Stage resolution"
 // table in design.md. This test pins that table across the whole input space:
 // every FlowState tag, every reveal stage (1, 2, 3) and arbitrary LocalView
 // values, checked against an independent oracle that re-states the table by
@@ -9,18 +9,16 @@
 //
 // The oracle is deliberately NOT a copy of `stageFor`'s control flow: it reads
 // the table row by row, so a change to either side is caught. It covers:
-//   - loading / openable / verifying -> emerging (any local view, spec 07);
-//   - sealed -> sealed (any local view, spec 07);
-//   - verifying -> recall (OPENED, spec 10 C1.2; the intact Stage is removed);
+//   - loading / openable / verifying -> emerging (any local view);
+//   - sealed -> sealed (any local view);
+//   - verifying -> recall (OPENED; the intact Stage is removed);
 //   - recall / submitting / submit_failed -> recall (any local view);
-//   - awaiting_key / unlocking -> envelope (spec 06, /l/[id] only);
+//   - awaiting_key / unlocking -> envelope (/l/[id] only);
 //   - reveal stage 1 -> "seal" when sealing is true, else "marks";
 //   - reveal stage 2 -> "letter" (any local view);
 //   - reveal stage 3 -> "figures" while figures is "running", and "close"
 //     once it is "settled" (the default local view maps stage 3 to "close");
 //   - not_placed / unreachable / verification_failed / open_failed -> error.
-//
-// Validates R3.1 (spec 05) and R2.1 to R2.5 (spec 07).
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
@@ -41,7 +39,7 @@ import {
 //
 // The payload-bearing FlowState variants need an `Opened`/record/drafts slice
 // to type-check. `stageFor` reads none of it except the sealed figure count
-// (stages 2 and 3 of a reveal, spec 10 C8.6), so these are minimal shells cast
+// (stages 2 and 3 of a reveal), so these are minimal shells cast
 // to the variant. The payload carries one figure so the letter counts as one
 // with figures.
 
@@ -90,7 +88,6 @@ const nonRevealStateArbs: fc.Arbitrary<FlowState>[] = [
     envelopeHash: "h",
     unlock: { passkey: null, backup: true },
   }),
-  fc.constant<FlowState>({ tag: "verifying" }),
   fc.constant<FlowState>({
     tag: "recall",
     opened: OPENED_STUB,
@@ -139,14 +136,13 @@ const localViewArb: fc.Arbitrary<LocalView> = fc.record({
 
 // --- the oracle --------------------------------------------------------------
 //
-// The R3.1 table, restated independently of stageFor. This is the "named by the
+// The Stage table, restated independently of stageFor. This is the "named by the
 // table" Stage the function must return for every (state, local) pair.
 
 function expectedStage(state: FlowState, local: LocalView): Stage {
   switch (state.tag) {
     case "loading":
     case "openable":
-    case "verifying":
       return "emerging";
     case "sealed":
       return "sealed";
@@ -155,7 +151,6 @@ function expectedStage(state: FlowState, local: LocalView): Stage {
       return "envelope";
 
     case "recall":
-    case "reading":
     case "submitting":
     case "submit_failed":
       return "recall";
@@ -227,7 +222,7 @@ describe("Property 6: every Flow state and local view maps to exactly one Stage 
     await fc.assert(
       fc.property(localViewArb, (local) => {
         expect(stageFor({ tag: "loading" }, local)).toBe("emerging");
-        expect(stageFor({ tag: "verifying" }, local)).toBe("emerging");
+        expect(stageFor({ tag: "openable", envelope: {}, envelopeHash: "h" }, local)).toBe("emerging");
         expect(
           stageFor({ tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" }, local),
         ).toBe("sealed");
@@ -240,7 +235,7 @@ describe("Property 6: every Flow state and local view maps to exactly one Stage 
 // Feature: 08-judge-polish, Property 10: The focus rule
 //
 // `focusTargetFor`, `afterFirstStep`, `afterGhost` and `shouldRescueFocus` are
-// the executable form of spec 08 design.md "Focus after \"See the numbers\"",
+// the executable form of design.md "Focus after \"See the numbers\"",
 // "The Hero after the First_Step" and "The reveal layout after the Ghost
 // leaves". These are example tests, one per table row, plus the Property 10
 // sweep over every pair of Stages.

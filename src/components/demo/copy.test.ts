@@ -4,22 +4,17 @@ import { DEMO_COPY } from "./copy";
 
 /**
  * Scans every user-facing string in copy.ts against the tone.md and
- * neutrality.md constraints the demo pages must satisfy. No DOM library:
+ * neutrality.md constraints the Demo label must satisfy. No DOM library:
  * these are plain string assertions.
  *
  * tone.md: no exclamation marks, short sentences, none of the documented
- * clichés or puns. data/empty states stay in voice but stay clear and name
- * what the reader can do (tone.md "Errors and empty states ... say what
- * happened and what the user can do").
+ * clichés or puns.
  */
 
 /** Every string a reader could see, paired with its key for readable failures. */
 const ENTRIES = Object.entries(DEMO_COPY) as ReadonlyArray<
   readonly [keyof typeof DEMO_COPY, string]
 >;
-
-/** Error-or-empty-state strings that must name an action the reader can take. */
-const ACTION_KEYS = ["indexEmpty", "notFoundBody"] as const;
 
 /**
  * tone.md's banned clichés and puns. The spec names boo / spook / skull /
@@ -37,22 +32,6 @@ const CLICHES = [
   "boo-tiful",
   "bootiful",
   "spooktacular",
-] as const;
-
-/** A rough actionable-verb/instruction vocabulary for empty-state copy. */
-const ACTION_WORDS = [
-  "come back",
-  "go back",
-  "open",
-  "choose",
-  "try",
-  "scan",
-  "check",
-  "return",
-  "wait",
-  "see",
-  "read",
-  "visit",
 ] as const;
 
 const countWords = (sentence: string): number =>
@@ -102,15 +81,7 @@ describe("DEMO_COPY tone and neutrality", () => {
     }
   });
 
-  it("names an action in every error-or-empty-state string", () => {
-    for (const key of ACTION_KEYS) {
-      const value = DEMO_COPY[key];
-      const lower = value.toLowerCase();
-      const namesAction = ACTION_WORDS.some((word) => lower.includes(word));
-      expect(
-        namesAction,
-        `${key} must name an action the reader can take -> "${value}"`,
-      ).toBe(true);
-    }
+  it("holds only the label that /demo/live still uses", () => {
+    expect(DEMO_COPY).toEqual({ demoLabel: "Demo" });
   });
 });

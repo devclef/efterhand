@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish
 //
 // The 180 x 180 Apple touch icon (design.md "Icons and Open Graph"). It draws
 // the Ghost from the shared geometry in ghost-geometry.ts, so it matches the

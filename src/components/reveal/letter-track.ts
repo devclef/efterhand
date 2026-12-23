@@ -17,12 +17,10 @@ export function letterTrackStep(tag: FlowState["tag"]): LetterTrackStep | null {
     case "openable":
     case "awaiting_key":
     case "unlocking":
-    case "verifying":
       return 0;
     case "recall":
     case "submitting":
     case "submit_failed":
-    case "reading":
       return 1;
     case "reveal":
       return 2;

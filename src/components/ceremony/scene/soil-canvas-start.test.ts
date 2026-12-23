@@ -1,7 +1,5 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
 // The Soil_Canvas loader gating and fallback (design.md "SceneBackdrop and the
-// Soil", R6.1, R6.12). The environment is node, so the helper is tested with an
+// Soil"). The environment is node, so the helper is tested with an
 // injected loader: a spy shows whether the module was ever requested.
 
 import { describe, expect, it, vi } from "vitest";

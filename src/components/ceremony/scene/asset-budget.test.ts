@@ -1,8 +1,6 @@
-// Feature: 07-judge-journey, R21.5 to R21.7
-//
 // The image and texture files a Scene route loads total at most 150 kB, and at
-// most 40 kB before first paint (R21.5, R21.6, spec 05 R13.5). No Scene image
-// or texture goes through a data: or blob: URL (R21.7). The Scene draws its
+// most 40 kB before first paint. No Scene image
+// or texture goes through a data: or blob: URL. The Scene draws its
 // texture with CSS gradients and inline SVG or canvas (ASSETS.md), so this test
 // reads the Scene source and fails when a file reference or a data: or blob:
 // URL appears in it.
@@ -16,11 +14,11 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** Image and texture budgets in bytes (R21.5, R21.6). */
+/** Image and texture budgets in bytes. */
 const SCENE_TOTAL_BYTES = 150 * 1024;
 const FIRST_PAINT_BYTES = 40 * 1024;
 
-/** File types that count as an image or texture. Fonts are counted in spec 05 R13.4, not here. */
+/** File types that count as an image or texture. Fonts are not counted here. */
 const IMAGE_OR_TEXTURE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
 
 function sceneSources(): { name: string; text: string }[] {

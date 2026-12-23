@@ -3,12 +3,6 @@
 // Layout constants for the landing hero. The values are design.md
 // "Constants" (landing/constants.ts rows). landing.module.css repeats them as
 // literals; constants.test.ts checks that the stylesheet matches.
-//
-// FLOW_MINUTES is deliberately NOT defined here. design.md gives 2, but it
-// also says the owner measured the persona flow (B1.7) and wrote the timings
-// into issue #255's body, which this task cannot read. A number is not
-// invented, so the value waits for the owner's timing. Until then, the hero
-// omits the `primaryCost` line.
 
 /** Below this width the hero stacks and the phone layout applies (Group P). */
 export const PHONE_BELOW_PX = 600;

@@ -2,7 +2,7 @@
 
 // Feature: 05-reveal-ceremony, Task 8 (Recall_Scale, RecallScale.tsx).
 //
-// One track per recall question (design.md, "Recall_Scale"). The judge drags a
+// One track per recall question (the Recall_Scale). The reader drags a
 // marker to the value they remember. The readout above the marker shows the
 // string that release (or a key step) sends as EDIT_DRAFT.
 //
@@ -71,7 +71,7 @@ export type RecallScaleProps = {
   /** The current answer as a number, or null while the answer is empty. */
   value: number | null;
   /**
-   * The stored answer text as the judge entered it, for example "3.90". When
+   * The stored answer text as the reader entered it, for example "3.90". When
    * given, the readout shows it through `answerText`, so 3.90 stays 3.90. It is
    * ignored while a drag is under way, because the marker then moves ahead of it.
    */
@@ -81,7 +81,7 @@ export type RecallScaleProps = {
    * stays where the field left it, but the label shows no value.
    */
   valueHidden?: boolean;
-  /** True when the judge chose "No answer": the Mark is hidden and the slider is disabled. */
+  /** True when the reader chose "No answer": the Mark is hidden and the slider is disabled. */
   noAnswer: boolean;
   /** Called with the question id and the plain-decimal text to send as EDIT_DRAFT. */
   onEdit: (id: string, text: string) => void;
@@ -338,7 +338,7 @@ export function RecallScale({
       ? answerText(storedText ?? readoutFor(shownValue, range))
       : "";
   const markText = labelShowsValue ? `${readout} ${unitLabel}` : CEREMONY_COPY.recallNoMarkYet;
-  // The Mark is announced as the judge's answer, not as a position: with a
+  // The Mark is announced as the reader's answer, not as a position: with a
   // prefix ("Your answer") the spoken value is the answer and its unit. The
   // prefix applies in edit and read-only mode alike (R11, Mark wording).
   const spokenValue =
@@ -448,7 +448,7 @@ export function RecallScale({
   // The plain control for the hold-still zoom (R11, every gesture has a
   // control). It zooms one level around the current value, the same step the
   // dwell takes, so a keyboard or pointer user who does not hold still still
-  // reaches each zoom level. Shown while the judge can edit the Mark.
+  // reaches each zoom level. Shown while the reader can edit the Mark.
   function lookCloser() {
     if (level >= 2) return;
     setLevel((level + 1) as ZoomLevel);

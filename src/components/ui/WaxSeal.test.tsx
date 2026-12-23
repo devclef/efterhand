@@ -1,31 +1,16 @@
-// Feature: 07-judge-journey (R10.10, R10.11, R10.12) and 13-the-seal (U1.3, U2)
-//
 // Markup tests for WaxSeal. Rendered with `renderToStaticMarkup` so the full
 // output is a string we can scan and compare. Without a hash the seal is the
-// Blank_Signet, the same for every persona (R10.10). With a valid hash the seal
-// draws that hash's relief (spec 13 U1 to U2).
+// Blank_Signet, the same for every persona. With a valid hash the seal
+// draws that hash's relief.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { Envelope } from "@/components/ceremony/envelope/Envelope";
-import { PersonaCard } from "@/components/demo/PersonaCard";
 
 import { WaxSeal, normaliseWaxSealIds } from "./WaxSeal";
-import { MAYA_HASH } from "./seal-relief/hashes.testing";
-
-// PersonaCard reads the router, which only exists inside the app. The stub is
-// hoisted so the mock factory can reach it.
-const routerStub = vi.hoisted(() => ({
-  prefetch: () => undefined,
-  push: () => undefined,
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => routerStub,
-}));
 
 /** The seal's own <svg>, found by its fixed 100 x 100 viewBox. */
 function sealSvg(html: string): string {
@@ -49,7 +34,7 @@ const PERSONA_KEYS = ["us-maya", "eu-lotta", "se-erik", "us-dana"] as const;
 // Feature: 05-reveal-ceremony, Property 4: A seal's pattern depends only on the persona key
 describe("WaxSeal — the Blank_Signet is one markup for every persona key (Property 18, R10.10)", () => {
   // Without a hash the seal takes no letter-specific input, so the Blank_Signet
-  // is the same markup for every persona key. Spec 13 U1.3 keeps this.
+  // is the same markup for every persona key.
   it("renders byte-identical markup for every persona key", () => {
     const baseline = renderSeal();
     for (const key of PERSONA_KEYS) {
@@ -132,26 +117,6 @@ describe("WaxSeal — accessibility and neutrality (R10.11)", () => {
 });
 
 describe("WaxSeal — one seal markup in each place it is used", () => {
-  const personaProps = {
-    personaKey: "us-maya",
-    display_name: "Maya",
-    region: "United States",
-    intro_line: "Maya, who works early shifts at a clinic.",
-    written_as_of: "2024-05-12",
-    opens_at: "2024-11-05T00:00:00.000Z",
-    envelope_hash: MAYA_HASH,
-  };
-
-  it("draws the persona's own seal at 96 px in the card, the same as the bare component", () => {
-    const cardHtml = renderToStaticMarkup(createElement(PersonaCard, personaProps));
-    const overlay = cardHtml.match(/data-persona-seal[^>]*>(<svg[\s\S]*?<\/svg>)/);
-    expect(overlay, "persona seal overlay").not.toBeNull();
-    const bare = sealShape(
-      renderToStaticMarkup(createElement(WaxSeal, { hash: MAYA_HASH, size: 96 })),
-    );
-    expect(sealShape(overlay?.[1] ?? "")).toBe(bare);
-  });
-
   it("draws the blank seal on a bare envelope back, with no hash", () => {
     const bare = sealShape(renderToStaticMarkup(createElement(WaxSeal, { size: 48 })));
     const envelope = sealShape(
@@ -199,7 +164,7 @@ describe("Envelope front — no postmark and no seal-like circle", () => {
   });
 });
 
-// --- The hash prop (spec 13 U1.3, U2) ----------------------------------------
+// --- The hash prop ----------------------------------------
 
 const HASH_A = "5925def5dd62f6719db9f9bbc05fbbf210eac1fdd3d4c3018b3b97cb84a4728f";
 const HASH_B = "a0d025aef084492157f823e72b809b7c802a690bb2fbd75a07b467c0f02a54c6";

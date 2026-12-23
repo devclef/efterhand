@@ -11,7 +11,7 @@ import { WriteForm, type WriteFormProps } from "./WriteForm";
 import type { SealState } from "./seal-machine";
 
 /**
- * Spec 14, X1 (wording fixes). The strings below are the X1.1 to X1.4 values
+ * The strings below are the corrected wording values
  * written out in full, so a wording change fails here and not in a snapshot.
  */
 const X1_STRINGS = {
@@ -25,14 +25,14 @@ const X1_STRINGS = {
 } as const;
 
 /**
- * X1.5 fixture: the keys section `all` rendered at commit ba2cd6c, with the
+ * Unchanged-copy fixture: the keys section `all` rendered at commit ba2cd6c, with the
  * value each had at that commit (`git show ba2cd6c:src/components/live/copy.ts`).
  * Section `all` is the `/seal` form, so the check renders it in real mode
- * (`realDate` set). `passkeySteps` is the same string now (X1.5: unchanged).
+ * (`realDate` set). `passkeySteps` is the same string now (unchanged).
  *
  * Not in this fixture, because `all` did not render them at ba2cd6c:
  * - `receiptsAction`: its button sat under `section === "write"` only.
- * - `answerInLetter`: deleted from LIVE_COPY by spec 16 (Write desk), with no replacement.
+ * - `answerInLetter`: deleted from LIVE_COPY with the Write desk, with no replacement.
  */
 const BA2CD6C_ALL_KEYS = {
   receiptsSummary: "Receipts",
@@ -42,7 +42,7 @@ const BA2CD6C_ALL_KEYS = {
     'Your device will ask for the passkey twice. Each time, you press a button first. The passkey will be named "Revenant demo" in your passkey manager.',
 } as const;
 
-/** The X1.5 keys. Their values are the ba2cd6c copy, unchanged by X1. `answerInLetter` was deleted by spec 16. */
+/** The unchanged keys. Their values are the ba2cd6c copy. `answerInLetter` was deleted with the Write desk. */
 const X1_5_VALUES: Record<string, string> = {
   receiptsAction: "Add a receipt",
   receiptsSummary: "Receipts",
@@ -183,7 +183,7 @@ describe("X1.5: WriteForm keys by section", () => {
   });
 });
 
-describe("X1.6: no Demo 1 or Demo 2 in Our_Copy on /demo/live and /demo", () => {
+describe("X1.6: no Demo 1 or Demo 2 in Our_Copy on /demo/live", () => {
   const copyModules: Record<string, unknown> = {
     LIVE_COPY,
     REAL_COPY,

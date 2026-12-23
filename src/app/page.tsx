@@ -7,7 +7,6 @@ import { LandingHero } from "@/components/landing/LandingHero";
 import { ResurrectionSection } from "@/components/landing/ResurrectionSection";
 import { RitualSection } from "@/components/landing/RitualSection";
 import { realSealingOn } from "@/lib/feature-flags";
-import { PERSONAS } from "@/lib/personas";
 import { pageMetadata } from "@/lib/page-metadata";
 
 import {
@@ -19,9 +18,9 @@ import {
 export const metadata = pageMetadata(null, "/");
 
 /**
- * Read per request, never at build time. Demo_2_On comes from RP_ID, which is
- * set on the cluster and not in the image build, so a prerendered page would
- * keep the build-time value (the same rule as the persona page).
+ * Read per request, never at build time. Demo_2_On comes from RP_ID and the
+ * Accent button from REAL_SEALING. Both are set on the cluster and not in the
+ * image build, so a prerendered page would keep the build-time values.
  */
 export const dynamic = "force-dynamic";
 
@@ -38,12 +37,12 @@ const HERO_STYLE: CSSProperties = {
 
 /**
  * Landing page `/` (design.md "SceneShell, TopBar and the landing page",
- * "No JavaScript on `/`", spec 07 task 7, spec 09 B1). A server component: no
+ * "No JavaScript on `/`"). A server component: no
  * "use client", no crypto, no API or database import. It is the only route that
  * renders the Scene with `variant="landing"`.
  *
- * The LandingHero (the one h1, the Accent button to /demo and the optional
- * live-demo button) sits in the Scene with the light and the Landing_Ghost. The
+ * The LandingHero (the one h1, the Accent button to /seal while
+ * REAL_SEALING is on, and the optional live-demo button) sits in the Scene with the light and the Landing_Ghost. The
  * Landing_Ghost is the page's one ghost: it rises from the Soil light on the
  * right at 900 px and wider and scrolls away with the hero. Below 900 px it is
  * hidden by CSS (landing.module.css), so the server HTML is the same at every
@@ -51,7 +50,6 @@ const HERO_STYLE: CSSProperties = {
  * layout.
  */
 export default function Home() {
-  const personaCount = PERSONAS.length;
   const demo2On = (process.env.RP_ID ?? "").trim() !== "";
   const realSealing = realSealingOn();
 
@@ -75,11 +73,7 @@ export default function Home() {
           <LandingGhost />
         </LandingBackdrop>
         <div style={HERO_STYLE}>
-          <LandingHero
-            personaCount={personaCount}
-            demo2On={demo2On}
-            realSealing={realSealing}
-          />
+          <LandingHero demo2On={demo2On} realSealing={realSealing} />
         </div>
       </SceneShell>
     </>

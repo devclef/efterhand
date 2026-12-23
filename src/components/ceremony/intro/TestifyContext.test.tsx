@@ -1,5 +1,3 @@
-// Feature: 10-own-questions (C4.3, C4.10, C1.4)
-//
 // Render tests for the Testify_Context: the persona variant with the notice,
 // the \"A letter from\" line, the two dates and the seal line; the letter variant
 // with the seal line only; and the CSS that makes it short lines, not a card,
@@ -12,12 +10,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { showsHeldDates } from "@/components/reveal/held-envelope";
 import { formatLetterDate } from "@/components/ui/letter-date";
 import { CEREMONY_COPY } from "../copy";
 import { Envelope } from "../envelope/Envelope";
 import { PersonaIntro } from "./PersonaIntro";
-import { TopBar, personaNoticeText, topBarShowsNotice } from "../scene/TopBar";
+import { TopBar } from "../scene/TopBar";
 import { TestifyContext, type TestifyContextProps } from "./TestifyContext";
 
 // TopBar reads the motion and skip contexts. The count test renders the static
@@ -55,9 +52,9 @@ describe("TestifyContext: persona letter", () => {
     expect(render(persona)).toContain("data-testify-context");
   });
 
-  it("shows the A letter from line and no notice, since the Top_Bar carries the notice", () => {
+  it("shows the A letter from line and no notice", () => {
     const html = render(persona);
-    expect(html).not.toContain(CEREMONY_COPY.personaNotice.replace("{name}", "Maya"));
+    expect(html).not.toContain("is fictional");
     expect(html).toContain(REVEAL_COPY.contextFrom.replace("{name}", "Maya"));
   });
 
@@ -105,8 +102,8 @@ describe("TestifyContext: Memory_Line (spec 10 C4.2)", () => {
   });
 });
 
-describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () => {
-  type PersonaListEntry = {
+describe("TestifyContext: the recall items appear once (spec 11 P3.5)", () => {
+  type TestLetter = {
     key: string;
     display_name: string;
     intro_line: string;
@@ -114,16 +111,30 @@ describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () 
     opens_at: string;
     metrics: unknown[];
   };
-  const personaList = (
-    JSON.parse(
-      readFileSync(resolve(__dirname, "../../../../content/personas/personas.json"), "utf8"),
-    ) as { personas: PersonaListEntry[] }
-  ).personas;
+  // Made-up letters, for this test only.
+  const testLetters: TestLetter[] = [
+    {
+      key: "test-one",
+      display_name: "Test Writer One",
+      intro_line: "A made-up line for this test.",
+      written_as_of: "2024-05-12",
+      opens_at: "2024-11-05T00:00:00.000Z",
+      metrics: [{}, {}],
+    },
+    {
+      key: "test-two",
+      display_name: "Test Writer Two",
+      intro_line: "Another made-up line for this test.",
+      written_as_of: "2023-02-03",
+      opens_at: "2025-04-06T00:00:00.000Z",
+      metrics: [{}],
+    },
+  ];
 
-  /** Every persona's recall markup: the Top_Bar, PersonaIntro and TestifyContext. */
-  function recallMarkup(p: PersonaListEntry): string {
+  /** One letter's recall markup: the Top_Bar, PersonaIntro and TestifyContext. */
+  function recallMarkup(p: TestLetter): string {
     const top = renderToStaticMarkup(
-      createElement(TopBar, { personaName: p.display_name, stage: "recall" }),
+      createElement(TopBar, { stage: "recall" }),
     );
     const intro = renderToStaticMarkup(
       createElement(PersonaIntro, {
@@ -142,13 +153,13 @@ describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () 
       opensAt: p.opens_at,
     });
     // The held Envelope on the recall card. Its date lines are switched off on
-    // this tag (spec 11 P3.5), so the dates appear once, in TestifyContext.
+    // this tag, so the dates appear once, in TestifyContext.
     const held = renderToStaticMarkup(
       createElement(Envelope, {
         state: "closed",
         layout: "responsive",
         persona: { key: p.key, written_as_of: p.written_as_of, opens_at: p.opens_at, demo: true },
-        showDates: showsHeldDates("recall"),
+        showDates: false,
       }),
     );
     return `${top}${intro}${testify}${held}`;
@@ -158,11 +169,7 @@ describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () 
     return html.split(needle).length - 1;
   }
 
-  it("reads at least one persona from the Persona_List", () => {
-    expect(personaList.length).toBeGreaterThan(0);
-  });
-
-  it.each(personaList.map((p) => [p.key, p] as const))(
+  it.each(testLetters.map((p) => [p.key, p] as const))(
     "%s: counts each recall item exactly once in recall",
     (_key, p) => {
       const html = recallMarkup(p);
@@ -171,20 +178,12 @@ describe("TestifyContext: the four recall items appear once (spec 11 P3.5)", () 
         formatLetterDate(p.opens_at, { kind: "utc" }),
       );
       const counts = {
-        fictionalNote: countOf(html, personaNoticeText(p.display_name)),
         opens: countOf(html, opensText),
         sealIntact: countOf(html, REVEAL_COPY.sealIntact),
       };
-      expect(counts).toEqual({ fictionalNote: 1, opens: 1, sealIntact: 1 });
+      expect(counts).toEqual({ opens: 1, sealIntact: 1 });
     },
   );
-
-  it("shows the persona note in the Top_Bar during recall too (B1.4)", () => {
-    for (const p of personaList) {
-      expect(topBarShowsNotice(p.display_name)).toBe(true);
-      expect(topBarShowsNotice(p.display_name)).toBe(true);
-    }
-  });
 });
 
 describe("TestifyContext: Live_Letter or Real_Letter", () => {
@@ -219,7 +218,7 @@ describe("TestifyContext: width rules", () => {
   it("fixes no height and clips nothing at phone widths, so the block reflows with its text", () => {
     // A fixed height or a clip would move the text under the Ghost or hide it,
     // and a fixed height would make the page scroll differently at 360 x 640
-    // and 390 x 844 (FC1). The phone rules size the lines and nothing else.
+    // and 390 x 844. The phone rules size the lines and nothing else.
     // The height check skips line-height, which is a line spacing, not a box height.
     expect(phoneRules).not.toMatch(/(?<![\w-])height\s*:/);
     expect(phoneRules).not.toMatch(/min-height\s*:/);
@@ -234,13 +233,12 @@ describe("TestifyContext: width rules", () => {
   });
 });
 
-// F3.1: the notice moves off the Step_Indicator row only by a top margin, so
+// The notice moves off the Step_Indicator row only by a top margin, so
 // the copy and its order are the same as before.
 describe("TestifyContext: notice once and content order (spec 07 F3.1)", () => {
-  it("renders no notice in the recall block; the Top_Bar holds it (B1.4)", () => {
+  it("renders no notice in the recall block", () => {
     const html = render(persona);
-    const notice = CEREMONY_COPY.personaNotice.replace("{name}", "Maya");
-    expect(html.split(notice).length - 1).toBe(0);
+    expect(html).not.toContain("is fictional");
   });
 
   it("keeps the content in order: A letter from, dates, seal line, Memory_Line", () => {
@@ -268,54 +266,13 @@ describe("TestifyContext: notice once and content order (spec 07 F3.1)", () => {
   });
 });
 
-// F3.2 (spec 13): the question, its answer control and the control to go on lie
-// inside the First_Viewport at 1440x900 for Maya and Tomás. That is a measured
-// property (layout-check R1, read at scrollY 0 for us-maya and eu-tomas). These
+// The question, its answer control and the control to go on lie
+// inside the First_Viewport at 1440x900. That is a measured property
+// (read by layout-check at scrollY 0). These
 // tests guard the CSS and markup levers that set it: the notice keeps its one
 // 6 px top margin, and no other Testify line or the block itself gains box
 // space at 600 px and wider.
 describe("TestifyContext: First_Viewport fit at 1440x900 (spec 13 F3.2)", () => {
-  type FitEntry = {
-    key: string;
-    display_name: string;
-    written_as_of: string;
-    opens_at: string;
-  };
-  const fitPersonas = (
-    JSON.parse(
-      readFileSync(
-        resolve(__dirname, "../../../../content/personas/personas.json"),
-        "utf8",
-      ),
-    ) as { personas: FitEntry[] }
-  ).personas.filter((p) => p.key === "us-maya" || p.key === "eu-tomas");
-
-  it("covers both Maya and Tomás", () => {
-    expect(fitPersonas.map((p) => p.display_name)).toEqual(["Maya", "Tomás"]);
-  });
-
-  for (const p of ["Maya", "Tomás"]) {
-    it(`renders no notice for ${p} in the recall block and keeps the content in order`, () => {
-      const entry = fitPersonas.find((f) => f.display_name === p);
-      if (!entry) throw new Error(`no persona ${p}`);
-      const html = render({
-        kind: "persona",
-        personaName: entry.display_name,
-        writtenAsOf: entry.written_as_of,
-        opensAt: entry.opens_at,
-      });
-      const notice = CEREMONY_COPY.personaNotice.replace("{name}", p);
-      expect(html.split(notice).length - 1).toBe(0);
-      const parts = [
-        REVEAL_COPY.contextFrom.replace("{name}", p),
-        REVEAL_COPY.sealIntact,
-      ];
-      const positions = parts.map((part) => html.indexOf(part));
-      expect(positions.every((at) => at >= 0)).toBe(true);
-      expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    });
-  }
-
   it("keeps the Testify block free of padding and minimum height at 600 px and wider", () => {
     const block = desktopRules.match(/\.testify \{([^}]*)\}/)?.[1] ?? "";
     expect(block).not.toMatch(/padding/);

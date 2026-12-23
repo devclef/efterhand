@@ -1,10 +1,10 @@
-// The Recall_Number_Parser: the only code that reads what a judge typed in the
+// The Recall_Number_Parser: the only code that reads what a reader typed in the
 // recall number field (spec 08 design.md, "The Recall_Number_Parser", R32).
 //
 // Every digit is kept. Nothing is rounded, and no leading or trailing zero is
 // dropped. The output is a canonical plain decimal, `^[0-9]+(\.[0-9]+)?$`, which
 // the Recall_Record number pattern accepts. A text that could mean two numbers
-// (an Ambiguous_Input) is never given a value. The caller asks the judge.
+// (an Ambiguous_Input) is never given a value. The caller asks the reader.
 //
 // Pure module: no DOM, locale, clock or state.
 

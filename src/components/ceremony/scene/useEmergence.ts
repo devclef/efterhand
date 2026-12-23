@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // The Emergence state (design.md "The Pick_Up_Button gate", R9.8 to R9.11,
 // R9.14). The rise is a CSS animation the server markup already carries. On

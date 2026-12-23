@@ -12,11 +12,8 @@
  * - One attempt at a time (R7.1): `START` is accepted only in the initial
  *   state, in `unreachable` (retry) and in `sealed` (retry); every other state
  *   ignores it.
- * - No pick-up Stage (spec 10 C1.1, C1.2): both `OPENED` arms (`verifying` for
- *   a persona letter, `unlocking` for a live letter) call `enterRecall`, so the
- *   first recall question shows with no judge action in between. Recall
- *   questions render only in `recall`, and the reveal gate is still the only
- *   way into `reveal`.
+ * - No pick-up step: `OPENED` in `unlocking` calls `enterRecall`, so the first question
+ *   shows at once. Questions render only in `recall`, the one way into `reveal`.
  * - Single submission (R8.9): in `submitting`, `SUBMIT` and `RETRY_POST` are
  *   ignored.
  * - Retry resends the same record (R8.7): `submit_failed` keeps the sealed
@@ -38,20 +35,12 @@ import type { RecallRecordV2, Draft } from "@/lib/recall";
 // Zod-backed runtime value (spec 10 C3.9).
 import { TEXT_ANSWERS_MAX } from "@/lib/recall/limits";
 import type { OpenedPayload } from "./opened-payload";
-import type { SampleAnswers } from "./sample-pick";
 
 /**
  * A recall question exactly as it was sealed, read from the frozen payload
  * schema so this module and the seal format can never drift.
  */
 export type RecallQuestion = OpenedPayload["recall_questions"][number];
-
-/**
- * One question with the answer written for it, shown on the Text_Persona walk
- * (design.md "Text_Persona flow"). Display only: it carries no draft and no
- * record. The answer is the persona's pre-written content, never the judge's.
- */
-export type TestimonyEntry = { question: string; answer: string };
 
 /**
  * An opened letter held in memory only (R7.10). The `openingKey` is a
@@ -128,28 +117,11 @@ export type FlowState =
       envelopeHash: string;
       unlock: UnlockInfo;
     }
-  | { tag: "verifying" }
   | {
       tag: "recall";
       opened: Opened;
       drafts: Record<string, Draft>;
       invalid: string[];
-      /**
-       * Each number question's Sample_Answer, by question ID (spec 10 C5). Absent
-       * or empty for Live_Letters and Real_Letters, so no field is prefilled and
-       * no Sample_Note shows.
-       */
-      samples?: Readonly<Record<string, string>>;
-    }
-  | {
-      /**
-       * The Text_Persona walk: one question at a time, each with her answer. No
-       * draft, no record and no POST (design.md "Text_Persona flow").
-       */
-      tag: "reading";
-      opened: Opened;
-      index: number;
-      testimony: readonly TestimonyEntry[];
     }
   | {
       tag: "submitting";
@@ -157,7 +129,6 @@ export type FlowState =
       drafts: Record<string, Draft>;
       record: RecallRecordV2;
       sealed: SealedRecord;
-      samples?: Readonly<Record<string, string>>;
     }
   | {
       tag: "submit_failed";
@@ -165,16 +136,12 @@ export type FlowState =
       drafts: Record<string, Draft>;
       record: RecallRecordV2;
       sealed: SealedRecord;
-      samples?: Readonly<Record<string, string>>;
     }
   | {
       tag: "reveal";
       opened: Opened;
-      /** Null on the Text_Persona walk, which stores no Recall_Record. */
-      record: RecallRecordV2 | null;
+      record: RecallRecordV2;
       stage: 1 | 2 | 3;
-      /** Present only on the Text_Persona walk: her testimony, display only. */
-      testimony?: readonly TestimonyEntry[];
     }
   | { tag: "not_placed" }
   | { tag: "unreachable" }
@@ -191,11 +158,11 @@ export const INITIAL_STATE: FlowState = { tag: "loading" };
  *   and `sealed` states.
  * - `LETTER_SEALED` / `LETTER_OPENABLE` / `LETTER_NOT_PLACED` /
  *   `UNREACHABLE`: the outcome of `GET /api/letters/{id}`.
- * - `SECRET_FORBIDDEN` / `SECRET_OK`: the outcome of
+ * - `SECRET_FORBIDDEN` / `NEEDS_KEY`: the outcome of
  *   `GET /api/letters/{id}/secret`.
  * - `OPENED` / `VERIFICATION_FAILED` / `OPEN_FAILED`: the outcome of
  *   `openLetter`.
- * - `EDIT_DRAFT` / `TOGGLE_NO_ANSWER`: the judge editing a recall answer.
+ * - `EDIT_DRAFT` / `TOGGLE_NO_ANSWER`: the reader editing a recall answer.
  * - `SUBMIT_INVALID`: a submit attempt whose answers did not all validate; the
  *   listed question IDs are invalid and the drafts stay as typed.
  * - `RECORD_SEALED`: the effect runner has validated and encrypted the record;
@@ -203,7 +170,7 @@ export const INITIAL_STATE: FlowState = { tag: "loading" };
  * - `POST_OK`: the opening was stored; enter the reveal at stage 1.
  * - `POST_FAILED`: the post failed; keep the sealed record for retry.
  * - `RETRY_POST`: post the same sealed bytes again.
- * - `ADVANCE` / `SHOW_ALL`: reveal pacing, driven only by the judge.
+ * - `ADVANCE` / `SHOW_ALL`: reveal pacing, driven only by the reader.
  */
 export type FlowEvent =
   | { type: "START" }
@@ -212,17 +179,7 @@ export type FlowEvent =
   | { type: "LETTER_NOT_PLACED" }
   | { type: "UNREACHABLE" }
   | { type: "SECRET_FORBIDDEN"; opensAt: string }
-  | { type: "SECRET_OK" }
-  | {
-      type: "OPENED";
-      opened: Opened;
-      samples?: SampleAnswers;
-      /**
-       * The Persona_Answers for a Text_Persona, one per sealed question. Present
-       * only when the page opens a Text_Persona; it routes the walk to `reading`.
-       */
-      personaAnswers?: readonly string[];
-    }
+  | { type: "OPENED"; opened: Opened }
   | { type: "VERIFICATION_FAILED" }
   | { type: "OPEN_FAILED"; kind: OpenFailedKind }
   | { type: "EDIT_DRAFT"; id: string; text: string }
@@ -241,9 +198,7 @@ export type FlowEvent =
   | { type: "NEEDS_KEY"; unlock: UnlockInfo }
   | { type: "KEY_NOTICE"; notice: KeyNotice }
   | { type: "UNLOCK" }
-  | { type: "KEY_REJECTED"; factor: "passkey" | "backup" }
-  | { type: "NEXT_QUESTION" }
-  | { type: "READ_DONE" };
+  | { type: "KEY_REJECTED"; factor: "passkey" | "backup" };
 
 /** A fresh draft for a question that has not been touched yet. */
 function emptyDraft(): Draft {
@@ -251,42 +206,11 @@ function emptyDraft(): Draft {
 }
 
 /**
- * The one path into recall (spec 10 C1.2). Both `OPENED` arms call it: the
- * persona letter from `verifying` and the live letter from `unlocking`. It
- * builds one draft per sealed question, starting from the matching sample
- * answer when there is one, and moves straight to `recall`. The judge takes no
+ * The one path into recall, from `unlocking`. It builds one empty
+ * draft per sealed question and moves straight to `recall`. The reader takes no
  * action in between.
  */
-function enterRecall(
-  opened: Opened,
-  samples: Readonly<Record<string, string>>,
-  personaAnswers: readonly string[] | undefined,
-): FlowState {
-  // A Text_Persona walk (design.md "Text_Persona flow"): the page passed her
-  // answers, so the letter is read, not answered. Every sealed question must be
-  // a text question and each must have one answer. Anything else is not a
-  // payload Revenant sealed for her, so it fails closed with no question shown.
-  if (personaAnswers !== undefined) {
-    const questions = opened.payload.recall_questions;
-    const textOnly = questions.every((q) => q.answer_type === "text");
-    if (
-      questions.length === 0 ||
-      !textOnly ||
-      questions.length !== personaAnswers.length
-    ) {
-      return { tag: "open_failed", kind: "invalid_payload" };
-    }
-    return {
-      tag: "reading",
-      opened,
-      index: 0,
-      testimony: questions.map((question, i) => ({
-        question: question.text,
-        answer: personaAnswers[i],
-      })),
-    };
-  }
-
+function enterRecall(opened: Opened): FlowState {
   // More text questions than a Recall_Record_V2 can hold (C3.9) means the
   // payload is not one Revenant sealed. Show the invalid payload error, with
   // no question and no draft.
@@ -299,9 +223,9 @@ function enterRecall(
 
   const drafts: Record<string, Draft> = {};
   for (const question of opened.payload.recall_questions) {
-    drafts[question.id] = { text: samples[question.id] ?? "", noAnswer: false };
+    drafts[question.id] = emptyDraft();
   }
-  return { tag: "recall", opened, drafts, invalid: [], samples };
+  return { tag: "recall", opened, drafts, invalid: [] };
 }
 
 /**
@@ -318,13 +242,7 @@ function withDraft(
   const current = state.drafts[id] ?? emptyDraft();
   const drafts = { ...state.drafts, [id]: { ...current, ...change } };
   const invalid = state.invalid.filter((x) => x !== id);
-  return {
-    tag: "recall",
-    opened: state.opened,
-    drafts,
-    invalid,
-    samples: state.samples,
-  };
+  return { tag: "recall", opened: state.opened, drafts, invalid };
 }
 
 /**
@@ -365,8 +283,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       switch (event.type) {
         case "SECRET_FORBIDDEN":
           return { tag: "sealed", opensAt: event.opensAt };
-        case "SECRET_OK":
-          return { tag: "verifying" };
         case "UNREACHABLE":
           return { tag: "unreachable" };
         case "NEEDS_KEY":
@@ -379,7 +295,7 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             notice: null,
           };
         case "OPEN_FAILED":
-          // The header will not parse in user mode.
+          // The header will not parse.
           return { tag: "open_failed", kind: event.kind };
         default:
           return state;
@@ -405,11 +321,7 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
     case "unlocking": {
       switch (event.type) {
         case "OPENED":
-          return enterRecall(
-            event.opened,
-            event.samples ?? {},
-            event.personaAnswers,
-          );
+          return enterRecall(event.opened);
         case "VERIFICATION_FAILED":
           return { tag: "verification_failed" };
         case "OPEN_FAILED":
@@ -430,47 +342,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       }
     }
 
-    case "verifying": {
-      switch (event.type) {
-        case "OPENED":
-          return enterRecall(
-            event.opened,
-            event.samples ?? {},
-            event.personaAnswers,
-          );
-        case "VERIFICATION_FAILED":
-          return { tag: "verification_failed" };
-        case "OPEN_FAILED":
-          return { tag: "open_failed", kind: event.kind };
-        default:
-          return state;
-      }
-    }
-
-    case "reading": {
-      // The Text_Persona walk. Each activation moves one question on; the last
-      // question's control is "Break the seal", which reaches reveal at stage 1.
-      // No event here posts anything (design.md "Text_Persona flow").
-      switch (event.type) {
-        case "NEXT_QUESTION":
-          return state.index < state.testimony.length - 1
-            ? { ...state, index: state.index + 1 }
-            : state;
-        case "READ_DONE":
-          return state.index === state.testimony.length - 1
-            ? {
-                tag: "reveal",
-                opened: state.opened,
-                record: null,
-                stage: 1,
-                testimony: state.testimony,
-              }
-            : state;
-        default:
-          return state;
-      }
-    }
-
     case "recall": {
       switch (event.type) {
         case "EDIT_DRAFT":
@@ -483,7 +354,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             opened: state.opened,
             drafts: state.drafts,
             invalid: event.invalid,
-            samples: state.samples,
           };
         case "RECORD_SEALED":
           // Every answer validated and the record encrypted: move to
@@ -494,7 +364,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             drafts: state.drafts,
             record: event.record,
             sealed: event.sealed,
-            samples: state.samples,
           };
         default:
           return state;
@@ -520,7 +389,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             drafts: state.drafts,
             record: state.record,
             sealed: state.sealed,
-            samples: state.samples,
           };
         default:
           return state;
@@ -537,7 +405,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
           drafts: state.drafts,
           record: state.record,
           sealed: state.sealed,
-          samples: state.samples,
         };
       }
       return state;
@@ -551,9 +418,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             opened: state.opened,
             record: state.record,
             stage: state.stage < 3 ? ((state.stage + 1) as 2 | 3) : 3,
-            ...(state.testimony === undefined
-              ? {}
-              : { testimony: state.testimony }),
           };
         case "SHOW_ALL":
           return {
@@ -561,9 +425,6 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
             opened: state.opened,
             record: state.record,
             stage: 3,
-            ...(state.testimony === undefined
-              ? {}
-              : { testimony: state.testimony }),
           };
         default:
           return state;

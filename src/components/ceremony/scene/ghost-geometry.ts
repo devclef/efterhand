@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The Ghost's drawing geometry (design.md "The Ghost"). Plain constants only:
 // no React, no DOM, so both the server-rendered Ghost and the eye follow can

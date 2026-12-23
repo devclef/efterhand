@@ -1,8 +1,7 @@
-// Feature: 09-demo-polish, task 16 (issue #263): AnswerList example tests.
+// AnswerList example tests.
 //
 // Each answer shows the metric's name, then the Answer_Text and unit, or "No
-// answer". No figure value, period or source appears next to an answer (spec 03
-// R3.8). Rendered with renderToStaticMarkup, matching the reveal test style.
+// answer". No figure value, period or source appears next to an answer. Rendered with renderToStaticMarkup, matching the reveal test style.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -59,7 +58,6 @@ describe("AnswerList", () => {
     expect(html).not.toContain(REVEAL_COPY.now);
     expect(html).not.toContain(REVEAL_COPY.sourceSummary);
     expect(html).not.toContain(REVEAL_COPY.seriesLabel);
-    expect(html).not.toContain(REVEAL_COPY.labelHistoricalRecord.split("{date}")[0] ?? "");
     expect(html).not.toContain("·");
   });
 
@@ -103,7 +101,7 @@ describe("AnswerList", () => {
   });
 });
 
-// Feature: 11-any-letter, task 1 (issue #349, P4.2): the two-line clamp.
+// the two-line clamp.
 describe("AnswerList clamps each text answer to two lines with a show-full control", () => {
   const longAnswer =
     "We walked to the corner bakery before the rain started, and the bread was still warm when we got back to the flat. " +

@@ -1,6 +1,4 @@
 // Feature: 07-judge-journey, Property 13: The eyes never pass their maximum offset (fast-check)
-// Feature: 07-judge-journey, R5.5 to R5.8
-
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 

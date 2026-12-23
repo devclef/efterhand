@@ -17,13 +17,9 @@ import type { Opened } from "./opening-machine";
 import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Same_Figure cards on stage 3 (spec 12 Z2, spec 14 R7.1). A persona letter
- * whose then figure is the same record as the now figure (same period and
- * value) gets the Single_Figure_View: the figure once with its period, the
- * nothing-to-compare line, and no now row, Number_Line, change or formula.
- * A live or real letter gets the same-period card instead: both rows, the
- * Number_Line and the Same_Period_Line, with no change line, formula or
- * nothing-to-compare line (spec 14 R7.1).
+ * Same_Figure cards on stage 3. When the then figure is the same
+ * record as the now figure (same period and value), the card shows both rows,
+ * the Number_Line and the Same_Period_Line, with no change line or formula.
  */
 
 // The same mock as FiguresThenNow.test.tsx: the reveal reads the fixture
@@ -77,80 +73,40 @@ const OPENED: Opened = {
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 };
 
-function render(
-  allowSamePeriod?: boolean,
-  letterKind?: "persona" | "live" | "real",
-): string {
+function render(): string {
   return renderToStaticMarkup(
     createElement(FiguresThenNow, {
       opened: OPENED,
-      allowSamePeriod,
-      letterKind,
       figures: FIGURES,
     }),
   );
 }
 
-describe("FiguresThenNow, persona same-figure single card (spec 12 Z2)", () => {
-  it("shows the single card with the nothing-to-compare line and no change", () => {
-    const html = render(true, "persona");
-    expect(html).toContain("data-single-figure");
-    expect(html).toContain(REVEAL_COPY.nothingToCompare);
-    expect(html).not.toContain(REVEAL_COPY.formulaLabel);
-    expect(html).not.toContain("unchanged");
-    expect(html).not.toContain(REVEAL_COPY.notComparable);
-  });
-
-  it("shows the sealed figure once with its own period", () => {
-    const html = render(true, "persona");
-    expect(html).toContain(REVEAL_COPY.then);
-    expect(html).not.toContain('data-receipt-row="now"');
-    expect(html).toContain(formatPeriod(NOW_FIGURE.period, NOW_FIGURE.region));
-  });
-
-  it("with allowSamePeriod off the persona Same_Figure is still a single card", () => {
-    // The single card depends on Same_Figure and the persona kind alone.
-    const html = render(false, "persona");
-    expect(html).toContain("data-single-figure");
-    expect(html).toContain(REVEAL_COPY.nothingToCompare);
-    expect(html).not.toContain(REVEAL_COPY.reason.no_newer_figure);
-    expect(html).not.toContain(REVEAL_COPY.formulaLabel);
-    expect(html).not.toContain("unchanged");
-  });
-
-  it("draws no Number_Line on the single card, and the pin geometry is centred", () => {
+describe("FiguresThenNow, same-period card (spec 14 R7.1)", () => {
+  it("has a centred pin geometry for two equal values", () => {
     const geometry = numberLineGeometry(SAME_THEN.value, NOW_FIGURE.value);
     expect(geometry.posThen).toBeCloseTo(0.5, 12);
     expect(geometry.posNow).toBeCloseTo(0.5, 12);
-
-    // The single card has no Number_Line, so no pin custom properties render.
-    const html = render(true, "persona");
-    expect(/--pos-then:/.test(html)).toBe(false);
-    expect(/--pos-now:/.test(html)).toBe(false);
   });
-});
 
-describe("FiguresThenNow, live and real same-period card (spec 14 R7.1)", () => {
-  it("shows both rows, the Number_Line and the same-period line, with no single card", () => {
-    const html = render(true, "live");
+  it("shows both rows, the Number_Line and the same-period line", () => {
+    const html = render();
     expect(html).toContain("data-same-period");
     expect(html).toContain(samePeriodLine(SAME_THEN.period));
-    expect(html).not.toContain("data-single-figure");
     expect(html).toContain('data-receipt-row="now"');
     expect(html).toContain("--pos-then:");
     expect(html).toContain("--pos-now:");
   });
 
-  it("shows no change line, no formula and no nothingToCompare", () => {
-    const html = render(true, "live");
-    expect(html).not.toContain(REVEAL_COPY.nothingToCompare);
+  it("shows no change line, no formula and no comparison note", () => {
+    const html = render();
     expect(html).not.toContain(REVEAL_COPY.formulaLabel);
     expect(html).not.toContain("unchanged");
     expect(html).not.toContain(REVEAL_COPY.notComparable);
   });
 
   it("shows the sealed period in both rows and the source once in the source control", () => {
-    const html = render(true, "live");
+    const html = render();
     const period = formatPeriod(SAME_THEN.period, SAME_THEN.region);
     // Both rows carry the same period: the then row and the now row.
     const thenRow = html.slice(html.indexOf('data-receipt-row="then"'));
@@ -162,11 +118,4 @@ describe("FiguresThenNow, live and real same-period card (spec 14 R7.1)", () => 
     expect(html).toContain(NOW_FIGURE.series_id);
   });
 
-  it("keeps the same card with allowSamePeriod off for a real letter", () => {
-    // Same_Figure on a real letter depends on the kind, not on allowSamePeriod.
-    const html = render(false, "real");
-    expect(html).toContain("data-same-period");
-    expect(html).not.toContain("data-single-figure");
-    expect(html).not.toContain(REVEAL_COPY.nothingToCompare);
-  });
 });

@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
+// Branded not-found and error pages
 //
 // Render tests for BrandedPage. They use renderToStaticMarkup in the node
 // environment, like the other markup tests. The motion and skip providers are
@@ -50,9 +50,23 @@ describe("BrandedPage structure", () => {
     expect(html).toMatch(new RegExp(`<p[^>]*>${BODY}</p>`));
   });
 
-  it("links to /demo with the demo link label", () => {
-    expect(html).toContain(`href="/demo"`);
-    expect(html).toContain(UI_COPY.branded.demoLink);
+  it("links to the home page and to /seal, and to no demo route", () => {
+    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
+    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+    expect(html).not.toContain('href="/demo');
+  });
+
+  it("replaces the /seal link, and keeps the home link, when a page gives its own", () => {
+    const own = renderToStaticMarkup(
+      createElement(BrandedPage, {
+        heading: HEADING,
+        body: BODY,
+        link: { href: "/demo/live", label: UI_COPY.notFound.liveLink },
+      }),
+    );
+    expect(own).toContain(`href="/demo/live">${UI_COPY.notFound.liveLink}<`);
+    expect(own).not.toContain('href="/seal"');
+    expect(own).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
   });
 
   it("renders the Top_Bar with the wordmark and the Calm control", () => {
@@ -115,7 +129,8 @@ describe("BrandedPage copy", () => {
     ["error.heading", UI_COPY.error.heading],
     ["error.body", UI_COPY.error.body],
     ["error.retry", UI_COPY.error.retry],
-    ["branded.demoLink", UI_COPY.branded.demoLink],
+    ["branded.homeLink", UI_COPY.branded.homeLink],
+    ["branded.sealLink", UI_COPY.branded.sealLink],
   ];
 
   it.each(strings)("%s has no exclamation mark and no grading word", (_name, text) => {
@@ -130,7 +145,7 @@ describe("BrandedPage copy", () => {
     expect(UI_COPY.notFound.body).toBe(
       "This link does not match a letter. Check the link and try again.",
     );
-    expect(UI_COPY.notFound.sealLink).toBe("Seal a demo letter");
+    expect(UI_COPY.notFound.liveLink).toBe("Seal a demo letter");
   });
 });
 

@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The Soil_Canvas (design.md "SceneBackdrop and the Soil", steps 6 to 9, R6.3,
 // R6.5, R6.12, R6.16 to R6.18). Browser-only. soil-model.ts computes what to

@@ -14,7 +14,7 @@ import type { FlowState } from "../reveal/opening-machine";
  * The one line for the emerging Stage (spec 07 task 2). EnvelopeView's visible
  * statement and the Stage's role=status line both read this string, so the
  * words a reader sees are the words announced. `loading` gives the loading
- * line; `openable` and `verifying` (the same scene) give the checking line.
+ * line; every other tag gives the checking line.
  */
 export function emergingStatus(tag: FlowState["tag"]): string {
   return tag === "loading"
@@ -105,7 +105,6 @@ export function stageFor(state: FlowState, local: LocalView): Stage {
   switch (state.tag) {
     case "loading":
     case "openable":
-    case "verifying":
       return "emerging";
 
     case "sealed":
@@ -116,7 +115,6 @@ export function stageFor(state: FlowState, local: LocalView): Stage {
       return "envelope";
 
     case "recall":
-    case "reading":
     case "submitting":
     case "submit_failed":
       return "recall";

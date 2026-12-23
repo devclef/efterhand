@@ -6,8 +6,6 @@
 // are identical, there is no .rose / .fell variant, and there is no colour
 // difference: up and down get the exact same visual treatment (neutrality.md).
 //
-// Validates R11.8, R16.4.
-//
 // Rendered with `renderToStaticMarkup` and `createElement` -- no DOM library
 // and no JSX in the render path -- matching the existing reveal test style.
 // fast-check drives it with numRuns 100 over a wide space of comparable figure
@@ -56,7 +54,7 @@ import { numberLineGeometry } from "@/components/ceremony/figures/number-line";
 import type { MotionMode } from "@/components/ceremony/motion";
 
 // The reveal tests read the fixture through a mocked DEMO_FIGURES, so they do
-// not depend on the real figure file (spec 04, task 11). The factory loads the
+// not depend on the real figure file. The factory loads the
 // fixture against the real catalogue, as demo/index.ts does for the fixture half.
 vi.mock("@/lib/figures/demo", async () => {
   const { loadFigureFile } = await import("@/lib/figures/load");
@@ -68,7 +66,7 @@ vi.mock("@/lib/figures/demo", async () => {
 // --- the motion mode for the calm clause -----------------------------------
 //
 // The real `MotionProvider` resolves `full` on the server and in the first
-// render (R17.3), so a static render can never show `calm` through it. The
+// render, so a static render can never show `calm` through it. The
 // mock below reads `motionState.mode`, which defaults to `full`, so every test
 // that does not set it sees the same markup as the real provider. Only the
 // calm clause changes it. `importOriginal` keeps every other export.
@@ -135,7 +133,7 @@ function renderChange(
 // what remains is the direction-independent skeleton: tags, classes and the
 // static copy (the period range connector and the formula line). Longest
 // fragments are replaced first so a shorter one never eats part of a longer.
-// The formula line prints its inputs (issue #119), so the sealed now value,
+// The formula line prints its inputs, so the sealed now value,
 // which differs between a rise and its mirror, is normalised too. The formula's
 // operators and layout are still compared byte for byte.
 function normalise(
@@ -252,7 +250,7 @@ describe("Property 20: a rise and a fall render the same markup (R11.8, R16.4)",
 
 // ---------------------------------------------------------------------------
 // Number_Line, whole-entry and stage 3 properties (design.md Properties 11, 12,
-// 15, 17, 18 and the Property 20 extension, Requirements 9.x, 10.x, 12.x).
+// 15, 17, 18 and the Property 20 extension).
 // ---------------------------------------------------------------------------
 
 const CONSTANT_STYLE_PROPERTIES = [
@@ -270,7 +268,7 @@ const CONSTANT_STYLE_PROPERTIES = [
 const ALLOWED_STYLE_PROPERTIES: ReadonlySet<string> = new Set<string>([
   ...POSITION_PROPERTIES,
   ...CONSTANT_STYLE_PROPERTIES,
-  // Number_Line label offsets (spec 08 R5) and tick lengths (spec 10 X1.1): px
+  // Number_Line label offsets and tick lengths: px
   // from placeLineLabels and tick-leader.ts. They are positions and lengths,
   // not figure values, and are masked out of the skeletons.
   "left",
@@ -330,9 +328,9 @@ function expectNoDirectionClass(html: string): void {
  * token, and in text nodes every number becomes `#` and the words rose and fell
  * become `§`. Tags, classes and static copy are left as they are.
  */
-/** The opening tag of a Number_Line tick (spec 10 X1.1). Only these may carry a height. */
+/** The opening tag of a Number_Line tick. Only these may carry a height. */
 const TICK_TAG = /<span[^>]*data-line-tick="[^"]*"[^>]*>/g;
-// The Number_Line root sets its own height from the rows used (spec 21 R8.2).
+// The Number_Line root sets its own height from the rows used.
 // It is the only div that carries the position variables.
 const NUMBER_LINE_ROOT_TAG = /<div[^>]*--pos-then[^>]*>/g;
 
@@ -661,11 +659,10 @@ function renderThenNow(payload: PayloadV1, record?: RecallRecordV1): string {
 }
 
 function figureLineMarkup(figure: Readonly<FigureV1>, role: "then" | "now"): string {
-  const displayRescale = DEMO_FIGURES.series.get(figure.metric_id)?.display_rescale;
   return renderToStaticMarkup(
     createElement(FigureRow, {
       role,
-      figure: receiptFigureOf(figure, role, "persona", displayRescale),
+      figure: receiptFigureOf(figure, role),
     }),
   );
 }
@@ -714,7 +711,7 @@ describe("Property 15: the static render is the final state (R9.1, R9.7, R9.8, R
           const plain = html.replace(/<!-- -->/g, "");
 
           // Every shown figure's FigureLine, unchanged, with its own period.
-          // A comparable entry draws its R14.3 items: the then value as a
+          // A comparable entry draws its items: the then value as a
           // .figValue span and the now value on the now row, each with its unit.
           expect(html).toContain('data-role="then"');
           expect(plain.replace(/<[^>]+>/g, "")).toContain(

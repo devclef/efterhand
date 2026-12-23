@@ -1,7 +1,5 @@
-// Feature: 08-judge-polish, task 2
-//
-// Property 1: Number_Line labels never overlap and stay on the line
-// (design.md "Number_Line labels", R5.4 to R5.6). Also unit cases for the
+// Feature: 08-judge-polish, Property 1: Number_Line labels never overlap and stay on the line
+// (design.md "Number_Line labels"). Also unit cases for the
 // fixed row order and the clamp at each end.
 
 import { describe, expect, it } from "vitest";
@@ -126,7 +124,7 @@ describe("placeLineLabels, unit cases", () => {
   });
 });
 
-// Spec 10 X1.4 (layout-check TK1 at the wide close stage): a point at the right
+// Layout-check TK1 at the wide close stage: a point at the right
 // end can sit one float step past the line, at 1 + 4e-16. That must not make the
 // row search give up. No tick may then cross a label in a row above its own.
 describe("placeLineLabels, a point at the right end (spec 10 X1.4)", () => {

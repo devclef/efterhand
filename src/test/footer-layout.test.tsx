@@ -8,23 +8,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FOOTER_SOURCE_URL } from "@/components/ui/Footer";
 import { UI_COPY } from "@/components/ui/copy";
 
-const state = vi.hoisted(() => ({
-  personas: [] as Array<{ key: string; display_name: string }>,
-}));
-
 // page.tsx imports feature-flags.ts, which imports `server-only`.
 vi.mock("server-only", () => ({}));
-
-vi.mock("@/lib/personas", () => ({
-  get PERSONAS() {
-    return state.personas;
-  },
-}));
 
 vi.mock("next/font/local", () => ({
   default: () => ({ variable: "" }),
@@ -36,7 +26,6 @@ vi.mock("next/headers", () => ({
 import RootLayout from "@/app/layout";
 import Home from "@/app/page";
 
-const MAYA = { key: "us-maya", display_name: "Maya" };
 const GITHUB_URL = "https://github.com/devclef/Revenant";
 
 /** Markup of the root layout around the landing page. */
@@ -55,10 +44,6 @@ function anchorText(html: string, href: string): string | null {
 }
 
 describe("footer placement in the root layout", () => {
-  beforeEach(() => {
-    state.personas = [MAYA];
-  });
-
   it("renders the footer exactly once", async () => {
     const html = await layoutMarkup();
     expect(html.match(/<footer[\s>]/g)).toHaveLength(1);
@@ -105,7 +90,7 @@ describe("footer placement in the root layout", () => {
   });
 
   it("keeps the footer in normal flow, so it sits below the content at 360x640", () => {
-    // The persona and live flows render their Stage inside the page body
+    // The live flow renders its Stage inside the page body
     // before the footer. A pixel measurement needs a browser run, so this
     // pins the rules that put the footer below all content: the footer
     // wrapper is in flow (no absolute or fixed positioning) and the spacer
@@ -140,13 +125,13 @@ describe("footer placement in the root layout", () => {
 
 // The viewport check needs a running app and a Chromium binary. It runs when
 // FOOTER_BROWSER_BASE (for example http://localhost:3000) is set, and uses
-// FOOTER_BROWSER_CHROMIUM as the browser path when that is set. The persona
-// and live pages need no database to render their Stage and footer.
+// FOOTER_BROWSER_CHROMIUM as the browser path when that is set. The live
+// page needs no database to render its Stage and footer.
 describe.skipIf(!process.env.FOOTER_BROWSER_BASE)(
   "footer below all content at 360x640 (browser)",
   () => {
     const base = process.env.FOOTER_BROWSER_BASE ?? "";
-    const paths = ["/demo/live", "/demo/personas/us-maya"];
+    const paths = ["/demo/live"];
 
     for (const path of paths) {
       it(`sits below every text block and control on ${path}`, async () => {

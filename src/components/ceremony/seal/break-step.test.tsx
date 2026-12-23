@@ -1,4 +1,4 @@
-// Feature: 15-the-flow, requirement 12.1 (break screen as drawn).
+// Break screen as drawn
 //
 // The break step shows the testimony line above the hint, then the hint and the
 // Break the seal button. Calm_Mode (reduced motion or the Calm control) plans no
@@ -28,7 +28,7 @@ const SETTLED: SealController = {
   connect: () => undefined,
 };
 
-function render(recorded = true): string {
+function render(): string {
   return renderToStaticMarkup(
     createElement(
       MotionProvider,
@@ -39,7 +39,7 @@ function render(recorded = true): string {
         createElement(
           LiveRegionProvider,
           null,
-          createElement(SealBreak, { patternKey: "us-maya", recorded, seal: SETTLED }),
+          createElement(SealBreak, { patternKey: "us-maya", seal: SETTLED }),
         ),
       ),
     ),
@@ -52,32 +52,11 @@ function breakLineOf(markup: string): string {
   return match ? match[1].replace(/&#x27;/g, "'") : "";
 }
 
-describe("break step: one break line per letter kind (spec 15 R12.1)", () => {
-  // Reveal passes recorded = true when the reader's own answers are kept, and
-  // false on the text persona walk, where her testimony stands in for the record.
-  const KINDS: ReadonlyArray<{ kind: string; recorded: boolean; line: string }> = [
-    { kind: "live demo", recorded: true, line: CEREMONY_COPY.testimonyRecorded },
-    { kind: "real letter", recorded: true, line: CEREMONY_COPY.testimonyRecorded },
-    { kind: "fuel persona", recorded: true, line: CEREMONY_COPY.testimonyRecorded },
-    { kind: "Priya (text persona)", recorded: false, line: CEREMONY_COPY.recollectionsRead },
-  ];
-
-  for (const { kind, recorded, line } of KINDS) {
-    it(`${kind} gets exactly its one line`, () => {
-      const markup = render(recorded);
-      expect(breakLineOf(markup)).toBe(line);
-      const other =
-        line === CEREMONY_COPY.testimonyRecorded
-          ? CEREMONY_COPY.recollectionsRead
-          : CEREMONY_COPY.testimonyRecorded;
-      expect(markup).not.toContain(other);
-    });
-  }
-
-  it("Priya's line says nothing of the reader's is recorded", () => {
-    expect(CEREMONY_COPY.recollectionsRead).toBe(
-      "You've read her recollections. Nothing of yours is recorded.",
-    );
+describe("break step: one break line (spec 15 R12.1)", () => {
+  it("shows exactly its one line", () => {
+    const markup = render();
+    expect(breakLineOf(markup)).toBe(CEREMONY_COPY.testimonyRecorded);
+    expect(markup.match(/data-break-line/g)).toHaveLength(1);
   });
 });
 

@@ -44,7 +44,6 @@ describe("Property 5: receipts pair text without changing it", () => {
             testimony={testimony}
             sealedAnswer={sealed}
             {...LABELS}
-            userContent={false}
           />,
         );
         expect(textNodes(markup)).toEqual([

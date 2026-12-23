@@ -1,10 +1,10 @@
 // Feature: 09-demo-polish, Property 9: The Receipt_Card keeps order, weight and the mirror
 //
-// For any Comparable pair and answer, the card's rows come in the C3.1 order,
+// For any Comparable pair and answer, the card's rows come in the fixed order,
 // the Then and Now values share one type style, and a rise and its
 // mirror-image fall render the same markup except for the text the change line
 // prints (the direction word, the signed difference and the percent, and the
-// digits of the figures), which is the R20.2 allowance. Validates C3.1, C3.2.
+// digits of the figures), which is allowed.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -65,7 +65,7 @@ function cardProps(then: Official, now: Official, markValue: string): ReceiptCar
     region: REGION,
     markValue,
     unit: then.unit,
-    then: receiptFigure(then, "historical record, retrieved 30 October 2024"),
+    then: receiptFigure(then, "sealed with the letter, retrieved 30 October 2024"),
     now: receiptFigure(now, "retrieved 2 November 2026"),
     numberLine: createElement("div", { "data-number-line": "" }),
     change: createElement(ChangeLine, {
@@ -84,7 +84,7 @@ function render(props: ReceiptCardProps): string {
 /**
  * The direction-independent skeleton: tags, attributes and static copy. Any
  * text node that holds a digit, or is the direction word, is replaced with a
- * fixed token, because those are the parts R20.2 allows to differ.
+ * fixed token, because those are the parts allowed to differ.
  */
 function skeleton(html: string): string {
   return html.replace(/>([^<]+)</g, (match, text: string) =>

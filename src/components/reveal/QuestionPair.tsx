@@ -30,11 +30,6 @@ export type QuestionPairProps = {
   sealedLabel: string;
   /** Shown instead of the sealed answer when there is none. */
   noSealedAnswer: string;
-  /**
-   * True for a live letter, whose words are the reader's own. They carry
-   * `data-user-content`. A persona's words do not.
-   */
-  userContent?: boolean;
 };
 
 export function QuestionPair({
@@ -45,14 +40,12 @@ export function QuestionPair({
   sealedAnswer,
   sealedLabel,
   noSealedAnswer,
-  userContent = true,
 }: QuestionPairProps) {
-  const userMarker = userContent ? "" : undefined;
   return (
     <article className={styles.pair} data-question-pair="">
       <div className={styles.paper} data-question-paper="">
         <span className={styles.tag}>{questionLabel}</span>
-        <p className={styles.question} data-user-content={userMarker}>
+        <p className={styles.question} data-user-content="">
           {question}
         </p>
       </div>
@@ -61,7 +54,7 @@ export function QuestionPair({
         <span className={`${styles.tag} ${styles.testimonyTag}`}>
           {testimonyLabel}
         </span>
-        <p className={styles.answer} data-user-content={userMarker}>
+        <p className={styles.answer} data-user-content="">
           {testimony}
         </p>
       </div>
@@ -71,7 +64,7 @@ export function QuestionPair({
         {sealedAnswer === undefined ? (
           <p className={styles.answer}>{noSealedAnswer}</p>
         ) : (
-          <p className={styles.answer} data-user-content={userMarker}>
+          <p className={styles.answer} data-user-content="">
             {sealedAnswer}
           </p>
         )}

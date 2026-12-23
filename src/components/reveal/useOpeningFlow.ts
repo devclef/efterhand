@@ -14,13 +14,13 @@
  * Effects, by state:
  * - `loading`     -> `getLetter(id)`; dispatch LETTER_SEALED / LETTER_OPENABLE /
  *                    LETTER_NOT_PLACED / UNREACHABLE.
- * - `openable`    -> `getSecret(id)`; dispatch SECRET_OK / SECRET_FORBIDDEN /
- *                    UNREACHABLE.
- * - `verifying`   -> `await import("@/lib/crypto")`, `parseBackupKey(
- *                    PUBLIC_DEMO_BACKUP_KEY)` then `openLetter(...)`; dispatch
- *                    OPENED / VERIFICATION_FAILED / OPEN_FAILED. (A demo letter
- *                    is sealed with the public demo key, so the key is fixed,
- *                    not typed.) The envelope header is parsed here (pure
+ * - `openable`    -> `getSecret(id)`; dispatch NEEDS_KEY / SECRET_FORBIDDEN /
+ *                    UNREACHABLE. The envelope's wraps are read here, so the
+ *                    reader sees the key controls that fit the letter.
+ * - `unlocking`   -> `await import("@/lib/crypto")` then `openLetter(...)` with
+ *                    the passkey output or backup key the reader gave; dispatch
+ *                    OPENED / VERIFICATION_FAILED / KEY_REJECTED / OPEN_FAILED.
+ *                    The envelope header is parsed here (pure
  *                    `@/lib/seal-format`) so the reducer's `Opened` carries the
  *                    `letterId`, `header` and the memory-only key.
  * - `submitting`  -> `postOpening({ letterId, ciphertext, nonce })`; dispatch
@@ -61,14 +61,6 @@ import {
   type FlowState,
   type OpenFailedKind,
 } from "./opening-machine";
-import type { TamperSource } from "./tamper/tamper-run";
-import { drawSampleSeed } from "./sample-seed";
-import {
-  pickSamples,
-  type PickCandidates,
-  type PickQuestion,
-  type SampleAnswers,
-} from "./sample-pick";
 import { getLetter, getSecret, postOpening } from "./api";
 import {
   noticeForAssertFailure,
@@ -85,31 +77,14 @@ import {
 const LETTER_ID_BYTES = 16;
 
 /**
- * Options for `useOpeningFlow`. The default `keySource` is `"demo"`, which runs
- * the fixed demo key with no user input and is exactly the behaviour on main.
- * `"user"` is the live letter: the reader unlocks with a passkey or a backup
- * key. `port` overrides the browser authenticator (tests pass a fake).
+ * Options for `useOpeningFlow`. `port` overrides the browser authenticator
+ * (tests pass a fake).
  */
 export type OpeningFlowOptions = {
-  keySource?: "demo" | "user";
   port?: AuthenticatorPort;
-  /**
-   * The persona's Sample_Candidates, keyed by metric ID. Used only in `"demo"`
-   * mode: live letters get no samples (spec 10 C5.10). Omitted means no
-   * sample answers are picked.
-   */
-  sampleCandidates?: PickCandidates;
-  /**
-   * The Persona_Answers of a Text_Persona, one per sealed question, in order.
-   * Demo mode only. Passing them routes the opened letter to the `reading`
-   * walk, which posts nothing (design.md "Text_Persona flow").
-   */
-  personaAnswers?: readonly string[];
 };
 
-const NO_CANDIDATES: PickCandidates = {};
-
-/** Live-letter controls. Defined only in `"user"` mode. */
+/** What the letter route said about the letter, and its key-step controls. */
 export type LiveFlow = {
   /** True when the letter is a demo letter (the route sent `demo: true`). */
   demo: boolean;
@@ -128,11 +103,11 @@ export type OpeningFlow = {
   state: FlowState;
   /** Retry from the start (sealed countdown finished, or an unreachable error). */
   retry: () => void;
-  /** The judge edited one recall answer's text. */
+  /** The reader edited one recall answer's text. */
   editDraft: (id: string, text: string) => void;
-  /** The judge toggled one recall answer's "No answer" control. */
+  /** The reader toggled one recall answer's "No answer" control. */
   toggleNoAnswer: (id: string, noAnswer: boolean) => void;
-  /** The judge submitted the recall answers. Validates, encrypts, then posts. */
+  /** The reader submitted the recall answers. Validates, encrypts, then posts. */
   submit: () => void;
   /** Retry the post of the same sealed record after a failed submit (R8.7). */
   retryPost: () => void;
@@ -140,36 +115,24 @@ export type OpeningFlow = {
   advance: () => void;
   /** Reveal pacing: show every stage at once. */
   showAll: () => void;
-  /** Reading walk (Text_Persona): show the next question with her answer. */
-  nextQuestion: () => void;
-  /** Reading walk: break the seal after the last question. */
-  readDone: () => void;
-  /** Live-letter controls. `undefined` in demo mode. */
-  live?: LiveFlow;
-  /**
-   * The stored envelope and secret for the Tamper_Control (spec 13, A2.7). Set
-   * only in demo mode after `openLetter` has passed; null before that. Memory
-   * only: not in state, never serialised, never logged.
-   */
-  tamperSource: () => TamperSource | null;
+  /** The demo flag and the key-step controls. */
+  live: LiveFlow;
 };
 
 /**
- * Drive the Opening_Flow for one demo letter.
+ * Drive the Opening_Flow for one letter.
  *
  * @param letterId the letter's public ID, used for every API call and as the
- *   AAD when encrypting the recall record. The same value the persona list
- *   carried; this hook never reads it from the URL or anywhere else.
+ *   AAD when encrypting the recall record. This hook never reads the URL.
  */
 export function useOpeningFlow(
   letterId: string,
   options: OpeningFlowOptions = {},
 ): OpeningFlow {
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
-  const keySource = options.keySource ?? "demo";
   const port = options.port;
 
-  // Live-letter state (user mode only). `demo` comes from the letter route;
+  // `demo` comes from the letter route;
   // `cryptoReady` turns the key controls on once the barrel has loaded.
   const [demo, setDemo] = useState(false);
   const [cryptoReady, setCryptoReady] = useState(false);
@@ -177,9 +140,6 @@ export function useOpeningFlow(
   // the loaded barrel and the one factor for the next unlock. None is in state.
   const cryptoRef = useRef<CryptoModule | null>(null);
   const secretRef = useRef<Uint8Array | null>(null);
-  // The Tamper_Control's source (spec 13, A2.7). Filled only after a demo
-  // letter's `openLetter` passed, from the same values it was given.
-  const tamperSourceRef = useRef<TamperSource | null>(null);
   const passkeyHeaderRef = useRef<PasskeyHeader | null>(null);
   const factorRef = useRef<UnlockFactor | null>(null);
 
@@ -200,43 +160,9 @@ export function useOpeningFlow(
     }
   }, []);
 
-  // --- mount: draw this visit's Sample_Pick seed (spec 10 C5.4, C5.6) --------
-  //
-  // Declared before the loading effect, so effects run in declaration order and
-  // the seed exists before `getLetter` starts. It is drawn once per mount, here
-  // and never in render. When `getRandomValues` is missing, the seed stays null
-  // and the flow runs with no samples. Math.random is never used instead.
-  const seedRef = useRef<number | null>(null);
-  const seedDrawn = useRef(false);
-  useEffect(() => {
-    if (seedDrawn.current) {
-      return;
-    }
-    seedDrawn.current = true;
-    try {
-      seedRef.current = drawSampleSeed();
-    } catch {
-      seedRef.current = null;
-    }
-  }, []);
-
-  // The Sample_Pick for one opened letter (C5.4, C5.10). Demo letters only:
-  // live letters, and any visit with no seed, get an empty map. Read from the
-  // seed ref at dispatch time, so it always sees the seed drawn on mount.
-  const sampleCandidates = options.sampleCandidates ?? NO_CANDIDATES;
-  const sampleAnswersFor = (
-    questions: readonly PickQuestion[],
-  ): SampleAnswers => {
-    const seed = seedRef.current;
-    if (keySource !== "demo" || seed === null) {
-      return {};
-    }
-    return pickSamples(sampleCandidates, questions, seed);
-  };
-
   // --- One-attempt-per-occurrence guard -------------------------------------
   //
-  // Each auto-running effect (`loading`, `openable`, `verifying`, `submitting`)
+  // Each auto-running effect (`loading`, `openable`, `unlocking`, `submitting`)
   // must fire exactly once for a given entry into that state, even though React
   // Strict Mode invokes effects twice in development. `attempt` counts entries
   // into `loading` (a retry bumps it); the guard key combines that count with
@@ -273,7 +199,7 @@ export function useOpeningFlow(
     }
     void (async () => {
       const result = await getLetter(letterId);
-      if (keySource === "user" && "demo" in result && result.demo === true) {
+      if ("demo" in result && result.demo === true) {
         if (mounted.current) setDemo(true);
       }
       switch (result.outcome) {
@@ -298,7 +224,7 @@ export function useOpeningFlow(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.tag, occurrence]);
 
-  // --- openable: parse the demo key, then fetch the secret ------------------
+  // --- openable: fetch the secret, then ask for the reader's key ------------
   useEffect(() => {
     if (state.tag !== "openable" || !claimOccurrence()) {
       return;
@@ -308,20 +234,16 @@ export function useOpeningFlow(
       const result = await getSecret(letterId);
       switch (result.outcome) {
         case "ok": {
-          if (keySource === "user") {
-            // Live letter: the secret is released, so read the wraps and wait
-            // for the reader's key. No secret goes into state.
-            const unlock = readUnlockEnvelope(envelope, result.serverSecret);
-            if (!unlock.ok) {
-              safeDispatch({ type: "OPEN_FAILED", kind: unlock.kind });
-              break;
-            }
-            secretRef.current = unlock.serverSecret;
-            passkeyHeaderRef.current = unlock.passkeyHeader;
-            safeDispatch({ type: "NEEDS_KEY", unlock: unlock.unlock });
+          // The secret is released, so read the wraps and wait for the reader's
+          // key. No secret goes into state.
+          const unlock = readUnlockEnvelope(envelope, result.serverSecret);
+          if (!unlock.ok) {
+            safeDispatch({ type: "OPEN_FAILED", kind: unlock.kind });
             break;
           }
-          safeDispatch({ type: "SECRET_OK" });
+          secretRef.current = unlock.serverSecret;
+          passkeyHeaderRef.current = unlock.passkeyHeader;
+          safeDispatch({ type: "NEEDS_KEY", unlock: unlock.unlock });
           break;
         }
         case "forbidden":
@@ -335,132 +257,14 @@ export function useOpeningFlow(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.tag, occurrence]);
 
-  // --- verifying: dynamic-import crypto, then openLetter --------------------
-  //
-  // The secret request already succeeded, so we fetch it again here only to
-  // hand the raw bytes to `openLetter`; the reducer never carries secret bytes.
-  // Crypto loads by dynamic import so it is browser-only (R14.6).
-  const verifyState = state.tag === "verifying" ? state : null;
-  const openableSnapshot = useRef<{
-    envelope: unknown;
-    envelopeHash: string;
-  } | null>(null);
-  if (state.tag === "openable") {
-    openableSnapshot.current = {
-      envelope: state.envelope,
-      envelopeHash: state.envelopeHash,
-    };
-  }
-
-  useEffect(() => {
-    if (verifyState === null || !claimOccurrence()) {
-      return;
-    }
-    const snapshot = openableSnapshot.current;
-    void (async () => {
-      // Re-read the released secret bytes for openLetter. The reducer holds no
-      // secret; this keeps secret material out of the serialisable state.
-      const secretResult = await getSecret(letterId);
-      if (secretResult.outcome !== "ok") {
-        safeDispatch({ type: "UNREACHABLE" });
-        return;
-      }
-      if (snapshot === null) {
-        safeDispatch({ type: "UNREACHABLE" });
-        return;
-      }
-
-      // Parse the envelope header once (pure, browser-safe) to read the fields
-      // the reducer's `Opened` needs and to recover the 16 ID bytes for the
-      // opening-record AAD. A header that will not parse cannot be opened.
-      const parsed = parseEnvelope(snapshot.envelope);
-      if (!parsed.ok) {
-        const kind: OpenFailedKind =
-          parsed.error === "unsupported_format"
-            ? "unsupported_format"
-            : "invalid_payload";
-        safeDispatch({ type: "OPEN_FAILED", kind });
-        return;
-      }
-      const header = parsed.value;
-
-      const crypto = await import("@/lib/crypto");
-
-      // The released secret is base64url of 32 bytes; decode with the pure,
-      // browser-safe seal-format codec. The bytes never touch storage or a log.
-      let serverSecret: Uint8Array;
-      try {
-        serverSecret = decodeBase64url(secretResult.serverSecret, 32);
-      } catch {
-        safeDispatch({ type: "OPEN_FAILED", kind: "invalid_input" });
-        return;
-      }
-
-      const parsedKey = crypto.parseBackupKey(crypto.PUBLIC_DEMO_BACKUP_KEY);
-      if (!parsedKey.ok) {
-        // The public demo key is a fixed, valid card string; a parse failure
-        // means a broken build, not a bad letter. Fail closed with no payload.
-        safeDispatch({ type: "OPEN_FAILED", kind: "invalid_input" });
-        return;
-      }
-
-      // A copy of the released secret for the Tamper_Control. `openLetter` gets
-      // its own bytes, so this copy is taken before the call.
-      const tamperSecret = serverSecret.slice();
-
-      const result = await crypto.openLetter({
-        envelope: snapshot.envelope,
-        envelopeHash: snapshot.envelopeHash,
-        serverSecret,
-        backupKey: parsedKey.key,
-      });
-
-      if (!result.ok) {
-        if (result.error.kind === "verification_failed") {
-          safeDispatch({ type: "VERIFICATION_FAILED" });
-          return;
-        }
-        safeDispatch({ type: "OPEN_FAILED", kind: result.error.kind });
-        return;
-      }
-
-      if (keySource === "demo") {
-        // A deep clone, so the reducer's envelope object is never frozen by the
-        // Tamper_Control. The secret is read through a fresh copy each time.
-        tamperSourceRef.current = {
-          envelope: structuredClone(snapshot.envelope),
-          envelopeHash: snapshot.envelopeHash,
-          readSecret: () => tamperSecret.slice(),
-        };
-      }
-
-      safeDispatch({
-        type: "OPENED",
-        opened: {
-          letterId,
-          header: { sealedAt: header.sealedAt, opensAt: header.opensAt },
-          payload: result.payload,
-          openingKey: result.openingKey,
-          // The verified hash is the one just passed to openLetter; openLetter
-          // returns ok only after its constant-time check passed (R14.5).
-          envelopeHash: snapshot.envelopeHash,
-        },
-        samples: sampleAnswersFor(result.payload.recall_questions),
-        personaAnswers:
-          keySource === "demo" ? options.personaAnswers : undefined,
-      });
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [verifyState, occurrence]);
-
-  // --- awaiting_key: preload the crypto barrel (user mode) ------------------
+  // --- awaiting_key: preload the crypto barrel ------------------------------
   //
   // The passkey prompt must start in the same tick as its click, so the barrel
   // is loaded before the reader can press anything. The controls stay disabled
-  // until `cryptoReady` (R15.3, R17.2). Demo mode never reaches this effect.
+  // until `cryptoReady`.
   const awaitingKey = state.tag === "awaiting_key";
   useEffect(() => {
-    if (keySource !== "user" || !awaitingKey || cryptoRef.current !== null) {
+    if (!awaitingKey || cryptoRef.current !== null) {
       return;
     }
     void import("@/lib/crypto").then(
@@ -472,12 +276,12 @@ export function useOpeningFlow(
         // A failed load leaves the controls disabled. No payload is involved.
       },
     );
-  }, [keySource, awaitingKey]);
+  }, [awaitingKey]);
 
-  // --- unlocking: open with the factor the reader supplied (user mode) ------
+  // --- unlocking: open with the factor the reader supplied ------------------
   const unlockState = state.tag === "unlocking" ? state : null;
   useEffect(() => {
-    if (keySource !== "user" || unlockState === null || !claimOccurrence()) {
+    if (unlockState === null || !claimOccurrence()) {
       return;
     }
     const factor = factorRef.current;
@@ -541,7 +345,6 @@ export function useOpeningFlow(
           // returns ok only after its constant-time check passed (R14.5).
           envelopeHash,
         },
-        samples: sampleAnswersFor(result.payload.recall_questions),
       });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -586,12 +389,6 @@ export function useOpeningFlow(
   );
   const advance = useCallback(() => safeDispatch({ type: "ADVANCE" }), [safeDispatch]);
   const showAll = useCallback(() => safeDispatch({ type: "SHOW_ALL" }), [safeDispatch]);
-  const nextQuestion = useCallback(
-    () => safeDispatch({ type: "NEXT_QUESTION" }),
-    [safeDispatch],
-  );
-  const readDone = useCallback(() => safeDispatch({ type: "READ_DONE" }), [safeDispatch]);
-
   // Passkey prompt. Everything before the port call is synchronous, and
   // `startPasskeyAssertion` is called without `await`, so the port's `get` runs
   // in the same tick as the click (the first-async-step rule).
@@ -636,17 +433,10 @@ export function useOpeningFlow(
     [safeDispatch],
   );
 
-  const live: LiveFlow | undefined =
-    keySource === "user"
-      ? {
-          demo,
-          unlock: {
-            ready: cryptoReady,
-            passkey: passkeyUnlock,
-            backup: backupUnlock,
-          },
-        }
-      : undefined;
+  const live: LiveFlow = {
+    demo,
+    unlock: { ready: cryptoReady, passkey: passkeyUnlock, backup: backupUnlock },
+  };
 
   // Submit validates then encrypts (R3.4, R8.3, R8.4). It reads the live state
   // through a ref so the single stable callback always sees the current drafts.
@@ -659,14 +449,8 @@ export function useOpeningFlow(
       return;
     }
     const { opened, drafts } = current;
-    // Every letter posts a Recall_Record_V2 (spec 10 C3.8). The samples come
-    // from the recall state, so a draft that still equals its Sample_Answer is
-    // stored with `sample: true` (C5.8). Live and real letters have none.
-    const built = buildRecallRecordV2(
-      opened.payload.recall_questions,
-      drafts,
-      current.samples ?? {},
-    );
+    // Every letter posts a Recall_Record_V2, with no sample answers.
+    const built = buildRecallRecordV2(opened.payload.recall_questions, drafts, {});
     if (!built.ok) {
       safeDispatch({ type: "SUBMIT_INVALID", invalid: built.invalid });
       return;
@@ -696,9 +480,6 @@ export function useOpeningFlow(
     retryPost,
     advance,
     showAll,
-    nextQuestion,
-    readDone,
     live,
-    tamperSource: () => tamperSourceRef.current,
   };
 }

@@ -5,7 +5,7 @@ import { letterTrackStep } from "./letter-track";
 import type { FlowState } from "./opening-machine";
 
 /**
- * Tests for the three-step track on `/l/{id}` (spec 15, R10.1, R10.2). Each
+ * Tests for the three-step track on `/l/{id}`. Each
  * flow tag maps to one of unlock (0), Testify (1) or receipts (2), and the
  * still-sealed state shows no track.
  */
@@ -17,18 +17,16 @@ describe("letterTrackStep", () => {
       "openable",
       "awaiting_key",
       "unlocking",
-      "verifying",
     ] as const) {
       expect(letterTrackStep(tag), tag).toBe(0);
     }
   });
 
-  it("is Testify (1) from the recall step to the reading view", () => {
+  it("is Testify (1) from the recall step to the stored answers", () => {
     for (const tag of [
       "recall",
       "submitting",
       "submit_failed",
-      "reading",
     ] as const) {
       expect(letterTrackStep(tag), tag).toBe(1);
     }

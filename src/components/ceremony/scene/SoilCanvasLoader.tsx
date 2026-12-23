@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // The Soil_Canvas loader (design.md "SceneBackdrop and the Soil", R6.1, R6.12).
 // It renders the empty layer the canvas is appended to, and in an effect after

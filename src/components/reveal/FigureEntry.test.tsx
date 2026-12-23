@@ -13,8 +13,8 @@ import { computeChange, formatPeriod, type DisplayRescale } from "@/lib/figures"
 import type { FigureV1 } from "@/lib/seal-format";
 import { nowMessageFor } from "./now-message";
 
-// Feature: 09-demo-polish, task 16 (issue #263). FigureEntry renders one
-// Receipt_Card (C3.1 to C3.3). These tests replace the spec 07 FigureEntry
+// FigureEntry renders one
+// Receipt_Card. These tests replace the earlier FigureEntry
 // markup tests: the old "figAnswer" line and YourAnswerLine no longer exist.
 
 const THEN: Readonly<FigureV1> = {
@@ -121,7 +121,7 @@ describe("Your answer appears once, and the Number_Line label carries only the a
     expect(html).toContain(`>1.50 EUR per litre</span>`);
   });
 
-  it("shows No answer in the card row when the judge gave none", () => {
+  it("shows No answer in the card row when the reader gave none", () => {
     const html = plain(euRender());
     expect(count(html, `>${REVEAL_COPY.yourAnswer}</span>`)).toBe(1);
     expect(html).toContain(`>${REVEAL_COPY.noAnswer}</span>`);
@@ -163,14 +163,14 @@ describe("FigureEntry shows the figures in the display rescale (R11.10)", () => 
         rescale,
       }),
     );
-    // Display precision for fuel per litre (P5.1): 3.412 reads 3.41, 3.9 reads 3.90.
+    // Display precision for fuel per litre: 3.412 reads 3.41, 3.9 reads 3.90.
     expect(html).toContain("3.41<");
     expect(html).toContain("3.90<");
     expect(html).toContain("EUR per litre");
     const note = REVEAL_COPY.rescaledNote
       .replace("{toUnit}", "EUR per litre")
       .replace("{fromUnit}", "EUR per 1,000 litres");
-    // Under the then row and under the now row (C8.4). The change line no longer
+    // Under the then row and under the now row. The change line no longer
     // repeats it; ReceiptCard prints it once.
     expect(count(html, note)).toBe(1);
   });
@@ -247,7 +247,7 @@ describe("FigureEntry carries its own source, the nowNote and the primary hook",
   });
 });
 
-// Issue #339 (X3): a Now_Figure that is a bundled fallback shows its own period
+// A Now_Figure that is a bundled fallback shows its own period
 // and retrieved date through the Bundled_Note. Reason for this block: the
 // fallback path was rendered by FigureEntry but had no test pinning the now
 // period and the note to the now row. FigureEntry itself is unchanged.

@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // useSealBreak owns the Seal_Break controller (design.md "Seal_Break", task 5).
 // The hold logic moved here from SealBreak.tsx; the pure clock stays in

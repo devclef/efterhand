@@ -18,7 +18,7 @@ export interface RealDatePickerProps {
   /** The validation message for the date, or "" to show none (spec 09, A4.4). */
   problem?: string;
   onChange: (date: string | null) => void;
-  /** Called when the judge leaves the date input. */
+  /** Called when the writer leaves the date input. */
   onTouch?: () => void;
 }
 

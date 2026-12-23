@@ -59,7 +59,10 @@ describe("/seal page", () => {
     expect(html).toContain(UI_COPY.notFound.heading);
     expect(html).toContain(UI_COPY.notFound.body);
     expect(html).toContain('href="/demo/live"');
-    expect(html).toContain('href="/demo"');
+    expect(html).toContain(UI_COPY.notFound.liveLink);
+    // /seal is this page: a link to it here would lead straight back.
+    expect(html).not.toContain('href="/seal"');
+    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
     expect(sealPageCalls).toHaveLength(0);
   });
 

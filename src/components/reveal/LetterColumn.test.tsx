@@ -15,8 +15,6 @@ vi.mock("./own-scroll", () => ({
 
 import { LetterColumn } from "./LetterColumn";
 
-const PERSONA_NAME = "Maya";
-
 function openedWith(letterText: string): Opened {
   const payload: PayloadV1 = {
     format_version: 1,
@@ -49,7 +47,6 @@ function render(split: boolean, still: boolean): string {
         still,
         paper: {
           opened: openedWith("Body."),
-          personaName: PERSONA_NAME,
         },
       }),
     ),

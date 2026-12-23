@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import "@/components/ceremony/scene/tokens.css";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { takeBackupKeyFromLocation } from "@/lib/cards";
-import { LIVE_COPY } from "./copy";
 import styles from "./live.module.css";
 
 /**
@@ -14,7 +13,7 @@ import styles from "./live.module.css";
  * unlocks with a passkey or a backup key, and the letter opens after the
  * server releases the secret. The letter ID comes from the server page, which
  * checked its shape with `isLetterId`. The region label is the live copy's
- * `regionLabel`, so the page never names a persona.
+ * `regionLabel`.
  *
  * This module imports no crypto module. The Opening_Flow loads crypto only
  * through its dynamic import.
@@ -37,9 +36,7 @@ export function LiveLetter({ letterId }: { letterId: string }) {
   return (
     <div className={styles.letterColumn}>
       <OpeningFlow
-        mode="live"
         letterId={letterId}
-        personaName={LIVE_COPY.regionLabel}
         initialBackupKey={backupKey ?? undefined}
       />
     </div>

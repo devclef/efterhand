@@ -1,17 +1,15 @@
-// Feature: 05-reveal-ceremony
-//
 // Tests for the Motion context (motion.ts). The task names four things to
 // prove:
 //
 //   1. the provider yields `full` on the server / first client render,
-//      regardless of a stubbed prefers-reduced-motion (R17.3: final state is
+//      regardless of a stubbed prefers-reduced-motion (final state is
 //      the starting state, so the server and the first client render agree and
 //      hydration never mismatches);
 //   2. the pure low-power decision helper returns the low-power verdict for
 //      few cores, Save-Data, or a slow frame probe, and stays non-low-power by
 //      default;
 //   3. the pure mode resolver turns the Calm control on into `calm` mode;
-//   4. `setCalm` touches no storage API (R1.5: Calm lives in React state only,
+//   4. `setCalm` touches no storage API (Calm lives in React state only,
 //      no persistence, no network).
 //
 // How these are observed in this repo's test setup
@@ -148,7 +146,7 @@ describe("resolveMode — the pure mode resolution (behaviour 2 and 3)", () => {
   });
 
   it("flips to `calm` when the Calm control is turned on", () => {
-    // The judge's Calm control. resolveMode is exactly the provider's own
+    // The reader's Calm control. resolveMode is exactly the provider's own
     // mode useMemo, so this proves setCalm(true) -> `calm`.
     expect(resolveMode({ ...BASE, calmControl: true })).toBe("calm");
   });

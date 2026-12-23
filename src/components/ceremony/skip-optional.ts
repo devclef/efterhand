@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey (task 5)
 //
 // The Skip context for components that also render on their own, outside a
 // SkipProvider: the Ghost and the letter in static renders and unit tests.

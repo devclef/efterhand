@@ -326,7 +326,7 @@
 /* --- Calm_Mode and reduced motion (R11.2): no decorative motion --- */
 
 /*
- * Both the judge's Calm control and the OS preference resolve to
+ * Both the reader's Calm control and the OS preference resolve to
  * data-ceremony-motion="calm" on the ceremony root. "light" settles motion the
  * same way for these decorative effects. Targeted the build-safe way a CSS
  * module reaches a global ancestor attribute (as DeskScene does for

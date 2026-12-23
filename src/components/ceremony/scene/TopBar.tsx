@@ -1,11 +1,10 @@
 "use client";
 
-// Feature: 07-judge-journey
 //
 // The Top_Bar (design.md "Providers and the Top_Bar", R8.1 to R8.6). Fixed to the
 // top of the window. Spec 15 Requirement 5.1 sets its slots on every page: the
 // wordmark (capitals by CSS) and the Demo chip on the left; on the right, the
-// persona notice (persona pages only), Calm, Sound (only where there is sound)
+// Calm, Sound (only where there is sound)
 // and Skip (only while a sequence runs).
 //
 // The Skip slot is reserved and first in the button group, so the other
@@ -70,11 +69,6 @@ function useCompact(): boolean {
 export type TopBarControls = "calm" | "none";
 
 export type TopBarProps = {
-  /**
-   * The persona's name. When given, the Top_Bar shows the persona notice
-   * (R8.4). On the landing page it is omitted, so no notice appears.
-   */
-  personaName?: string;
   /** Shows the Demo chip beside the wordmark. Default true. */
   demo?: boolean;
   /** Which controls the bar shows. Default `calm`. */
@@ -87,8 +81,7 @@ export type TopBarProps = {
   sound?: TopBarSound;
   /**
    * The current Stage of the persona page, reported up from the Ceremony.
-   * Kept for the callers. It no longer changes the notice: the notice shows
-   * for every Stage and width (spec 14 B1.4).
+   * Kept for the callers. The bar does not read it.
    */
   stage?: Stage;
 };
@@ -101,24 +94,10 @@ export type TopBarSound = {
   reserved?: boolean;
 };
 
-/** The persona notice with the persona's name filled in. */
-export function personaNoticeText(personaName: string): string {
-  return CEREMONY_COPY.personaNotice.replace("{name}", personaName);
-}
-
-/**
- * Whether the Top_Bar renders the persona notice. It shows on every persona
- * page, for every Stage and at every width (spec 14 B1.4). It needs a persona
- * name; a page without one shows no notice.
- */
-export function topBarShowsNotice(personaName: string | undefined): boolean {
-  return personaName !== undefined;
-}
-
 /**
  * Publishes the Top_Bar's rendered height as `--topbar-clear` on the document
  * root, so a heading's scroll-margin-top clears the fixed bar even when the
- * bar wraps taller than 96 px (a phone with the persona notice). The value
+ * bar wraps taller than 96 px. The value
  * follows the bar through a ResizeObserver and is removed on unmount.
  */
 function useTopBarClear(headerRef: RefObject<HTMLElement | null>): void {
@@ -140,7 +119,6 @@ function useTopBarClear(headerRef: RefObject<HTMLElement | null>): void {
 }
 
 export function TopBar({
-  personaName,
   demo = true,
   controls = "calm",
   sound,
@@ -161,7 +139,7 @@ export function TopBar({
   // as a 44 x 44 control and hides the text; the aria-label and title keep the
   // name. At 600 px and wider CSS shows the text as before.
   //
-  // Slot order (spec 15 Requirement 5.1): wordmark, Demo chip, persona notice,
+  // Slot order: wordmark, Demo chip,
   // then the button group. The group starts with the reserved Skip slot, so
   // Calm and Sound keep their place when Skip appears.
   return (
@@ -183,11 +161,6 @@ export function TopBar({
           </span>
         ) : null}
       </div>
-      {topBarShowsNotice(personaName) && personaName !== undefined ? (
-        <p className={styles.notice} data-topbar-slot="notice">
-          {personaNoticeText(personaName)}
-        </p>
-      ) : null}
       {controls === "none" && sound === undefined ? null : (
         <div className={styles.controls}>
           {controls === "none" ? null : (

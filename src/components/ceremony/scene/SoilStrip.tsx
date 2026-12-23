@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The Soil_Fallback (design.md "SceneBackdrop and the Soil", R6.1 to R6.3). A
 // CSS strip that is always rendered. The Soil_Canvas, when it loads, draws over

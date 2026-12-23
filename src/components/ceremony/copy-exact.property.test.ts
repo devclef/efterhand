@@ -1,12 +1,12 @@
 // Feature: 07-judge-journey, Property 23: Copy is exact and scoring words stay out of copy strings (example test)
-// (design.md "Correctness Properties", R24.3 to R24.8).
+// (design.md "Correctness Properties").
 //
 // Three layers:
-//   1. Example checks: every string of the R24.3 table matches character for
-//      character, and every R24.5 string is unchanged.
-//   2. Scoring words (R24.6, R24.7): Scoring_Words_Always in every copy module,
+//   1. Example checks: every string of the table below matches character for
+//      character, and every kept string is unchanged.
+//   2. Scoring words: Scoring_Words_Always in every copy module,
 //      Scoring_Words_Scene only in the Scene_Copy_Modules. live/copy.ts is not
-//      checked for Scoring_Words_Scene and is not reworded (R24.7, R17.3).
+//      checked for Scoring_Words_Scene and is not reworded.
 //   3. A fast-check property (numRuns 100) that draws any string value from the
 //      copy modules and checks the tone rules on it. Only string values are
 //      checked, never identifiers, keys or code.
@@ -21,9 +21,9 @@ import { LIVE_COPY as LIVE_PAGE_COPY } from "@/components/live/copy";
 import { SCENE_COPY } from "./scene/copy";
 import { CEREMONY_COPY } from "./copy";
 
-/** Scoring_Words_Always (R24.6): banned in every copy module. */
+/** Scoring_Words_Always: banned in every copy module. */
 const SCORING_ALWAYS = ["accuracy", "score", "off by"] as const;
-/** Scoring_Words_Scene (R24.7): banned only in the Scene_Copy_Modules. */
+/** Scoring_Words_Scene: banned only in the Scene_Copy_Modules. */
 const SCORING_SCENE = ["close", "right", "wrong"] as const;
 
 /** Flatten an object to `[path, value]` pairs for string leaves only. */
@@ -77,11 +77,7 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(SCENE_COPY).not.toHaveProperty("headlineAccent");
   });
 
-  it("holds the landing button, persona notice and Demo chip", () => {
-    expect(CEREMONY_COPY.personaNotice).toBe(
-      "{name} is fictional. This letter was prepared later as a demo.",
-    );
-    expect(SCENE_COPY).not.toHaveProperty("personaNotice");
+  it("holds the Demo chip", () => {
     expect(SCENE_COPY.demoChip).toBe("Demo");
   });
 
@@ -105,27 +101,17 @@ describe("Property 23, example checks: the R24.3 table matches exactly", () => {
     expect(REVEAL_COPY.previousQuestion).toBe("Previous question");
   });
 
-  it("composes the persona and Live_Letter counter lines (R11.5)", () => {
-    const persona = `${REVEAL_COPY.questionCounter}${REVEAL_COPY.questionCounterSeparator}${REVEAL_COPY.questionCounterAsOf}`;
-    expect(persona).toBe("Question {n} of {total} · as of {date}");
+  it("holds the counter line (R11.5)", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
   });
 
-  it("holds the Demo_Index card link", () => {
-    expect(DEMO_COPY.openLetterFor).toBe("Open {name}'s letter");
-  });
-
-  it("holds the close line, close link, close note and restart", () => {
-    expect(CEREMONY_COPY.closeLine).toBe(
-      "What you remembered sits beside the record. What lies between them is yours to read.",
-    );
+  it("holds the close link and the close note", () => {
     expect(CEREMONY_COPY.closeLink).toBe(
       "Seal your own. It opens 30 seconds after you seal it.",
     );
     expect(CEREMONY_COPY.closeNote).toBe(
       "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
     );
-    expect(CEREMONY_COPY.startOver).toBe("Start over");
   });
 
   it("holds the changed Ceremony error line (R24.8)", () => {

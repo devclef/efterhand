@@ -3,7 +3,7 @@
 // For any Receipt_Card branch (figure, Number_Line-free message card, and the
 // Single_Figure_View), the rescale note is printed exactly once when the card
 // is given one, and not at all when it is not. The note is never printed in a
-// then or now row. Validates C8.4 and the one-note rule of the figure card.
+// then or now row. The card shows one note only.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,14 +23,10 @@ function count(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
 
-const figureArb = fc.constantFrom<"figure" | "message" | "single">(
-  "figure",
-  "message",
-  "single",
-);
+const figureArb = fc.constantFrom<"figure" | "message">("figure", "message");
 
 function cardProps(
-  variant: "figure" | "message" | "single",
+  variant: "figure" | "message",
   rescaleNote: string | undefined,
 ): ReceiptCardProps {
   const then = {
@@ -38,9 +34,9 @@ function cardProps(
     unit: "EUR per litre",
     period: "May 2024",
     region: REGION,
-    label: "historical record, retrieved 30 Oct 2026",
+    label: "sealed with the letter, retrieved 30 Oct 2026",
   };
-  const base: ReceiptCardProps = {
+  return {
     name: "Unleaded petrol",
     region: REGION,
     markValue: undefined,
@@ -57,7 +53,6 @@ function cardProps(
     },
     rescaleNote,
   };
-  return variant === "single" ? { ...base, single: true } : base;
 }
 
 describe("Property 7: one rescale note per card", () => {

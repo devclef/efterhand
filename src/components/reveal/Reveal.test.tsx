@@ -1,5 +1,5 @@
-// Feature: 09-P4 (issue #349, task 2): the Seal_Verdict and its fingerprint
-// control share one row directly above the paper (P4.3).
+// The Seal_Verdict and its fingerprint
+// control share one row directly above the paper.
 //
 // Markup and CSS tests, rendered with `renderToStaticMarkup` and `createElement`
 // to match the other reveal tests. No DOM library and no JSX.
@@ -65,11 +65,7 @@ const RECORD: RecallRecordV2 = {
   ],
 };
 
-const PERSONA_CLOSE = {
-  kind: "persona" as const,
-  personaKey: "us-maya",
-  demo2On: false,
-};
+const CLOSE = { kind: "real" as const };
 
 function renderReveal(extra: Partial<RevealProps> = {}): string {
   return renderToStaticMarkup(
@@ -88,11 +84,11 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
             createElement(Reveal, {
               opened: OPENED,
               record: RECORD,
-              personaName: "Maya",
+              letterId: OPENED.letterId,
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
-              close: PERSONA_CLOSE,
+              close: CLOSE,
               phone: false,
               ...extra,
             }),
@@ -107,7 +103,7 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
 function sealRowHtml(html: string): string {
   const start = html.indexOf('data-seal-line=""');
   if (start < 0) return "";
-  // The seal line is a section; it ends at its closing tag (spec 15 R12.6).
+  // The seal line is a section; it ends at its closing tag.
   const end = html.indexOf("</section>", start);
   return end < 0 ? "" : html.slice(start, end + "</section>".length);
 }
@@ -117,7 +113,7 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     useFiguresSpy.mockClear();
   });
 
-  it("renders one seal line for a persona letter, after the letter", () => {
+  it("renders one seal line, after the letter", () => {
     const html = renderReveal({ stage: 2 });
     expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
     expect(html.indexOf('data-seal-line=""')).toBeGreaterThan(
@@ -140,20 +136,12 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
     );
   });
 
-  it("keeps the persona demo label inside the seal line", () => {
-    const row = sealRowHtml(renderReveal({ stage: 2 }));
-    expect(row).toContain(REVEAL_COPY.fingerprintDemo);
-  });
-
-  it("shows the seal line on a live letter too, with no tamper control", () => {
+  it("shows the seal line on a live letter too", () => {
     const html = renderReveal({
       stage: 2,
-      letterKind: "live",
-      variant: "live",
-      close: { kind: "live", demo2On: true } as unknown as RevealProps["close"],
+      close: { kind: "live" },
     });
     expect(html.match(/data-seal-line=""/g)?.length ?? 0).toBe(1);
-    expect(html).not.toContain("Try to tamper with it");
   });
 
   it("lays the row out as a single flex line, with no judgement colour", () => {
@@ -172,43 +160,19 @@ describe("Reveal: the seal line closes the receipts (spec 15 R12.6)", () => {
   });
 });
 
-// Change (spec 13, task 2): Reveal passes the Tamper_Control into the Fingerprint
-// slot for a persona letter only, from the `tamperSource` prop. Reason: the
-// control is for persona letters on the Read step (A1.1, A1.2). The tests below
-// check the persona placement and that live and real letters never get it.
-describe("Reveal Tamper_Control placement (spec 13 A1.1, A1.2)", () => {
-  it("renders the control on a persona letter's Read step, beside the seal verdict", () => {
+// The tamper showpiece is gone. A real letter's receipts end with the
+// intact line and the fingerprint, and offer nothing that runs on a changed copy.
+describe("Reveal: a real letter has no tamper showpiece (issue #32)", () => {
+  it.each([2, 3] as const)("renders no tamper control or result at stage %i", (stage) => {
     const html = renderReveal({
-      letterKind: "persona",
-      tamperSource: () => null,
+      stage,
+      close: { kind: "real" },
     });
-    expect(html).toContain("Try to tamper with it");
-    expect(html).toContain('data-seal-line=""');
-    expect(html.indexOf("Try to tamper with it")).toBeGreaterThan(
-      html.indexOf('data-seal-line=""'),
-    );
-  });
-
-  it("renders no control when no tamperSource is passed", () => {
-    const html = renderReveal({ letterKind: "persona" });
-    expect(html).not.toContain("Try to tamper with it");
-  });
-
-  it("renders no control for a live letter (A1.2)", () => {
-    const html = renderReveal({
-      letterKind: "live",
-      variant: "live",
-      tamperSource: () => null,
-    });
-    expect(html).not.toContain("Try to tamper with it");
-  });
-
-  it("renders no control for a real letter (A1.2)", () => {
-    const html = renderReveal({
-      letterKind: "real",
-      variant: "live",
-      tamperSource: () => null,
-    });
-    expect(html).not.toContain("Try to tamper with it");
+    // The receipts are really on the page, so the absence below means something.
+    expect(html).toContain(LETTER);
+    expect(sealRowHtml(html)).toContain(REVEAL_COPY.sealIntact);
+    expect(html).not.toContain("data-tamper");
+    expect(html).not.toMatch(/tamper/i);
+    expect(sealRowHtml(html)).not.toContain("<button");
   });
 });

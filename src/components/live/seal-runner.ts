@@ -47,7 +47,7 @@ export interface Confirmed {
   prfOutput: Uint8Array;
 }
 
-/** The letter the judge wrote and the figures picked. Held in memory only. */
+/** The letter the writer wrote and the figures picked. Held in memory only. */
 export interface SealDraft {
   text: string;
   metricIds: readonly string[];
@@ -178,7 +178,7 @@ export interface SealRunInput {
 
 export interface BackupSealRunInput {
   draft: SealDraft;
-  /** The backup key shown to the judge. It is read here, never zeroed, so the card can show it. */
+  /** The backup key shown to the writer. It is read here, never zeroed, so the card can show it. */
   backupKey: BackupKey;
   onPrepared?: () => void;
 }

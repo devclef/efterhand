@@ -9,30 +9,27 @@
 // 1. Reducer clauses. From the initial state, apply a random sequence of every
 //    FlowEvent type and assert the clauses that gate the reveal in full, after
 //    EVERY step of EVERY sequence:
-//      - recall is reached only after a verified open (R7.5);
+//      - recall is reached only after a verified open;
 //      - reveal is entered only directly after POST_OK in submitting, always at
-//        stage 1 (R8.1, R8.6, R9.1);
+//        stage 1;
 //      - stage only increases, by 1 per ADVANCE or straight to 3 per SHOW_ALL,
-//        never past 3 and never backwards (R9.4);
-//      - in submitting, SUBMIT/RETRY_POST (and any resubmit) leave it unchanged
-//        (R8.9);
+//        never past 3 and never backwards;
+//      - in submitting, SUBMIT/RETRY_POST (and any resubmit) leave it unchanged;
 //      - RETRY_POST from submit_failed carries the identical sealed ciphertext
-//        and nonce (R8.7);
-//      - START is accepted only in initial/unreachable/sealed (R7.1).
+//        and nonce;
+//      - START is accepted only in initial/unreachable/sealed.
 //
 // 2. Render clauses. For every state this task's views render, assert the
 //    renderToStaticMarkup output:
 //      - the sealed letter text appears only in a reveal at stage >= 2
-//        (SealedLetter), and nowhere earlier (R9.1);
+//        (SealedLetter), and nowhere earlier;
 //      - the sealed figure value/source/series/url appear only in a reveal at
 //        stage 3 (FiguresThenNow), and nowhere earlier; the raw figure period
-//        is reformatted so it never appears verbatim, at any stage (R9.1);
+//        is reformatted so it never appears verbatim, at any stage;
 //      - recall question text appears only in recall/submitting/submit_failed/
-//        reveal (R8.1, R9.4);
+//        reveal;
 //      - no sealed payload string appears at all in verification_failed/
-//        open_failed/not_placed/unreachable (R7.6, R7.7).
-//
-// Validates R7.1, R7.5, R7.6, R7.7, R8.1, R8.6, R8.7, R8.9, R9.1, R9.4.
+//        open_failed/not_placed/unreachable.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -119,7 +116,7 @@ const OPENED: Opened = {
   },
   payload: PAYLOAD,
   openingKey: {} as unknown as CryptoKey,
-  // The verified envelope hash the effect runner sets on OPENED (R14.5). The
+  // The verified envelope hash the effect runner sets on OPENED. The
   // reducer threads it through unchanged, so the fixture only needs to carry it.
   envelopeHash:
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -200,7 +197,11 @@ const eventArb: fc.Arbitrary<FlowEvent> = fc.oneof(
     type: "SECRET_FORBIDDEN",
     opensAt: "2030-01-01T00:00:00.000Z",
   }),
-  fc.constant<FlowEvent>({ type: "SECRET_OK" }),
+  fc.constant<FlowEvent>({
+    type: "NEEDS_KEY",
+    unlock: { passkey: null, backup: true },
+  }),
+  fc.constant<FlowEvent>({ type: "UNLOCK" }),
   fc.constant<FlowEvent>({ type: "OPENED", opened: OPENED }),
   fc.constant<FlowEvent>({ type: "VERIFICATION_FAILED" }),
   ...OPEN_FAILED_KINDS.map((kind) =>
@@ -240,14 +241,14 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
           const prev = state;
           const next = reduce(prev, event);
 
-          // R7.5 (spec 10 C1.2): recall is reached only from a successful open,
-          // the `OPENED` event from `verifying` (persona) or `unlocking` (live).
+          // Recall is reached only from a successful open,
+          // the `OPENED` event from `unlocking`.
           if (next.tag === "recall" && prev.tag !== "recall") {
-            expect(["verifying", "unlocking"]).toContain(prev.tag);
+            expect(prev.tag).toBe("unlocking");
             expect(event.type).toBe("OPENED");
           }
 
-          // R8.1, R8.6, R9.1: reveal is entered only directly after POST_OK in
+          // Reveal is entered only directly after POST_OK in
           // submitting, and always at stage 1.
           if (next.tag === "reveal" && prev.tag !== "reveal") {
             expect(prev.tag).toBe("submitting");
@@ -255,7 +256,7 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
             expect(next.stage).toBe(1);
           }
 
-          // R9.4: within reveal, the stage only moves forward: +1 on ADVANCE
+          // Within reveal, the stage only moves forward: +1 on ADVANCE
           // (capped at 3), straight to 3 on SHOW_ALL, unchanged otherwise. It
           // never decreases and never passes 3.
           if (prev.tag === "reveal" && next.tag === "reveal") {
@@ -270,7 +271,7 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
             }
           }
 
-          // R8.9: in submitting, only POST_OK or POST_FAILED move the flow. A
+          // In submitting, only POST_OK or POST_FAILED move the flow. A
           // resubmit (RECORD_SEALED) or RETRY_POST leaves it unchanged.
           if (prev.tag === "submitting") {
             if (event.type === "POST_OK") {
@@ -282,7 +283,7 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
             }
           }
 
-          // R8.7: RETRY_POST from submit_failed re-enters submitting with the
+          // RETRY_POST from submit_failed re-enters submitting with the
           // identical sealed bytes and record (same reference, same bytes).
           if (prev.tag === "submit_failed" && event.type === "RETRY_POST") {
             expect(next.tag).toBe("submitting");
@@ -294,7 +295,7 @@ describe("Property 17: reducer never reveals before answers are stored", () => {
             }
           }
 
-          // R7.1: START only (re)starts the fetch from initial/unreachable/
+          // START only (re)starts the fetch from initial/unreachable/
           // sealed; it is ignored everywhere else.
           if (event.type === "START") {
             if (
@@ -337,7 +338,7 @@ const handlers = {
 };
 
 vi.mock("./useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
 }));
 
 // Imported after the mock is declared (vi.mock is hoisted).
@@ -346,7 +347,7 @@ import { OpeningFlow } from "./OpeningFlow";
 function render(state: FlowState): string {
   currentState = state;
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya" }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -383,7 +384,12 @@ const RENDER_CASES: RenderCase[] = [
     revealsFigures: false,
   },
   {
-    state: { tag: "verifying" },
+    state: {
+      tag: "unlocking",
+      envelope: {},
+      envelopeHash: "h",
+      unlock: { passkey: null, backup: true },
+    },
     revealsQuestion: false,
     revealsLetter: false,
     revealsFigures: false,
@@ -423,7 +429,7 @@ const RENDER_CASES: RenderCase[] = [
     revealsLetter: false,
     revealsFigures: false,
   },
-  // Reveal stage 1: the `marks` Stage. The judge's remembered answers, the
+  // Reveal stage 1: the `marks` Stage. The reader's remembered answers, the
   // unbroken seal and the "Break the seal" button. No letter, no figures.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 },
@@ -431,7 +437,7 @@ const RENDER_CASES: RenderCase[] = [
     revealsLetter: false,
     revealsFigures: false,
   },
-  // Reveal stage 2: the sealed letter is now shown (R9.1); figures are not yet.
+  // Reveal stage 2: the sealed letter is now shown; figures are not yet.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 2 },
     revealsQuestion: true,
@@ -472,7 +478,7 @@ const RENDER_CASES: RenderCase[] = [
 ];
 
 // The states whose view holds NO Opened at all, so not one sealed payload string
-// may appear (R7.6, R7.7).
+// may appear.
 const PAYLOAD_FREE_TAGS = new Set([
   "verification_failed",
   "open_failed",
@@ -548,8 +554,7 @@ describe("Property 17: views never render letter content before the reveal", () 
     await fc.assert(
       fc.property(fc.constantFrom(...afterBreak), ({ state }) => {
         const html = render(state);
-        // The Step_Indicator lists "Break the seal" as a step name (spec 09
-        // C2.1), so the check is for the button element, not the label text.
+        // The Step_Indicator lists "Break the seal" as a step name, so the check is for the button element, not the label text.
         expect(
           /<button[^>]*>Break the seal<\/button>/.test(html),
           `${state.tag} must not render the seal-break button after the break`,
@@ -563,7 +568,7 @@ describe("Property 17: views never render letter content before the reveal", () 
   });
 
   it("renders recall question text only in recall/submitting/submit_failed/reveal", async () => {
-    // Spec 07 R11.1: the Recall_Pager shows one question at a time, the first in
+    // The Recall_Pager shows one question at a time, the first in
     // payload order. Reveal still lists every question (RememberedAnswers).
     const RECALL_TAGS = ["recall", "submitting", "submit_failed"];
     await fc.assert(
@@ -572,10 +577,10 @@ describe("Property 17: views never render letter content before the reveal", () 
         ({ state }) => {
           const html = render(state);
           QUESTION_TEXTS.forEach((text, position) => {
-            // Stage 1 (marks) draws no answers (spec 09 C4.1). From stage 3 the
+            // Stage 1 (marks) draws no answers. From stage 3 the
             // closed testimony disclosure lists every question.
             if (state.tag === "reveal") {
-              // Spec 15 R12.2: the receipts show each author (text) question, and
+              // The receipts show each author (text) question, and
               // these fixtures hold number questions only. Their wording is not
               // drawn at any stage; the figures show the metric name instead.
               expect(html.includes(text), `reveal stage ${state.stage} question "${text}"`).toBe(
@@ -670,19 +675,19 @@ describe("Property 17: views never render letter content before the reveal", () 
 
 // --- Property 2: the remaining Ceremony render clauses -----------------------
 //
-// Property 2 (spec 05): nothing from a later Stage is in the document early.
+// Property 2: nothing from a later Stage is in the document early.
 // The recall, letter and figure clauses sit in the Property 17 block above. This
 // block adds the seal and envelope clauses and the Mark clause:
 //   - no split seal (`data-broken="true"` or the flake custom properties) and no
 //     open flap (envelope state `open`) before reveal stage 2;
-//   - no Mark (the judge's answer line) before the `recall` Stage.
+//   - no Mark (the reader's answer line) before the `recall` Stage.
 
 /** The stages before the seal breaks: anything that is not reveal stage 2 or 3. */
 function isBeforeStage2(state: FlowState): boolean {
   return !(state.tag === "reveal" && (state.stage === 2 || state.stage === 3));
 }
 
-/** The Flow states before the `recall` Stage: no judge's answer yet. */
+/** The Flow states before the `recall` Stage: no reader's answer yet. */
 const PRE_RECALL_TAGS = new Set([
   "loading",
   "sealed",
@@ -694,7 +699,7 @@ const PRE_RECALL_TAGS = new Set([
   "open_failed",
 ]);
 
-/** The judge's-answer prefix of the Mark copy, without its value placeholder. */
+/** The reader's-answer prefix of the Mark copy, without its value placeholder. */
 const MARK_PREFIX = CEREMONY_COPY.markAnswer.split("{")[0]?.trim() ?? "";
 
 describe("Property 2: no split seal, open flap or Mark before its Stage", () => {
@@ -747,7 +752,7 @@ describe("Property 2: no split seal, open flap or Mark before its Stage", () => 
         const html = render(state);
         expect(
           html.includes(MARK_PREFIX),
-          `${state.tag} must not draw the judge's answer Mark`,
+          `${state.tag} must not draw the reader's answer Mark`,
         ).toBe(false);
       }),
       { numRuns: 100 },

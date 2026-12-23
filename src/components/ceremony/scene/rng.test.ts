@@ -1,6 +1,4 @@
-// Feature: 07-judge-journey
-//
-// mulberry32 determinism (design.md "Determinism", R6.5, R6.12).
+// mulberry32 determinism (design.md "Determinism").
 
 import { describe, expect, it } from "vitest";
 

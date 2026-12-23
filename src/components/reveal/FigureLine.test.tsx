@@ -1,15 +1,15 @@
-// Feature: 09-demo-polish, task 16 (issue #263): the figure helpers behind the
+// the figure helpers behind the
 // Receipt_Card. FigureLine no longer renders a row; receiptFigureOf and
-// receiptSourceOf build the data that ReceiptCard draws (C3.1). These tests
-// keep the provenance label rules (R13.1-R13.4), the display rescale (R11.10)
-// and the source control (R11.2) that the old FigureLine markup tested.
+// receiptSourceOf build the data that ReceiptCard draws. These tests
+// keep the provenance label rules, the display rescale
+// and the source control that the old FigureLine markup tested.
 
 import { describe, expect, it } from "vitest";
 
 import { figureLabel, receiptFigureOf, receiptSourceOf } from "./FigureLine";
 import { rescaleNoteText } from "./change-display";
 import { REVEAL_COPY } from "./copy";
-import { formatPeriod, type DisplayRescale } from "@/lib/figures";
+import { formatPeriod } from "@/lib/figures";
 import type { FigureV1 } from "@/lib/seal-format";
 
 const OFFICIAL: Readonly<FigureV1> = {
@@ -43,35 +43,25 @@ const SELF: Readonly<FigureV1> = {
 } as unknown as Readonly<FigureV1>;
 
 describe("provenance labels (R13.1 to R13.4)", () => {
-  it("reads historical record for a persona then figure", () => {
-    expect(figureLabel(OFFICIAL, "then", "persona")).toBe(
-      "historical record, retrieved 30 Oct 2024",
-    );
-  });
 
-  it("reads sealed with the letter for a live or real then figure", () => {
-    expect(figureLabel(OFFICIAL, "then", "live")).toBe(
+  it("reads sealed with the letter for a then figure", () => {
+    expect(figureLabel(OFFICIAL, "then")).toBe(
       "sealed with the letter, retrieved 30 Oct 2024",
     );
-    expect(figureLabel(OFFICIAL, "then", "real")).not.toContain("historical record");
+    expect(figureLabel(OFFICIAL, "then")).not.toContain("historical record");
   });
 
-  it("reads historical record for a now figure in a persona letter, retrieved otherwise", () => {
-    expect(figureLabel(OFFICIAL, "now", "persona")).toBe(
-      "historical record, retrieved 30 Oct 2024",
-    );
-    for (const kind of ["live", "real"] as const) {
-      expect(figureLabel(OFFICIAL, "now", kind)).toBe("retrieved 30 Oct 2024");
-    }
+  it("reads retrieved for a now figure", () => {
+    expect(figureLabel(OFFICIAL, "now")).toBe("retrieved 30 Oct 2024");
   });
 
-  it("reads fixture data for a fixture figure and never historical record", () => {
-    expect(figureLabel(FIXTURE, "then", "persona")).toBe(REVEAL_COPY.labelFixtureData);
-    expect(figureLabel(FIXTURE, "now", "persona")).toBe(REVEAL_COPY.labelFixtureData);
+  it("reads fixture data for a fixture figure, then and now", () => {
+    expect(figureLabel(FIXTURE, "then")).toBe(REVEAL_COPY.labelFixtureData);
+    expect(figureLabel(FIXTURE, "now")).toBe(REVEAL_COPY.labelFixtureData);
   });
 
   it("reads self-reported for a self-reported figure, never retrieved", () => {
-    const label = figureLabel(SELF, "now", "persona");
+    const label = figureLabel(SELF, "now");
     expect(label).toBe(REVEAL_COPY.labelSelfReported);
     expect(label).not.toContain("retrieved");
     expect(label).not.toContain("historical record");
@@ -79,25 +69,24 @@ describe("provenance labels (R13.1 to R13.4)", () => {
 
   it("uses the UTC date, so a late-evening retrieval never shifts a day", () => {
     const late = { ...OFFICIAL, retrieved_at: "2024-10-30T23:30:00Z" };
-    expect(figureLabel(late, "now", "live")).toBe("retrieved 30 Oct 2024");
+    expect(figureLabel(late, "now")).toBe("retrieved 30 Oct 2024");
   });
 });
 
 describe("receiptFigureOf builds the Then and Now row (C3.1, R11.1 to R11.3)", () => {
   it("carries the value, unit, period, region and label of the figure", () => {
-    const row = receiptFigureOf(OFFICIAL, "then", "persona");
-    // A USD per gallon figure is shown at display precision (P5.1).
+    const row = receiptFigureOf(OFFICIAL, "then");
+    // A USD per gallon figure is shown at display precision.
     expect(row.value).toBe("3.41");
     expect(row.unit).toBe("USD per gallon");
     expect(row.period).toBe(formatPeriod("2024-10", "U.S. city average"));
     expect(row.region).toBe("U.S. city average");
-    expect(row.label).toBe("historical record, retrieved 30 Oct 2024");
+    expect(row.label).toBe("sealed with the letter, retrieved 30 Oct 2024");
   });
 
   it("shows the rescaled value and unit, with no note on the row (R11.10)", () => {
-    const rescale: DisplayRescale = { divisor: 1000, unit: "EUR per litre" };
     const eu: Readonly<FigureV1> = { ...OFFICIAL, value: "3412", unit: "EUR per 1,000 litres" };
-    const row = receiptFigureOf(eu, "now", "persona", rescale);
+    const row = receiptFigureOf(eu, "now");
     expect(row.value).toBe("3.41");
     expect(row.unit).toBe("EUR per litre");
     expect("note" in row).toBe(false);
@@ -111,9 +100,8 @@ describe("receiptFigureOf builds the Then and Now row (C3.1, R11.1 to R11.3)", (
   });
 
   it("never changes the stored value when a rescale applies", () => {
-    const rescale: DisplayRescale = { divisor: 1000, unit: "EUR per litre" };
     const eu: Readonly<FigureV1> = { ...OFFICIAL, value: "3412", unit: "EUR per 1,000 litres" };
-    receiptFigureOf(eu, "now", "persona", rescale);
+    receiptFigureOf(eu, "now");
     expect(eu.value).toBe("3412");
   });
 });
@@ -141,7 +129,7 @@ describe("receiptFigureOf routes values through displayFigureValue (K1)", () => 
       unit: "EUR per 1,000 litres",
       region: "EU27, weighted average",
     };
-    const row = receiptFigureOf(eu, "now", "persona");
+    const row = receiptFigureOf(eu, "now");
     expect(row.value).toBe("1.95");
     expect(row.unit).toBe("EUR per litre");
     expect("note" in row).toBe(false);
@@ -149,8 +137,8 @@ describe("receiptFigureOf routes values through displayFigureValue (K1)", () => 
 
   it("uses the short retrieved date in the label, e.g. 'retrieved 30 Oct 2026'", () => {
     const recent = { ...OFFICIAL, retrieved_at: "2026-10-30T14:02:11Z" };
-    expect(receiptFigureOf(recent, "now", "live").label).toBe("retrieved 30 Oct 2026");
-    expect(figureLabel(recent, "then", "live")).toBe(
+    expect(receiptFigureOf(recent, "now").label).toBe("retrieved 30 Oct 2026");
+    expect(figureLabel(recent, "then")).toBe(
       "sealed with the letter, retrieved 30 Oct 2026",
     );
   });

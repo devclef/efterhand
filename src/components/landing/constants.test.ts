@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing hero, Constants table)
+// Landing hero, Constants table
 //
 // Pins the landing constants to design.md "Constants", and checks that
 // landing.module.css repeats the same values.
@@ -28,10 +28,6 @@ describe("landing constants", () => {
     expect(C.LANDING_SEAL_HASH).toBe(
       "f7023f7534d9709bba90be98d8df835c724e7013d40202a0cb02db103a46b2a8",
     );
-  });
-
-  it("does not define FLOW_MINUTES until the owner's B1.7 timings are known", () => {
-    expect(C).not.toHaveProperty("FLOW_MINUTES");
   });
 
   it("uses the same breakpoints in the stylesheet", () => {

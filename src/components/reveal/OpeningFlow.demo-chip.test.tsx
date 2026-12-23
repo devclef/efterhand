@@ -1,4 +1,4 @@
-// Feature: spec 15 A3 (the Demo chip in the Top_Bar on /l/[id])
+// The Demo chip in the Top_Bar on /l/[id]
 //
 // The live Opening_Flow reports the Demo chip to the Scene once its header says
 // the letter is a demo letter. A real letter reports nothing, and the flow never
@@ -77,8 +77,6 @@ function renderLive(options: { demo: boolean; embedded?: boolean }) {
       { value: report },
       createElement(OpeningFlow, {
         letterId: "letter-1",
-        personaName: "Maya",
-        mode: "live",
         ...(options.embedded === true ? { embedded: { onPhase: () => {} } } : {}),
       }),
     ),

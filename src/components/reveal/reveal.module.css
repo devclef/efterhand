@@ -301,7 +301,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The judge's own answer: the Accent fill marks "you" (tone.md). The value is
+/* The reader's own answer: the Accent fill marks "you" (tone.md). The value is
    ink on the Accent, about 6.5 : 1, because orange text on paper fails AA. */
 .marksValue {
   display: inline-block;
@@ -355,7 +355,7 @@
   animation: reveal-fade-in 600ms ease both;
 }
 
-/* Calm_Mode (R11.2): the judge's Calm control sets data-ceremony-motion="calm"
+/* Calm_Mode: the reader's Calm control sets data-ceremony-motion="calm"
    on the Ceremony root. In Calm no stage fades in; it is drawn settled. */
 :global([data-ceremony-motion="calm"]) .fade {
   animation: none;
@@ -571,7 +571,7 @@
 
 /* A then or now value. Both rows use this class, so the two values have equal
    weight and no direction is encoded (R14.12). The size is set inline from
-   FIG_VALUE_SIZE. No Accent here: Accent marks the judge's answer only. */
+   FIG_VALUE_SIZE. No Accent here: Accent marks the reader's answer only. */
 .figValue {
   font-weight: 800;
   line-height: 1.1;

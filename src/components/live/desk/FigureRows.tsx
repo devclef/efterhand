@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useRef, useState } from "react";
 
 import { displayFigureValue } from "@/components/reveal/display-figure";
@@ -32,7 +31,7 @@ export interface FigureRowsProps {
   onToggle: (metricId: string) => void;
   /** Value and source per metric id. A row with no entry shows no value. */
   details?: ReadonlyMap<string, FigureDetail>;
-  /** Real mode (the `/seal` letter): the none line is plain text, with no link. */
+  /** Real mode (the `/seal` letter): the none line says a letter needs no figure. */
   real?: boolean;
 }
 
@@ -64,24 +63,10 @@ export function FigureRows({
   const limit = figureLimit(series.length);
   const hint = pickerHint(limit);
 
-  if (hint.key === "none" && real) {
-    return (
-      <p className={styles.figuresNone} data-figure-rows="">
-        {REAL_COPY.figuresNoneAvailable}
-      </p>
-    );
-  }
-
   if (hint.key === "none") {
-    const [before = "", after = ""] =
-      LIVE_COPY.figuresNoneAvailable.split("{link}");
     return (
       <p className={styles.figuresNone} data-figure-rows="">
-        {before}
-        <Link href="/demo" className={styles.figuresNoneLink}>
-          {LIVE_COPY.figuresNoneLink}
-        </Link>
-        {after}
+        {real ? REAL_COPY.figuresNoneAvailable : LIVE_COPY.figuresNoneAvailable}
       </p>
     );
   }

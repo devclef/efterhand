@@ -1,7 +1,4 @@
-// Feature: 05-reveal-ceremony
-//
-// Markup test for the Ceremony root (design.md "OpeningFlow changes", R3.1,
-// R3.2, R9.6, R11.2, R15.1, R17.3). `CeremonyRoot` replaces the OpeningFlow
+// Markup test for the Ceremony root (design.md "OpeningFlow changes"). `CeremonyRoot` replaces the OpeningFlow
 // root `div`: it keeps the same `role="region"`, `aria-label`, `tabIndex={-1}`
 // and the focus-on-`state.tag` effect, and adds `data-ceremony` (the Stage, per
 // `stageFor`) and `data-ceremony-motion` (`full` or `calm`). A second effect
@@ -10,7 +7,7 @@
 // Everything is rendered with `renderToStaticMarkup` and `createElement` in
 // Vitest's `node` environment, so no effects run. That is exactly the static
 // (first / server) render the browser hydrates against. Consequences the test
-// is built around (design.md "Final state first", R17.3):
+// is built around (design.md "Final state first"):
 //
 //  - The server / first render is always `full` motion (design.md "Motion
 //    modes"). The `calm` branch is a post-`setCalm` state, which no static
@@ -22,7 +19,7 @@
 //    representative `FlowState` can be rendered and its `data-ceremony` read
 //    without a browser or any I/O.
 //  - `data-ceremony` is asserted against the Stage literals from design.md's
-//    Stage-resolution table (R3.1) directly, not by importing `stageFor`:
+//    Stage-resolution table directly, not by importing `stageFor`:
 //    `stages.ts` is a later task, and the root's contract is the attribute
 //    value it emits, which these literals pin.
 //
@@ -37,6 +34,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CEREMONY_COPY } from "./copy";
+import { LIVE_COPY } from "@/components/live/copy";
 import { REVEAL_COPY } from "../reveal/copy";
 import type { FlowState, Opened } from "../reveal/opening-machine";
 import type { Draft, RecallRecordV2 } from "@/lib/recall";
@@ -64,13 +62,13 @@ const handlers = {
 };
 
 vi.mock("../reveal/useOpeningFlow", () => ({
-  useOpeningFlow: () => ({ state: currentState, ...handlers }),
+  useOpeningFlow: () => ({ state: currentState, live: { demo: false, unlock: {} }, ...handlers }),
 }));
 
 // --- the mocked motion context ----------------------------------------------
 //
 // The real `MotionProvider` always resolves `full` on the server and first
-// render (design.md "Motion modes", R17.3), so a static render can never show
+// render (design.md "Motion modes"), so a static render can never show
 // `calm` through it. Mocking `useMotion` lets the test render both modes.
 // `MotionProvider` is kept as a pass-through so the component tree still mounts
 // exactly as on a real page.
@@ -169,25 +167,25 @@ const RECORD: RecallRecordV2 = {
   answers: [{ question_id: "q-fuel", kind: "number", value: "3.50" }],
 };
 
-// `"region"` renders CeremonyRoot directly with `controls="region"`. A Live_Letter
-// (`"live"`) uses `controls="host"` (its Top_Bar holds Calm and Skip), so the
+// `"region"` and `"topbar"` render CeremonyRoot directly with those `controls`. A
+// letter in the opening flow (`"live"`) uses `controls="host"` (its Top_Bar holds Calm and Skip), so the
 // region's own controls are reachable only this way.
 function render(
   state: FlowState,
-  mode: "persona" | "live" | "region" = "persona",
+  mode: "live" | "region" | "topbar" = "live",
 ): string {
   setFlowState(state);
-  if (mode === "region") {
+  if (mode !== "live") {
     const props: CeremonyRootProps = {
       state,
       personaName: "Maya",
-      controls: "region",
+      controls: mode,
       children: createElement("p", null, "BODY"),
     };
     return renderToStaticMarkup(createElement(CeremonyRoot, props));
   }
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya", mode }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -234,7 +232,7 @@ afterEach(() => {
 
 // --- dependency-ordered presence guard --------------------------------------
 //
-// This is a test-first file (task 23). The subject it pins — `CeremonyRoot` and
+// This is a test-first file. The subject it pins — `CeremonyRoot` and
 // the OpeningFlow root swap — land in later tasks (22, 24) of the same ticket.
 // Until then `OpeningFlow` renders its old plain root `div`, which carries no
 // `data-ceremony`. The attribute is the one-and-only marker of the new root, so
@@ -244,8 +242,8 @@ afterEach(() => {
 // nothing is registered, no fetch during render) are asserted unconditionally.
 // The assertions that only make sense once the Ceremony root exists are gated
 // with `it.skipIf(!CEREMONY_ROOT_PRESENT)`, so this file is green in Group 1
-// and becomes a live, failing-if-wrong contract the moment tasks 22 and 24
-// land — enforced for real by the final gate (task 30, `scripts/check.sh`).
+// and becomes a live, failing-if-wrong contract the moment both changes
+// land — enforced for real by the final gate (`scripts/check.sh`).
 //
 // The probe runs once at load, with a plain fetch stub (the describe-level
 // fetch guard is not installed yet at module-eval time).
@@ -257,7 +255,7 @@ const CEREMONY_ROOT_PRESENT = (() => {
   try {
     setFlowState({ tag: "loading" });
     const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya" }),
+      createElement(OpeningFlow, { letterId: "letter-1" }),
     );
     return html.includes("data-ceremony");
   } catch {
@@ -270,10 +268,10 @@ const CEREMONY_ROOT_PRESENT = (() => {
 // --- tests -------------------------------------------------------------------
 
 describe("CeremonyRoot region and attributes", () => {
-  it("keeps role=region, the persona aria-label and tabIndex=-1", () => {
+  it("keeps role=region, the letter aria-label and tabIndex=-1", () => {
     const html = render({ tag: "loading" });
     expect(html).toContain('role="region"');
-    expect(html).toContain('aria-label="Maya"');
+    expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     // tabIndex={-1} serialises as tabindex="-1".
     expect(html).toContain('tabindex="-1"');
   });
@@ -283,7 +281,7 @@ describe("CeremonyRoot data-ceremony is the Stage for the state (R3.1)", () => {
   // The default local view is { sealing: false, figures: "settled" }, so a static
   // render of reveal stage 3 reports `close`, its final state (design.md).
   const cases: Array<{ name: string; state: FlowState; stage: string }> = [
-    // loading -> emerging (spec 07: the letter is being brought out).
+    // loading -> emerging (the letter is being brought out).
     { name: "loading", state: { tag: "loading" }, stage: "emerging" },
     {
       name: "sealed",
@@ -295,7 +293,6 @@ describe("CeremonyRoot data-ceremony is the Stage for the state (R3.1)", () => {
       state: { tag: "openable", envelope: {}, envelopeHash: "h" },
       stage: "emerging",
     },
-    { name: "verifying", state: { tag: "verifying" }, stage: "emerging" },
     // recall -> recall.
     {
       name: "recall",
@@ -364,8 +361,8 @@ describe("CeremonyRoot live region", () => {
     expect(html).not.toContain("being brought out");
   });
 
-  it.skipIf(!CEREMONY_ROOT_PRESENT)("announces the same emerging line the envelope shows while verifying", () => {
-    const html = render({ tag: "verifying" });
+  it.skipIf(!CEREMONY_ROOT_PRESENT)("announces the same emerging line the envelope shows while checking the seal", () => {
+    const html = render({ tag: "openable", envelope: {}, envelopeHash: "h" });
     expect(html).toContain(esc(REVEAL_COPY.verifying));
   });
 });
@@ -446,14 +443,14 @@ describe("CeremonyRoot desk-token controls render once per state", () => {
 describe("CeremonyRoot render is I/O-free", () => {
   it("never fetches during render (the guard would throw otherwise)", () => {
     render({ tag: "loading" });
-    render({ tag: "verifying" });
+    render({ tag: "openable", envelope: {}, envelopeHash: "h" });
     render({ tag: "reveal", opened: OPENED, record: RECORD, stage: 3 });
     expect(fetch).not.toHaveBeenCalled();
   });
 });
 
-describe("CeremonyRoot persona mode leaves the region without its own controls (R8.3)", () => {
-  it("renders no Calm or Skip inside the region in persona mode", () => {
+describe("the opening flow leaves the region without its own controls (R8.3)", () => {
+  it("renders no Calm or Skip inside the region", () => {
     setHasActive(true);
     const html = render({ tag: "loading" });
     expect(countButtons(html, CEREMONY_COPY.calmOn)).toBe(0);
@@ -476,7 +473,7 @@ describe("CeremonyRoot controls use the desk control style (R11.2, R11.4)", () =
   });
 });
 
-// --- the controls prop (spec 07, R8.3) ----------------------------------------
+// --- the controls prop ----------------------------------------
 //
 // `controls="region"` (the default) renders Calm and Skip inside the region, as
 // before. `controls="topbar"` renders neither, because the Top_Bar holds them.
@@ -532,7 +529,7 @@ describe("CeremonyRoot controls prop", () => {
   });
 });
 
-// --- host mode (spec X2) -----------------------------------------------------
+// --- host mode -----------------------------------------------------
 //
 // `controls="host"` is the embedded Live_Reveal. The page holds the one motion
 // control, so the region renders no Calm and no Skip, even while a sequence
@@ -584,8 +581,6 @@ describe("CeremonyRoot host mode (spec X2)", () => {
   });
 });
 
-// Feature: 08-judge-polish (spec 08 focus table, R2.1 to R2.6)
-//
 // The focus rule is the pure `focusTargetFor` table (stages.ts). These cases pin
 // the rows of design.md "Focus after See the numbers". The DOM wiring (the
 // effect, the scroll and the re-check timer) cannot run in this node
@@ -682,7 +677,7 @@ describe("CeremonyRoot focus rule (spec 08, focusTargetFor table)", () => {
   });
 });
 
-// --- Letter first lines in view (spec 11 P4.1, P4.4) -----------------------
+// --- Letter first lines in view -----------------------
 
 describe("letterPaperScrollTarget (spec 11 P4.1, P4.4)", () => {
   const DESKTOP_IN_VIEW = {
@@ -746,7 +741,7 @@ describe("letterPaperScrollTarget (spec 11 P4.1, P4.4)", () => {
   });
 });
 
-// --- Step_Indicator and the step announcement (spec 09 C2.1, C2.3) ----------
+// --- Step_Indicator and the step announcement ----------
 
 describe("CeremonyRoot persona Step_Indicator", () => {
   const LETTER_STATE: FlowState = {
@@ -756,8 +751,8 @@ describe("CeremonyRoot persona Step_Indicator", () => {
     stage: 2,
   };
 
-  it("announces the step, not the Stage line, on the letter stage (persona mode)", () => {
-    const html = render(LETTER_STATE, "persona");
+  it("announces the step, not the Stage line, on the letter stage (topbar controls)", () => {
+    const html = render(LETTER_STATE, "topbar");
     expect(html).toContain(esc("Step 3 of 4: Read"));
     expect(html).not.toContain(esc(CEREMONY_COPY.stageLive.letter));
   });
@@ -765,7 +760,7 @@ describe("CeremonyRoot persona Step_Indicator", () => {
   it("announces Step 2 of 4 on the marks stage (stage 1 reveal)", () => {
     const html = render(
       { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 },
-      "persona",
+      "topbar",
     );
     expect(html).toContain(esc("Step 2 of 4: Break the seal"));
   });
@@ -773,13 +768,13 @@ describe("CeremonyRoot persona Step_Indicator", () => {
   it("announces Step 4 of 4 on the close stage (stage 3 reveal)", () => {
     const html = render(
       { tag: "reveal", opened: OPENED, record: RECORD, stage: 3 },
-      "persona",
+      "topbar",
     );
     expect(html).toContain(esc("Step 4 of 4: Receipts"));
   });
 
   it("keeps the Stage line in live mode, with the three-step track and no four-step Step_Indicator", () => {
-    // Spec 15 R10.1: a live letter has its own three-step track (unlock,
+    // A live letter has its own three-step track (unlock,
     // Testify, receipts). The persona's four-step Step_Indicator stays absent.
     const html = render(LETTER_STATE, "live");
     expect(html).toContain(esc(CEREMONY_COPY.stageLive.letter));
@@ -802,13 +797,13 @@ describe("CeremonyRoot persona Step_Indicator", () => {
   });
 
   it("renders the Step_Indicator from the first recall render on, with the current step marked", () => {
-    const html = render(LETTER_STATE, "persona");
+    const html = render(LETTER_STATE, "topbar");
     expect(html).toContain("data-step-indicator");
     expect(html).toContain('aria-current="step"');
   });
 
   it("renders no Step_Indicator while loading (before recall)", () => {
-    const html = render({ tag: "loading" }, "persona");
+    const html = render({ tag: "loading" }, "topbar");
     expect(html).not.toContain("data-step-indicator");
   });
 });

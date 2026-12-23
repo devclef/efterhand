@@ -1,4 +1,4 @@
-// Feature: 03-persona-demo, Task 7 (R15.2-R15.4)
+// Tone checks for the reveal copy
 import { describe, expect, it } from "vitest";
 
 import { REVEAL_COPY } from "./copy";
@@ -11,11 +11,11 @@ import { REVEAL_COPY } from "./copy";
  * The checks mirror the demo copy test (src/components/demo/copy.test.ts) so
  * both copy modules are held to the same bar:
  *
- *   R15.2  no exclamation mark anywhere.
- *   R15.3  no sentence over 25 words; none of tone.md's clichés/puns and none
+ *   - no exclamation mark anywhere.
+ *   - no sentence over 25 words; none of tone.md's clichés/puns and none
  *          of neutrality.md's evaluative ("soared", "finally", "plunged")
  *          words.
- *   R15.4  every error- or empty-state string names an action the reader can
+ *   - every error- or empty-state string names an action the reader can
  *          take (tone.md: "say what happened and what the user can do").
  *
  * `{...}` placeholders are render-time values, not sentences, so they are
@@ -50,12 +50,10 @@ const ENTRIES: ReadonlyArray<readonly [string, string]> =
   flattenStrings(REVEAL_COPY as unknown as Record<string, unknown>);
 
 /**
- * Error- or empty-state strings that must name an action the reader can take
- * (R15.4). These are the flow's failure and recoverable states; a plain
+ * Error- or empty-state strings that must name an action the reader can take. These are the flow's failure and recoverable states; a plain
  * heading or confirmation statement is not required to name an action.
  */
 const ACTION_KEYS = [
-  "notPlaced",
   "unreachable",
   "verificationFailed",
   "wrongKey",
@@ -202,13 +200,10 @@ describe("REVEAL_COPY claims with code behind them", () => {
 });
 
 describe("spec 09 ritual copy (C2, F4, design.md Copy)", () => {
-  it("names the reveal stages and the recall intro with the ritual words", () => {
+  it("names the reveal stages with the ritual words", () => {
     expect(REVEAL_COPY.stage1Title).toBe("You remembered, just now");
     expect(REVEAL_COPY.stage2Next).toBe("See the receipts");
     expect(REVEAL_COPY.stage3Title).toBe("The receipts");
-    expect(REVEAL_COPY.recallIntro).toBe(
-      "Before you read it, say what you remember about that time.",
-    );
   });
 
   it("names the track steps Unlock, Remember and Receipts, exactly", () => {
@@ -228,11 +223,6 @@ describe("spec 09 ritual copy (C2, F4, design.md Copy)", () => {
     );
   });
 
-  it("holds no date and no testify word in the recall intro", () => {
-    expect(REVEAL_COPY.recallIntro).not.toContain("{date}");
-    expect(REVEAL_COPY.recallIntro).not.toMatch(/testif|testimon/i);
-  });
-
   it("keeps the retired ritual names out of the reveal copy", () => {
     const all = JSON.stringify(REVEAL_COPY);
     expect(all).not.toContain("What you remembered");
@@ -242,42 +232,15 @@ describe("spec 09 ritual copy (C2, F4, design.md Copy)", () => {
   });
 });
 
-// Feature: 09-demo-polish, task 17 (C6.1-C6.4, C4.2): exact text of the
-// persona disclosure, seal verdict and Fingerprint strings.
-describe("spec 09 persona disclosure, verdict and Fingerprint copy (C6, C4.2)", () => {
-  it("gives the persona disclosure line its exact text (C6.1)", () => {
-    expect(REVEAL_COPY.letterDisclosure).toBe(
-      "{name} is fictional. This letter was written as of {writtenAsOf}.",
-    );
-  });
-
-  it("gives the seal line its exact text (C6.3)", () => {
-    expect(REVEAL_COPY.sealedForThisDemo).toBe("Sealed later, for this demo, on {sealedAt}.");
-  });
-
-  it("gives the seal verdict and the closed Fingerprint strings their exact text (C6.4)", () => {
-    expect(REVEAL_COPY.sealVerdict).toBe("The seal is intact. This is exactly the text that was sealed.");
+// exact text of the closed Fingerprint string.
+describe("spec 09 Fingerprint copy (C6.4)", () => {
+  it("gives the closed Fingerprint string its exact text", () => {
     expect(REVEAL_COPY).not.toHaveProperty("letterDisclosureSummary");
     expect(REVEAL_COPY.fingerprintShow).toBe("Show the fingerprint");
-    expect(REVEAL_COPY.fingerprintHowLink).toBe("How the seal is checked");
-  });
-
-  it("keeps the new disclosure and verdict strings free of judgement and scoring words", () => {
-    const strings = [
-      REVEAL_COPY.letterDisclosure,
-      REVEAL_COPY.sealedForThisDemo,
-      REVEAL_COPY.sealVerdict,
-      REVEAL_COPY.fingerprintShow,
-      REVEAL_COPY.fingerprintHowLink,
-    ];
-    for (const s of strings) {
-      expect(s).not.toContain("!");
-      expect(s).not.toMatch(/\b(accuracy|score|off by|close|right|wrong|better|worse|rose|fell|up|down)\b/i);
-    }
   });
 });
 
-// Feature: 09-demo-polish, issue #339 (X3). The reveal shows one honest now
+// The reveal shows one honest now
 // line for a failed figures request. "Check your connection" retires, because
 // the request failure is not the reader's connection to fix: Revenant could
 // not reach a newer figure. The line says so, and it never claims the series
@@ -300,7 +263,7 @@ describe("nowRequestFailed copy (issue #339, X3)", () => {
   });
 });
 
-// Receipt copy for the display precision and the as-published line (P5.2, P5.3).
+// Receipt copy for the display precision and the as-published line.
 describe("receipt precision copy (P5.2, P5.3)", () => {
   it("names the sealed value and unit in the As published line", () => {
     expect(REVEAL_COPY.asPublished).toContain("{value}");

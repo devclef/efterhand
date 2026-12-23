@@ -57,12 +57,6 @@
   gap: 0.75rem;
 }
 
-.cost {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
 /* Shared shape for both calls to action. Both are at least 44 px tall. */
 .cta {
   display: inline-flex;
@@ -94,34 +88,6 @@
   outline-offset: 3px;
 }
 
-/* The real seal link (spec 09, Requirement B1): a quiet text link to /seal,
-   shown only while realSealing is on. It is plain text in --text on --bg: no
-   fill, no border, and no Accent, because orange is the reader's own action.
-   The link is at least 44 by 44 px. */
-.realSeal {
-  align-self: flex-start;
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.realSealLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-  background: none;
-  border: none;
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.realSealLink:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-
 /* Phone hero (below 600 px): the calls to action take order 1, so the seal
    box, which keeps its place after the Hero_Sentence in the source, sits above
    them. The seal box takes the height of its envelope. */
@@ -137,12 +103,6 @@
 
   .actions {
     order: 1;
-  }
-
-  /* The real seal link (B1) follows the calls to action on phones. */
-  .realSeal {
-    order: 1;
-    margin-top: 0.25rem;
   }
 
   /* This selector is not scoped: in the production build this file shares a
@@ -266,11 +226,6 @@
 @media (min-width: 600px) {
   .headline {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
-  }
-
-  /* Desktop: the link sits closer to the calls to action above it. */
-  .realSeal {
-    margin-top: -0.5rem;
   }
 
   .actions {

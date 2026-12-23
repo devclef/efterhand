@@ -7,7 +7,7 @@ import * as branded from "@/components/ui/BrandedPage";
 import { UI_COPY } from "@/components/ui/copy";
 
 /**
- * Tests for the /l/[id] not-found page (spec 09 task 3, A14). It renders
+ * Tests for the /l/[id] not-found page. It renders
  * BrandedPage with the letter-not-found heading and body, and makes no request.
  */
 
@@ -47,11 +47,12 @@ describe("/l/[id] not-found page", () => {
     expect(html).toContain(LIVE_COPY.letterNotFound.replace(/'/g, "&#x27;"));
   });
 
-  it("links to /demo through BrandedPage", async () => {
+  it("links to the home page and /seal through BrandedPage", async () => {
     const html = await renderPage();
 
-    expect(html).toContain('href="/demo"');
-    expect(html).toContain(UI_COPY.branded.demoLink);
+    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
+    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+    expect(html).not.toContain('href="/demo');
   });
 
   it("makes no API request during render", async () => {

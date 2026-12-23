@@ -1,6 +1,6 @@
-// Feature: 09-judge-polish, A9.2: one answer format.
+// One answer format.
 //
-// Every file that shows a judge's recorded answer must format it through
+// Every file that shows a reader's recorded answer must format it through
 // answerText (recall/answer-text.ts). This is a source scan: each file must
 // import answerText, and none may interpolate a raw answer value or call the
 // old parsed-value formatter. The scan has a self-test on known-bad snippets,
@@ -16,7 +16,7 @@ const components = join(here, "..", "..");
 
 /** The answer display files, relative to src/components. */
 const ANSWER_DISPLAY_FILES = [
-  // RecallPager.tsx shows no answer itself since T2.3: the Recall_Scale readout
+  // RecallPager.tsx shows no answer itself: the Recall_Scale readout
   // is the only answer display it renders, and that file is scanned below.
   "ceremony/recall/RecordedScale.tsx",
   "ceremony/recall/RecallScale.tsx",

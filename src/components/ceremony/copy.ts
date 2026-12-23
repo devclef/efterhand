@@ -30,15 +30,7 @@ export const CEREMONY_COPY = {
   /** Skips the current stage's motion and settles it at once. */
   skip: "Skip",
 
-  // --- Persona notice (Top_Bar and Persona_Intro) ---
-
-  /**
-   * The fictional-persona notice. `{name}` is the persona's name. It shows in
-   * the Top_Bar and on the Persona_Intro, and it is the same text in both.
-   */
-  personaNotice: "{name} is fictional. This letter was prepared later as a demo.",
-
-  // --- Persona_Intro (spec 09 C1.1, P5.3) ---
+  // --- The question count and the time to expect ---
 
   /** The question count line. `{n}` is the number of recall questions (two or more). */
   introQuestions: "Before you read it, you'll answer {n} questions from memory.",
@@ -61,9 +53,6 @@ export const CEREMONY_COPY = {
 
   /** The line above the hint: the reader's testimony is kept before the seal breaks (spec 15 R12.1). */
   testimonyRecorded: "What you remembered is recorded.",
-
-  /** The break line for the text persona (Priya), where no answer of the reader's is recorded. */
-  recollectionsRead: "You've read her recollections. Nothing of yours is recorded.",
 
   /** The hint above the wax seal (spec 10 C6.4). It names no position. */
   sealHint: "Press and hold the wax seal to break it, or use the button.",
@@ -106,10 +95,10 @@ export const CEREMONY_COPY = {
   /** The legend of the two-reading choice for an Ambiguous_Input. */
   readingLegend: "This could be read two ways. Which did you mean?",
 
-  /** The decimal reading in words. `{head}` and `{tail}` are the judge's digits. */
+  /** The decimal reading in words. `{head}` and `{tail}` are the reader's digits. */
   readingDecimal: "{head} point {tail}",
 
-  /** The grouping reading in words. `{head}` is the judge's digits; `{rest}` is the tail without leading zeros. */
+  /** The grouping reading in words. `{head}` is the reader's digits; `{rest}` is the tail without leading zeros. */
   readingGrouping: "{head} thousand {rest}",
 
   /** Shown when the field text cannot be read as one number. One fixed example for every input. */
@@ -143,9 +132,9 @@ export const CEREMONY_COPY = {
   lineThen: "Then",
   /** Visible label under the now point. */
   lineNow: "At opening",
-  /** Visible label for the judge's answer, followed by the value and unit. */
+  /** Visible label for the reader's answer, followed by the value and unit. */
   lineAnswer: "You remembered, just now",
-  /** Visible label when the judge gave no answer. */
+  /** Visible label when the reader gave no answer. */
   lineNoAnswer: "No answer",
   /**
    * Text alternative for a Number_Line with an answer. `{then}`, `{now}` and
@@ -187,8 +176,6 @@ export const CEREMONY_COPY = {
     error: "The letter could not be opened. You can try again.",
   },
 
-  // --- Step_Indicator on the persona page (spec 09 C2, design.md "Copy") ---
-
   /** The accessible name of the Step_Indicator list. */
   stepsLabel: "Your progress",
 
@@ -204,24 +191,11 @@ export const CEREMONY_COPY = {
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */
   stepTrackPhone: "Step {n} of {total} · {label}",
 
-  // --- Close (spec 07 task 6, design.md "Close") ---
-  /**
-   * The persona close's heading (spec 09 C7.1, F5.1). It names the reader's
-   * testimony and the record, and leaves what lies between them to the reader.
-   */
-  closeLine: "What you remembered sits beside the record. What lies between them is yours to read.",
-  /**
-   * The persona close's heading for a letter with no official figures (spec 11
-   * L5.2). It names no numbers and no prices.
-   */
-  closeLineNoFigures: "Her recollections and her letter are side by side. What they say is yours to read.",
   /** The Accent link to /demo/live, shown only while Demo_2_On is true. */
   closeLink: "Seal your own. It opens 30 seconds after you seal it.",
   /** The smaller note under the link. */
   closeNote:
     "That is the whole letter. Nothing has been added to what you remembered, what was written, or the record.",
-  /** The link back to the same persona, for a fresh opening. */
-  startOver: "Start over",
 } as const;
 
 export type CeremonyCopy = typeof CEREMONY_COPY;

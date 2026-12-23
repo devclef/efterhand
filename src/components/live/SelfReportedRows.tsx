@@ -23,13 +23,13 @@ export interface SelfReportedRowsProps {
   rows: readonly SelfReportedRow[];
   /** The sealing day, YYYY-MM-DD. A period may not be later than it. */
   sealingDay: string;
-  /** Which fields the judge has touched, and whether they tried to seal. */
+  /** Which fields the writer has touched, and whether they tried to seal. */
   touched: TouchedState;
-  /** Records that the judge changed or left `field` of row `index`. */
+  /** Records that the writer changed or left `field` of row `index`. */
   onTouch: (field: string) => void;
   /** Adds an empty row. Only offered while fewer than the maximum exist. */
   onAdd: () => void;
-  /** The judge typed in one field of row `index`. The text is kept as typed. */
+  /** The writer typed in one field of row `index`. The text is kept as typed. */
   onChange: (index: number, field: SelfReportedField, text: string) => void;
   /** Removes row `index`. */
   onRemove: (index: number) => void;
@@ -58,10 +58,10 @@ const withNumber = (template: string, n: number): string =>
 /**
  * The "Your own numbers" group on the Write step (spec 08 later-tasks, R26.1).
  * Each row has five labelled text fields: name, value, unit, region and period.
- * Every field keeps exactly what the judge typed. A message shows under a field
+ * Every field keeps exactly what the writer typed. A message shows under a field
  * only once that field was touched or a seal was attempted (touched.ts).
  *
- * Every input carries data-user-content, so the row is marked as the judge's
+ * Every input carries data-user-content, so the row is marked as the writer's
  * own text. Nothing here reads or compares the values beyond the rules.
  */
 export function SelfReportedRows({

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Reveal, type RevealProps } from "./Reveal";
 import { REVEAL_COPY } from "./copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
+import { LIVE_COPY } from "@/components/live/copy";
 import { MotionProvider } from "@/components/ceremony/motion";
 import { SkipProvider } from "@/components/ceremony/skip";
 import { LiveRegionProvider } from "@/components/ceremony/LiveRegion";
@@ -14,7 +15,7 @@ import type { RecallRecordV2 } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
- * A letter with no sealed figures and two Author_Questions (spec 10 C8.6). The
+ * A letter with no sealed figures and two Author_Questions. The
  * reveal must not request the Figures_API, must show the Author_Testimony
  * above the letter, and must reach the Close at stage 2 and at stage 3.
  */
@@ -70,7 +71,7 @@ const RECORD: RecallRecordV2 = {
   ],
 };
 
-const CLOSE = { kind: "persona" as const, personaKey: "us-maya", demo2On: false };
+const CLOSE = { kind: "live" as const };
 
 function renderReveal(extra: Partial<RevealProps> = {}): string {
   return renderToStaticMarkup(
@@ -89,7 +90,7 @@ function renderReveal(extra: Partial<RevealProps> = {}): string {
             createElement(Reveal, {
               opened: OPENED,
               record: RECORD,
-              personaName: "Maya",
+              letterId: OPENED.letterId,
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
@@ -121,9 +122,9 @@ describe("Reveal with no sealed figures (spec 10 C8.6)", () => {
     const letter = html.indexOf("data-letter-text");
     expect(testimony).toBeGreaterThanOrEqual(0);
     expect(letter).toBeGreaterThan(testimony);
-    expect(html).toContain(REVEAL_COPY.receiptsQuestionsTitlePersona);
+    expect(html).toContain(REVEAL_COPY.receiptsQuestionsTitle);
     expect(html).toContain("The first answer.");
-    // "I don't remember" is stored as no_answer on a text question (spec 15 R12.2).
+    // "I don't remember" is stored as no_answer on a text question.
     // Static markup escapes the apostrophe.
     expect(html).toContain(REVEAL_COPY.dontRemember.replace(/'/g, "&#x27;"));
     expect(html).toContain(REVEAL_COPY.noSealedAnswer);
@@ -144,19 +145,17 @@ describe("Reveal with no sealed figures (spec 10 C8.6)", () => {
 
   it("reaches the Close at stage 2", () => {
     const html = renderReveal({ stage: 2 });
-    expect(html).toContain(CEREMONY_COPY.closeLineNoFigures);
-    expect(html).not.toContain(CEREMONY_COPY.closeLine);
-    expect(html).toContain("data-close-line");
+    expect(html).toContain(LIVE_COPY.lockNote);
   });
 
   it("reaches the Close at stage 3 too, with no figures panel", () => {
     const html = renderReveal({ stage: 3 });
-    expect(html).toContain(CEREMONY_COPY.closeLineNoFigures);
+    expect(html).toContain(LIVE_COPY.lockNote);
     expect(html).not.toContain("data-figures-panel");
   });
 });
 
-// Spec 11 L5.5: the markup of a reveal with no figures holds none of these, for
+// The markup of a reveal with no figures holds none of these, for
 // each letter kind. The headings are matched by tag, so body copy cannot trip it.
 const FIGURES_MARKERS = [
   REVEAL_COPY.stage3Title,
@@ -171,20 +170,14 @@ const FIGURES_MARKERS = [
 
 const FIGURES_HEADING = /<h[1-6][^>]*>[^<]*(then and now|figures)[^<]*<\/h[1-6]>/i;
 
-type Kind = "persona" | "live" | "real";
+type Kind = "live" | "real";
 
 function kindProps(kind: Kind): Partial<RevealProps> {
-  if (kind === "live") {
-    return { variant: "live", letterKind: "live", close: { kind: "live" } };
-  }
-  if (kind === "real") {
-    return { letterKind: "real", close: { kind: "real" } };
-  }
-  return { letterKind: "persona", close: CLOSE };
+  return { close: { kind } };
 }
 
 describe("Reveal with no figures has no figures markup (spec 11 L5.5)", () => {
-  for (const kind of ["persona", "live", "real"] as const) {
+  for (const kind of ["live", "real"] as const) {
     for (const stage of [2, 3] as const) {
       it(`${kind} letter at stage ${stage}: no then and now heading, receipt, number line or figures heading`, () => {
         const html = renderReveal({ ...kindProps(kind), stage });
@@ -196,9 +189,9 @@ describe("Reveal with no figures has no figures markup (spec 11 L5.5)", () => {
     }
   }
 
-  it("persona letter at stage 2 ends on the no-figures line, the letter and no figures control", () => {
-    const html = renderReveal({ ...kindProps("persona"), stage: 2 });
-    expect(html).toContain(CEREMONY_COPY.closeLineNoFigures);
+  it("live letter at stage 2 ends on the letter and its note", () => {
+    const html = renderReveal({ ...kindProps("live"), stage: 2 });
+    expect(html).toContain(LIVE_COPY.lockNote);
     expect(html).toContain("<article");
   });
 

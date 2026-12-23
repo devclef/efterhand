@@ -1,4 +1,4 @@
-// Feature: 05-reveal-ceremony, Task 8 (Recall_Scale component).
+// Recall_Scale component
 //
 // Properties 7 to 10 from design.md, plus the keyboard steps, the pointer
 // fallback (a try/catch around setPointerCapture) and the zoom step width. The
@@ -201,7 +201,7 @@ describe("Property 9: values beyond the track sit at the ends and look the same"
 
 // Feature: 05-reveal-ceremony, Property 10: The zoom reads nothing but the marker and the pointer
 describe("Property 10: the zoom reads nothing but the marker and the pointer", () => {
-  it("the props are only id, label, unit label, value, the judge's own answer text, no-answer, onEdit, the read-only flags and the display-only rescale note (C8)", () => {
+  it("the props are only id, label, unit label, value, the reader's own answer text, no-answer, onEdit, the read-only flags and the display-only rescale note (C8)", () => {
     expectTypeOf<keyof RecallScaleProps>().toEqualTypeOf<
       | "id"
       | "label"
@@ -380,7 +380,7 @@ describe("markup", () => {
   });
 });
 
-// --- Unit ranges (spec 08 R7) -----------------------------------------------
+// --- Unit ranges -----------------------------------------------
 
 describe("the track uses the sealed unit's range", () => {
   it("USD per gallon draws the linear 0 to 10 track with ticks 0, 2, 4, 6, 8 and 10", () => {

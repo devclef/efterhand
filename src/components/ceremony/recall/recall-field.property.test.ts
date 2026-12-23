@@ -17,12 +17,11 @@ import {
 } from "./recall-field";
 
 // Feature: 16-remember-first, Property 9: The number message waits for a check
-// Validates: Requirements 11.1, 11.2, 11.3, 11.4, 11.5, 11.6
 //
 // The unreadable message shows only after a check (blur or Next attempt) has
 // found the text unreadable, and only while every edit since that check has
 // left the text unreadable. A scale move or a picked reading clears it.
-// Check events never change what the judge's answer resolves to.
+// Check events never change what the reader's answer resolves to.
 
 const NUM_RUNS = 200;
 
@@ -117,8 +116,8 @@ describe("Property 9: the number message waits for a check", () => {
     );
   });
 
-  it("does not show the message while the judge is still typing (4. and 12a, focused)", () => {
-    // 11.1: nothing shows before a check. 11.3: "4." is still being written.
+  it("does not show the message while the reader is still typing (4. and 12a, focused)", () => {
+    // Nothing shows before a check. 11.3: "4." is still being written.
     let s = initialField({ text: "", noAnswer: false });
     s = typeText(s, "4.");
     expect(unreadableShown(s)).toBe(false);
@@ -143,7 +142,7 @@ describe("Property 9: the number message waits for a check", () => {
   });
 
   it("removing every check event leaves the draft text, advance and resolved value unchanged", async () => {
-    // 11.6: check events only change what the message shows.
+    // Check events only change what the message shows.
     await fc.assert(
       fc.property(sequenceArb, (events) => {
         let full = initialField({ text: "", noAnswer: false });

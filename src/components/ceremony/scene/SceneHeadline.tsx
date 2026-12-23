@@ -1,9 +1,7 @@
-// Feature: 07-judge-journey, 09-demo-polish (F7, C1)
 //
-// The Scene headline (design.md "SceneShell, TopBar and the landing page",
-// R3.18, and spec 09 F7). The only h1 on the persona page and on `/demo`. It
-// shows one line of text from the caller: `personaHeading` on a persona page,
-// `demoHeading` on `/demo`. It carries no Tagline and no Eyebrow.
+// The Scene headline.
+// The only h1 on the page that renders it. It
+// shows one line of text from the caller, and carries no Tagline and no Eyebrow.
 //
 // The landing page keeps its Tagline. `splitTagline` still lives here, so the
 // landing hero can keep "letter doesn't." on one line (F2.3).

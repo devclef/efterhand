@@ -9,8 +9,6 @@ import {
   valueAtIn,
 } from "./scale-math";
 
-// Feature: 08-judge-polish, Task 1 (range-taking forms of scale-math).
-//
 // The Fallback_Range forms are in scale-math.test.ts and are unchanged. These
 // tests cover the new range-taking forms. Property 3 covers every range the
 // table and the Fallback_Range give.
@@ -95,7 +93,6 @@ describe("toPlainDecimalIn — examples", () => {
 
 // Property 3: Every scale value is a valid Recall_Record number, and off-range
 // answers sit at the nearer edge.
-// Validates: Requirements 7.6, 7.7
 // Feature: 08-judge-polish, Property 3: Every scale value is a valid Recall_Record number, and off-range answers sit at the nearer edge
 describe("Property 3: scale values are valid record numbers", () => {
   it("toPlainDecimalIn(valueAtIn(x)) matches the record pattern for every range", async () => {

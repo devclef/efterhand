@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // The current Stage, handed down by CeremonyRoot so the scene (the Ghost and
 // the backdrop) can read the pose without new props. The default is `emerging`,

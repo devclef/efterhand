@@ -1,10 +1,9 @@
-// Feature: 03-persona-demo, Task 7 (R14.6, R16.5)
 //
 // Structure/security rules (see .kiro/steering/structure.md and tech.md):
 //
 //   * `src/lib/crypto` is browser-only and must never be reached by server
-//     code. The persona route under `src/app/demo/**` is a server component. It
-//     renders the client `OpeningFlow`, which is where the browser crypto lives
+//     code. The live demo route under `src/app/demo/**` is a server component. It
+//     renders the client `SealPage`, which is where the browser crypto lives
 //     -- and crypto is pulled in there ONLY through a dynamic `import()`, never
 //     a static one. So nothing the SERVER graph reaches (walking static imports
 //     and stopping at the `"use client"` boundary) may import `src/lib/crypto`.
@@ -161,7 +160,7 @@ function isRecallGenerate(base: string): boolean {
   );
 }
 
-describe("import boundary: persona demo server graph must not reach lib/crypto (R14.6)", () => {
+describe("import boundary: demo server graph must not reach lib/crypto (R14.6)", () => {
   // Seed from every file under src/app/demo/**. Walk ONLY static imports, and
   // stop descending at any file that is a "use client" boundary -- its imports
   // are browser code, not server code.

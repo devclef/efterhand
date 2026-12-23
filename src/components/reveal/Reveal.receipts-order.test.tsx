@@ -15,7 +15,7 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { thenAndNow } from "@/lib/figures/then-now";
 
 /**
- * The receipts order at stage 2 and stage 3 (spec 15 R12.2). Each case holds
+ * The receipts order at stage 2 and stage 3. Each case holds
  * one open letter with one figure: Maya's persona letter, and a Live_Letter.
  * At stage 2 the receipts column starts with each author question as written,
  * its testimony beside the sealed answer, then the letter. At stage 3 the
@@ -90,23 +90,8 @@ type Case = {
 };
 
 const CASES: readonly Case[] = [
-  {
-    name: "Maya's persona letter",
-    extra: {
-      personaName: "Maya",
-      variant: "persona",
-      letterKind: "persona",
-      close: { kind: "persona", personaKey: "us-maya", demo2On: false },
-    },
-  },
-  {
-    name: "a Live_Letter with one figure",
-    extra: {
-      personaName: "Live letter",
-      letterKind: "live",
-      variant: "live",
-    },
-  },
+  { name: "a real letter with one figure", extra: { close: { kind: "real" } } },
+  { name: "a Live_Letter with one figure", extra: { close: { kind: "live" } } },
 ];
 
 function renderReveal(extra: Partial<RevealProps>): string {
@@ -127,7 +112,6 @@ function renderReveal(extra: Partial<RevealProps>): string {
               opened: OPENED,
               record: RECORD,
               letterId: LETTER_ID,
-              personaName: "Live letter",
               stage: 2,
               onAdvance: () => {},
               onShowAll: () => {},
@@ -167,7 +151,7 @@ describe.each(CASES)("receipts order for $name (spec 10 C9.3)", ({ extra }) => {
     const receipts = indexOfOrFail(markup, "data-receipts");
     const own = indexOfOrFail(markup, OWN_QUESTION);
     expect(own).toBeGreaterThan(receipts);
-    // The stage 1 Answer_List is not part of the receipts column (spec 15 R12.2).
+    // The stage 1 Answer_List is not part of the receipts column.
     expect(markup).not.toContain("data-answer-list");
   });
 

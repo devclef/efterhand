@@ -89,15 +89,15 @@ export interface WriteFormProps {
   /** Whether the backup key card box is ticked, held by the page (controlled). */
   backupCardTicked: boolean;
   /**
-   * Which fields the judge has changed or left, and whether they tried to seal
+   * Which fields the writer has changed or left, and whether they tried to seal
    * (spec 09, A4.4). A validation message shows only when its field is touched
    * or the seal was attempted. Held by the page. Defaults to nothing touched,
    * so no message shows on first load.
    */
   touched?: TouchedState;
-  /** Records that the judge changed or left `field` (see touched.ts). */
+  /** Records that the writer changed or left `field` (see touched.ts). */
   onTouch?: (field: string) => void;
-  /** Records that the judge pressed the create or confirm button while it could not act. */
+  /** Records that the writer pressed the create or confirm button while it could not act. */
   onAttempt?: () => void;
   /** The visitor typed in the letter. */
   onTextChange: (text: string) => void;
@@ -400,7 +400,7 @@ export function WriteForm({
   function problemText(problem: WriteProblem): string {
     return problems.includes(problem) ? (PROBLEM_COPY[problem] ?? "") : "";
   }
-  /** A field's message shows only once the judge has touched it or tried to seal. */
+  /** A field's message shows only once the writer has touched it or tried to seal. */
   function shownFor(field: string, text: string): string {
     return showsFieldMessage(touched, field) ? text : "";
   }
@@ -482,7 +482,7 @@ export function WriteForm({
   // Section mode: Next checks only this step's own input. A failed check shows
   // The write step's Next checks the letter, the question rows, the nothing-to-
   // testify rule (L1.2) and the self-reported rows, so an invalid one keeps the
-  // judge on the step where its messages show. The figures request never blocks
+  // writer on the step where its messages show. The figures request never blocks
   // here (spec 11, X2.4).
   // The Fold_Button reads the Write_Check (spec 14, W13.2). The desk runs the
   // same check, so the card's seal and the fold always agree.

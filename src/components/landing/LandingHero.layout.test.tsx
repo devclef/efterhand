@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (H2, Brand_Copy describes any letter; hero below 600 px)
+// Brand_Copy describes any letter
 //
 // Pins the hero for phone widths. The stacking rule in landing.module.css
 // keeps the Hero_Sentence above the Landing_Ghost body at 360x640, and the
@@ -41,7 +41,7 @@ function phoneBlock(): string {
 describe("LandingHero copy from BRAND_COPY", () => {
   it("renders the exact hero sentence inside the sentence block", () => {
     const html = renderToStaticMarkup(
-      <LandingHero personaCount={1} demo2On={false} />,
+      <LandingHero demo2On={false} realSealing />,
     );
     const sentence = html.match(
       /<p [^>]*data-block="sentence"[^>]*>([^<]*)<\/p>/,

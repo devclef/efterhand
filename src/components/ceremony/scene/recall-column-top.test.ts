@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (#515 task 2 fit, recall column top)
-//
 // The recall Stage sits in the persona column and is pinned under the Soil strip
 // on narrow widths. Its top rules keep the question, field and Next control in
 // the first viewport. These tests fail if the recall column top rule is removed
@@ -30,7 +28,7 @@ describe("the recall column top rule (#515 fit)", () => {
   });
 
   it("places the compact recall column in the band under the Compact_Top_Bar", () => {
-    // Spec 15 task 15 (R1, PV1): the 56 px band less the Persona_Column's 6rem
+    // The 56 px band less the Persona_Column's 6rem
     // offset. The region carries the Compact_Ghost beside its Step_Indicator row.
     expect(compactBlock()).toMatch(/top:\s*calc\(56px - 6rem\);/);
   });

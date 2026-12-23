@@ -1,4 +1,4 @@
-// Feature: 12 (spec X1 "Full-width dark reveal styles, Fingerprint grid and the
+// ("Full-width dark reveal styles, Fingerprint grid and the
 // contrast test")
 //
 // WCAG 2.2 AA contrast for every text class the live reveal draws with. The
@@ -16,7 +16,7 @@
 // LetterBlock.module.css), so that default matches the markup.
 //
 // Every ratio is computed here and printed. No ratio is written into a comment.
-// The test does not judge a figure or the letter, only the colour pairs.
+// The test does not reader a figure or the letter, only the colour pairs.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -109,7 +109,7 @@ const SURFACE: Record<string, Surface> = {
   button: "paper",
   // "Show everything" is transparent, so its #ffffff ink sits on the desk.
   outlineButton: "desk",
-  // The judge's own answer chip is drawn on the orange Accent (--accent).
+  // The reader's own answer chip is drawn on the orange Accent (--accent).
   marksValue: "accent",
   figureGroup: "desk",
   figuresThenNow: "desk",
@@ -319,12 +319,10 @@ function renderStage(stage: 1 | 2 | 3): string {
   const props: RevealProps = {
     opened,
     record,
-    personaName: "Maya",
     letterId: "contrast-letter",
     stage,
     onAdvance: () => {},
     onShowAll: () => {},
-    variant: "live",
   };
   return renderToStaticMarkup(
     createElement(

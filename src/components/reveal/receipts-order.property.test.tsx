@@ -6,7 +6,6 @@
 // question pairs, the one open letter, the figures, then the seal line and the
 // end card. The letter is never folded into a disclosure.
 //
-// Validates spec 10 requirements 10.1, 10.4, 10.5, 10.8 and 16.4.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -158,8 +157,6 @@ function setNowFigures(picked: readonly Picked[], direction: Direction): void {
 function renderStage3(picked: readonly Picked[], direction: Direction): string {
   setNowFigures(picked, direction);
   const props: Partial<RevealProps> = {
-    variant: "live",
-    letterKind: "live",
     close: { kind: "live" },
   };
   return renderToStaticMarkup(
@@ -178,7 +175,6 @@ function renderStage3(picked: readonly Picked[], direction: Direction): string {
             createElement(Reveal, {
               opened: openedFor(picked),
               record: recordFor(picked),
-              personaName: "Live letter",
               letterId: "letter-receipts-order-property",
               stage: 3,
               onAdvance: () => {},

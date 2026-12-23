@@ -2,7 +2,8 @@
 //
 // The shared body of the not-found and error pages. It sits on the plain Scene
 // shell: the Top_Bar (wordmark and Calm, no Demo chip), the Soil_Fallback strip,
-// one heading, one line of copy, an optional action, and a link to /demo.
+// one heading, one line of copy, an optional action, and links to the home page
+// and /seal.
 //
 // The footer is not rendered here. layout.tsx renders it after every page's
 // content, and the not-found and error pages render inside that layout, so a
@@ -25,11 +26,14 @@ export type BrandedPageProps = {
   body: string;
   /** An optional control below the copy, for example the error page's retry button. */
   action?: ReactNode;
-  /** An optional link under the copy, shown before the demo link (the not-found page's live link). */
+  /** The link shown before the home link. Defaults to /seal; /seal passes its own while it is not served. */
   link?: { href: string; label: string };
 };
 
-export function BrandedPage({ heading, body, action, link }: BrandedPageProps) {
+/** The default link: the sealing flow. */
+const SEAL_LINK = { href: "/seal", label: UI_COPY.branded.sealLink };
+
+export function BrandedPage({ heading, body, action, link = SEAL_LINK }: BrandedPageProps) {
   return (
     <SceneShell variant="plain" demo={false}>
       <SoilStrip />
@@ -37,16 +41,14 @@ export function BrandedPage({ heading, body, action, link }: BrandedPageProps) {
         <h1 className={styles.heading}>{heading}</h1>
         <p className={styles.body}>{body}</p>
         {action === undefined ? null : <div className={styles.action}>{action}</div>}
-        {link === undefined ? null : (
-          <p className={styles.demo}>
-            <Link href={link.href} className={styles.link}>
-              {link.label}
-            </Link>
-          </p>
-        )}
-        <p className={styles.demo}>
-          <Link href="/demo" className={styles.link}>
-            {UI_COPY.branded.demoLink}
+        <p className={styles.next}>
+          <Link href={link.href} className={styles.link}>
+            {link.label}
+          </Link>
+        </p>
+        <p className={styles.next}>
+          <Link href="/" className={styles.link}>
+            {UI_COPY.branded.homeLink}
           </Link>
         </p>
       </div>

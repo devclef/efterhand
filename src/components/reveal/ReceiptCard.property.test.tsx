@@ -2,10 +2,10 @@
 //
 // "Your answer" appears exactly once in every card, for any figure pair, any
 // answer (or none) and every ReceiptCard branch: Comparable, Comparable with a
-// fallback note, and the message branch that replaces the now row (A3). The
-// Number_Line is stubbed here, because its own label is changed by task 17 and
+// fallback note, and the message branch that replaces the now row. The
+// Number_Line is stubbed here, because its own label is changed elsewhere and
 // is not what this property checks. Rendered with renderToStaticMarkup, no DOM
-// library, matching the reveal test style. Validates A7.1, C3.3.
+// library, matching the reveal test style.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -47,7 +47,7 @@ const BASE: Official = {
 
 const THEN_PERIOD = "2024-09";
 const NOW_PERIOD = "2026-09";
-const THEN_LABEL = "historical record, retrieved 30 October 2024";
+const THEN_LABEL = "sealed with the letter, retrieved 30 October 2024";
 const NOW_LABEL = "retrieved 2 November 2026";
 const MESSAGE = "The now figure is not yet published for this series.";
 
@@ -148,7 +148,7 @@ describe("ReceiptCard, Property 4: 'Your answer' appears once in every card", ()
     );
   });
 
-  it("shows the answer once in the row when the judge answered", () => {
+  it("shows the answer once in the row when the reader answered", () => {
     const html = renderToStaticMarkup(
       createElement(
         ReceiptCard,
@@ -159,7 +159,7 @@ describe("ReceiptCard, Property 4: 'Your answer' appears once in every card", ()
     expect(html).toContain("3.90 USD per gallon");
   });
 
-  it("shows 'No answer' in the row when the judge did not answer", () => {
+  it("shows 'No answer' in the row when the reader did not answer", () => {
     const html = renderToStaticMarkup(
       createElement(
         ReceiptCard,
@@ -182,7 +182,7 @@ function thousandthsOf(value: string): number {
   return Number(value.replace(".", ""));
 }
 
-/** The ReceiptCard props built the way FiguresThenNow builds them (P5.1 to P5.4). */
+/** The ReceiptCard props built the way FiguresThenNow builds them. */
 function receiptPropsFor(then: Official, now: Official, markValue?: string): ReceiptCardProps {
   const change = computeChange(then, now);
   if (!change.comparable) {
@@ -193,8 +193,8 @@ function receiptPropsFor(then: Official, now: Official, markValue?: string): Rec
     region: REGION,
     markValue,
     unit: then.unit,
-    then: receiptFigureOf(then, "then", "persona"),
-    now: receiptFigureOf(now, "now", "persona"),
+    then: receiptFigureOf(then, "then"),
+    now: receiptFigureOf(now, "now"),
     change: createElement(ChangeLine, {
       changeText: formatChange(change, REGION),
       then,

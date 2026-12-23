@@ -2,15 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { RETIRED_LETTER_IDS } from "@/lib/personas";
-
 import { LIVE_COPY } from "./copy";
 import type { SealState } from "./seal-machine";
 
 /**
- * The way back to the demo on the Seal_Page (spec 07 task 1). It must render
+ * The way back to the home page on the Seal_Page. It must render
  * above every Sealing_Flow state, so each state is driven through a mocked
- * flow hook and the markup must hold the link to `/demo`.
+ * flow hook and the markup must hold the link to `/`.
  */
 
 let currentState: SealState = { tag: "write" };
@@ -49,7 +47,7 @@ const ALL_STATES: SealState[] = [
   { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
   {
     tag: "sealed",
-    letterId: RETIRED_LETTER_IDS[0],
+    letterId: "TestLetterTestLetter0A",
     sealedAt: "2026-11-05T21:00:00.000Z",
     opensAt: "2026-11-05T21:01:00.000Z",
     offsetMs: 0,
@@ -71,19 +69,19 @@ function render(state: SealState): string {
   );
 }
 
-describe("Seal_Page back to the demo (spec 07 task 1)", () => {
+describe("Seal_Page back to the home page (spec 07 task 1)", () => {
   it.each(ALL_STATES.map((state) => [state.tag, state] as const))(
-    "shows the link to /demo in the %s state",
+    "shows the link to / in the %s state",
     (tag, state) => {
       const html = render(state);
       expect(html).toContain(`data-live-step="${tag}"`);
-      expect(html).toContain('href="/demo"');
-      expect(html).toContain(LIVE_COPY.backToDemo);
+      expect(html).toContain('href="/"');
+      expect(html).toContain(LIVE_COPY.backToHome);
     },
   );
 
   it("renders the link once per state", () => {
     const html = render({ tag: "write" });
-    expect(html.split('href="/demo"').length - 1).toBe(1);
+    expect(html.split('href="/"').length - 1).toBe(1);
   });
 });

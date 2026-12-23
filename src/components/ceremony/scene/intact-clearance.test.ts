@@ -1,6 +1,4 @@
-// Feature: 07-judge-journey (spec 07 task 2 fix, G1 and G2)
-//
-// Spec 10 C1.3 removes the intact Stage. The narrow and wide rules that placed
+// The intact Stage is gone. The narrow and wide rules that placed
 // the intact seal card are gone with it. These tests read scene.module.css and
 // check that no intact rule is left, that the rules for recall, marks and seal
 // (the pinned stages) are kept, and that the step-row reserve stays out of the
@@ -71,7 +69,7 @@ describe("narrow pinned stage rules (scene.module.css)", () => {
   });
 });
 
-// Spec 10 X2.1 and G3: this step adds the step-row reserve below 600 px only.
+// This step adds the step-row reserve below 600 px only.
 describe("the step-row reserve stays out of the narrow pinned block (spec 10 X2)", () => {
   it("keeps the step-row reserve inside the phone block, not the narrow block", () => {
     const reserveAt = css.indexOf("[data-step-indicator]");

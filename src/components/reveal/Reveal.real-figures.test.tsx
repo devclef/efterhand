@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FiguresThenNow } from "./FiguresThenNow";
 import { REVEAL_COPY } from "./copy";
 import type { Opened } from "./opening-machine";
-import { PERSONAS } from "@/lib/personas";
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { figuresStateFrom } from "./figures-stub";
@@ -17,21 +16,21 @@ import { formatPeriod } from "@/lib/figures";
 import type { FigureV1, MetricDefinitionV1, PayloadV1 } from "@/lib/seal-format";
 
 /**
- * Markup tests for stage 3 of the reveal, fed with the committed personas and
- * the real figure file (spec 04-real-figures, task 10; issue #84).
+ * Markup tests for stage 3 of the reveal, fed with test letters and the real
+ * figure file.
  *
- * For each committed persona, the sealed "then" figures are the figures
- * `thenAndNow(metricId, written_as_of, DEMO_FIGURES).then`, the same lookup the
- * sealing script uses. The "now" figures are `thenAndNow(...).now` from the
+ * For each test letter, the sealed "then" figures are the figures
+ * `thenAndNow(metricId, written_as_of, DEMO_FIGURES).then`, the same lookup
+ * sealing uses. The "now" figures are `thenAndNow(...).now` from the
  * same file. Nothing here reads a fixture file, mocks the figure module, or
  * makes a network request. Rendered with `renderToStaticMarkup`, as the other
  * reveal tests are.
  *
- * Checks, per persona:
+ * Checks, per letter:
  *
  * - no "fixture data" label and no fixture note appear, because every figure
  *   is real;
- * - each then figure carries "historical record, retrieved {date}" with the
+ * - each then figure carries "sealed with the letter, retrieved {date}" with the
  *   UTC calendar date of its retrieved_at;
  * - each then and each now figure shows its own label, period, unit and region
  *   inside its own group, so a value on one figure cannot pass because another
@@ -92,6 +91,15 @@ function utcShortDate(retrievedAt: string): string {
   );
 }
 
+/** Test letters: made-up dates and ID, with metrics from the real catalogue. */
+const TEST_LETTERS = [
+  { key: "US fuel", metrics: ["us-gasoline-regular", "us-diesel"] },
+  { key: "EU fuel", metrics: ["eu-petrol-euro95", "eu-diesel"] },
+  { key: "words only", metrics: [] },
+] as const;
+const WRITTEN_AS_OF = "2024-10-20";
+const OPENS_AT = "2026-10-20T00:00:00.000Z";
+
 type ExpectedGroup = {
   kind: "then" | "now";
   label: string;
@@ -101,24 +109,24 @@ type ExpectedGroup = {
 };
 
 function openedFor(
-  persona: (typeof PERSONAS)[number],
+  letter: (typeof TEST_LETTERS)[number],
 ): {
   opened: Opened;
   expected: ExpectedGroup[];
 } {
-  const metrics = persona.metrics.map((m) => metricFor(m.metric_id));
+  const metrics = letter.metrics.map(metricFor);
   const thenFigures: Readonly<FigureV1>[] = [];
   const expected: ExpectedGroup[] = [];
 
-  for (const m of persona.metrics) {
+  for (const metricId of letter.metrics) {
     const { then, now } = thenAndNow(
-      m.metric_id,
-      persona.written_as_of,
+      metricId,
+      WRITTEN_AS_OF,
       DEMO_FIGURES,
     );
     if (!then.found) {
       throw new Error(
-        `test setup: no then figure for ${persona.key} ${m.metric_id}`,
+        `test setup: no then figure for ${letter.key} ${metricId}`,
       );
     }
     thenFigures.push(then.figure);
@@ -126,7 +134,7 @@ function openedFor(
     // Then group: the label carries the UTC calendar date of retrieved_at.
     expected.push({
       kind: "then",
-      label: `historical record, retrieved ${utcShortDate(then.figure.retrieved_at)}`,
+      label: `sealed with the letter, retrieved ${utcShortDate(then.figure.retrieved_at)}`,
       period: formatPeriod(then.figure.period, then.figure.region),
       unit: shownUnit(then.figure),
       region: then.figure.region,
@@ -146,18 +154,18 @@ function openedFor(
 
   const payload = {
     format_version: 1,
-    letter_text: "Persona letter.",
-    written_as_of: persona.written_as_of,
+    letter_text: "Test letter.",
+    written_as_of: WRITTEN_AS_OF,
     metrics,
     figures: thenFigures,
     recall_questions: [],
   } satisfies PayloadV1;
 
   const opened: Opened = {
-    letterId: persona.letter_id,
+    letterId: "TestLetterTestLetter0A",
     header: {
-      sealedAt: `${persona.written_as_of}T00:00:00.000Z`,
-      opensAt: persona.opens_at,
+      sealedAt: `${WRITTEN_AS_OF}T00:00:00.000Z`,
+      opensAt: OPENS_AT,
     },
     openingKey: {} as unknown as CryptoKey,
     envelopeHash:
@@ -177,14 +185,10 @@ function figureGroups(markup: string): string[] {
   return parts.slice(0, -1).map((part) => `${part}</details>`);
 }
 
-describe("FiguresThenNow with the committed personas and real figures", () => {
-  it("has at least one persona to check", () => {
-    expect(PERSONAS.length).toBeGreaterThan(0);
-  });
-
-  for (const persona of PERSONAS) {
-    describe(`persona ${persona.key}`, () => {
-      const { opened, expected } = openedFor(persona);
+describe("FiguresThenNow with catalogue metrics and real figures", () => {
+  for (const letter of TEST_LETTERS) {
+    describe(`the ${letter.key} letter`, () => {
+      const { opened, expected } = openedFor(letter);
       const markup = renderToStaticMarkup(
         createElement(FiguresThenNow, { opened, figures: REAL_FIGURES }),
       );
@@ -198,7 +202,7 @@ describe("FiguresThenNow with the committed personas and real figures", () => {
         expect(markup).not.toContain(htmlText(REVEAL_COPY.fixtureNote));
       });
 
-      // Spec 07 R14.3: one Figure_Entry per metric, holding its then and now
+      // One Figure_Entry per metric, holding its then and now
       // figures, so the groups count the then figures only.
       it("renders one Figure_Entry per metric", () => {
         const thenCount = expected.filter((want) => want.kind === "then").length;

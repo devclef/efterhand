@@ -36,7 +36,7 @@ const OLD_PERSONA_DATES = [
 
 // Old_Letter_Id: read from retired_letter_ids in content/personas/personas.json.
 // The ids are not written out here, so this file stays clear of the
-// retired-ids scan in src/components/retired-ids-scan.test.ts.
+// retired-ids scan in src/lib/retired-ids-scan.test.ts.
 const OLD_LETTER_IDS: readonly string[] = RETIRED_LETTER_IDS;
 
 // Prices quoted in the pre-reseal letters of Maya and Tomás (spec 18, Current state).

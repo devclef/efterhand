@@ -1,6 +1,5 @@
 "use client";
 
-// Feature: 05-reveal-ceremony, 07-judge-journey
 //
 // SealBreak: the Seal_Break view (design.md "Seal_Break", R6, Property 5,
 // Property 14, Property 19, Property 20, Property 21). The wax seal is the
@@ -102,15 +101,8 @@ const RING_PATHS: readonly string[] = Array.from({ length: HOLD_PROGRESS_SEGMENT
 );
 
 export type SealBreakProps = {
-  /** The persona key that seeds the WaxSeal's decorative pattern (R8.4). */
+  /** The letter id that seeds the WaxSeal's decorative pattern. */
   patternKey: string;
-  /**
-   * Whether the reader's own answers are recorded for this letter. True shows
-   * `testimonyRecorded` above the hint. False, for the text persona (Priya),
-   * shows `recollectionsRead`, because no answer of the reader's is recorded.
-   * Each letter kind gets exactly one of the two lines.
-   */
-  recorded: boolean;
   /** The seal's Fingerprint hash: the relief is drawn from it. Absent keeps the Blank_Signet (U5.1). */
   envelopeHash?: string;
   /** The seal controller from `useSealBreak`, owned by OpeningFlow. */
@@ -243,7 +235,6 @@ function flakeStyle(index: number): CSSProperties {
  */
 export function SealBreak({
   patternKey,
-  recorded,
   envelopeHash,
   seal,
   calm: calmProp,
@@ -356,14 +347,10 @@ export function SealBreak({
   );
 
   // The break line sits above the hint, as drawn on `break` (spec 15 R12.1).
-  // One line per letter kind: the recorded line when the reader's answers are
-  // kept, the recollectionsRead line for the text persona.
   const hint = (
     <>
       <p className={styles.hint} data-break-line="">
-        {recorded
-          ? CEREMONY_COPY.testimonyRecorded
-          : CEREMONY_COPY.recollectionsRead}
+        {CEREMONY_COPY.testimonyRecorded}
       </p>
       <p className={styles.hint}>{CEREMONY_COPY.sealHint}</p>
     </>

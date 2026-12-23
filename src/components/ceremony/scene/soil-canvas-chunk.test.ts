@@ -1,7 +1,4 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
-// The Soil_Canvas chunk stays out of every route's first-load JavaScript
-// (R6.12, R19.5). Next puts a statically imported module into the page chunk,
+// The Soil_Canvas chunk stays out of every route's first-load JavaScript. Next puts a statically imported module into the page chunk,
 // and a dynamically imported one into its own lazily fetched chunk. So the
 // check is that soil-canvas is reached only by dynamic import() from one place,
 // and that no static import of it exists anywhere under src. The real build

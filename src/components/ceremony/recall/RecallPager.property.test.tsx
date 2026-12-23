@@ -1,5 +1,5 @@
-// Feature: 07-judge-journey, task 3: the Recall_Pager properties (design.md
-// Correctness Properties 3, 6 (recall), 14 and 23; spec R11).
+// The Recall_Pager properties (design.md
+// Correctness Properties 3, 6 (recall), 14 and 23).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,7 +15,6 @@ import {
 } from "./recall-pager";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { DEMO_COPY } from "@/components/demo/copy";
-import { formatCalendarDate } from "@/components/ui/letter-date";
 import {
   reduce,
   type FlowState,
@@ -49,15 +48,14 @@ function payloadOf(n: number): Pick<PayloadV1, "metrics" | "recall_questions"> {
   } as Pick<PayloadV1, "metrics" | "recall_questions">;
 }
 
-/** Render the pager at `index` for a persona (`writtenAsOf`) or a Live_Letter. */
-function renderAt(n: number, index: number, writtenAsOf?: string): string {
+/** Render the pager at `index`. */
+function renderAt(n: number, index: number): string {
   return renderToStaticMarkup(
     createElement(RecallPager, {
       payload: payloadOf(n),
       drafts: {},
       invalid: [],
       submitting: false,
-      writtenAsOf,
       onEdit: () => {},
       onToggleNoAnswer: () => {},
       onSubmit: () => {},
@@ -214,27 +212,19 @@ describe("Property 14: the Recall_Pager shows one question with the right contro
         fc.integer({ min: 1, max: 20 }).chain((n) =>
           fc.tuple(fc.constant(n), fc.integer({ min: 0, max: n - 1 })),
         ),
-        fc.boolean(),
-        ([n, index], persona) => {
-          const writtenAsOf = persona ? "2024-11-05" : undefined;
-          const html = renderAt(n, index, writtenAsOf);
+        ([n, index]) => {
+          const html = renderAt(n, index);
 
           // Exactly one question: the one at the index, in payload order.
           for (let i = 0; i < n; i += 1) {
             expect(html.includes(`QUESTION-${i}-TEXT`)).toBe(i === index);
           }
 
-          // Counter: "Question {n} of {total}", with "as of" only on a persona.
+          // Counter: "Question {n} of {total}".
           expect(html).toContain(
             `Question ${index + 1} of ${n}`,
           );
-          if (persona) {
-            expect(html).toContain(
-              `<span class="${expectClassContaining(html, "nowrap")}">as of ${formatCalendarDate(writtenAsOf!)}</span>`,
-            );
-          } else {
-            expect(html).not.toContain("as of");
-          }
+          expect(html).not.toContain("as of");
 
           // Controls: Next unless last, Previous unless first, submit on the last only.
           const hasNext = html.includes(`>${REVEAL_COPY.nextQuestion}</button>`);
@@ -277,21 +267,12 @@ describe("Property 14: the Recall_Pager shows one question with the right contro
   });
 });
 
-/** The class name of the element whose class contains `fragment`, from the CSS module. */
-function expectClassContaining(html: string, fragment: string): string {
-  const match = html.match(new RegExp(`class="([^"]*${fragment}[^"]*)"`));
-  if (match === null) throw new Error(`no class containing ${fragment}`);
-  return match[1];
-}
-
 // --- Property 23 ------------------------------------------------------------
 
 const NEW_STRINGS = [
   REVEAL_COPY.questionCounter,
-  REVEAL_COPY.questionCounterAsOf,
   REVEAL_COPY.nextQuestion,
   REVEAL_COPY.previousQuestion,
-  DEMO_COPY.openLetterFor,
 ];
 
 const SCORING_ALWAYS = /\b(accuracy|score|off by)\b/i;
@@ -300,10 +281,8 @@ const SCORING_SCENE = /\b(close|right|wrong)\b/i;
 describe("Property 23: the new strings are exact and clear of scoring words (example test)", () => {
   it("holds the exact text the design names", () => {
     expect(REVEAL_COPY.questionCounter).toBe("Question {n} of {total}");
-    expect(REVEAL_COPY.questionCounterAsOf).toBe("as of {date}");
     expect(REVEAL_COPY.nextQuestion).toBe("Next question");
     expect(REVEAL_COPY.previousQuestion).toBe("Previous question");
-    expect(DEMO_COPY.openLetterFor).toBe("Open {name}'s letter");
   });
 
   it("has no exclamation mark, no sentence over 25 words, and no scoring words", () => {

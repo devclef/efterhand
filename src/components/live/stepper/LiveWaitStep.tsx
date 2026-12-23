@@ -155,9 +155,9 @@ export function LiveWaitStep({
     // wrapper holds at most the held Ghost, so a frame would be an empty box.
     <div className={waiting ? styles.deskPanel : styles.deskSlot} data-live-wait>
       {/* The Ghost on the Testify step (spec 13, F4.1). It stands in the first
-          viewport above the flow, as the persona Testify step draws it. Its box
-          has a fixed height, so the question, the answer control and the verdict
-          line below it are never covered (F4.3). Calm_Mode and reduced motion
+          viewport above the flow. Its box has a fixed height, so the question,
+          the answer control and the verdict line below it are never covered
+          by it. Calm_Mode and reduced motion
           show the risen pose with no rise (F4.4). */}
       {step === "testify" ? (
         <div style={TESTIFY_GHOST_BOX} data-live-testify-ghost="">
@@ -190,9 +190,7 @@ export function LiveWaitStep({
       {flowTarget !== null ? (
         createPortal(
           <OpeningFlow
-            mode="live"
             letterId={state.letterId}
-            personaName={LIVE_COPY.regionLabel}
             port={port}
             embedded={{
               onPhase: (tag) => {

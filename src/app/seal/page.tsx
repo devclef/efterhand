@@ -9,9 +9,10 @@ import { pageMetadata } from "@/lib/page-metadata";
 export const metadata = pageMetadata(UI_COPY.pageMeta.seal, "/seal");
 
 /**
- * The Real_Seal_Page at `/seal` (spec 08, task 22, R25.5). A server component.
+ * The Real_Seal_Page at `/seal`. A server component.
  * While REAL_SEALING is not exactly "on" it renders the branded not-found
- * screen (spec 15, task 7.2) in place of the sealing flow. The sealing flow
+ * screen in place of the sealing flow, with the live demo
+ * link in place of the default link back to this same page. The sealing flow
  * code below stays intact for when real sealing is switched on. Otherwise it
  * renders the Seal_Page in `real` mode. It reads
  * RP_ID and APP_ORIGIN at request time. When RP_ID is empty it shows the
@@ -30,7 +31,7 @@ export default function RealSealPage() {
       <BrandedPage
         heading={UI_COPY.notFound.heading}
         body={UI_COPY.notFound.body}
-        link={{ href: "/demo/live", label: UI_COPY.notFound.sealLink }}
+        link={{ href: "/demo/live", label: UI_COPY.notFound.liveLink }}
       />
     );
   }

@@ -11,7 +11,7 @@ const pageShellClass = pageShell.shell;
 const sceneClass = sceneStyles.scene;
 
 /**
- * Markup tests for `/demo/live` (spec 06, R12.8). The page reads RP_ID and
+ * Markup tests for `/demo/live`. The page reads RP_ID and
  * APP_ORIGIN from the environment at request time, so each test sets them with
  * vi.stubEnv and then calls the page function.
  */
@@ -27,16 +27,16 @@ async function renderLivePage(): Promise<string> {
 }
 
 describe("/demo/live page", () => {
-  it("shows the unavailable state with a link to /demo when RP_ID is empty (R12.8)", async () => {
+  it("shows the unavailable state with a link to the home page when RP_ID is empty (R12.8)", async () => {
     vi.stubEnv("RP_ID", "");
     vi.stubEnv("APP_ORIGIN", "");
     const html = await renderLivePage();
     expect(html).toContain(LIVE_COPY.unavailable);
-    expect(html).toContain('href="/demo"');
+    expect(html).toContain(`href="/">${LIVE_COPY.backToHome}<`);
     expect(html).not.toContain("data-rp-id");
-    // The Top_Bar holds Calm and no Skip while no sequence runs (spec 15 R5.1).
+    // The Top_Bar holds Calm and no Skip while no sequence runs.
     // No seal control renders. The sound slot is reserved and hidden until the
-    // Opening_Flow mounts (spec 16 sound placement), so a hidden slot is not counted.
+    // Opening_Flow mounts, so a hidden slot is not counted.
     expect(html.match(/<button(?![^>]*disabled)(?![^>]*visibility:hidden)/g)?.length ?? 0).toBe(1);
   });
 

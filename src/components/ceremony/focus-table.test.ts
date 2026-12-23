@@ -1,6 +1,4 @@
-// Feature: 10-own-questions (C1.12)
-//
-// The focus table in stages.ts: every row of spec 10 design.md "Focus:
+// The focus table in stages.ts: every row of the design's "Focus:
 // Load_Entry and Gesture_Entry", and `letterShape` for the shape it reads.
 
 import { describe, expect, it } from "vitest";
@@ -102,7 +100,7 @@ describe("letterShape", () => {
   it("is false for both values before recall", () => {
     const before: FlowState[] = [
       { tag: "loading" },
-      { tag: "verifying" },
+      { tag: "openable", envelope: {}, envelopeHash: "h" },
       { tag: "not_placed" },
     ];
     for (const state of before) {

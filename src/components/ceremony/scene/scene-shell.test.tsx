@@ -1,8 +1,5 @@
-// Feature: 07-judge-journey
-//
 // Markup test for the Scene shell (design.md "SceneShell, TopBar and the
-// landing page", "SceneBackdrop and the Soil", "Providers and the Top_Bar";
-// R2.6, R6.9, R8.1 to R8.6, R19.5, R24.1). Rendered with `renderToStaticMarkup`
+// landing page", "SceneBackdrop and the Soil", "Providers and the Top_Bar"). Rendered with `renderToStaticMarkup`
 // in the node environment, the same way the other ceremony markup tests run.
 //
 // The motion mode and the Skip registration are controlled through mocks of
@@ -47,24 +44,7 @@ import {
 import { SceneShell, type SceneShellProps } from "./SceneShell";
 import { SoilStrip } from "./SoilStrip";
 import { COMPACT_TOP_BAR_PX, TOUCH_TARGET_MIN_PX } from "../constants";
-import { PHONE_QUERY, TopBar, personaNoticeText, topBarShowsNotice } from "./TopBar";
-import type { Stage } from "../stages";
-
-/** Every Stage, in the order the reveal reaches them. */
-const ALL_STAGES: Stage[] = [
-  "emerging",
-  "sealed",
-  "envelope",
-  "recall",
-  "marks",
-  "seal",
-  "letter",
-  "figures",
-  "close",
-  "error",
-];
-
-/** The Stages after `recall`, where the Compact_Top_Bar shows the note. */
+import { PHONE_QUERY, TopBar } from "./TopBar";
 
 function render(element: React.ReactElement, mode: "full" | "calm" = "full", active = false): string {
   currentMode = mode;
@@ -78,14 +58,6 @@ const child = createElement("p", null, "CHILD_CONTENT");
 function shellElement(props: SceneShellProps): React.ReactElement {
   return createElement(SceneShell, props);
 }
-
-describe("the persona notice (R8.4)", () => {
-  it("fills the persona's name into the notice copy", () => {
-    expect(personaNoticeText("Maya")).toBe(
-      "Maya is fictional. This letter was prepared later as a demo.",
-    );
-  });
-});
 
 describe("SceneShell root attributes (R2.6)", () => {
   it("puts data-ceremony and data-ceremony-motion on the landing root only", () => {
@@ -137,47 +109,16 @@ describe("TopBar (R8.1 to R8.6)", () => {
     expect(html).toContain(SCENE_COPY.demoChip);
   });
 
-  it("shows the persona notice for every Stage and width (B1.4)", () => {
-    expect(topBarShowsNotice("Maya")).toBe(true);
-    expect(topBarShowsNotice(undefined)).toBe(false);
-    for (const stage of ALL_STAGES) {
-      const html = render(createElement(TopBar, { personaName: "Maya", stage }));
-      expect(html, `${stage} markup`).toContain(personaNoticeText("Maya"));
-      expect(html.split(personaNoticeText("Maya")).length - 1, `${stage} count`).toBe(1);
-    }
-  });
-
-  it("renders the notice at 600 px and wider when given a persona name", () => {
-    expect(topBarShowsNotice("Maya")).toBe(true);
-    expect(topBarShowsNotice(undefined)).toBe(false);
-    const html = render(createElement(TopBar, { personaName: "Maya" }));
-    expect(html).toContain(personaNoticeText("Maya"));
-  });
-
-  it("shows the note in every Stage, recall included, since the Top_Bar owns it (B1.4)", () => {
-    for (const stage of ALL_STAGES) {
-      const html = render(createElement(TopBar, { personaName: "Maya", stage }));
-      expect(html, `${stage} markup`).toContain(personaNoticeText("Maya"));
-    }
-  });
-
-  it("shows the persona notice when given a persona name, and no notice otherwise", () => {
-    const withNotice = render(createElement(TopBar, { personaName: "Maya" }));
-    expect(withNotice).toContain(personaNoticeText("Maya"));
-    const without = render(createElement(TopBar));
-    expect(without).not.toContain("is fictional");
-  });
-
   it("shows Calm and no Skip control while no sequence is registered", () => {
-    // Spec 15 R5.1: Skip is shown only while a sequence runs, never disabled.
-    const html = render(createElement(TopBar, { personaName: "Maya" }));
+    // Skip is shown only while a sequence runs, never disabled.
+    const html = render(createElement(TopBar));
     expect(html).toContain(CEREMONY_COPY.calmOn);
     expect(html).not.toContain('data-topbar-slot="skip"');
     expect(html).not.toMatch(/disabled/);
   });
 
   it("shows Skip before Calm while a sequence is registered (spec 15 R5.1 reserved first slot)", () => {
-    const html = render(createElement(TopBar, { personaName: "Maya" }), "full", true);
+    const html = render(createElement(TopBar), "full", true);
     expect(html).toContain(`>${CEREMONY_COPY.skip}<`);
     expect(html.indexOf(CEREMONY_COPY.skip)).toBeLessThan(html.indexOf(CEREMONY_COPY.calmOn));
     expect(html.match(/data-topbar-last="true"/g)?.length).toBe(1);
@@ -187,11 +128,6 @@ describe("TopBar (R8.1 to R8.6)", () => {
     const html = render(createElement(TopBar));
     expect(html).toMatch(/data-topbar-slot="calm"[^>]*data-topbar-last="true"/);
     expect(html).not.toContain('data-topbar-slot="skip"');
-  });
-
-  it("renders the notice before Calm and Skip, in document order (R8.3)", () => {
-    const html = render(createElement(TopBar, { personaName: "Maya" }), "full", true);
-    expect(html.indexOf("is fictional")).toBeLessThan(html.indexOf(CEREMONY_COPY.calmOn));
   });
 
   it("gives the Calm label the mode it will switch to", () => {
@@ -267,7 +203,7 @@ describe("SceneHeadline (R3.18, F7)", () => {
 });
 
 describe("Scene headings and check hooks (F7, C1, P2)", () => {
-  it("the persona page headline is personaHeading with the persona name, and no Tagline", () => {
+  it("the variant that draws the held Envelope adds no headline of its own", () => {
     const html = render(
       createElement(
         SceneShell,
@@ -275,11 +211,7 @@ describe("Scene headings and check hooks (F7, C1, P2)", () => {
         createElement("p", null, "body"),
       ),
     );
-    const heading = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
-    expect(heading?.[1]).toBe("Maya&#x27;s letter");
-    expect(SCENE_COPY.personaHeading.replace("{name}", "Maya")).toBe("Maya's letter");
-    expect(html).not.toContain("Memory rewrites itself.");
-    expect(html.match(/<h1/g)?.length).toBe(1);
+    expect(html).not.toContain("<h1");
   });
 
   it("names the Stage content wrapper data-stage-content in the persona copy source", () => {
@@ -313,7 +245,7 @@ describe("Scene headings and check hooks (F7, C1, P2)", () => {
   });
 });
 
-// --- Top_Bar narrow layout and single Calm (spec 07 task 2) ----------------
+// --- Top_Bar narrow layout and single Calm ----------------
 //
 // Below 600 px the Top_Bar is at most 56 px tall (COMPACT_TOP_BAR_PX), and the
 // browser check measures that height. These tests pin the CSS rules that the
@@ -385,7 +317,7 @@ describe("Compact_Top_Bar below 600 px (spec 09 P5)", () => {
   });
 
   it("names each icon control with its copy string, as aria-label and title", () => {
-    const html = render(createElement(TopBar, { personaName: "Maya" }), "full", true);
+    const html = render(createElement(TopBar), "full", true);
     expect(html).toContain(`aria-label="${CEREMONY_COPY.calmOn}"`);
     expect(html).toContain(`title="${CEREMONY_COPY.calmOn}"`);
     expect(html).toContain(`aria-label="${CEREMONY_COPY.skip}"`);

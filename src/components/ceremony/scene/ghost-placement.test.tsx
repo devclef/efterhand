@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4)
-//
 // Property 10 extended to recall and marks (design.md Property 10). The Ghost's
 // horizontal placement, its classes and every horizontal style value are the
 // same in intact, recall, marks and seal, in both layouts. Only the pose (the
@@ -60,7 +58,7 @@ function ghostAt(stage: Stage): string {
 }
 
 /** The markup with only the pose attribute removed, so placement is compared alone. */
-// The pose, the compact flag and the size (spec 09 P4.2) select CSS rules; the placement is the same.
+// The pose, the compact flag and the size select CSS rules; the placement is the same.
 const withoutPose = (html: string) =>
   html.replace(/ data-pose="(?:risen|handed)"/g, "").replace(/ data-compact="(?:true|false)"/g, "").replace(/ data-size="(?:full|compact)"/g, "");
 

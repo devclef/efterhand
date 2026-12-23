@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { firstPoliticalTerm } from "@/lib/personas/banned-terms";
-
 import { LIVE_COPY } from "./copy";
 import { DESK_COPY } from "./desk/copy";
 import { DEFAULT_QUESTION, OCCASIONS, SHARED_SUGGESTIONS } from "./occasions";
+import { firstPoliticalTerm } from "./political-terms.test";
 
 /**
  * Plain string checks on LIVE_COPY, following the rules in
@@ -92,7 +91,7 @@ describe("LIVE_COPY", () => {
 });
 
 /**
- * Claim checks for the wording corrected in the copy audit (issue #200). Each
+ * Claim checks for the wording corrected in the copy audit. Each
  * check pins a claim the code makes true, so the old, untrue wording cannot
  * come back unnoticed.
  */
@@ -126,7 +125,7 @@ describe("LIVE_COPY claims with code behind them", () => {
 });
 
 /**
- * Occasion strings (spec 11, L2.1, L2.8). The exact copy, then every Occasion
+ * Occasion strings. The exact copy, then every Occasion
  * string through the neutrality checks: no digit, no "!", no party, policy or
  * election term, and none of the time words the question rules forbid.
  */
@@ -232,7 +231,7 @@ describe("LIVE_COPY has no Question_Starter or Prompt_Starter text", () => {
   });
 });
 
-// Spec 11, L1.2 and L1.4: the block message and the disclosure copy, exactly.
+// The block message and the disclosure copy, exactly.
 describe("LIVE_COPY for the receipts and the block message (spec 11)", () => {
   it("has the exact nothing-to-testify block message", () => {
     expect(LIVE_COPY.nothingToTestify).toBe(

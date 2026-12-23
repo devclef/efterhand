@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { CATALOGUE } from "@/lib/figures/catalogue";
 
 import { LIVE_COPY, REAL_COPY } from "./copy";
@@ -53,7 +55,7 @@ export interface SealFailureProps {
    */
   onFallbackStart?: () => void;
   /**
-   * Real mode (the `/seal` letter). The /demo link and the demo-only
+   * Real mode (the `/seal` letter). The home page link and the demo-only
    * passkey wording are left out, and the copy comes from REAL_COPY.
    */
   real?: boolean;
@@ -120,9 +122,9 @@ export function SealFailure({
         </div>
         {real ? null : (
           <p>
-            <a className={styles.backLink} href="/demo">
-              {LIVE_COPY.backToDemo}
-            </a>
+            <Link className={styles.backLink} href="/">
+              {LIVE_COPY.backToHome}
+            </Link>
           </p>
         )}
       </div>

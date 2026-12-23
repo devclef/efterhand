@@ -1,5 +1,3 @@
-// Feature: 08-judge-polish
-//
 // The Apple touch icon route: its size export and its rendered PNG.
 
 import { describe, expect, it } from "vitest";

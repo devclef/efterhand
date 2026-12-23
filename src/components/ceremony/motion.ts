@@ -8,7 +8,7 @@
 //
 // Mode:
 //  - `calm` when `matchMedia("(prefers-reduced-motion: reduce)")` matches, or
-//    the judge presses the Calm control. Calm settings live in React state
+//    the reader presses the Calm control. Calm settings live in React state
 //    only (R1.5): no storage, no network.
 //  - `light` for a low-power device: `navigator.hardwareConcurrency` below
 //    `LOW_POWER_CORES`, `navigator.connection.saveData`, or a one-second frame
@@ -51,7 +51,7 @@ export type MotionContextValue = {
   /** The resolved motion mode for this render. */
   mode: MotionMode;
   /**
-   * Turn the judge's Calm control on or off. `true` forces `calm`; `false`
+   * Turn the reader's Calm control on or off. `true` forces `calm`; `false`
    * returns to the device-resolved mode. State only, no persistence (R1.5).
    */
   setCalm: (on: boolean) => void;
@@ -66,7 +66,7 @@ export type MotionContextValue = {
 
 /**
  * The pure mode resolution, the single source of truth for `useMotion().mode`.
- * Calm (reduced motion OR the judge's Calm control) wins over everything, then
+ * Calm (reduced motion OR the reader's Calm control) wins over everything, then
  * a low-power device is `light`, else `full`. Takes resolved booleans only, so
  * it reads no global and touches no storage — exhaustively unit-testable.
  */
@@ -292,7 +292,7 @@ export function useMotion(): MotionContextValue {
 }
 
 /**
- * Whether Calm (reduced motion or the judge's Calm control) is in force. Unlike
+ * Whether Calm (reduced motion or the reader's Calm control) is in force. Unlike
  * `useMotion`, it does not throw outside a `MotionProvider`: a component that
  * can render alone, such as the Recall_Pager under test, reads it as not calm.
  */

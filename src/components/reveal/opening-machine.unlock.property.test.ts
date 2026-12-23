@@ -1,16 +1,14 @@
 // Feature: 06-lock-and-unlock, Property 17: The Opening_Flow additions keep the gates
 //
 // For any sequence of Opening_Flow events (old and new), `reveal` is reached
-// only from `submitting` by `POST_OK`; `verified` only from `verifying` or
-// `unlocking` by `OPENED`; `awaiting_key`, `unlocking` and every error state
+// only from `submitting` by `POST_OK`; `recall` only from `unlocking`
+// by `OPENED`; `awaiting_key`, `unlocking` and every error state
 // hold no opened letter; `KEY_REJECTED` from `unlocking` always returns to
 // `awaiting_key`; and the new events change nothing outside their own
 // transitions.
 //
 // The old-transition half of the property is pinned by the unchanged
 // opening-machine.test.ts and opening-machine.property.test.ts suites.
-//
-// Validates R17.3, R17.8, R17.14.
 
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
@@ -100,7 +98,6 @@ const eventArb: fc.Arbitrary<FlowEvent> = fc.oneof(
     type: "SECRET_FORBIDDEN",
     opensAt: "2030-01-01T00:00:00.000Z",
   }),
-  fc.constant<FlowEvent>({ type: "SECRET_OK" }),
   fc.constant<FlowEvent>({ type: "OPENED", opened: OPENED_STUB }),
   fc.constant<FlowEvent>({ type: "VERIFICATION_FAILED" }),
   ...OPEN_FAILED_KINDS.map((kind) =>
@@ -148,7 +145,6 @@ const startStateArb: fc.Arbitrary<FlowState> = fc.oneof(
     envelopeHash: "h",
     unlock: UNLOCK_INFO,
   }),
-  fc.constant<FlowState>({ tag: "verifying" }),
   fc.constant<FlowState>({
     tag: "recall",
     opened: OPENED_STUB,
@@ -206,12 +202,12 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
     );
   });
 
-  it("recall is reached only from verifying or unlocking by OPENED (spec 10 C1.2)", async () => {
+  it("recall is reached only from unlocking by OPENED (spec 10 C1.2)", async () => {
     await fc.assert(
       fc.property(startStateArb, sequenceArb, (start, events) => {
         for (const { prev, event, next } of walk(start, events)) {
           if (next.tag === "recall" && prev.tag !== "recall") {
-            expect(["verifying", "unlocking"]).toContain(prev.tag);
+            expect(prev.tag).toBe("unlocking");
             expect(event.type).toBe("OPENED");
           }
         }
@@ -352,7 +348,6 @@ describe("Property 17: the Opening_Flow additions keep the gates (R17.3, R17.8, 
         ]),
       ),
       invalid: [],
-      samples: {},
     });
     expect(reduce(unlocking, { type: "VERIFICATION_FAILED" })).toEqual({
       tag: "verification_failed",

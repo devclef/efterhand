@@ -2,8 +2,8 @@
 // (spec 18, design "Property 9", Requirements 1.5, 1.7, 1.9 and 10.1).
 //
 // For any Persona_List whose written_as_of and opens_at differ from the
-// committed ones, the four persona strings the screens render
-// (letterDisclosure, writtenAsOfPrefix, memoryLine, envelopeOpens) carry the
+// committed ones, the two persona strings the screens render
+// (memoryLine, envelopeOpens) carry the
 // UTC calendar forms of the new dates and none of the committed forms. The
 // check runs at every viewer offset from UTC-12:00 to UTC+14:00 in 15-minute
 // steps. The screens take no offset: they read UTC calendar parts (Requirement
@@ -18,10 +18,8 @@ import * as fc from "fast-check";
 
 import rawPersonaList from "../../../content/personas/personas.json";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { DEMO_COPY } from "@/components/demo/copy";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import {
-  formatCalendarDate,
   formatCalendarMonth,
   formatLetterDate,
 } from "@/components/ui/letter-date";
@@ -67,16 +65,9 @@ interface DatedPersona {
   opens_at: string;
 }
 
-// The four strings a persona screen renders, from the copy templates.
+// The two strings a persona screen renders, from the copy templates.
 function expectedStrings(p: DatedPersona): Record<string, string> {
   return {
-    letterDisclosure: REVEAL_COPY.letterDisclosure
-      .replace("{name}", p.display_name)
-      .replace("{writtenAsOf}", dayForm(p.written_as_of)),
-    writtenAsOfPrefix: DEMO_COPY.writtenAsOfPrefix.replace(
-      "{date}",
-      dayForm(p.written_as_of),
-    ),
     memoryLine: REVEAL_COPY.memoryLine.replace(
       "{month}",
       monthForm(p.written_as_of),
@@ -88,16 +79,9 @@ function expectedStrings(p: DatedPersona): Record<string, string> {
   };
 }
 
-// The same four strings, as the product renders them.
+// The same two strings, as the product renders them.
 function renderedStrings(p: DatedPersona): Record<string, string> {
   return {
-    letterDisclosure: REVEAL_COPY.letterDisclosure
-      .replace("{name}", p.display_name)
-      .replace("{writtenAsOf}", formatCalendarDate(p.written_as_of)),
-    writtenAsOfPrefix: DEMO_COPY.writtenAsOfPrefix.replace(
-      "{date}",
-      formatCalendarDate(p.written_as_of),
-    ),
     memoryLine: REVEAL_COPY.memoryLine.replace(
       "{month}",
       formatCalendarMonth(p.written_as_of),

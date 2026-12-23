@@ -1,4 +1,3 @@
-// Feature: 07-judge-journey
 //
 // Eye follow (design.md "Eye follow", R5.5 to R5.8). Pure functions only: the
 // Ghost reads a pointer, asks this module for the offset, and applies it.

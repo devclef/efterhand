@@ -1,5 +1,3 @@
-// Feature: 07-judge-journey (spec 07 task 4, issue #166)
-//
 // The "Opens {date}" line must render in full at 360 px without clipping. Each
 // date stays on one line (nowrap), and its font shrinks to the width of the
 // `.lines` box through container query units. The envelope's seal side and its

@@ -247,7 +247,7 @@ export function SealPage({ rpId, appOrigin, mode = "demo", rehearsal = false, de
   // Real mode only: the opening date (held here, so Try again keeps it) and the
   // zone it opens in. The zone falls back to UTC when the browser's is unknown.
   const [opensOn, setOpensOn] = useState<string | null>(null);
-  // Which fields the judge has touched, and whether they tried to seal. Held
+  // Which fields the writer has touched, and whether they tried to seal. Held
   // here so the messages survive the failed and cannot_lock screens (spec 09, A4.4).
   const [touched, setTouched] = useState<TouchedState>(INITIAL_TOUCHED);
   const onTouch = useCallback(
@@ -339,7 +339,7 @@ export function SealPage({ rpId, appOrigin, mode = "demo", rehearsal = false, de
     >
       {mode === "demo" ? (
         <p className={styles.backToDemo}>
-          <Link href="/demo">{LIVE_COPY.backToDemo}</Link>
+          <Link href="/">{LIVE_COPY.backToHome}</Link>
         </p>
       ) : null}
       <StageReportContext.Provider value={reportStage}>

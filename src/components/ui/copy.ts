@@ -1,4 +1,3 @@
-// Feature: 08-judge-polish
 //
 // User-facing strings for the shared site footer (design.md "Copy", R12).
 // Tone (tone.md) and neutrality (neutrality.md) apply.
@@ -11,21 +10,23 @@ export const UI_COPY = {
    * Calm and literal (tone.md): say what happened and what the reader can do.
    */
   branded: {
-    /** The link to the demo letters, shown on every branded page. */
-    demoLink: "Open the demo letters",
+    /** The link to the home page, shown on every branded page. */
+    homeLink: "Go to the home page",
+    /** The link to /seal, shown on every branded page but /seal itself. */
+    sealLink: "Seal a letter",
   },
 
   notFound: {
     /** The not-found heading. Spec 15 prototype wording (docs/design/15-flow). */
     heading: "No letter here",
     body: "This link does not match a letter. Check the link and try again.",
-    /** The second link on the not-found page, to the live demo. */
-    sealLink: "Seal a demo letter",
+    /** The link to the live demo, shown on /seal while real sealing is off. */
+    liveLink: "Seal a demo letter",
   },
 
   error: {
     heading: "This page could not be shown.",
-    body: "Something failed while the page was loading. Try again in a moment, or go to the demo letters.",
+    body: "Something failed while the page was loading. Try again in a moment, or go to the home page.",
     /** The control that asks the page to render again. */
     retry: "Try again",
   },
@@ -44,17 +45,6 @@ export const UI_COPY = {
    * layout adds the " · Revenant" suffix, so titles here omit it.
    */
   pageMeta: {
-    demo: {
-      title: "Demo letters",
-      description:
-        "Demo letters from fictional people. Open one, answer its recall questions, and break the seal.",
-    },
-    persona: {
-      /** `{name}` is replaced with the persona's display name. */
-      title: "{name}'s letter",
-      description:
-        "A demo letter from a fictional person, written as of its date. Open it and break the seal.",
-    },
     seal: {
       title: "Seal a letter",
       description:

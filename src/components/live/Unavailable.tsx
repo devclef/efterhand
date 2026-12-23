@@ -8,7 +8,7 @@ import styles from "./live.module.css";
 /**
  * Shown on `/demo/live` when RP_ID is empty (R12.8). The live demo needs a
  * passkey relying-party ID, so without one the page explains that sealing is
- * not available and links back to the demo. It renders no seal control. The
+ * not available and links back to the home page. It renders no seal control. The
  * panel sets its own ink colour, as every paper panel does.
  */
 export function Unavailable() {
@@ -23,8 +23,8 @@ export function Unavailable() {
         {LIVE_COPY.heading}
       </h1>
       <p className={styles.intro}>{LIVE_COPY.unavailable}</p>
-      <Link href="/demo" className={styles.backLink}>
-        {LIVE_COPY.backToDemo}
+      <Link href="/" className={styles.backLink}>
+        {LIVE_COPY.backToHome}
       </Link>
     </section>
   );

@@ -16,12 +16,12 @@ import {
   scaleRangeFor,
 } from "./unit-ranges";
 
-// Feature: 09-demo-polish, C8 (EU display unit, option b). This file replaces the
-// spec 08 R7.8 to R7.10 tests: the Unit_Helper_Line is gone, and the unit table
+// (EU display unit, option b). This file replaces the
+// The Unit_Helper_Line is gone, and the unit table
 // now holds the displayed unit `EUR per litre`.
 //
 // Example tests pin the approved values. Property tests cover Property 2 (the
-// range depends only on the exact displayed unit string) and the C8 rule that
+// range depends only on the exact displayed unit string) and the rule that
 // the display unit depends only on the exact sealed unit string.
 
 const NUM_RUNS = 100;
@@ -156,7 +156,7 @@ describe("Property 2: the range depends only on the exact unit string", () => {
   });
 });
 
-// C8.2: the display unit depends only on the exact sealed unit string.
+// The display unit depends only on the exact sealed unit string.
 // Feature: 09-demo-polish, Property 8: The display rescale is exact and keyed on the unit
 describe("C8.2: the display unit depends only on the exact sealed unit string", () => {
   it("any sealed unit other than the EUR per 1,000 litres string is shown as sealed", async () => {
@@ -173,7 +173,7 @@ describe("C8.2: the display unit depends only on the exact sealed unit string", 
   });
 });
 
-// Coverage (R7.1): every unit the Catalogue and the sealed personas use is shown
+// Coverage: every unit the Catalogue uses is shown
 // with a table entry, after its display unit is resolved.
 describe("unit coverage (R7.1)", () => {
   it("every Catalogue unit has a table entry under its displayed unit", () => {
@@ -185,49 +185,17 @@ describe("unit coverage (R7.1)", () => {
       ).toBe(true);
     }
   });
-
-  it("every unit a persona entry names has a table entry under its displayed unit", () => {
-    const personasUrl = new URL(
-      "../../../../content/personas/personas.json",
-      import.meta.url,
-    );
-    const personas = JSON.parse(readFileSync(personasUrl, "utf8")) as {
-      personas: { metrics: { metric_id: string }[] }[];
-    };
-    const unitById = new Map(
-      CATALOGUE.map((s) => [s.metric.id, s.metric.unit]),
-    );
-
-    for (const persona of personas.personas) {
-      for (const metric of persona.metrics) {
-        const unit = unitById.get(metric.metric_id);
-        expect(unit, `no Catalogue unit for ${metric.metric_id}`).toBeDefined();
-        const shown = displayUnitFor(unit as string);
-        expect(
-          Object.hasOwn(UNIT_RANGE_TABLE, shown),
-          `missing range for "${shown}"`,
-        ).toBe(true);
-      }
-    }
-  });
 });
 
-// Q2.10: every displayed unit the judge can see has its own key. The units come
-// from the Catalogue, from the bundled figures (DEMO_FIGURES) and from each
-// persona's sealed metrics. Persona JSON holds no values, so the persona figure
-// values are read from DEMO_FIGURES by the persona's metric ids.
-type PersonasFile = {
-  personas: { metrics: { metric_id: string }[] }[];
-};
-
-function personaMetricIds(): string[] {
-  const personasUrl = new URL(
-    "../../../../content/personas/personas.json",
-    import.meta.url,
-  );
-  const personas = JSON.parse(readFileSync(personasUrl, "utf8")) as PersonasFile;
-  return personas.personas.flatMap((p) => p.metrics.map((m) => m.metric_id));
-}
+// Every displayed unit the reader can see has its own key. The units come
+// from the Catalogue and from the bundled figures (DEMO_FIGURES). These four
+// metrics must keep bundled figures.
+const BUNDLED_METRIC_IDS = [
+  "us-gasoline-regular",
+  "us-diesel",
+  "eu-petrol-euro95",
+  "eu-diesel",
+];
 
 describe("Q2.10: every displayed unit has its own key", () => {
   it("every bundled figure unit has a table entry under its displayed unit", () => {
@@ -240,21 +208,21 @@ describe("Q2.10: every displayed unit has its own key", () => {
     }
   });
 
-  it("every persona metric has bundled figures and a table entry under its displayed unit", () => {
-    for (const metricId of personaMetricIds()) {
+  it("each of the four fuel metrics has bundled figures and a table entry under its displayed unit", () => {
+    for (const metricId of BUNDLED_METRIC_IDS) {
       const series = DEMO_FIGURES.series.get(metricId);
-      expect(series, `no bundled figures for persona metric ${metricId}`).toBeDefined();
+      expect(series, `no bundled figures for metric ${metricId}`).toBeDefined();
       expect(series?.figures.length ?? 0, `no figures for ${metricId}`).toBeGreaterThan(0);
       const shown = displayUnitFor(series?.metric.unit ?? "");
       expect(
         Object.hasOwn(UNIT_RANGE_TABLE, shown),
-        `missing range for "${shown}" (persona metric ${metricId})`,
+        `missing range for "${shown}" (metric ${metricId})`,
       ).toBe(true);
     }
   });
 });
 
-// T3.5: every bundled figure value, persona figure values included, lies inside
+// Every bundled figure value lies inside
 // its range once the display rescale is applied. Values are compared as
 // published, after the exact decimal shift; the stored values are not changed.
 describe("T3.5: every bundled value lies within its range after rescale", () => {
@@ -279,7 +247,7 @@ describe("T3.5: every bundled value lies within its range after rescale", () => 
   });
 });
 
-// T3.3: unit-ranges.ts imports only the rescale module and reads no figure
+// Unit-ranges.ts imports only the rescale module and reads no figure
 // value. Comments are stripped before the scan so prose cannot trip it.
 describe("T3.3: unit-ranges.ts reads no figure value", () => {
   const source = readFileSync(new URL("./unit-ranges.ts", import.meta.url), "utf8");

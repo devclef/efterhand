@@ -228,7 +228,7 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
         send({ type: "FAILED", kind: "server", passkeyCreated: false });
       } finally {
         // A failed seal keeps nothing. A sealed letter keeps the key, so the
-        // backup key card can show it until the judge leaves the page (R21.3).
+        // backup key card can show it until the writer leaves the page.
         if (!sealed) clearBackupKey();
         inFlight.current = false;
       }

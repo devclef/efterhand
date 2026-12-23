@@ -4,10 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REVEAL_COPY } from "./copy";
-import { TAMPER_COPY } from "./tamper/tamper-copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
-import { DEMO_COPY } from "@/components/demo/copy";
+import { LIVE_COPY } from "@/components/live/copy";
+import { UI_COPY } from "@/components/ui/copy";
 import type {
   FlowState,
   Opened,
@@ -17,7 +17,7 @@ import type { RecallRecordV2, Draft } from "@/lib/recall";
 import type { OpenedPayload } from "@/components/reveal/opened-payload";
 
 /**
- * Markup tests for the Opening_Flow view selector (R7.5-R7.9, R16.4, R9.x).
+ * Markup tests for the Opening_Flow view selector.
  * Rendered with `renderToStaticMarkup` and `createElement` — no DOM library and
  * no JSX.
  *
@@ -28,14 +28,14 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * tag's view can be rendered and scanned without a browser or any I/O.
  *
  * The root of `OpeningFlow` is the Ceremony root (design.md "OpeningFlow
- * changes", R3.1, R3.2, R17.3). It keeps the same `role="region"`,
+ * changes"). It keeps the same `role="region"`,
  * `aria-label` and `tabIndex={-1}` as the old plain root `div` and adds
  * `data-ceremony` (the Stage) and `data-ceremony-motion` (`full` or `calm`).
  * Because the root now mounts the motion and skip providers, this file mocks
  * `@/components/ceremony/motion` and `@/components/ceremony/skip` the same way
  * `CeremonyRoot.test.tsx` does, so the static render is deterministic. Those
  * mocks are pass-throughs that also make the server/first render's motion mode
- * controllable; without the swap (before task 24) they are simply unused.
+ * controllable; without the swap (before the change) they are simply unused.
  *
  * A fetch guard fails any call to `global.fetch`: the selector must never fetch
  * (the real hook's effects, which do fetch, are stubbed out), so a render that
@@ -43,8 +43,8 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  *
  * These tests enforce the non-negotiable gates:
  * - a failed/verification-failed open renders no letter text, question or
- *   figure (R16.4, R7.6-R7.9);
- * - `submit_failed` shows the retry control and no reveal (R16.4);
+ *   figure;
+ * - `submit_failed` shows the retry control and no reveal;
  * - the reveal's first stage shows what was remembered and nothing from inside
  *   the letter;
  * - an unknown state renders safely (nothing, no throw).
@@ -57,7 +57,7 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
 // `OpeningFlow` below binds to this mock.
 //
 // The stub also records the `letterId` it was called with, so a test can prove
-// the optional `persona` prop never changes which letter id reaches the hook.
+// which letter id reaches the hook.
 
 let currentState: FlowState = { tag: "loading" };
 function setState(state: FlowState): void {
@@ -80,15 +80,19 @@ const handlers = {
 vi.mock("./useOpeningFlow", () => ({
   useOpeningFlow: (letterId: string) => {
     lastLetterId = letterId;
-    return { state: currentState, ...handlers };
+    return {
+      state: currentState,
+      live: { demo: false, unlock: {} },
+      ...handlers,
+    };
   },
 }));
 
 // --- the mocked ceremony providers ------------------------------------------
 //
-// Once the root is the Ceremony root (task 24), `OpeningFlow` mounts the motion
+// Once the root is the Ceremony root, `OpeningFlow` mounts the motion
 // and skip providers. The real `MotionProvider` always resolves `full` on the
-// server/first render (R17.3), so a static render can never reach `calm`
+// server/first render, so a static render can never reach `calm`
 // through it; mocking `useMotion` lets the test render both modes. The
 // providers are kept as pass-throughs so the tree mounts exactly as on a real
 // page. Before the swap lands these mocks are unused and harmless.
@@ -191,32 +195,7 @@ const SEALED_PAYLOAD_STRINGS = [
 function render(state: FlowState): string {
   setState(state);
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya" }),
-  );
-}
-
-/**
- * The persona list fields the demo flow always supplies. The envelope-group
- * views (loading / sealed / openable / verifying / verified) now route through
- * `EnvelopeView`, whose reused `StillSealed` reads the opening date from the
- * persona's `opens_at`. A past instant keeps `StillSealed`'s seeded static
- * frame at zero, so "Try again" renders deterministically.
- */
-const PERSONA = {
-  key: "us-maya",
-  written_as_of: "2024-05-12",
-  opens_at: "2024-11-05T00:00:00.000Z",
-} as const;
-
-/** Like `render`, but with the optional persona the real demo flow passes. */
-function renderWithPersona(state: FlowState): string {
-  setState(state);
-  return renderToStaticMarkup(
-    createElement(OpeningFlow, {
-      letterId: "letter-1",
-      personaName: "Maya",
-      persona: PERSONA,
-    }),
+    createElement(OpeningFlow, { letterId: "letter-1" }),
   );
 }
 
@@ -257,7 +236,7 @@ afterEach(() => {
 
 // --- Ceremony-root presence probe -------------------------------------------
 //
-// The root swap (task 24) replaces the old plain `div` root — which carried no
+// The root swap replaces the old plain `div` root — which carried no
 // `data-ceremony` — with the Ceremony root, which does. The attribute is the
 // one-and-only marker of the new root, so its presence tells the two eras
 // apart. Invariants that hold in BOTH eras (role/label/tabIndex, the one view
@@ -265,7 +244,7 @@ afterEach(() => {
 // The assertions that only make sense once the Ceremony root exists are gated
 // with `it.skipIf(!CEREMONY_ROOT_PRESENT)`, so this file is green before task
 // 24 and becomes a live, failing-if-wrong contract the moment it lands —
-// enforced by the final gate (task 30, `scripts/check.sh`).
+// enforced by the final gate (`scripts/check.sh`).
 //
 // The probe runs once at load, with a plain fetch stub (the describe-level
 // fetch guard is not installed yet at module-eval time).
@@ -277,7 +256,7 @@ const CEREMONY_ROOT_PRESENT = (() => {
   try {
     setState({ tag: "loading" });
     const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya" }),
+      createElement(OpeningFlow, { letterId: "letter-1" }),
     );
     return html.includes("data-ceremony");
   } catch {
@@ -296,11 +275,11 @@ function attr(html: string, name: string): string | null {
 // --- tests -------------------------------------------------------------------
 
 describe("OpeningFlow view selection", () => {
-  it("wraps the view in a labelled focus region named for the persona", () => {
+  it("wraps the view in a labelled focus region named for the letter", () => {
     const html = render({ tag: "loading" });
-    expect(html).toContain('aria-label="Maya"');
+    expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     expect(html).toContain('role="region"');
-    // The focus target is a -1 tab stop in both eras (R9.6).
+    // The focus target is a -1 tab stop in both eras.
     expect(html).toContain('tabindex="-1"');
   });
 
@@ -310,9 +289,7 @@ describe("OpeningFlow view selection", () => {
   });
 
   it("shows the still-sealed scene for the sealed state (date, no contents)", () => {
-    // The sealed tag now routes through EnvelopeView, whose reused StillSealed
-    // reads the opening date from the persona the demo flow supplies.
-    const html = renderWithPersona({
+    const html = render({
       tag: "sealed",
       opensAt: "2024-11-05T00:00:00.000Z",
     });
@@ -323,19 +300,16 @@ describe("OpeningFlow view selection", () => {
     }
   });
 
-  it("shows the checking-the-seal statement for openable and verifying", () => {
-    // Both the openable and verifying tags route to the envelope's
-    // "Checking the seal." scene; the statement shows with or without a persona.
+  it("shows the checking-the-seal statement for openable", () => {
     expect(
       render({ tag: "openable", envelope: {}, envelopeHash: "h" }),
     ).toContain(REVEAL_COPY.verifying);
-    expect(render({ tag: "verifying" })).toContain(REVEAL_COPY.verifying);
   });
 
-  it("has no pick-up step: verifying leads straight to the recall question (spec 10 C1)", () => {
-    // The first question renders from `recall` with no judge action between
+  it("has no pick-up step: the opening leads straight to the recall question (spec 10 C1)", () => {
+    // The first question renders from `recall` with no reader action between
     // the opening and the question. No pick-up control sits in front of it.
-    // The seal line is the Testify_Context's, shown above the question (C4.3).
+    // The seal line is the Testify_Context's, shown above the question.
     const html = render({
       tag: "recall",
       opened: OPENED,
@@ -370,7 +344,7 @@ describe("OpeningFlow view selection", () => {
       drafts: DRAFTS,
       invalid: [],
     });
-    // The Recall_Pager shows the first question only (spec 07 R11.1).
+    // The Recall_Pager shows the first question only.
     expect(html).toContain(OPENED.payload.recall_questions[0].text);
     expect(html).toContain(
       REVEAL_COPY.questionCounter
@@ -430,7 +404,7 @@ describe("OpeningFlow view selection", () => {
       record: RECORD,
       stage: 1,
     });
-    // C6.7/C6.10: stage 1 shows its own "Your testimony" heading (no paper panel),
+    // Stage 1 shows its own "Your testimony" heading (no paper panel),
     // the Answer_List at every size, and the seal group below it.
     expect(html).toContain(REVEAL_COPY.stage1Title);
     expect(html).toContain(CEREMONY_COPY.skipToReceipts);
@@ -461,7 +435,7 @@ describe("OpeningFlow view selection", () => {
     ][]) {
       const html = render({ tag: "open_failed", kind });
       expect(html, `${kind} shows its copy`).toContain(esc(message));
-      expect(html).toContain(DEMO_COPY.backToDemo);
+      expect(html).toContain(UI_COPY.branded.homeLink);
       for (const needle of SEALED_PAYLOAD_STRINGS) {
         expect(html, `${kind} must not leak "${needle}"`).not.toContain(needle);
       }
@@ -482,7 +456,7 @@ describe("OpeningFlow view selection", () => {
   });
 
   it("shows the not_placed and unreachable errors", () => {
-    expect(render({ tag: "not_placed" })).toContain(esc(REVEAL_COPY.notPlaced));
+    expect(render({ tag: "not_placed" })).toContain(esc(LIVE_COPY.letterNotFound));
 
     const unreachable = render({ tag: "unreachable" });
     expect(unreachable).toContain(REVEAL_COPY.unreachable);
@@ -508,7 +482,7 @@ describe("OpeningFlow view selection", () => {
     // Render one view of each broad category; the beforeEach guard fails any
     // fetch. Reaching here without a throw proves the selector is I/O-free.
     render({ tag: "loading" });
-    render({ tag: "verifying" });
+    render({ tag: "openable", envelope: {}, envelopeHash: "h" });
     render({ tag: "reveal", opened: OPENED, record: RECORD, stage: 1 });
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -520,33 +494,6 @@ describe("OpeningFlow passes the letter id through unchanged", () => {
     expect(lastLetterId).toBe("letter-1");
   });
 
-  it("does not change the letterId when the optional persona prop is passed", () => {
-    // The persona prop (task 24) only feeds the scene/label — it must never
-    // alter which letter id the flow hook, and so every API call, uses.
-    setState({ tag: "loading" });
-    const persona = {
-      key: "us-maya",
-      display_name: "Maya",
-      region: "US",
-      written_as_of: "2024-10-30",
-      opens_at: "2024-11-05T00:00:00.000Z",
-      letter_id: "persona-letter-should-not-be-used",
-    };
-    renderToStaticMarkup(
-      createElement(OpeningFlow, {
-        letterId: "letter-1",
-        personaName: "Maya",
-        // `persona` is optional and only added once task 24 widens the props;
-        // an extra prop is harmless to render before then. The cast widens the
-        // current prop type with the optional field so this stays green against
-        // both the pre-swap and post-swap `OpeningFlowProps`.
-        persona,
-      } as ComponentProps<typeof OpeningFlow> & { persona: typeof persona }),
-    );
-    // The hook still received the explicit letterId, never the persona's own id.
-    expect(lastLetterId).toBe("letter-1");
-    expect(lastLetterId).not.toBe(persona.letter_id);
-  });
 });
 
 describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
@@ -555,7 +502,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     () => {
       const html = render({ tag: "loading" });
       expect(html).toContain('role="region"');
-      // loading resolves to the emerging Stage (spec 07 Stage resolution).
+      // loading resolves to the emerging Stage (design.md "Stage resolution").
       expect(attr(html, "data-ceremony")).toBe("emerging");
     },
   );
@@ -592,8 +539,8 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
         record: RECORD,
         stage: 1,
       });
-      // C6.7/C6.10: stage 1 now shows its "Your testimony" heading (it was
-      // hidden before C6), so this inverts from `not.toContain`.
+      // Stage 1 now shows its "Your testimony" heading (it was
+      // hidden before), so this inverts from `not.toContain`.
       expect(revealHtml).toContain(REVEAL_COPY.stage1Title);
       // Stage 1 is the `marks` Stage: the "Break the seal" button is shown.
       expect(revealHtml).toContain(CEREMONY_COPY.sealButton);
@@ -601,10 +548,10 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
   );
 });
 
-// --- controls placement (spec 07 task 2, R8.3) -----------------------------
+// --- controls placement -----------------------------
 //
-// On the persona route the Top_Bar holds Calm and Skip, so the region must not
-// render them again. A Live_Letter keeps them inside the region. Counting the
+// On the letter page the Top_Bar holds Calm and Skip, so the region must not
+// render them again. Counting the
 // button text, not the copy, keeps the check on the rendered controls.
 
 function countCalmButtons(html: string): number {
@@ -612,32 +559,23 @@ function countCalmButtons(html: string): number {
 }
 
 describe("OpeningFlow controls placement (spec 07 task 2)", () => {
-  it("passes controls=topbar in persona mode, so the region renders no Calm control", () => {
-    setMotionMode("full");
-    const html = render({ tag: "loading" });
-    expect(countCalmButtons(html)).toBe(0);
-    expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
-  });
 
-  it("renders no Calm inside the region in live mode (the Top_Bar holds it, controls=host)", () => {
+  it("renders no Calm inside the region (the Top_Bar holds it, controls=host)", () => {
     setMotionMode("full");
     setState({ tag: "loading" });
     const html = renderToStaticMarkup(
-      createElement(OpeningFlow, {
-        letterId: "letter-1",
-        personaName: "Maya",
-        mode: "live",
-      }),
+      createElement(OpeningFlow, { letterId: "letter-1" }),
     );
     expect(countCalmButtons(html)).toBe(0);
+    expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
   });
 });
 
-// --- embedded host root and the one motion control (spec X1, X2, X2.7) -------
+// --- embedded host root and the one motion control -------
 //
 // An embedded flow (the Live_Reveal inside the stepper) carries `flowLive` and
 // renders no Calm and no Skip in its region, because the page holds the one
-// motion control. A persona page holds exactly one Calm, in its Top_Bar.
+// motion control. The letter page holds exactly one Calm, in its Top_Bar.
 
 const EMBEDDED = { onPhase: () => {} };
 
@@ -646,33 +584,28 @@ function renderEmbedded(state: FlowState): string {
   return renderToStaticMarkup(
     createElement(OpeningFlow, {
       letterId: "letter-1",
-      personaName: "Maya",
-      mode: "live",
       embedded: EMBEDDED,
     }),
   );
 }
 
-/** The persona page: the SceneShell Top_Bar wraps the flow, as the route does. */
-function renderPersonaPage(state: FlowState): string {
+/** The letter page: the SceneShell Top_Bar wraps the flow, as the route does. */
+function renderLetterPage(state: FlowState): string {
   setState(state);
   return renderToStaticMarkup(
     createElement(
       SceneShell,
       {
-        variant: "persona",
-        personaName: "Maya",
-        children: createElement(OpeningFlow, {
-          letterId: "letter-1",
-          personaName: "Maya",
-          persona: PERSONA,
-        }),
+        variant: "plain",
+        demo: false,
+        controls: "calm",
+        children: createElement(OpeningFlow, { letterId: "letter-1" }),
       } as ComponentProps<typeof SceneShell>,
     ),
   );
 }
 
-/** One row per Stage the Live_Reveal and the persona page both reach. */
+/** One row per Stage the Live_Reveal and the letter page both reach. */
 const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
   ["loading", { tag: "loading" }],
   ["sealed", { tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" }],
@@ -686,18 +619,11 @@ describe("OpeningFlow embedded root (spec X1, X2)", () => {
     expect(renderEmbedded({ tag: "loading" })).toMatch(/class="[^"]*flowLive/);
   });
 
-  it("the persona root does not carry flowLive", () => {
-    setMotionMode("full");
-    const html = renderWithPersona({ tag: "loading" });
-    expect(html).toContain("aria-label=\"Maya\"");
-    expect(html).not.toContain("flowLive");
-  });
-
   it("the standalone live root (no embedded prop) does not carry flowLive", () => {
     setMotionMode("full");
     setState({ tag: "loading" });
     const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1", personaName: "Maya", mode: "live" }),
+      createElement(OpeningFlow, { letterId: "letter-1" }),
     );
     expect(html).not.toContain("flowLive");
   });
@@ -711,32 +637,35 @@ describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
     expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
   });
 
-  it.each(STAGE_STATES)("the persona page at %s renders exactly one Calm (the Top_Bar)", (_name, state) => {
+  it.each(STAGE_STATES)("the letter page at %s renders exactly one Calm (the Top_Bar)", (_name, state) => {
     setMotionMode("full");
-    const html = renderPersonaPage(state);
+    const html = renderLetterPage(state);
     expect(countCalmButtons(html), `Calm count at ${_name}`).toBe(1);
   });
 });
 
-// Change (spec 13, task 2): OpeningFlow passes `flow.tamperSource` to Reveal for
-// persona mode only. Reason: the Tamper_Control belongs to the persona Read step
-// and must not appear on the Testify step (A1.1) or the loading and sealed
-// views. These tests guard the selector's view for those states.
-describe("OpeningFlow Tamper_Control absence (spec 13 A1.1, A1.3)", () => {
-  it("renders no Tamper_Control on the Testify step (recall) in persona mode", () => {
-    const html = render({
-      tag: "recall",
-      opened: OPENED,
-      drafts: DRAFTS,
-      invalid: [],
-    });
-    expect(html).not.toContain(TAMPER_COPY.button);
-  });
+// The integrity check on a real letter stays after the tamper showpiece went: a letter that fails it says so and shows nothing from inside.
+describe("OpeningFlow: a real letter that fails its check", () => {
+  const FAILURES: readonly [string, FlowState, string][] = [
+    ["tampered", { tag: "open_failed", kind: "tampered" }, REVEAL_COPY.tampered],
+    ["verification_failed", { tag: "verification_failed" }, REVEAL_COPY.verificationFailed],
+  ];
 
-  it("renders no Tamper_Control while loading", () => {
-    expect(render({ tag: "loading" })).not.toContain(TAMPER_COPY.button);
+  it.each(FAILURES)("%s shows its message and no letter content", (_name, state, message) => {
+    setState(state);
+    const html = renderToStaticMarkup(
+      createElement(OpeningFlow, { letterId: "letter-1" }),
+    );
+    expect(html).toContain(esc(message));
+    expect(html).not.toContain("data-letter-text");
+    expect(html).not.toContain(OPENED.payload.recall_questions[0].text);
+    for (const needle of SEALED_PAYLOAD_STRINGS) {
+      expect(html).not.toContain(needle);
+    }
   });
+});
 
+describe("OpeningFlow region focus target", () => {
   it("keeps the region a -1 tab stop on the Testify step (A1.3)", () => {
     const html = render({
       tag: "recall",

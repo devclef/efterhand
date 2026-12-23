@@ -11,11 +11,9 @@ import { REVEAL_COPY } from "./copy";
 import type { FlowState, UnlockInfo } from "./opening-machine";
 import { OpeningFlow } from "./OpeningFlow";
 import { stageFor, stageListFor } from "@/components/ceremony/stages";
-import { RETIRED_LETTER_IDS } from "@/lib/personas";
 
 /**
- * Markup tests for the live mode of `OpeningFlow` (spec 06 task 8, R17.2 to
- * R17.4, R17.11, R17.13). The hook is mocked, so each `FlowState` is rendered
+ * Markup tests for the live mode of `OpeningFlow`. The hook is mocked, so each `FlowState` is rendered
  * without effects or network. The fetch guard fails any call during render.
  *
  * Covered: no Demo label drawn by the flow for a demo letter, the key step only in
@@ -47,7 +45,7 @@ vi.mock("./useOpeningFlow", () => ({
   },
 }));
 
-const LETTER_ID = RETIRED_LETTER_IDS[0];
+const LETTER_ID = "TestLetterTestLetter0A"; // made up, in the real shape
 const OPENS_AT = "2020-01-01T00:00:00.000Z";
 const PASSKEY_AND_BACKUP: UnlockInfo = {
   passkey: { rpId: "letters.example" },
@@ -78,25 +76,7 @@ function renderLive(
   currentLive = liveFlow(options.demo ?? false);
   return renderToStaticMarkup(
     createElement(OpeningFlow, {
-      mode: "live",
       letterId: LETTER_ID,
-      personaName: LIVE_COPY.regionLabel,
-    }),
-  );
-}
-
-function renderPersona(state: FlowState): string {
-  currentState = state;
-  currentLive = undefined;
-  return renderToStaticMarkup(
-    createElement(OpeningFlow, {
-      letterId: LETTER_ID,
-      personaName: "Maya",
-      persona: {
-        key: "us-maya",
-        written_as_of: "2024-05-12",
-        opens_at: "2024-11-05T00:00:00.000Z",
-      },
     }),
   );
 }
@@ -110,15 +90,14 @@ beforeEach(() => {
 });
 
 describe("OpeningFlow live mode: options to the hook", () => {
-  it("runs the user key source in live mode", () => {
+  it("passes the letter id and the authenticator port alone", () => {
     renderLive({ tag: "loading" });
-    expect(hookCalls.at(-1)?.options).toMatchObject({ keySource: "user" });
+    expect(hookCalls.at(-1)).toEqual({
+      letterId: LETTER_ID,
+      options: { port: undefined },
+    });
   });
 
-  it("passes no options in persona mode, so the demo key stays", () => {
-    renderPersona({ tag: "loading" });
-    expect(hookCalls.at(-1)?.options).toBeUndefined();
-  });
 });
 
 describe("OpeningFlow live mode: the Demo label", () => {
@@ -149,10 +128,9 @@ describe("OpeningFlow live mode: the key step", () => {
     expect(markup).toContain('data-ceremony="envelope"');
     expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
   });
-  it("shows the live not-found copy, not the demo copy, for not_placed (live route)", () => {
+  it("shows the live not-found copy for not_placed (live route)", () => {
     const markup = renderLive({ tag: "not_placed" });
     expect(markup).toContain(esc(LIVE_COPY.letterNotFound));
-    expect(markup).not.toContain(esc(REVEAL_COPY.notPlaced));
   });
   it("shows the verifying scene while unlocking, with no key control", () => {
     const markup = renderLive({
@@ -205,25 +183,6 @@ describe("OpeningFlow live mode: the three-step track (R10.1)", () => {
     expect(markup).toMatch(/data-state="current"[^>]*>[\s\S]*?Unlock/);
   });
 
-  it("does not show the track on the persona route, which keeps its own", () => {
-    const markup = renderPersona({ tag: "loading" });
-    expect(markup).not.toContain("data-step-track");
-  });
-});
-
-describe("OpeningFlow persona route (R17.13)", () => {
-  it("shows no passkey control and keeps the still-sealed persona view", () => {
-    const markup = renderPersona({ tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" });
-    expect(markup).toContain(esc(REVEAL_COPY.sealedTitle));
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockTitle));
-    expect(markup).not.toContain(esc(DEMO_COPY.demoLabel));
-  });
-
-  it("keeps the loading scene for a persona letter", () => {
-    const markup = renderPersona({ tag: "loading" });
-    expect(markup).toContain(esc(REVEAL_COPY.loading));
-  });
 });
 
 describe("OpeningFlow live mode: the typed key is owned by the parent", () => {
@@ -241,13 +200,12 @@ describe("OpeningFlow live mode: the typed key is owned by the parent", () => {
 });
 
 describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
-  // The five screens of Requirement 10 and the Stage each one renders in. The
+  // The five live screens and the Stage each one renders in. The
   // still-sealed, emergence and unlock screens are asserted on the markup; the
   // unlock-backup and unlock-error copy render inside UnlockView after its
   // lazy load, so UnlockView.test.tsx covers their controls and notices.
   const FLOW_STAGE_CASES = [
     { screen: "emergence", tag: "loading", stage: "emerging" },
-    { screen: "emergence", tag: "verifying", stage: "emerging" },
     { screen: "still-sealed", tag: "sealed", stage: "sealed" },
     { screen: "unlock", tag: "awaiting_key", stage: "envelope" },
   ] as const;
@@ -256,7 +214,6 @@ describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
     const local = { emergence: "done", sealing: false, figures: "settled" } as const;
     expect(stageFor({ tag: "loading" }, local)).toBe("emerging");
     expect(stageFor({ tag: "openable", envelope: {}, envelopeHash: "h" }, local)).toBe("emerging");
-    expect(stageFor({ tag: "verifying" }, local)).toBe("emerging");
     expect(stageFor({ tag: "sealed", opensAt: OPENS_AT }, local)).toBe("sealed");
     expect(
       stageFor(
@@ -272,9 +229,7 @@ describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
       const state = (
         tag === "loading"
           ? { tag }
-          : tag === "verifying"
-            ? { tag }
-            : tag === "sealed"
+          : tag === "sealed"
               ? { tag, opensAt: OPENS_AT }
               : { tag, envelope: {}, envelopeHash: "h", unlock: PASSKEY_AND_BACKUP, notice: null }
       ) as FlowState;

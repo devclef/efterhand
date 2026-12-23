@@ -1,5 +1,4 @@
-// End-to-end render test of the Live_Stepper from Write to Receipts (spec 10,
-// C2, C9.2 and C9.3). The project has no DOM test library, so the test drives
+// End-to-end render test of the Live_Stepper from Write to Receipts. The project has no DOM test library, so the test drives
 // the stepper reducer through each step, feeds the sealed question list into
 // the Testify pager and the Reveal, and reads the order of the static markup.
 
@@ -205,10 +204,7 @@ function renderReceipts(stage: 2 | 3): string {
   const props: RevealProps = {
     opened: OPENED,
     record: RECORD,
-    personaName: "Live letter",
     letterId: OPENED.letterId,
-    letterKind: "live",
-    variant: "live",
     stage,
     onAdvance: () => {},
     onShowAll: () => {},
@@ -250,7 +246,7 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
   });
 
   it("draws no step h2 on the Write step (spec 14, S8)", () => {
-    // The receipt card's own heading is an h2 (spec 14, W10.2); the rule is
+    // The receipt card's own heading is an h2; the rule is
     // about the step heading, which is the h1 of the desk.
     expect(renderWriteStep(WRITTEN)).not.toMatch(/<h2[^>]*data-step-heading/);
   });
@@ -280,7 +276,7 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
   it("Receipts lead with the question pairs, then the letter, with no Answer_List", () => {
     expect(AT_RECEIPTS.step).toBe("receipts");
 
-    // Spec 15 R12.2: the receipts column starts with each author question as
+    // The receipts column starts with each author question as
     // written, then the reader's testimony beside its sealed answer, then the letter.
     const markup = renderReceipts(2);
     const receipts = indexOfOrFail(markup, "data-receipts");

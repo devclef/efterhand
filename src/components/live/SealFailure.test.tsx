@@ -1,4 +1,4 @@
-// Static-markup tests for SealFailure (spec 06, Task 6; R15.6–R15.8, R19.1).
+// Static-markup tests for SealFailure.
 // Rendered with renderToStaticMarkup and createElement, as the other live
 // static-markup tests do (FigurePicker.test.tsx). Each screen must show its
 // required LIVE_COPY and must not state or imply the letter was sealed.
@@ -72,9 +72,9 @@ describe("SealFailure — cannot_lock", () => {
     expect(txt).toContain(LIVE_COPY.cannotLockNext2);
   });
 
-  it("links back to the demo", () => {
-    expect(renderText(base)).toContain(LIVE_COPY.backToDemo);
-    expect(renderHtml(base)).toContain('href="/demo"');
+  it("links back to the home page", () => {
+    expect(renderText(base)).toContain(LIVE_COPY.backToHome);
+    expect(renderHtml(base)).toContain('href="/"');
   });
 
   it("renders the backup-key fallback control disabled when no handler is given", () => {

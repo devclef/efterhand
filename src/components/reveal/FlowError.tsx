@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import paper from "@/components/ui/paper.module.css";
-import { DEMO_COPY } from "@/components/demo/copy";
+import { UI_COPY } from "@/components/ui/copy";
 import { REVEAL_COPY } from "./copy";
 import { LIVE_COPY } from "@/components/live/copy";
 import styles from "./reveal.module.css";
@@ -15,9 +15,8 @@ import styles from "./reveal.module.css";
  * open must show nothing from the letter (data-integrity.md: "Nothing from it
  * is shown").
  *
- * The eight kinds map one to one onto a copy string:
- *   notPlaced          -> the demo letter has not been placed yet (404).
- *   letterNotFound     -> the live link matches no letter (404, live mode).
+ * The kinds map one to one onto a copy string:
+ *   letterNotFound     -> the live link matches no letter (404).
  *   unreachable        -> network, 5xx or malformed response.
  *   verificationFailed -> the sealed hash did not match.
  *   wrongKey           -> the demo key did not open the letter.
@@ -28,19 +27,16 @@ import styles from "./reveal.module.css";
  *
  * Retry vs back:
  *   - `unreachable` is transient, so it offers "Try again" (dispatches `START`,
- *     which the reducer accepts in the `unreachable` state) alongside the link
- *     back to the demo letters.
- *   - every other kind is terminal: the only honest next step is to go back and
- *     choose another demo letter, so only the "back to the demo letters" link
- *     is shown. The copy for each already names that action (R15.4).
+ *     which the reducer accepts in the `unreachable` state) alongside the links.
+ *   - every other kind is terminal, so only the links are shown: the home page,
+ *     which the copy for each names, and /seal.
  *
- * Every string comes from copy.ts here or the demo copy module; no inline
+ * Every string comes from copy.ts here or the live and ui copy; no inline
  * literal lives in this component (R15.1).
  */
 
 /** The error kinds this view can render, one per copy string. */
 export type FlowErrorKind =
-  | "notPlaced"
   | "letterNotFound"
   | "unreachable"
   | "verificationFailed"
@@ -52,7 +48,6 @@ export type FlowErrorKind =
 
 /** The message shown for each kind. */
 const MESSAGE: Record<FlowErrorKind, string> = {
-  notPlaced: REVEAL_COPY.notPlaced,
   letterNotFound: LIVE_COPY.letterNotFound,
   unreachable: REVEAL_COPY.unreachable,
   verificationFailed: REVEAL_COPY.verificationFailed,
@@ -85,7 +80,10 @@ export function FlowError({ kind, onRetry }: FlowErrorProps) {
         </button>
       ) : null}
       <p>
-        <Link href="/demo">{DEMO_COPY.backToDemo}</Link>
+        <Link href="/">{UI_COPY.branded.homeLink}</Link>
+      </p>
+      <p>
+        <Link href="/seal">{UI_COPY.branded.sealLink}</Link>
       </p>
     </section>
   );

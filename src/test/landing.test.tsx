@@ -6,33 +6,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LANDING_COPY } from "@/components/landing/copy";
-import type { Persona } from "@/lib/personas";
 
 // feature-flags.ts imports `server-only`, which throws outside a server bundle.
 vi.mock("server-only", () => ({}));
 
-// The persona list is read at render time, so a mutable state object lets one
-// file cover both the one-persona and the empty-list cases.
-const state = vi.hoisted(() => ({
-  personas: [] as Array<{ key: string; display_name: string }>,
-}));
-
-vi.mock("@/lib/personas", () => ({
-  get PERSONAS() {
-    return state.personas;
-  },
-}));
-
 import Home from "@/app/page";
 
-const MAYA: Persona = {
-  key: "us-maya",
-  display_name: "Maya",
-} as unknown as Persona;
-
-/** Renders the landing page with the given persona list. */
-function render(personas: Array<{ key: string; display_name: string }>) {
-  state.personas = personas;
+/** Renders the landing page. */
+function render(): string {
   return renderToStaticMarkup(createElement(Home));
 }
 
@@ -52,7 +33,7 @@ function decode(html: string): string {
 
 describe("landing page `/`", () => {
   beforeEach(() => {
-    state.personas = [];
+    vi.stubEnv("REAL_SEALING", "on");
   });
 
   afterEach(() => {
@@ -60,7 +41,7 @@ describe("landing page `/`", () => {
   });
 
   it("renders exactly one h1 with the Tagline text", () => {
-    const html = render([MAYA]);
+    const html = render();
     const h1s = html.match(/<h1[\s>]/g) ?? [];
     expect(h1s).toHaveLength(1);
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
@@ -71,45 +52,41 @@ describe("landing page `/`", () => {
   });
 
   it("renders the Scene root with data-ceremony=\"scene\"", () => {
-    const html = render([MAYA]);
+    const html = render();
     expect(html.match(/data-ceremony="scene"/g)).toHaveLength(1);
   });
 
   it("renders the hero inside the Scene", () => {
-    const html = render([MAYA]);
+    const html = render();
     const sceneAt = html.indexOf('data-ceremony="scene"');
     const heroAt = html.indexOf("data-landing-hero");
     expect(heroAt).toBeGreaterThan(sceneAt);
   });
 
-  it("renders one Accent button to /demo, labelled with the one-letter text, and no persona link", () => {
-    const html = decode(render([MAYA]));
-    const links = html.match(/<a [^>]*href="\/demo"[^>]*>/g) ?? [];
+  it("renders one Accent button to /seal and no example letter link", () => {
+    const html = decode(render());
+    const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
     expect(links[0]).toContain('data-cta="primary"');
-
-    const anchor = /<a [^>]*href="\/demo"[^>]*>(.*?)<\/a>/s.exec(html);
-    expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCtaOne);
-    expect(html).not.toContain("/demo/personas/");
-    expect(html).not.toContain("Maya");
+    expect(html).not.toMatch(/href="\/demo(?!\/live")/);
   });
 
-  it("renders no primary button for an empty list, and keeps the headline", () => {
-    const html = render([]);
-    expect(html).not.toContain("/demo/personas/");
+  it("renders no primary button while REAL_SEALING is off, and keeps the headline", () => {
+    vi.stubEnv("REAL_SEALING", "off");
+    const html = render();
     expect(html).not.toContain('data-cta="primary"');
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
   it("includes the no-script light style as a noscript block", () => {
-    const html = render([MAYA]);
+    const html = render();
     expect(html).toContain("<noscript>");
     expect(html).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
   });
 
   it("leaves How and GitHub to the footer, and links no /seal", () => {
     vi.stubEnv("REAL_SEALING", "off");
-    const html = decode(render([MAYA]));
+    const html = decode(render());
     expect(html).not.toContain('href="/how-it-is-sealed"');
     expect(html).not.toContain('href="https://github.com/devclef/Revenant"');
     expect(html).not.toMatch(/href="\/seal[";/]/);
@@ -221,7 +198,11 @@ function elementAround(html: string, marker: string): string {
 
 describe("landing Ghost in the server HTML (R9.15)", () => {
   beforeEach(() => {
-    state.personas = [MAYA];
+    vi.stubEnv("REAL_SEALING", "on");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("server-renders one backdrop Ghost pit in the static HTML, with no hero Ghost", () => {
@@ -236,10 +217,10 @@ describe("landing Ghost in the server HTML (R9.15)", () => {
     const pit = elementAround(html, "data-ghost-pit");
     expect(pit).toContain("data-landing-ghost-holds");
     expect(pit).toContain("data-landing-seal");
-    expect(pit).not.toContain('href="/demo"');
+    expect(pit).not.toContain('href="/seal"');
     const pitStart = html.indexOf(pit);
     const pitEnd = pitStart + pit.length;
-    const linkAt = html.indexOf('href="/demo"');
+    const linkAt = html.indexOf('href="/seal"');
     expect(linkAt).toBeGreaterThanOrEqual(0);
     expect(linkAt < pitStart || linkAt >= pitEnd).toBe(true);
   });
@@ -262,9 +243,9 @@ describe("landing Ghost in the server HTML (R9.15)", () => {
   });
 });
 
-// R10.1 and R10.2 (spec 09 B1): the primary call to action links to /demo
-// with the singular or plural text by Persona_List length, and the live-demo
-// call to action shows only while Demo_2_On (RP_ID is set).
+// R10.1 and R10.2 (spec 09 B1): the primary call to action links to /seal while
+// REAL_SEALING is on, and the live-demo call to action shows only while
+// Demo_2_On (RP_ID is set).
 
 /** The text of one anchor, found by its exact href. */
 function anchorText(html: string, href: string): string | null {
@@ -280,31 +261,21 @@ describe("landing page call-to-action text and targets (R10.1 and R10.2)", () =>
     vi.unstubAllEnvs();
   });
 
-  it("uses the singular primary text for one persona", () => {
-    const html = decode(render([MAYA]));
-    expect(anchorText(html, "/demo")).toBe(LANDING_COPY.primaryCtaOne);
-  });
+  it("shows the primary call to action to /seal only while REAL_SEALING is on", () => {
+    vi.stubEnv("REAL_SEALING", "on");
+    expect(anchorText(decode(render()), "/seal")).toBe(LANDING_COPY.primaryCta);
 
-  it("uses the plural primary text for two personas", () => {
-    const html = decode(
-      render([MAYA, { key: "eu-anna", display_name: "Anna" }]),
-    );
-    expect(anchorText(html, "/demo")).toBe(LANDING_COPY.primaryCtaMany);
-    expect(LANDING_COPY.primaryCtaMany).not.toBe(LANDING_COPY.primaryCtaOne);
-  });
-
-  it("shows no primary link for no personas", () => {
-    const html = decode(render([]));
-    expect(anchorText(html, "/demo")).toBeNull();
+    vi.stubEnv("REAL_SEALING", "off");
+    expect(anchorText(decode(render()), "/seal")).toBeNull();
   });
 
   it("shows the live-demo call to action only while RP_ID is set", () => {
     vi.stubEnv("RP_ID", "revenant.devclef.se");
-    const on = decode(render([MAYA]));
+    const on = decode(render());
     expect(anchorText(on, "/demo/live")).toBe(LANDING_COPY.secondaryCta);
 
     vi.stubEnv("RP_ID", "   ");
-    const off = decode(render([MAYA]));
+    const off = decode(render());
     expect(off).not.toContain('href="/demo/live"');
   });
 });

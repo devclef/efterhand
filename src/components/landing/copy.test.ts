@@ -1,4 +1,4 @@
-// Feature: 09-demo-polish (landing hero, B1.2 to B1.4)
+// Landing hero copy
 //
 // Asserts each landing/copy.ts string exactly, as design.md "Copy" gives it.
 
@@ -7,15 +7,8 @@ import { describe, expect, it } from "vitest";
 import { LANDING_COPY, LANDING_SECTION_COPY } from "./copy";
 
 describe("LANDING_COPY", () => {
-  it("has the primary call to action for one persona and for two or more", () => {
-    expect(LANDING_COPY.primaryCtaOne).toBe("Open the demo letter");
-    expect(LANDING_COPY.primaryCtaMany).toBe("Open the demo letters");
-  });
-
-  it("has the cost line with a minutes placeholder", () => {
-    expect(LANDING_COPY.primaryCost).toBe(
-      "About {minutes} minutes · no sign-up, no passkey",
-    );
+  it("has the primary call to action to the real sealing flow", () => {
+    expect(LANDING_COPY.primaryCta).toBe("Seal a real letter");
   });
 
   it("has the secondary call to action to the live demo", () => {

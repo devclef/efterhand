@@ -1,9 +1,8 @@
 // Feature: 05-reveal-ceremony, Property 22
 //
 // Property 22 (design.md): paper text and focus rings clear WCAG 2.2 AA on
-// every paper surface. The desk pairs were removed with the desk (spec 07
-// task 9, R4.8). The Ceremony draws its paper text from the reveal's paper
-// text tokens in src/app/globals.css (R1.7: the Ceremony never edits
+// every paper surface. The desk pairs were removed with the desk. The Ceremony draws its paper text from the reveal's paper
+// text tokens in src/app/globals.css (the Ceremony never edits
 // globals.css) and its deepest paper shading from ceremony.module.css.
 // tone.md and data-integrity.md require body text, numbers and labels to
 // clear WCAG 2.2 AA (>=4.5:1 for normal text), and focus rings to clear 3:1,
@@ -16,7 +15,7 @@
 //     paper surface (--paper, --paper-deep, --paper-shadowed) is >=4.5,
 //   - the focus ring (--ink on paper) is >=3.
 //
-// No colour here depends on any value or direction (neutrality.md, R10.1): a
+// No colour here depends on any value or direction (neutrality.md): a
 // rise and a fall use the same tokens, so this test treats them identically.
 //
 // No DOM: a plain arithmetic check over parsed hex strings.
@@ -149,7 +148,7 @@ describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
     }
   }
 
-  // Focus rings (R11.8): --ink on every paper surface, at least 3:1.
+  // Focus rings: --ink on every paper surface, at least 3:1.
   for (const surfaceToken of PAPER_SURFACE_TOKENS) {
     it(`focus ring (--ink) on ${surfaceToken} is at least ${FOCUS_RING_MIN}:1`, () => {
       const ratio = contrastRatio(paperText["--ink"], paperSurface[surfaceToken]);
@@ -159,16 +158,16 @@ describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Spec 07 (judge journey), R4 and Property 9: Scene token pairs.
+// Property 9: Scene token pairs.
 //
 // The Scene's colours live in scene/tokens.css. This block reads them,
-// composites partly transparent tokens over the surface beneath them (R4.2),
-// and checks each R4.1 pair. Normal text needs 4.5:1. Large text, control
-// boundaries and focus rings need 3:1 (R4.3, R4.4). A failure names the pair
-// and its ratio. The rule checks (R4.5 text on purple, R4.9 Accent ring inside
-// the Letter_Block) are asserted to fail by name. The dirt pair (R4.7) was
-// removed with the Dirt band (spec 15 R5.6). The desk pairs above were removed
-// in spec 07 task 9 (R4.8).
+// composites partly transparent tokens over the surface beneath them,
+// and checks each pair in the table. Normal text needs 4.5:1. Large text, control
+// boundaries and focus rings need 3:1. A failure names the pair
+// and its ratio. The rule checks (text on purple, Accent ring inside
+// the Letter_Block) are asserted to fail by name. The dirt pair was
+// removed with the Dirt band. The desk pairs above were removed
+// with the desk.
 
 type Rgb = [number, number, number];
 interface Colour {
@@ -249,7 +248,7 @@ function describeResult(r: PairResult): string {
 }
 
 /**
- * R4.5: text on purple uses --on-purple only, whatever the ratio. Any other
+ * Text on purple uses --on-purple only, whatever the ratio. Any other
  * token that sits on --purple (the Accent, --text, near-black) throws by name.
  */
 function assertTextOnPurple(token: string, purple: Rgb, colourOf: (t: string) => Rgb): void {
@@ -263,7 +262,7 @@ function assertTextOnPurple(token: string, purple: Rgb, colourOf: (t: string) =>
 }
 
 /**
- * R4.9 and R3.15: a focus ring inside the Letter_Block is white (--on-purple),
+ * A focus ring inside the Letter_Block is white (--on-purple),
  * never the Accent. The Accent ring throws by name; any other ring is checked
  * at 3:1 against --purple.
  */
@@ -282,16 +281,16 @@ function assertLetterBlockFocusRing(token: string, purple: Rgb, colourOf: (t: st
   if (!r.ok) throw new Error(describeResult(r));
 }
 
-describe("Spec 07 R4 and Property 9: Scene token pairs", () => {
+describe("Spec 07 Property 9: Scene token pairs", () => {
   const tokensCss = readFileSync(tokensCssPath, "utf8");
   const scene = (token: string): Colour =>
     readColourToken(tokensCss, token, "tokens.css");
   const sceneRgb = (token: string): Rgb => scene(token).rgb;
 
-  // The crease: --ink at 8 % over --paper (R13.2, design "Creases").
+  // The crease: --ink at 8 % over --paper (design "Creases").
   const creaseRgb = composite({ ...scene("--ink"), alpha: 0.08 }, scene("--paper"));
 
-  // Normal text (4.5:1). Pairs from R4.1 and the spec 07 surfaces.
+  // Normal text needs 4.5:1. Every text and surface pair the Scene uses.
   const normalPairs: Array<{ pair: string; fg: Rgb; bg: Rgb }> = [
     { pair: "--text on --bg", fg: sceneRgb("--text"), bg: sceneRgb("--bg") },
     { pair: "--muted on --bg", fg: sceneRgb("--muted"), bg: sceneRgb("--bg") },
@@ -335,7 +334,7 @@ describe("Spec 07 R4 and Property 9: Scene token pairs", () => {
     });
   }
 
-  // R4.5: any text token other than --on-purple on purple fails by name.
+  // Any text token other than --on-purple on purple fails by name.
   for (const token of ["--accent", "--text", "--bg"]) {
     it(`${token} as text on --purple fails by name (R4.5)`, () => {
       expect(() => assertTextOnPurple(token, sceneRgb("--purple"), sceneRgb)).toThrow(token);
@@ -345,7 +344,7 @@ describe("Spec 07 R4 and Property 9: Scene token pairs", () => {
     expect(() => assertTextOnPurple("--on-purple", sceneRgb("--purple"), sceneRgb)).not.toThrow();
   });
 
-  // R4.9: the Accent focus ring inside the Letter_Block fails by name.
+  // The Accent focus ring inside the Letter_Block fails by name.
   it("the Accent focus ring inside the Letter_Block fails by name (R4.9)", () => {
     expect(() => assertLetterBlockFocusRing("--accent", sceneRgb("--purple"), sceneRgb)).toThrow(
       /focus ring --accent inside the Letter_Block/,
@@ -360,7 +359,7 @@ describe("Spec 07 R4 and Property 9: Scene token pairs", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Seal_Group text (spec 10 X5.1): the hint line and the Skip_Link sit on the
+// Seal_Group text: the hint line and the Skip_Link sit on the
 // dark Scene, not on paper. Their text colour is --on-purple. This block checks
 // it on --bg (the plain background, narrow and wide) and on the lightest stop
 // of the shaft (--purple at the .light opacity, composited over --bg). Both
@@ -408,7 +407,7 @@ describe("X5.1: Seal_Group text (--on-purple) clears AA on the dark Scene", () =
 });
 
 // ---------------------------------------------------------------------------
-// Issue #476, R3: the Stage's primary button and the outline button.
+// The Stage's primary button and the outline button.
 //
 // The ratios come from the WCAG formula above, computed here from the hex
 // values. Nothing is measured from a browser.

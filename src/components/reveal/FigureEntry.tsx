@@ -20,11 +20,7 @@ import {
   displayPrecisionForUnit,
 } from "./display-precision";
 import { ReceiptCard } from "./ReceiptCard";
-import {
-  receiptFigureOf,
-  receiptSourceOf,
-  type LetterKind,
-} from "./FigureLine";
+import { receiptFigureOf, receiptSourceOf } from "./FigureLine";
 
 /**
  * One comparable Figure_Entry of stage 3, drawn as a Receipt_Card (spec 09 C3,
@@ -65,18 +61,10 @@ export type FigureEntryProps = {
   /** The series' display rescale, when one applies (display-only). */
   rescale?: Readonly<DisplayRescale>;
   /**
-   * The kind of letter this figure belongs to. Default `"persona"` keeps the
-   * persona path, and its tests, unchanged. It decides only the official
-   * non-fixture then label (R13.1, R13.2).
-   */
-  letterKind?: LetterKind;
-  /**
-   * The judge's answer for this metric, as the decimal string they typed, or
+   * The reader's answer for this metric, as the decimal string they typed, or
    * `undefined` for "No answer" (or no answer to this metric at all).
    */
   markValue?: string;
-  /** True when the judge's answer is a Kept_Sample (spec 10 C5.8). */
-  sample?: boolean;
   /**
    * A line shown under the now row, for a now figure that is a bundled
    * fallback (issue #250, A3.3). Absent for a stored figure.
@@ -93,9 +81,7 @@ export function FigureEntry({
   now,
   change,
   rescale,
-  letterKind = "persona",
   markValue,
-  sample = false,
   nowNote,
   primary = false,
 }: FigureEntryProps) {
@@ -149,10 +135,9 @@ export function FigureEntry({
         name={name}
         region={then.region}
         markValue={markForLine}
-        sample={sample}
         unit={unit}
-        then={receiptFigureOf(then, "then", letterKind, rescale)}
-        now={receiptFigureOf(now, "now", letterKind, rescale)}
+        then={receiptFigureOf(then, "then")}
+        now={receiptFigureOf(now, "now")}
         nowNote={nowNote}
         rescaleNote={rescaleNoteText(then.unit, unit)}
         primary={primary}
