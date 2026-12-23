@@ -4,6 +4,7 @@
 // files may be left in scripts/. The one exception is the build placeholder
 // described below, which issue 42 removes.
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,14 +22,15 @@ const scripts = pkg.scripts ?? {};
 
 // Until issue 42 removes the Dockerfile's COPY of dist/seal-personas.mjs,
 // the build script writes a placeholder at that path so the image still
-// builds. This is the only mention of seal-personas allowed in package.json,
-// and the placeholder must refuse to run: it imports nothing, seals nothing,
-// prints that persona sealing was removed and exits with code 1. Issue 42
-// removes the placeholder step and this exception with it.
+// builds. This is the only mention of seal-personas allowed in package.json.
+// The placeholder imports nothing and seals nothing. It prints that persona
+// sealing was removed and exits 0, because the chart's migrate init container
+// still runs it by default and a non-zero exit would stop the web pod from
+// starting. Issue 42 removes the placeholder step and this exception with it.
 const PLACEHOLDER_STEP =
   "node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});" +
   "fs.writeFileSync('dist/seal-personas.mjs','console.error(\\'Persona sealing was removed from Efterhand. " +
-  "This script seals nothing.\\');\\nprocess.exit(1);\\n')\"";
+  "This script seals nothing.\\');\\nprocess.exit(0);\\n')\"";
 
 /** The JavaScript source the placeholder step writes, as it will be on disk. */
 function placeholderSource(): string {
@@ -53,13 +55,26 @@ describe("package.json does not name seal-personas", () => {
     expect(others.filter((step) => step.includes("seal-personas"))).toEqual([]);
   });
 
-  it("the placeholder imports nothing, seals nothing and exits with code 1", () => {
+  it("the placeholder imports nothing, seals nothing and exits with code 0", () => {
     const source = placeholderSource();
     expect(source).toBe(
       "console.error('Persona sealing was removed from Efterhand. This script seals nothing.');\n" +
-        "process.exit(1);\n",
+        "process.exit(0);\n",
     );
     expect(source).not.toMatch(/\bimport\b|\brequire\b|fetch|seal\(/);
+  });
+
+  it("the placeholder prints its message and exits 0 when Node runs it", () => {
+    const result = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e", placeholderSource()],
+      { encoding: "utf8" },
+    );
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(0);
+    expect(result.stdout + result.stderr).toContain(
+      "Persona sealing was removed from Efterhand",
+    );
   });
 
   it("no other script is named seal-personas or runs it", () => {
