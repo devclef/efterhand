@@ -20,7 +20,11 @@ import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 import { COVERAGE_START } from "./coverage-start";
 import { cellToDecimal, type Cell } from "./decimal-rule";
 import { SourceError } from "./errors";
-import { download, defaultFetcher } from "./fetcher";
+import {
+  defaultFetcher,
+  downloadFor,
+  type DownloadContext,
+} from "./fetcher";
 import { serialToDate } from "./serial-date";
 import type { AdapterDeps, SeriesResult, SourceFigure, SourceGap } from "./types";
 
@@ -247,18 +251,22 @@ export function parseEiaWorkbook(bytes: Uint8Array, seriesId: string): SeriesRes
  * `deps.now` with a fixed clock, so the real network and wall clock are never
  * touched in the suite (R2.6).
  *
+ * `context` (passed by the Fetch_Job) carries the series deadline signal; the
+ * download is then retried on transient failures, and the parse is not.
+ *
  * Reads no environment variable, logs nothing, and reaches no host other than
  * the one `eiaDownloadUrl` produces.
  */
 export async function fetchEiaSeries(
   seriesId: string,
   deps?: AdapterDeps,
+  context?: DownloadContext,
 ): Promise<EiaResult> {
   const fetcher = deps?.fetcher ?? defaultFetcher;
   const now = deps?.now ?? ((): Date => new Date());
 
   const downloadUrl = eiaDownloadUrl(seriesId);
-  const fetched = await download(fetcher, downloadUrl, "eia");
+  const fetched = await downloadFor(fetcher, downloadUrl, "eia", context);
   const downloadedAt = formatUtcSeconds(now());
   const result = parseEiaWorkbook(fetched.body, seriesId);
 

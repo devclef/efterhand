@@ -21,7 +21,11 @@ import { formatUtcSeconds } from "@/lib/figures/utc-seconds";
 
 import { COVERAGE_START } from "./coverage-start";
 import { SourceError } from "./errors";
-import { download, defaultFetcher } from "./fetcher";
+import {
+  defaultFetcher,
+  downloadFor,
+  type DownloadContext,
+} from "./fetcher";
 import { cellToDecimal, type Cell } from "./decimal-rule";
 import { serialToDate } from "./serial-date";
 import type {
@@ -461,16 +465,22 @@ function sortByPeriod(points: readonly BulletinFigure[]): BulletinFigure[] {
  * recorded bytes and a fixed clock so no network is touched (R2.6). Both
  * requests go through {@link download}, so only the hosts in
  * {@link ALLOWED_HOSTS} are reachable.
+ *
+ * `context` (passed by the Fetch_Job) carries the series deadline signal. Both
+ * downloads share it, so an expired deadline aborts whichever is in flight.
+ * Each download is retried on transient failures; finding the link and
+ * parsing the workbook are not.
  */
 export async function fetchBulletin(
   deps?: AdapterDeps,
+  context?: DownloadContext,
 ): Promise<BulletinResult> {
   const fetcher: Fetcher = deps?.fetcher ?? defaultFetcher;
   const now = deps?.now ?? (() => new Date());
 
   // Request 1: the landing page. `download` enforces ALLOWED_HOSTS before and
   // after redirects, so no host other than energy.ec.europa.eu is reachable.
-  const page = await download(fetcher, BULLETIN_PAGE, "oil-bulletin");
+  const page = await downloadFor(fetcher, BULLETIN_PAGE, "oil-bulletin", context);
   const html = new TextDecoder("utf-8").decode(page.body);
 
   // Find the single history-workbook link on the page. Zero or several
@@ -479,7 +489,7 @@ export async function fetchBulletin(
 
   // Request 2: the workbook itself. `download` re-checks the host, so a link
   // resolving off-host is refused with `wrong_host` rather than followed.
-  const workbook = await download(fetcher, fileUrl, "oil-bulletin");
+  const workbook = await downloadFor(fetcher, fileUrl, "oil-bulletin", context);
 
   // The moment the workbook download finished, as UTC with second precision
   // and no milliseconds (YYYY-MM-DDTHH:MM:SSZ). The injected clock makes this

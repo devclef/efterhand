@@ -25,6 +25,14 @@ import { validateFreshSeries } from "./validate";
 // Re-exported here because the Fetch_Job is documented to export it.
 export { FETCH_TIMEOUT_MS };
 
+/**
+ * How long one series may take in total: every download (both Oil Bulletin
+ * downloads, each up to FETCH_TIMEOUT_MS), the retry waits between them, and
+ * the parse. When it passes, the series' signal aborts the download in flight
+ * and the series fails with `timeout`.
+ */
+export const SERIES_DEADLINE_MS = 120_000;
+
 type CatalogueMetric = (typeof CATALOGUE)[number]["metric"];
 
 /**
@@ -83,8 +91,21 @@ export interface FetchedSeries extends FreshSeries {
   gaps?: readonly SourceGap[];
 }
 
-/** Fetches one series' figures. A thrown error is a failure of that series. */
-export type SeriesAdapter = () => Promise<FetchedSeries>;
+/**
+ * What the job hands each adapter: the series deadline as a signal and as an
+ * epoch-ms time. Every download of the series must take this signal, so an
+ * expired deadline aborts the request in flight.
+ */
+export interface SeriesContext {
+  signal: AbortSignal;
+  deadline: number;
+}
+
+/**
+ * Fetches one series' figures. A thrown error is a failure of that series. A
+ * stub may ignore the context; the job still stops waiting at the deadline.
+ */
+export type SeriesAdapter = (context?: SeriesContext) => Promise<FetchedSeries>;
 
 /**
  * Raised by a Bulletin adapter when the header key was found in a different
@@ -152,8 +173,10 @@ export interface FetchJobDeps {
   seed: readonly FigureRow[];
   /** Receives one line per series, and the database or seed summary line. */
   log: (line: string) => void;
-  /** Per-series deadline. Defaults to FETCH_TIMEOUT_MS. */
+  /** Per-series deadline over every download and the parse. Defaults to SERIES_DEADLINE_MS. */
   timeoutMs?: number;
+  /** The clock, epoch ms, for the deadline time. Defaults to Date.now. */
+  now?: () => number;
 }
 
 export interface SeriesOutcome {
@@ -183,13 +206,39 @@ class JobTimeout extends Error {
   }
 }
 
-/** Rejects with JobTimeout if `work` does not settle within `ms`. */
-function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new JobTimeout()), ms);
+/**
+ * Runs `adapter` under one series deadline. The deadline aborts the series'
+ * signal, which cancels the download in flight, and the job stops waiting at
+ * the same moment, with JobTimeout, even if a stub ignores the signal.
+ */
+async function withSeriesDeadline(
+  adapter: SeriesAdapter,
+  ms: number,
+  now: () => number,
+): Promise<FetchedSeries> {
+  const controller = new AbortController();
+  const deadline = now() + ms;
+  const timer = setTimeout(() => controller.abort(), ms);
+  const expired = new Promise<never>((_resolve, reject) => {
+    controller.signal.addEventListener("abort", () => reject(new JobTimeout()), {
+      once: true,
+    });
   });
-  return Promise.race([work, deadline]).finally(() => clearTimeout(timer));
+  expired.catch(() => undefined);
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() =>
+        adapter({ signal: controller.signal, deadline }),
+      ),
+      expired,
+    ]);
+  } catch (err) {
+    // A download aborted by the deadline surfaces as a network error; it is
+    // still a timeout.
+    throw controller.signal.aborted ? new JobTimeout() : err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -286,10 +335,7 @@ async function attemptSeries(
   let fresh: FetchedSeries;
   try {
     if (adapter === undefined) throw new Error("no adapter");
-    fresh = await withDeadline(
-      Promise.resolve().then(() => adapter()),
-      timeoutMs,
-    );
+    fresh = await withSeriesDeadline(adapter, timeoutMs, deps.now ?? Date.now);
   } catch (err) {
     return failedFor(metric.id, failureReason(err));
   }
@@ -321,7 +367,7 @@ async function attemptSeries(
  *     requested, and the job exits 1.
  *  2. If `figures` is empty, `seedFrom(seed)` inserts the seed in one
  *     transaction and writes no run row. A seed error ends the job the same way.
- *  3. Each Catalogue series, in order: download (with a deadline), validate the
+ *  3. Each Catalogue series, in order: download (under one series deadline), validate the
  *     whole result, `insertIfChanged` in its own transaction, then `recordRun`.
  *     Every series is attempted, even after a failure.
  *
@@ -329,7 +375,7 @@ async function attemptSeries(
  */
 export async function runFetchJob(deps: FetchJobDeps): Promise<FetchJobResult> {
   const { store, log, runStartedAt } = deps;
-  const timeoutMs = deps.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const timeoutMs = deps.timeoutMs ?? SERIES_DEADLINE_MS;
 
   const emit = (outcome: SeriesOutcome): void => {
     log(

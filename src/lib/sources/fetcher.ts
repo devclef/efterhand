@@ -318,3 +318,26 @@ export async function downloadWithRetry(
     }
   }
 }
+
+/**
+ * How an adapter downloads when the Fetch_Job runs it: the series deadline
+ * signal and time, and optional retry settings (tests inject `sleep`). The same
+ * fields as {@link RetryOptions}.
+ */
+export type DownloadContext = RetryOptions;
+
+/**
+ * One download for an adapter. With a context (the Fetch_Job passes one) it is
+ * {@link downloadWithRetry} under the series deadline. Without one (runPrefetch)
+ * it is a single {@link download}, as before. Only the download is retried;
+ * whatever the caller does with the bytes afterwards is not.
+ */
+export function downloadFor(
+  fetcher: Fetcher,
+  url: string,
+  publisher: SourcePublisher,
+  context?: DownloadContext,
+): Promise<FetchResult> {
+  if (context === undefined) return download(fetcher, url, publisher);
+  return downloadWithRetry(fetcher, url, publisher, context);
+}
