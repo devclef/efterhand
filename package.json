@@ -44,7 +44,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.17.0",
     "eslint-config-next": "16.4.5",
-    "playwright-core": "1.64.0-alpha-1790635538000",
+    "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   },
