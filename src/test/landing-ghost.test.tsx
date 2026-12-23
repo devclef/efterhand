@@ -1,17 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import Home from "@/app/page";
 
 describe("landing Ghost in the server HTML (R9.15)", () => {
-  // The Accent link shows only while REAL_SEALING is on.
-  vi.stubEnv("REAL_SEALING", "on");
   const html = renderToStaticMarkup(createElement(Home));
-
-  afterAll(() => {
-    vi.unstubAllEnvs();
-  });
 
   it("renders one Ghost, the backdrop Ghost, and no hero Ghost", () => {
     expect(html.match(/data-ghost-pit/g)).toHaveLength(1);

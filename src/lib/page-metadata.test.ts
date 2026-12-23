@@ -5,22 +5,22 @@ import { HOME_DESCRIPTION, SITE_NAME, pageMetadata } from "./page-metadata";
 
 describe("pageMetadata", () => {
   const page = {
-    title: "Demo",
-    description: "Open a persona letter.",
+    title: "How it is sealed",
+    description: "The cryptography in plain words.",
   };
 
   it("sets the page title and description", () => {
-    const meta = pageMetadata(page, "/demo");
-    expect(meta.title).toBe("Demo");
-    expect(meta.description).toBe("Open a persona letter.");
+    const meta = pageMetadata(page, "/how-it-is-sealed");
+    expect(meta.title).toBe("How it is sealed");
+    expect(meta.description).toBe("The cryptography in plain words.");
   });
 
   it("returns the full Open Graph set", () => {
-    const og = pageMetadata(page, "/demo").openGraph;
+    const og = pageMetadata(page, "/how-it-is-sealed").openGraph;
     expect(og).toEqual({
-      title: "Demo",
-      description: "Open a persona letter.",
-      url: "/demo",
+      title: "How it is sealed",
+      description: "The cryptography in plain words.",
+      url: "/how-it-is-sealed",
       images: ["/opengraph-image"],
       type: "website",
       siteName: SITE_NAME,
@@ -50,7 +50,7 @@ describe("pageMetadata", () => {
   });
 
   it("returns a summary_large_image Twitter card", () => {
-    expect(pageMetadata(page, "/demo").twitter).toEqual({
+    expect(pageMetadata(page, "/how-it-is-sealed").twitter).toEqual({
       card: "summary_large_image",
     });
   });

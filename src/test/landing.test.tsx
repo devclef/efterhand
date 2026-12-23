@@ -232,12 +232,7 @@ describe("landing page call-to-action text and target (R10.1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
-    ["", ""],
-    ["off", "localhost"],
-    ["on", "localhost"],
-  ])("shows only the /seal one with REAL_SEALING=%j, RP_ID=%j", (realSealing, rpId) => {
-    vi.stubEnv("REAL_SEALING", realSealing);
+  it.each([[""], ["localhost"]])("shows only the /seal one with RP_ID=%j", (rpId) => {
     vi.stubEnv("RP_ID", rpId);
     const html = decode(render());
     expect(anchorText(html, "/seal")).toBe(LANDING_COPY.primaryCta);
