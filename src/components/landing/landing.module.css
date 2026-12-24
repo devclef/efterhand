@@ -216,10 +216,15 @@
 }
 
 /* At 900 px and wider the hero drops its top padding, so the call to action
-   ends above the Soil strip. */
+   ends above the Soil strip. The hero is at least as tall as the first screen
+   down to the Soil strip's lower edge (--soil-top + --soil-band, 88vh here),
+   less the 5rem the Scene's main padding puts above it. The Landing_Ghost box
+   ends 3vh below --soil-top, so the ritual cards start below the Ghost and the
+   Soil, never under them. */
 @media (min-width: 900px) {
   .hero {
     padding-top: 0;
+    min-height: calc(var(--soil-top, 74vh) + var(--soil-band, 14vh) - 5rem);
   }
 
   /* The landing Ghost holds the envelope (LandingGhost.tsx), so the column

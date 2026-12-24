@@ -92,6 +92,18 @@ describe("landing hero flow at 900 px and wider", () => {
     expect(phone).not.toMatch(/\.hero \{[^}]*display: grid/);
   });
 
+  it("gives the hero a minimum height that clears the Ghost and the Soil", () => {
+    const block = wideHeroBlock();
+    expect(block).toMatch(
+      /\.hero \{\s*padding-top: 0;\s*min-height: calc\(var\(--soil-top, 74vh\) \+ var\(--soil-band, 14vh\) - 5rem\);\s*\}/,
+    );
+  });
+
+  it("keeps the phone hero free of that minimum height", () => {
+    const phone = css.slice(0, css.indexOf("@media (min-width: 900px)"));
+    expect(phone).not.toMatch(/\.hero \{[^}]*min-height/);
+  });
+
   it("keeps the first sentence on one line at 900 px and wider", () => {
     expect(css).toMatch(/\.first \{\s*white-space: nowrap;\s*\}/);
   });
