@@ -24,9 +24,8 @@ spec:
     metadata:
       labels:
         {{- include "efterhand.stableLabels" . | nindent 8 }}
+      {{- /* checksum/config changes whenever the rendered ConfigMap changes, so a config change rolls the web pod (envFrom is read only at container start). */}}
       annotations:
-        # Changes whenever the rendered ConfigMap changes, so a config change
-        # rolls the web pod (envFrom is read only at container start).
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
