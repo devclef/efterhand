@@ -184,12 +184,13 @@ describe("walkScreens", () => {
 });
 
 describe("SCREEN_READ on the fixture pages", () => {
-  // Every fixture page sets data-look="22" and a data-screen on its root.
+  // Every fixture page sets data-look="22" and a data-screen on its root: the html element, or a
+  // div in the body on the app-shaped pages.
   const dir = resolve(ROOT, "src/test/fixtures/layout-22");
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".html"))) {
     it(`${file} is never handed to the old driver`, () => {
       const html = readFileSync(resolve(dir, file), "utf8");
-      const root = /<html[^>]*>/.exec(html)![0];
+      const root = /<(?:html|div)\b[^>]*\sdata-look="22"[^>]*>/.exec(html)?.[0] ?? "";
       const look = /data-look="22"/.test(root);
       const screen = /data-screen="([^"]+)"/.exec(root)?.[1] ?? null;
       expect(pickScreenDriver({ look, screen }).kind).toBe(NEW_SCREENS.includes(screen ?? "") ? "new" : "unknown");
