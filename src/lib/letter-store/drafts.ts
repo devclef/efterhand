@@ -9,8 +9,9 @@
 // `storeRealLetter` (in `real.ts`) both call it inside their own transaction.
 //
 // The draft holds no letter content. Driver errors never leave this module:
-// anything other than a `LetterStoreError` is replaced with a value-free error,
-// so the server secret cannot reach a response or a log.
+// anything other than a `LetterStoreError` is replaced with a `StoreFailure`
+// that keeps only the driver's SQLSTATE, so the server secret cannot reach a
+// response or a log.
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `clock.ts` and `errors.ts`.
@@ -30,7 +31,7 @@ import {
   PREPARE_ID_ATTEMPTS,
   PREPARE_LOCK_KEY,
 } from "@/lib/letter-store/draft-rules";
-import { LetterStoreError } from "@/lib/letter-store/errors";
+import { LetterStoreError, StoreFailure } from "@/lib/letter-store/errors";
 import { createLimiter, type Bucket } from "@/lib/letter-store/rate-limit";
 
 /**
@@ -187,10 +188,10 @@ export async function createDraft(
   } catch (error) {
     // Our own signals are re-raised unchanged. Every other error, including
     // driver errors whose detail can echo a stored value, is dropped and never
-    // chained via `cause`.
+    // chained via `cause`. Only its SQLSTATE is kept.
     if (error instanceof LetterStoreError) {
       throw error;
     }
-    throw new Error("The draft could not be created.");
+    throw new StoreFailure("The draft could not be created.", error);
   }
 }

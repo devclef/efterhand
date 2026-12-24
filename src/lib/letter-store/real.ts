@@ -14,7 +14,9 @@
 // `@/lib/seal-format` and the letter-store `errors`, `drafts` and
 // `draft-rules` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
-// No `console.*`: driver errors are replaced with value-free errors.
+// No `console.*`: driver errors are replaced with value-free errors that keep
+// only the SQLSTATE (`StoreFailure`). A failed
+// route logs one fixed line through `failure-log.ts`, never values.
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `drafts.ts`.
@@ -37,6 +39,7 @@ import { sweepExpiredDrafts } from "@/lib/letter-store/drafts";
 import { draftIsFresh } from "@/lib/letter-store/draft-rules";
 import {
   LetterStoreError,
+  StoreFailure,
   isUniqueViolation,
 } from "@/lib/letter-store/errors";
 
@@ -104,7 +107,8 @@ export interface RealLetterRow {
  *
  * Any throw rolls the whole transaction back, so the draft stays in place. A
  * unique-key violation on insert maps to `duplicate_id`. Any other driver error
- * becomes a value-free error, never chained via `cause`.
+ * becomes a value-free `StoreFailure` that keeps only its SQLSTATE, never
+ * chained via `cause`.
  */
 export async function storeRealLetter(
   args: StoreRealLetterArgs,
@@ -191,7 +195,7 @@ export async function storeRealLetter(
     if (isUniqueViolation(error)) {
       throw new LetterStoreError("duplicate_id");
     }
-    throw new Error("The letter could not be stored.");
+    throw new StoreFailure("The letter could not be stored.", error);
   }
 
   return { letterId: id, sealedAt, opensAt };

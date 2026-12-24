@@ -9,6 +9,14 @@ import { LetterStoreError } from "@/lib/letter-store/errors";
 import type { Draft } from "@/lib/letter-store/drafts";
 import { encodeBase64url } from "@/lib/seal-format";
 import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
+import {
+  MARKS,
+  expectNoLines,
+  expectOneFailureLine,
+  markedDriverError,
+  markedHeaders,
+  spyOnConsole,
+} from "@/lib/letter-store/failure-log.test-data";
 
 const createDraftSpy = vi.fn<(...args: unknown[]) => Promise<Draft>>();
 
@@ -232,5 +240,56 @@ describe("POST /api/letters/prepare: per-client share of the draft cap", () => {
     }
     process.env.RP_ID = "localhost";
     expect((await POST(fromClient("203.0.113.7"))).status).toBe(201);
+  });
+});
+
+describe("POST /api/letters/prepare: failure line", () => {
+  /** A request with a mark in the body, the headers and the forwarded address. */
+  function markedRequest(): Request {
+    return new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers: markedHeaders(),
+      body: JSON.stringify({ note: MARKS.body }),
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("RP_ID unset (503) logs one config line with no marks", async () => {
+    delete process.env.RP_ID;
+    const spies = spyOnConsole();
+    expect((await POST(markedRequest())).status).toBe(503);
+    expectOneFailureLine(spies, "letters.prepare", "config");
+  });
+
+  it("a driver failure (500) logs one insert line with the SQLSTATE and no marks", async () => {
+    createDraftSpy.mockRejectedValueOnce(markedDriverError());
+    const spies = spyOnConsole();
+    expect((await POST(markedRequest())).status).toBe(500);
+    expectOneFailureLine(spies, "letters.prepare", "insert", "23505");
+  });
+
+  it("a failure building the answer (500) logs one respond line with no marks", async () => {
+    createDraftSpy.mockResolvedValueOnce({
+      ...draftFixture(),
+      serverNow: new Date(Number.NaN),
+    });
+    const spies = spyOnConsole();
+    expect((await POST(markedRequest())).status).toBe(500);
+    expectOneFailureLine(spies, "letters.prepare", "respond");
+  });
+
+  it("4xx refusals (rate limit, draft cap) log nothing", async () => {
+    const spies = spyOnConsole();
+    createDraftSpy.mockRejectedValueOnce(new LetterStoreError("busy"));
+    expect((await POST(markedRequest())).status).toBe(429);
+    share.shareOff = true;
+    for (let i = 0; i < 19; i++) {
+      await POST(markedRequest());
+    }
+    expect((await POST(markedRequest())).status).toBe(429);
+    expectNoLines(spies);
   });
 });
