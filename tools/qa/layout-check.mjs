@@ -421,6 +421,73 @@ import {
   uqFailures,
   wh1Failures,
 } from "./layout-rules-17.mjs";
+import { checkS22, readIsLook22, S22_LEVEL, S22_RULE_IDS, S22_SIZES } from "./layout-rules-22.mjs";
+
+// The look switch (GitHub issue #118; spec 22 design.md, "Moving over without breaking main").
+// lookGate(page, ctx) reads the page root with isLook22 before a stage's rules run (shot() and
+// checkEveryPage() call it). On a data-look="22" page it runs S22-N1 to S22-N8 once per stage
+// at S22_SIZES (S22-N1 also at 320 px), and every old look rule below is skipped for that
+// stage, with exactly one note per rule. A page without the attribute runs every rule as
+// before, with the same IDs and output: nothing below changes it. No old rule is removed.
+// The rules are grouped by the old look they measure.
+export const OLD_LOOK_RULES = Object.freeze({
+  ghost: ["G1", "G2", "GT1", "GZ1", "GC1", "GO1", "LG1", "HC1", "SG1", "AL1", "TG2", "F4"],
+  soil: ["F1", "F2", "NB1", "FT1", "B2.1"],
+  "orange accent": ["P1", "W13.1", "W13.5", "S20.g"],
+  "serif and paper": ["FONT1", "W4", "W6.1", "W5.2"],
+  Scene: ["ET1", "LC1", "LS1", "U8", "ST1", "SI1"],
+  Top_Bar: ["B1.2", "TB1", "W8"],
+});
+const OLD_LOOK_GROUP = new Map(Object.entries(OLD_LOOK_RULES).flatMap(([group, ids]) => ids.map((id) => [id, group])));
+export const OLD_LOOK_RULE_IDS = [...OLD_LOOK_GROUP.keys()];
+
+/** The note printed once per skipped old look rule on a data-look="22" page. */
+export function lookSkipNote(id) {
+  return `${id} skipped: data-look="22" is set, so the old ${OLD_LOOK_GROUP.get(id)} rule does not apply; S22-N1 to S22-N8 run instead`;
+}
+
+// True when ctx's current stage was read as data-look="22" by lookGate. A new stage
+// (rep.stage) or a top-level walk (runSize) clears it, so an old page never inherits it.
+function look22Now(ctx) {
+  return !!ctx?.look22?.on && ctx.look22.stage === (ctx.stage ?? null);
+}
+
+/** True when the old look rule `id` is skipped on ctx's current stage. */
+export function oldLookSkipped(ctx, id) {
+  return OLD_LOOK_GROUP.has(id) && look22Now(ctx);
+}
+
+// The old look rule `id` is skipped on this stage: prints its one note (through emit, the
+// report's own row writer) the first time and returns true. Any other rule returns false.
+export function skipOldLook(ctx, id, emit) {
+  if (!oldLookSkipped(ctx, id)) return false;
+  if (!ctx.look22.skipped.has(id)) {
+    ctx.look22.skipped.add(id);
+    emit(id, lookSkipNote(id));
+  }
+  return true;
+}
+
+/**
+ * Reads the page root with isLook22 and records it on ctx for the current stage. On a
+ * data-look="22" page at S22_SIZES it runs S22-N1 to S22-N8 once for the stage: one BLOCKER
+ * row per failure, else one PASS row per rule. Returns true on a data-look="22" page.
+ */
+export async function lookGate(page, ctx) {
+  const stage = ctx.stage ?? null;
+  if (ctx.look22?.stage === stage && ctx.look22.read) return ctx.look22.on;
+  // A page that cannot be read keeps the old rules, exactly as before the switch.
+  const on = await readIsLook22(page).catch(() => false);
+  ctx.look22 = { stage, on, read: true, skipped: ctx.look22?.stage === stage ? ctx.look22.skipped : new Set() };
+  if (!on || !S22_SIZES.includes(ctx.size)) return on;
+  const failures = await checkS22(page);
+  for (const id of S22_RULE_IDS) {
+    const mine = failures.filter((f) => f.id === id);
+    if (mine.length === 0) ctx.rep.add("ok", id, "pass", "look-22");
+    for (const f of mine) ctx.rep.add(f.level ?? S22_LEVEL, id, f.message, "look-22");
+  }
+  return on;
+}
 
 // SF1 and TT1 (GitHub issue #587) run on Press the seal at these sizes. Each failure is a BLOCKER.
 export const SF1_TT1_SIZES = ["1440x900", "390x844", "360x640"];
@@ -1686,6 +1753,18 @@ export function makeReport(emit = (line) => console.log(line.text)) {
   const rows = [];
   const counts = { blocker: 0, polish: 0, note: 0 };
   let ctx = null;
+  function write(level, check, detail, name) {
+    if (level in counts) counts[level] += 1;
+    const stage = ctx?.stage ?? null;
+    const row = { level, size: ctx?.size, stage, persona: ctx?.persona ?? personaOfStage(stage), check, name, detail };
+    if (level === "blocker") items.push(row);
+    if (level === "blocker" || level === "polish") rows.push(row);
+    emit({
+      kind: level,
+      couldNotRun: level === "note" && /could not run/.test(String(detail)),
+      text: `  ${LEVEL_LABEL[level].padEnd(7)} ${check.padEnd(5)} ${name.padEnd(14)} ${ctx?.size ?? "-"} ${stage ?? "-"} ${detail}`,
+    });
+  }
   return {
     items,
     rows,
@@ -1703,17 +1782,11 @@ export function makeReport(emit = (line) => console.log(line.text)) {
     },
     // One line per result: <level> <id> <name> <WxH> <stage> <detail>. `name` is
     // the spec 08 check name, or "-" for the older checks.
+    // An old look rule's row on a data-look="22" stage is replaced by its one skip note
+    // (skipOldLook). On any other page this returns false and the row is written as before.
     add(level, check, detail, name = "-") {
-      if (level in counts) counts[level] += 1;
-      const stage = ctx?.stage ?? null;
-      const row = { level, size: ctx?.size, stage, persona: ctx?.persona ?? personaOfStage(stage), check, name, detail };
-      if (level === "blocker") items.push(row);
-      if (level === "blocker" || level === "polish") rows.push(row);
-      emit({
-        kind: level,
-        couldNotRun: level === "note" && /could not run/.test(String(detail)),
-        text: `  ${LEVEL_LABEL[level].padEnd(7)} ${check.padEnd(5)} ${name.padEnd(14)} ${ctx?.size ?? "-"} ${stage ?? "-"} ${detail}`,
-      });
+      if (skipOldLook(ctx, check, (id, note) => write("note", id, note, "-"))) return;
+      write(level, check, detail, name);
     },
   };
 }
@@ -1761,6 +1834,8 @@ async function waitForStage(page, name, timeout = WAIT_MS) {
 }
 
 async function shot(page, ctx, stage, { keepScroll = false } = {}) {
+  // The look is read before the stage's rules: on a data-look="22" page the S22 rules run here.
+  await lookGate(page, ctx);
   const dir = join(ctx.shotsDir, ctx.size);
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${stage}.png`);
@@ -3105,6 +3180,7 @@ async function answerAll(page, answers, onQuestion = async () => {}) {
 }
 // The spec 09 checks every page and Stage gets.
 async function checkEveryPage(page, ctx, route, { fonts = false } = {}) {
+  await lookGate(page, ctx);
   await guard(ctx, "BO1", () => checkButtonOverflow(page, ctx));
   await guard(ctx, "BC1", () => checkControlInCard(page, ctx));
   if (fonts) await guard(ctx, "FONT1", () => checkFonts(page, ctx, route));
@@ -3140,7 +3216,10 @@ async function tabTo(page, loc) {
 
 // Runs one check. A thrown error here is a check that could not run, which is
 // reported as a note so the walk carries on.
-async function guard(ctx, label, fn) {
+// On a data-look="22" stage an old look rule does not run: it prints its one skip note.
+export async function guard(ctx, label, fn) {
+  // rep.add turns this row into the rule's skip note the first time, and drops it after that.
+  if (oldLookSkipped(ctx, label)) return ctx.rep.add("note", label, lookSkipNote(label));
   try {
     await fn();
   } catch (error) {
@@ -6940,19 +7019,24 @@ async function runSize(browser, base, size, opts, rep) {
   const scope = { stages: opts.stages };
   const ctx = { size, w, h, base, shotsDir: opts.shots, rep, intactCentre: null, stage: null, hasFiguresHeading: false, required: opts.required, memo: {}, ghostHook: false, scope };
   const runs = (group) => sectionRuns({ group }, scope);
+  // Each walk starts on a page not yet read, so the last stage's data-look never carries over.
+  const top = (label, fn) => {
+    ctx.look22 = null;
+    return guard(ctx, label, fn);
+  };
   rep.setContext(ctx);
   rep.log(`\n==== ${size} ====`);
   try {
-    if (runs("landing")) await guard(ctx, "walk", () => landing(context, ctx));
+    if (runs("landing")) await top("walk", () => landing(context, ctx));
     if (runs("opening")) {
-      await guard(ctx, "walk", () => stillSealed(context, ctx));
-      for (const p of OPENING_WALKS) await guard(ctx, "walk", () => opening(context, ctx, p, p.via));
-      await guard(ctx, "walk", () => showAll(context, ctx));
+      await top("walk", () => stillSealed(context, ctx));
+      for (const p of OPENING_WALKS) await top("walk", () => opening(context, ctx, p, p.via));
+      await top("walk", () => showAll(context, ctx));
     }
-    if (runs("seal")) await guard(ctx, "P1", () => checkPressEnvelope(context, ctx));
-    if (runs("seal")) await guard(ctx, "CT1", () => checkPressContrast(context, ctx));
-    if (runs("seal")) await guard(ctx, "UQ1", () => checkWaitRules(browser, ctx));
-    await guard(ctx, "walk", () => otherPages(context, ctx));
+    if (runs("seal")) await top("P1", () => checkPressEnvelope(context, ctx));
+    if (runs("seal")) await top("CT1", () => checkPressContrast(context, ctx));
+    if (runs("seal")) await top("UQ1", () => checkWaitRules(browser, ctx));
+    await top("walk", () => otherPages(context, ctx));
   } finally {
     await context.close();
   }
