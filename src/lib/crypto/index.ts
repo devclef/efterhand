@@ -30,13 +30,21 @@ export {
   createPasskey,
   confirmPasskey,
   assertPasskey,
+  getSealingPasskey,
+  openShelf,
 } from "./passkey";
 export type {
   CreatePasskeyResult,
   ConfirmPasskeyResult,
   AssertPasskeyResult,
+  SealingPasskeyResult,
+  OpenShelfResult,
 } from "./passkey";
 export { browserAuthenticatorPort } from "./authenticator-port";
+
+// The shelf: the name on Your letters, encrypted with the shelf name key.
+export { encryptShelfName, decryptShelfName, ShelfError } from "./shelf";
+export type { ShelfName, ShelfErrorKind } from "./shelf";
 export type { AuthenticatorPort } from "./authenticator-port";
 
 // Encrypted opening records (the reader's recall answers).

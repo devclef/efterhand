@@ -9,10 +9,16 @@
 // No function throws for an expected failure, logs, stores, or returns the PRF
 // output on failure. Nothing here learns support from the user agent; the
 // result of the PRF check decides.
+//
+// The shelf (design.md "The Efterhand passkey and the shelf"): sealing asks
+// for SHELF_SALT as the second PRF salt in the same prompt. A missing second
+// output is a normal result (`shelfPrf: null`), never a failure: the letter is
+// sealed without a shelf entry. The shelf output never derives a letter's key.
 
 import { BRAND } from "../brand";
 import { PortError } from "./authenticator-port";
 import { sameBytes } from "./bytes";
+import { SHELF_SALT, deriveShelfNameKey, deriveShelfToken } from "./shelf";
 import type {
   AuthenticatorPort,
   PortCreateOptions,
@@ -39,6 +45,8 @@ export type CreatePasskeyResult =
       credentialId: Uint8Array;
       prfSalt: Uint8Array;
       createdPrf: Uint8Array | null;
+      /** The shelf PRF output `create` carried, or null. */
+      createdShelfPrf: Uint8Array | null;
     }
   | { ok: false; reason: "unsupported" | "cancelled" | "failed" };
 
@@ -48,8 +56,27 @@ export type ConfirmPasskeyResult =
       credentialId: Uint8Array;
       prfSalt: Uint8Array;
       prfOutput: Uint8Array;
+      /** The 32-byte shelf PRF output, or null when the passkey gave none. */
+      shelfPrf: Uint8Array | null;
     }
   | { ok: false; reason: "cancelled" | "no_prf" | "prf_mismatch" | "failed" };
+
+/** The returning writer: one prompt, any Efterhand passkey for the RP ID. */
+export type SealingPasskeyResult =
+  | {
+      ok: true;
+      credentialId: Uint8Array;
+      prfSalt: Uint8Array;
+      prfOutput: Uint8Array;
+      /** The 32-byte shelf PRF output, or null when the passkey gave none. */
+      shelfPrf: Uint8Array | null;
+    }
+  | { ok: false; reason: "unsupported" | "cancelled" | "no_prf" | "failed" };
+
+/** Your letters: the shelf token and name key from one prompt. */
+export type OpenShelfResult =
+  | { ok: true; shelfToken: Uint8Array; shelfNameKey: CryptoKey }
+  | { ok: false; reason: "unsupported" | "cancelled" | "no_prf" | "failed" };
 
 export type AssertPasskeyResult =
   | { ok: true; prfOutput: Uint8Array }
@@ -81,20 +108,40 @@ function portErrorReason(error: unknown): "cancelled" | "failed" {
     : "failed";
 }
 
-/** Options for a `get` call with one allowed credential and a fresh challenge. */
+/**
+ * Options for a `get` call with a fresh challenge. With no `credentialId` the
+ * request has no `allowCredentials`, so the browser offers any passkey for
+ * the RP ID. `secondSalt` is sent as `prf.eval.second` only when given.
+ */
 function getOptions(
   rpId: string,
-  credentialId: Uint8Array,
+  credentialId: Uint8Array | null,
   prfSalt: Uint8Array,
+  secondSalt?: Uint8Array,
 ): PortGetOptions {
   return {
     rpId,
     challenge: randomBytes(CHALLENGE_BYTES),
-    allowCredentialIds: [credentialId],
+    ...(credentialId !== null ? { allowCredentialIds: [credentialId] } : {}),
     userVerification: "required",
     prfSalt,
+    ...(secondSalt !== undefined ? { secondSalt } : {}),
     timeoutMs: PASSKEY_TIMEOUT_MS,
   };
+}
+
+/** A fresh copy of the shelf salt, so a port can never change the constant. */
+function shelfSalt(): Uint8Array {
+  return SHELF_SALT.slice();
+}
+
+/** A copy of a 32-byte PRF output, or null for anything else. */
+function prf32(value: Uint8Array | null): Uint8Array | null {
+  return value !== null && value.length === PRF_OUTPUT_BYTES ? value.slice() : null;
+}
+
+function validCredentialId(id: Uint8Array): boolean {
+  return id.length >= 1 && id.length <= CREDENTIAL_ID_MAX_BYTES;
 }
 
 // --- Create (Create_Press, PRF_Check step 1) ----------------------------------
@@ -103,9 +150,14 @@ function getOptions(
  * Create the passkey. Returns the credential ID, the PRF salt and whatever PRF
  * result `create` carried, for `confirmPasskey` to check.
  *
- * `userName` names the letter in the passkey manager, with its opening date,
- * for example `BRAND.passkey.userName("5 Nov 2030")`. It is used as both the
- * user name and the display name. There is no generic fallback.
+ * `userName` names the passkey in the passkey manager. It is used as both the
+ * user name and the display name. There is no generic fallback. A new
+ * Efterhand passkey, reused for many letters, is named with
+ * `BRAND.passkey.lettersUserName("24 Dec 2026")` (the day it is made). Older
+ * pages still pass the one-letter `BRAND.passkey.userName(openingDate)`.
+ *
+ * The same prompt asks for SHELF_SALT as the second salt. `createdShelfPrf` is
+ * whatever `create` carried for it, for `confirmPasskey` to check.
  */
 export async function createPasskey(
   port: AuthenticatorPort,
@@ -127,6 +179,7 @@ export async function createPasskey(
     userVerification: "required",
     attestation: "none",
     prfSalt,
+    secondSalt: shelfSalt(),
     timeoutMs: PASSKEY_TIMEOUT_MS,
   };
 
@@ -137,8 +190,9 @@ export async function createPasskey(
     return { ok: false, reason: portErrorReason(error) };
   }
 
-  const idLength = result.credentialId.length;
-  if (idLength < 1 || idLength > CREDENTIAL_ID_MAX_BYTES) {
+  if (!validCredentialId(result.credentialId)) {
+    result.prfResult?.fill(0);
+    result.secondPrfOutput?.fill(0);
     return { ok: false, reason: "failed" };
   }
   return {
@@ -146,6 +200,7 @@ export async function createPasskey(
     credentialId: result.credentialId,
     prfSalt,
     createdPrf: result.prfResult,
+    createdShelfPrf: result.secondPrfOutput,
   };
 }
 
@@ -156,6 +211,11 @@ export async function createPasskey(
  * this order and stop at the first failure: a 32-byte PRF result (`no_prf`),
  * the same credential (`failed`), and the created PRF equal when present
  * (`prf_mismatch`).
+ *
+ * The same prompt asks for SHELF_SALT as the second salt. `shelfPrf` is the
+ * 32-byte output, or null when it is missing or has another length. When
+ * `create` also gave a shelf output and the two differ, `shelfPrf` is null:
+ * the letter is still sealed, without a shelf entry. Neither case fails.
  */
 export async function confirmPasskey(
   port: AuthenticatorPort,
@@ -164,32 +224,50 @@ export async function confirmPasskey(
     credentialId: Uint8Array;
     prfSalt: Uint8Array;
     createdPrf: Uint8Array | null;
+    /** The shelf output `create` carried, when it carried one. */
+    createdShelfPrf?: Uint8Array | null;
   },
 ): Promise<ConfirmPasskeyResult> {
   let result: PortResult;
   try {
     result = await port.get(
-      getOptions(input.rpId, input.credentialId, input.prfSalt),
+      getOptions(input.rpId, input.credentialId, input.prfSalt, shelfSalt()),
     );
   } catch (error) {
     return { ok: false, reason: portErrorReason(error) };
   }
 
   const prf = result.prfResult;
+  const rawShelf = result.secondPrfOutput;
+  const fail = (
+    reason: "no_prf" | "prf_mismatch" | "failed",
+  ): ConfirmPasskeyResult => {
+    prf?.fill(0);
+    rawShelf?.fill(0);
+    return { ok: false, reason };
+  };
   if (prf === null || prf.length !== PRF_OUTPUT_BYTES) {
-    return { ok: false, reason: "no_prf" };
+    return fail("no_prf");
   }
   if (!sameBytes(result.credentialId, input.credentialId)) {
-    return { ok: false, reason: "failed" };
+    return fail("failed");
   }
   if (input.createdPrf !== null && !sameBytes(input.createdPrf, prf)) {
-    return { ok: false, reason: "prf_mismatch" };
+    return fail("prf_mismatch");
   }
+  let shelfPrf = prf32(rawShelf);
+  const createdShelf = input.createdShelfPrf ?? null;
+  if (shelfPrf !== null && createdShelf !== null && !sameBytes(createdShelf, shelfPrf)) {
+    shelfPrf.fill(0);
+    shelfPrf = null;
+  }
+  rawShelf?.fill(0);
   return {
     ok: true,
     credentialId: input.credentialId,
     prfSalt: input.prfSalt,
     prfOutput: prf.slice(),
+    shelfPrf,
   };
 }
 
@@ -232,4 +310,95 @@ export async function assertPasskey(
     return { ok: false, reason: "no_prf" };
   }
   return { ok: true, prfOutput: prf.slice() };
+}
+
+// --- The returning writer (sealing with an existing Efterhand passkey) --------
+
+/**
+ * Seal with a passkey the writer already has: one `get` with no
+ * `allowCredentials`, so the browser offers any passkey for the RP ID. The
+ * first salt is a fresh random `prfSalt` for this letter, the second is
+ * SHELF_SALT. The checks are a 32-byte letter output (`no_prf`) and a valid
+ * credential ID (`failed`); the caller then wraps, unwraps and compares.
+ * `shelfPrf` is null when the passkey gave no 32-byte second output, which is
+ * not a failure. An old one-letter passkey works here too.
+ */
+export async function getSealingPasskey(
+  port: AuthenticatorPort,
+  input: { rpId: string },
+): Promise<SealingPasskeyResult> {
+  if (!port.isAvailable()) {
+    return { ok: false, reason: "unsupported" };
+  }
+  const prfSalt = randomBytes(PRF_SALT_BYTES);
+
+  let result: PortResult;
+  try {
+    result = await port.get(getOptions(input.rpId, null, prfSalt, shelfSalt()));
+  } catch (error) {
+    return { ok: false, reason: portErrorReason(error) };
+  }
+
+  const prf = result.prfResult;
+  const rawShelf = result.secondPrfOutput;
+  if (prf === null || prf.length !== PRF_OUTPUT_BYTES) {
+    prf?.fill(0);
+    rawShelf?.fill(0);
+    return { ok: false, reason: "no_prf" };
+  }
+  if (!validCredentialId(result.credentialId)) {
+    prf.fill(0);
+    rawShelf?.fill(0);
+    return { ok: false, reason: "failed" };
+  }
+  const prfOutput = prf.slice();
+  const shelfPrf = prf32(rawShelf);
+  prf.fill(0);
+  rawShelf?.fill(0);
+  return {
+    ok: true,
+    credentialId: result.credentialId.slice(),
+    prfSalt,
+    prfOutput,
+    shelfPrf,
+  };
+}
+
+// --- Your letters (the shelf) -------------------------------------------------
+
+/**
+ * Find the shelf: one `get` with no `allowCredentials` and SHELF_SALT as the
+ * first salt. Derives the shelf token and the name key with shelf.ts, then
+ * zeroes the raw shelf PRF bytes. The shelf output never opens a letter.
+ */
+export async function openShelf(
+  port: AuthenticatorPort,
+  input: { rpId: string },
+): Promise<OpenShelfResult> {
+  if (!port.isAvailable()) {
+    return { ok: false, reason: "unsupported" };
+  }
+
+  let result: PortResult;
+  try {
+    result = await port.get(getOptions(input.rpId, null, shelfSalt()));
+  } catch (error) {
+    return { ok: false, reason: portErrorReason(error) };
+  }
+
+  const raw = result.prfResult;
+  result.secondPrfOutput?.fill(0);
+  if (raw === null || raw.length !== PRF_OUTPUT_BYTES) {
+    raw?.fill(0);
+    return { ok: false, reason: "no_prf" };
+  }
+  try {
+    const shelfToken = await deriveShelfToken(raw);
+    const shelfNameKey = await deriveShelfNameKey(raw);
+    return { ok: true, shelfToken, shelfNameKey };
+  } catch {
+    return { ok: false, reason: "failed" };
+  } finally {
+    raw.fill(0);
+  }
 }

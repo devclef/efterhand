@@ -25,6 +25,8 @@ export interface PortCreateOptions {
   userVerification: "required";
   attestation: "none";
   prfSalt: Uint8Array;
+  /** Optional second salt, sent as `prf.eval.second` only when given. */
+  secondSalt?: Uint8Array;
   timeoutMs: number;
 }
 
@@ -32,19 +34,29 @@ export interface PortCreateOptions {
 export interface PortGetOptions {
   rpId: string;
   challenge: Uint8Array;
-  allowCredentialIds: readonly Uint8Array[];
+  /**
+   * The credentials the browser may use. When absent or empty,
+   * `allowCredentials` is left out of the request, so the browser offers any
+   * passkey for the RP ID (the returning writer and the shelf).
+   */
+  allowCredentialIds?: readonly Uint8Array[];
   userVerification: "required";
   prfSalt: Uint8Array;
+  /** Optional second salt, sent as `prf.eval.second` only when given. */
+  secondSalt?: Uint8Array;
   timeoutMs: number;
 }
 
 /**
- * What the port returns. `prfResult` is the PRF output for the salt, or `null`
- * when the authenticator gave no PRF value.
+ * What the port returns. `prfResult` is the PRF output for the first salt, or
+ * `null` when the authenticator gave no PRF value. `secondPrfOutput` is the
+ * output for the second salt, or `null` when none was asked for or the
+ * authenticator left it out.
  */
 export interface PortResult {
   credentialId: Uint8Array;
   prfResult: Uint8Array | null;
+  secondPrfOutput: Uint8Array | null;
 }
 
 const CANCELLED_MESSAGE = "The passkey request was cancelled.";
@@ -102,14 +114,27 @@ function bytesFromBuffer(value: unknown): Uint8Array | null {
   return null;
 }
 
-/** Reads `prf.results.first` from a credential, or null when absent. */
-function prfFirst(credential: {
+/** Reads `prf.results.first` and `.second` from a credential, null when absent. */
+function prfResults(credential: {
   getClientExtensionResults(): unknown;
-}): Uint8Array | null {
+}): { first: Uint8Array | null; second: Uint8Array | null } {
   const results = credential.getClientExtensionResults() as
-    | { prf?: { results?: { first?: unknown } } }
+    | { prf?: { results?: { first?: unknown; second?: unknown } } }
     | undefined;
-  return bytesFromBuffer(results?.prf?.results?.first);
+  return {
+    first: bytesFromBuffer(results?.prf?.results?.first),
+    second: bytesFromBuffer(results?.prf?.results?.second),
+  };
+}
+
+/** The PRF `eval` input: `second` is present only when a second salt is given. */
+function prfEval(
+  prfSalt: Uint8Array,
+  secondSalt: Uint8Array | undefined,
+): { first: ArrayBuffer; second?: ArrayBuffer } {
+  return secondSalt === undefined
+    ? { first: toBuffer(prfSalt) }
+    : { first: toBuffer(prfSalt), second: toBuffer(secondSalt) };
 }
 
 /** Maps a thrown browser error to the port's two kinds. The message is dropped. */
@@ -139,10 +164,8 @@ async function toPortResult(
   if (credentialId === null) {
     throw new PortError("failed");
   }
-  const prfResult = prfFirst(
-    cred as { getClientExtensionResults(): unknown },
-  );
-  return { credentialId, prfResult };
+  const prf = prfResults(cred as { getClientExtensionResults(): unknown });
+  return { credentialId, prfResult: prf.first, secondPrfOutput: prf.second };
 }
 
 function isAvailableInBrowser(): boolean {
@@ -177,7 +200,7 @@ async function createInBrowser(options: PortCreateOptions): Promise<PortResult> 
         attestation: options.attestation,
         timeout: options.timeoutMs,
         // No authenticatorAttachment: the browser may offer "use a phone or tablet".
-        extensions: { prf: { eval: { first: toBuffer(options.prfSalt) } } },
+        extensions: { prf: { eval: prfEval(options.prfSalt, options.secondSalt) } },
       },
     });
     return await toPortResult(credential);
@@ -190,17 +213,24 @@ async function getInBrowser(options: PortGetOptions): Promise<PortResult> {
   try {
     const credentials = currentCredentials();
     if (!credentials) throw new PortError("failed");
+    const allowIds = options.allowCredentialIds ?? [];
+    // The WebAuthn call stays the first await, so the user gesture still counts.
     const credential = await credentials.get({
       publicKey: {
         rpId: options.rpId,
         challenge: toBuffer(options.challenge),
-        allowCredentials: options.allowCredentialIds.map((id) => ({
-          type: "public-key",
-          id: toBuffer(id),
-        })),
+        // Left out entirely when no credential is given: never an empty array.
+        ...(allowIds.length > 0
+          ? {
+              allowCredentials: allowIds.map((id) => ({
+                type: "public-key",
+                id: toBuffer(id),
+              })),
+            }
+          : {}),
         userVerification: options.userVerification,
         timeout: options.timeoutMs,
-        extensions: { prf: { eval: { first: toBuffer(options.prfSalt) } } },
+        extensions: { prf: { eval: prfEval(options.prfSalt, options.secondSalt) } },
       },
     });
     return await toPortResult(credential);
