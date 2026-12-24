@@ -29,3 +29,13 @@ describe("LandingHero always shows its one call to action", () => {
     expect(html).not.toContain("/demo");
   });
 });
+
+describe("LandingHero call to action label colour (CT1)", () => {
+  it("sets --on-accent on the hero rule, so the Scene's desk link colour cannot paint it white on orange", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const css = readFileSync(resolve(__dirname, "landing.module.css"), "utf8");
+    const rule = /\.actions > \.cta \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/(^|\s|;)color:\s*var\(--on-accent\)/);
+  });
+});

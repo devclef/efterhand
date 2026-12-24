@@ -18,4 +18,17 @@ describe("HOW_COPY tone and neutrality", () => {
       expect(toneProblems(text), text).toEqual([]);
     }
   });
+
+  it("has no test-letter wording and no host name", () => {
+    for (const text of strings) {
+      expect(text, text).not.toMatch(/test letters?/i);
+      expect(text, text).not.toMatch(/\.(com|org|net|se|io|app|dev)\b|localhost/i);
+    }
+  });
+
+  it("states the domain rule for passkeys and the backup key", () => {
+    const body = HOW_COPY.sections.find((s) => s.id === "one-site")?.body ?? "";
+    expect(body).toContain("A passkey works only on the site it was made on");
+    expect(body).toContain("The backup key opens the letter anywhere the letter is served");
+  });
 });

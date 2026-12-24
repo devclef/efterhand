@@ -52,8 +52,11 @@
    ring come from the shared primary button (ui/buttons.module.css): orange
    means "you", never text on purple. The selector is scoped to .actions so it
    outranks the shared rule whatever order the CSS chunks load in. It is at
-   least 44 px tall. */
+   least 44 px tall. The label colour is set again here because the Scene's
+   desk link rule (`.scene a`, scene.module.css) outranks the shared button
+   class and would paint it in the desk text colour, white on orange. */
 .actions > .cta {
+  color: var(--on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;

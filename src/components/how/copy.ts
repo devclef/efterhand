@@ -54,9 +54,9 @@ export const HOW_COPY = {
       body: "The Fingerprint is a short code made from the sealed envelope. It is printed on your letter card and shown again when you open the letter. If all 16 groups match, the envelope has not changed since it was sealed.",
     },
     {
-      id: "test-letters",
-      title: "Test letters",
-      body: `Letters sealed on this site count as test letters. If ${BRAND.name} moves to another domain, those letters can be opened only on the domain they were sealed on or with their backup key. Passkeys are tied to the domain they were made on.`,
+      id: "one-site",
+      title: "Tied to one site",
+      body: "A passkey works only on the site it was made on. If the letter is later served from another address, the passkey will not open it there. The backup key opens the letter anywhere the letter is served.",
     },
   ] as const satisfies readonly HowSection[],
 
