@@ -262,3 +262,152 @@ describe("browserAuthenticatorPort error mapping", () => {
     expect(new PortError("cancelled").name).toBe("PortError");
   });
 });
+
+describe("browserAuthenticatorPort second salt and credential choice", () => {
+  type PublicKey = Record<string, unknown> & {
+    extensions: { prf: { eval: { first: ArrayBuffer; second?: ArrayBuffer } } };
+  };
+
+  function sentPublicKey(fn: { mock: { calls: unknown[][] } }): PublicKey {
+    return (fn.mock.calls[0]?.[0] as { publicKey: PublicKey }).publicKey;
+  }
+
+  function credentialWith(results: Record<string, ArrayBuffer>): unknown {
+    return {
+      rawId: buffer(1, 2, 3, 4),
+      getClientExtensionResults: () => ({ prf: { results } }),
+    };
+  }
+
+  it("forwards the second salt as eval.second on create", async () => {
+    const create = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(create);
+
+    await browserAuthenticatorPort.create({ ...createOptions(), secondSalt: bytes(7, 8) });
+
+    const evalInput = sentPublicKey(create).extensions.prf.eval;
+    expect(new Uint8Array(evalInput.first)).toEqual(bytes(4, 5, 6));
+    expect(evalInput.second).toBeInstanceOf(ArrayBuffer);
+    expect(new Uint8Array(evalInput.second!)).toEqual(bytes(7, 8));
+  });
+
+  it("forwards the second salt as eval.second on get", async () => {
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(vi.fn(), get);
+
+    await browserAuthenticatorPort.get({ ...getOptions(), secondSalt: bytes(7, 8) });
+
+    const evalInput = sentPublicKey(get).extensions.prf.eval;
+    expect(new Uint8Array(evalInput.second!)).toEqual(bytes(7, 8));
+  });
+
+  it("sends no eval.second when no second salt is given", async () => {
+    const create = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(create, get);
+
+    await browserAuthenticatorPort.create(createOptions());
+    await browserAuthenticatorPort.get(getOptions());
+
+    expect(sentPublicKey(create).extensions.prf.eval).not.toHaveProperty("second");
+    expect(sentPublicKey(get).extensions.prf.eval).not.toHaveProperty("second");
+  });
+
+  it("returns the second output from results.second", async () => {
+    stubCredentials(
+      vi.fn(),
+      vi.fn(async () => credentialWith({ first: buffer(1, 1), second: buffer(2, 2) })),
+    );
+
+    const result = await browserAuthenticatorPort.get({ ...getOptions(), secondSalt: bytes(7) });
+
+    expect(result.prfResult).toEqual(bytes(1, 1));
+    expect(result.secondPrfOutput).toEqual(bytes(2, 2));
+  });
+
+  it("gives a null second output when the authenticator leaves it out", async () => {
+    stubCredentials(vi.fn(async () => credentialWith({ first: buffer(1, 1) })));
+
+    const result = await browserAuthenticatorPort.create({
+      ...createOptions(),
+      secondSalt: bytes(7),
+    });
+
+    expect(result.prfResult).toEqual(bytes(1, 1));
+    expect(result.secondPrfOutput).toBeNull();
+  });
+
+  it("gives a null second output when there is no PRF result at all", async () => {
+    stubCredentials(vi.fn(async () => credential()));
+
+    const result = await browserAuthenticatorPort.create(createOptions());
+
+    expect(result.secondPrfOutput).toBeNull();
+  });
+
+  it("adds allowCredentials when a credential ID is given", async () => {
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(vi.fn(), get);
+
+    await browserAuthenticatorPort.get(getOptions());
+
+    const allow = sentPublicKey(get).allowCredentials as Array<{ id: ArrayBuffer }>;
+    expect(allow).toHaveLength(1);
+    expect(new Uint8Array(allow[0]!.id)).toEqual(bytes(8, 8, 8));
+  });
+
+  it("leaves allowCredentials out when no credential ID is given", async () => {
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(vi.fn(), get);
+    const { allowCredentialIds: _unused, ...withoutIds } = getOptions();
+    void _unused;
+
+    await browserAuthenticatorPort.get(withoutIds);
+
+    expect(sentPublicKey(get)).not.toHaveProperty("allowCredentials");
+  });
+
+  it("leaves allowCredentials out for an empty list, never an empty array", async () => {
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(vi.fn(), get);
+
+    await browserAuthenticatorPort.get({ ...getOptions(), allowCredentialIds: [] });
+
+    expect(sentPublicKey(get)).not.toHaveProperty("allowCredentials");
+  });
+
+  it("calls the browser before any other await", async () => {
+    const get = vi.fn<(arg: unknown) => Promise<unknown>>(async () => credential(buffer(1)));
+    stubCredentials(vi.fn(), get);
+
+    const pending = browserAuthenticatorPort.get({ ...getOptions(), secondSalt: bytes(7) });
+
+    expect(get).toHaveBeenCalledTimes(1);
+    await pending;
+  });
+
+  it("raises an error that carries no PRF bytes", async () => {
+    const secret = Uint8Array.from({ length: 32 }, (_, i) => 200 + (i % 50));
+    stubCredentials(
+      vi.fn(),
+      vi.fn(async () => ({
+        // No rawId: the port fails after the browser returned PRF bytes.
+        getClientExtensionResults: () => ({
+          prf: { results: { first: secret.slice().buffer, second: secret.slice().buffer } },
+        }),
+      })),
+    );
+
+    const err = (await browserAuthenticatorPort
+      .get({ ...getOptions(), secondSalt: bytes(7) })
+      .catch((e) => e)) as PortError;
+
+    expect(err).toBeInstanceOf(PortError);
+    expect(err.kind).toBe("failed");
+    expect(Object.keys(err).sort()).toEqual(["kind", "name"]);
+    const text = `${err.message} ${err.stack ?? ""} ${JSON.stringify(err)}`;
+    expect(text).not.toContain(Array.from(secret).join(","));
+    expect(text).not.toContain(Buffer.from(secret).toString("hex"));
+    expect(text).not.toContain(Buffer.from(secret).toString("base64"));
+  });
+});

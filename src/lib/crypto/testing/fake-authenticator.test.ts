@@ -121,3 +121,54 @@ describe("createFakeAuthenticator", () => {
     expect(await kindOf(fake.create(createOptions()))).toBe("resolved");
   });
 });
+
+describe("createFakeAuthenticator second salt", () => {
+  const SECOND = Uint8Array.from({ length: 32 }, (_, i) => 255 - i);
+
+  it("evaluates a second salt on create and get, the same both times", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await fake.create({ ...createOptions(), secondSalt: SECOND });
+    const got = await fake.get({ ...getOptions(), secondSalt: SECOND });
+
+    expect(created.secondPrfOutput).toHaveLength(32);
+    expect(got.secondPrfOutput).toEqual(created.secondPrfOutput);
+    expect(got.secondPrfOutput).not.toEqual(got.prfResult);
+  });
+
+  it("gives a null second output when no second salt is asked for", async () => {
+    const fake = createFakeAuthenticator();
+    expect((await fake.create(createOptions())).secondPrfOutput).toBeNull();
+    expect((await fake.get(getOptions())).secondPrfOutput).toBeNull();
+  });
+
+  it("can be set to return no second output", async () => {
+    const fake = createFakeAuthenticator({ secondPrf: "none" });
+    const got = await fake.get({ ...getOptions(), secondSalt: SECOND });
+
+    expect(got.prfResult).toHaveLength(32);
+    expect(got.secondPrfOutput).toBeNull();
+
+    fake.configure({ secondPrf: "results" });
+    expect((await fake.get({ ...getOptions(), secondSalt: SECOND })).secondPrfOutput).toHaveLength(32);
+  });
+
+  it("works with no allowCredentialIds", async () => {
+    const fake = createFakeAuthenticator();
+    const { allowCredentialIds: _unused, ...withoutIds } = getOptions();
+    void _unused;
+    const got = await fake.get({ ...withoutIds, secondSalt: SECOND });
+
+    expect(got.credentialId).toHaveLength(32);
+    expect(got.secondPrfOutput).toHaveLength(32);
+  });
+
+  it("stands for different passkeys with different prfKeys", async () => {
+    const a = createFakeAuthenticator({ prfKey: new Uint8Array(32).fill(1) });
+    const b = createFakeAuthenticator({ prfKey: new Uint8Array(32).fill(2) });
+    const fromA = await a.get({ ...getOptions(), secondSalt: SECOND });
+    const fromB = await b.get({ ...getOptions(), secondSalt: SECOND });
+
+    expect(fromA.prfResult).not.toEqual(fromB.prfResult);
+    expect(fromA.secondPrfOutput).not.toEqual(fromB.secondPrfOutput);
+  });
+});

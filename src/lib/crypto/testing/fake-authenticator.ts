@@ -5,7 +5,8 @@
 // The PRF is HMAC-SHA-256(prfKey, prfSalt), computed with WebCrypto. The same
 // credential and salt give the same 32 bytes on `create` and `get`. The prfKey
 // is a fixed TEST value. It is not a secret and must never be used outside
-// tests.
+// tests. A different prfKey stands for a different passkey: it gives different
+// outputs for the same salts. A second salt is evaluated the same way.
 //
 // This module lives under `testing/` and is never re-exported from
 // `src/lib/crypto/index.ts`. `no-fake-import.test.ts` enforces that.
@@ -31,6 +32,12 @@ export interface FakeAuthenticatorConfig {
    * "results".
    */
   getPrf?: "results" | "none" | "short" | "mismatch";
+  /**
+   * Whether a second salt, when one is asked for, gets an output. "none" stands
+   * for an authenticator that returns only the first value. Defaults to
+   * "results".
+   */
+  secondPrf?: "results" | "none";
   /** Makes the next matching call raise a PortError. Defaults to null. */
   failure?: null | "cancel_create" | "cancel_get" | "error_create" | "error_get";
 }
@@ -78,6 +85,7 @@ export function createFakeAuthenticator(
     available: initial.available ?? true,
     createPrf: initial.createPrf ?? "results",
     getPrf: initial.getPrf ?? "results",
+    secondPrf: initial.secondPrf ?? "results",
     failure: initial.failure ?? null,
   };
   const calls: FakeCall[] = [];
@@ -86,6 +94,12 @@ export function createFakeAuthenticator(
 
   async function prfFor(salt: Uint8Array): Promise<Uint8Array> {
     return hmacSha256(config.prfKey, salt);
+  }
+
+  /** The output for the second salt, or null when none was asked or given. */
+  async function secondFor(salt: Uint8Array | undefined): Promise<Uint8Array | null> {
+    if (salt === undefined || config.secondPrf === "none") return null;
+    return prfFor(salt);
   }
 
   return {
@@ -99,6 +113,7 @@ export function createFakeAuthenticator(
         available: patch.available ?? config.available,
         createPrf: patch.createPrf ?? config.createPrf,
         getPrf: patch.getPrf ?? config.getPrf,
+        secondPrf: patch.secondPrf ?? config.secondPrf,
         failure: "failure" in patch ? patch.failure ?? null : config.failure,
       };
     },
@@ -115,7 +130,9 @@ export function createFakeAuthenticator(
       credentialId = randomBytes(CREDENTIAL_ID_BYTES);
       const prfResult =
         config.createPrf === "results" ? await prfFor(options.prfSalt) : null;
-      return { credentialId: credentialId.slice(), prfResult };
+      const secondPrfOutput =
+        config.createPrf === "results" ? await secondFor(options.secondSalt) : null;
+      return { credentialId: credentialId.slice(), prfResult, secondPrfOutput };
     },
 
     async get(options: PortGetOptions): Promise<PortResult> {
@@ -125,7 +142,7 @@ export function createFakeAuthenticator(
 
       // Nothing was created yet: return the first allowed ID, or a fresh one.
       const id =
-        credentialId ?? options.allowCredentialIds[0]?.slice() ?? randomBytes(CREDENTIAL_ID_BYTES);
+        credentialId ?? options.allowCredentialIds?.[0]?.slice() ?? randomBytes(CREDENTIAL_ID_BYTES);
       let prf: Uint8Array | null = null;
       if (config.getPrf === "results") {
         prf = await prfFor(options.prfSalt);
@@ -135,7 +152,9 @@ export function createFakeAuthenticator(
         prf = await prfFor(options.prfSalt);
         prf[0] = (prf[0] ?? 0) ^ 0xff;
       }
-      return { credentialId: id.slice(), prfResult: prf };
+      const secondPrfOutput =
+        config.getPrf === "none" ? null : await secondFor(options.secondSalt);
+      return { credentialId: id.slice(), prfResult: prf, secondPrfOutput };
     },
   };
 }

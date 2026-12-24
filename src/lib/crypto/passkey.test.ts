@@ -36,6 +36,7 @@ function portReturningOtherCredential(fake: FakeAuthenticator): AuthenticatorPor
       return {
         credentialId: result.credentialId.map((b) => b ^ 0x01),
         prfResult: result.prfResult,
+        secondPrfOutput: result.secondPrfOutput,
       };
     },
   };
@@ -153,6 +154,7 @@ describe("createPasskey", () => {
       create: async () => ({
         credentialId: new Uint8Array(0),
         prfResult: null,
+        secondPrfOutput: null,
       }),
       get: async () => {
         throw new Error("not used");
@@ -170,6 +172,7 @@ describe("createPasskey", () => {
       create: async () => ({
         credentialId: new Uint8Array(CREDENTIAL_ID_MAX_BYTES + 1),
         prfResult: null,
+        secondPrfOutput: null,
       }),
       get: async () => {
         throw new Error("not used");
