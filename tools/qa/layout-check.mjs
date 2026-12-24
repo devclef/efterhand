@@ -291,7 +291,10 @@
 //                       qa database, and run the opening walks on them. Without it the
 //                       opening rows are notes.
 //   --sizes <WxH,...>   Viewports. Default 1366x800,1280x800,360x640,390x844,2560x1440
-//                       (the spec 09 Evidence_Sizes).
+//                       (the spec 09 Evidence_Sizes). Without --sizes or --all-sizes, the walk
+//                       also reads each data-look="22" page and stage at 1440x900, for S22-N1
+//                       to S22-N8 only (walkSizesFor). An old page gets the default sizes
+//                       alone, and a given size list is used as it is.
 //   --all-sizes         The seven spec 07 sizes plus 1366x800 and 390x844. Used for the polish pass.
 //   --require <ID,...>  Spec 09 and spec 10 check IDs whose failures are BLOCKERs. An unknown ID prints a note.
 //   --shots <dir>       Screenshots go to <dir>/<WxH>/<stage>.png.
@@ -368,7 +371,8 @@
 //                      landing, seal, opening, letter-page, letters (/letters, /open), how
 //                      (/how-it-is-sealed). A letters or how page not on the build yet (404,
 //                      or no data-screen root) gives one note and no BLOCKER.
-//   --only-sizes a,b   every section, the walk included, only at these sizes.
+//   --only-sizes a,b   every section, the walk included, only at these sizes. The added
+//                      1440x900 reading needs 1440x900 here and one default walk size.
 //   --quiet            prints only BLOCKER lines, "could not run" notes and the summary.
 //                      The full output always goes to <shots>/layout-check.log.
 //   --save-blockers f  writes the run's BLOCKER and polish rows to f (JSON).
@@ -436,6 +440,7 @@ import { pickScreenDriver, readScreen, runScreenSteps, screenSteps, walkScreens 
 // at S22_SIZES (S22-N1 also at 320 px), and every old look rule below is skipped for that
 // stage, with exactly one note per rule. A page without the attribute runs every rule as
 // before, with the same IDs and output: nothing below changes it. No old rule is removed.
+// A walk with no --sizes also runs S22-N1 to S22-N8 at 1440x900 there (checkAddedLookSizes).
 // The rules are grouped by the old look they measure.
 export const OLD_LOOK_RULES = Object.freeze({
   ghost: ["G1", "G2", "GT1", "GZ1", "GC1", "GO1", "LG1", "HC1", "SG1", "AL1", "TG2", "F4"],
@@ -483,10 +488,67 @@ export function skipOldLook(ctx, id, emit) {
   return true;
 }
 
+/** Runs S22-N1 to S22-N8 at the page's current size: one BLOCKER row per failure, else one PASS row per rule. */
+async function reportS22(page, ctx, size) {
+  const failures = await checkS22(page);
+  const own = ctx.size;
+  // The rows name the size that was measured. Nothing is awaited while ctx.size is changed.
+  ctx.size = size;
+  for (const id of S22_RULE_IDS) {
+    const mine = failures.filter((f) => f.id === id);
+    if (mine.length === 0) ctx.rep.add("ok", id, "pass", "look-22");
+    for (const f of mine) ctx.rep.add(f.level ?? S22_LEVEL, id, f.message, "look-22");
+  }
+  ctx.size = own;
+}
+
+/**
+ * The sizes one walk page is read at. A run with no --sizes (and no --all-sizes) adds
+ * LOOK22_ADDED_SIZE for a data-look="22" page, unless it is listed already or --only-sizes
+ * leaves it out. An old page and a given size list keep `sizes` as they are. Pure.
+ */
+export function walkSizesFor({ sizes, sizesGiven = false, onlySizes = null, look22 = false }) {
+  if (sizesGiven || !look22 || sizes.length === 0 || sizes.includes(LOOK22_ADDED_SIZE)) return sizes;
+  if (onlySizes && !onlySizes.includes(LOOK22_ADDED_SIZE)) return sizes;
+  return [...sizes, LOOK22_ADDED_SIZE];
+}
+
+/**
+ * The walk size whose pages also get the added reading, so each page gets it once. The phone
+ * walk is the one default size that visits every stage, the seal screens up to Sealed included.
+ */
+export function addedLookHost(sizes) {
+  return sizes.includes("390x844") ? "390x844" : (sizes[0] ?? null);
+}
+
+// The S22 rules at the added size, on the page the walk has open: the window is resized, read and
+// put back, so screens only the walk can reach are covered. ctx.walkRun is set by runSize alone.
+async function checkAddedLookSizes(page, ctx, look22) {
+  const run = ctx.walkRun;
+  if (!run || ctx.size !== addedLookHost(run.sizes)) return;
+  const added = walkSizesFor({ ...run, look22 }).filter((s) => !run.sizes.includes(s));
+  if (added.length === 0) return;
+  const own = page.viewportSize();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  try {
+    for (const size of added) {
+      const [width, height] = size.split("x").map(Number);
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      await reportS22(page, ctx, size);
+    }
+  } finally {
+    await page.setViewportSize(own);
+    await settle(page);
+    await page.evaluate((y) => window.scrollTo(0, y), scrollY);
+  }
+}
+
 /**
  * Reads the page root with isLook22 and records it on ctx for the current stage. On a
  * data-look="22" page at S22_SIZES it runs S22-N1 to S22-N8 once for the stage: one BLOCKER
- * row per failure, else one PASS row per rule. Returns true on a data-look="22" page.
+ * row per failure, else one PASS row per rule. A walk with no --sizes adds the same rows at
+ * LOOK22_ADDED_SIZE. Returns true on a data-look="22" page.
  */
 export async function lookGate(page, ctx) {
   const stage = ctx.stage ?? null;
@@ -494,13 +556,8 @@ export async function lookGate(page, ctx) {
   // A page that cannot be read keeps the old rules, exactly as before the switch.
   const on = await readIsLook22(page).catch(() => false);
   ctx.look22 = { stage, on, read: true, skipped: ctx.look22?.stage === stage ? ctx.look22.skipped : new Set() };
-  if (!on || !S22_SIZES.includes(ctx.size)) return on;
-  const failures = await checkS22(page);
-  for (const id of S22_RULE_IDS) {
-    const mine = failures.filter((f) => f.id === id);
-    if (mine.length === 0) ctx.rep.add("ok", id, "pass", "look-22");
-    for (const f of mine) ctx.rep.add(f.level ?? S22_LEVEL, id, f.message, "look-22");
-  }
+  if (on && S22_SIZES.includes(ctx.size)) await reportS22(page, ctx, ctx.size);
+  await checkAddedLookSizes(page, ctx, on);
   return on;
 }
 
@@ -536,6 +593,9 @@ const GO1_BREAK_SIZES = ["1440x900", "390x844"];
 const LC1_SIZES = ["1440x900"];
 
 const DEFAULT_SIZES = ["1366x800", "1280x800", "360x640", "390x844", "2560x1440"];
+// The S22 rules run at S22_SIZES, but the default walk has no 1440x900. walkSizesFor adds it for a
+// data-look="22" page. It is not in DEFAULT_SIZES, so old pages keep their sizes and rows.
+export const LOOK22_ADDED_SIZE = "1440x900";
 const ALL_SIZES = ["360x640", "390x844", "1024x768", "1280x720", "1280x800", "1366x800", "1440x900", "1920x1080", "2560x1440"];
 // Spec 09 (design.md "Owner patches", q). Only these IDs are accepted by --require.
 const SPEC09_CHECKS = ["BO1", "BC1", "RS1", "GZ1", "FV1", "CTA1", "DX1", "HW1", "ST1", "RC1", "PH1", "PH2", "PH3", "PH4", "PH5", "PH6", "PH7", "FONT1", "FONT2"];
@@ -1731,7 +1791,7 @@ async function settle(page, maxMs = 5000) {
 export const DEFAULT_JOBS = 4;
 
 export function parseArgs(argv) {
-  const opts = { url: null, sizes: DEFAULT_SIZES, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null, seedLetters: false };
+  const opts = { url: null, sizes: DEFAULT_SIZES, sizesGiven: false, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null, seedLetters: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const take = () => {
@@ -1739,6 +1799,7 @@ export function parseArgs(argv) {
       if (value === undefined) throw new Error(`${arg} needs a value`);
       return value;
     };
+    if (arg === "--sizes" || arg === "--all-sizes") opts.sizesGiven = true;
     if (arg === "--url") opts.url = take();
     else if (arg === "--sizes") opts.sizes = take().split(",").map((s) => s.trim()).filter(Boolean);
     else if (arg === "--all-sizes") opts.sizes = ALL_SIZES;
@@ -7287,11 +7348,11 @@ export async function checkSpec16Rows(browser, base, size, rep, required, scope 
 }
 
 // The walk at one size. Each part runs only when its stage group is in --stages.
-async function runSize(browser, base, size, opts, rep) {
+export async function runSize(browser, base, size, opts, rep) {
   const [w, h] = size.split("x").map(Number);
   const context = await browser.newContext({ viewport: { width: w, height: h } });
   const scope = { stages: opts.stages };
-  const ctx = { size, w, h, base, shotsDir: opts.shots, rep, intactCentre: null, stage: null, hasFiguresHeading: false, required: opts.required, memo: {}, ghostHook: false, scope };
+  const ctx = { size, w, h, base, shotsDir: opts.shots, rep, intactCentre: null, stage: null, hasFiguresHeading: false, required: opts.required, memo: {}, ghostHook: false, scope, walkRun: { sizes: opts.sizes, sizesGiven: opts.sizesGiven, onlySizes: opts.onlySizes } };
   const runs = (group) => sectionRuns({ group }, scope);
   // Each walk starts on a page not yet read, so the last stage's data-look never carries over.
   const top = (label, fn) => {

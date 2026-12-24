@@ -26,6 +26,7 @@ import {
   lookGate,
   lookSkipNote,
   makeReport,
+  runSize,
   OLD_LOOK_RULE_IDS,
   OLD_LOOK_RULES,
 } from "../../tools/qa/layout-check.mjs";
@@ -264,11 +265,15 @@ function fileFor(pathname: string, routes: Record<string, string>): string | nul
   return routes[pathname] ? join(FIXTURES, routes[pathname]) : null;
 }
 
-async function serve(context: BrowserContext, routes: Record<string, string>) {
+/** Rewrites a served page, for a test that needs a small variant of a fixture. */
+type Edit = (html: string) => string;
+
+async function serve(context: BrowserContext, routes: Record<string, string>, edit: Edit = (html) => html) {
   await context.route(`${ORIGIN}/**`, async (route) => {
     const file = fileFor(new URL(route.request().url()).pathname, routes);
     if (!file || !existsSync(file)) return route.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html><title>Not found</title><h1>Not found</h1>" });
-    return route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
+    const body = extname(file) === ".html" ? edit(readFileSync(file, "utf8")) : readFileSync(file);
+    return route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? "application/octet-stream", body });
   });
 }
 
@@ -307,10 +312,10 @@ describe.skipIf(!HAS_CHROMIUM)("the real sections on fixture pages", { timeout: 
   }, BROWSER_HOOK_TIMEOUT_MS);
 
   /** A browser whose every new context serves `routes`, as the sections create their own. */
-  const serving = (routes = NEW_ROUTES) => ({
+  const serving = (routes = NEW_ROUTES, edit?: Edit) => ({
     newContext: async (options?: Parameters<Browser["newContext"]>[0]) => {
       const context = await browser.newContext(options);
-      await serve(context, routes);
+      await serve(context, routes, edit);
       return context;
     },
   });
@@ -381,6 +386,67 @@ describe.skipIf(!HAS_CHROMIUM)("the real sections on fixture pages", { timeout: 
     }
     expect(rows.some((r) => r.id === "CT1" && r.kind === "ok" && r.stage === "seal/keep / sealed")).toBe(true);
     expect(rows.some((r) => /was not reached/.test(r.text))).toBe(false);
+  });
+
+  // seal-backup-only.html with the Backup key only box renamed. The Sealed screen keeps key-saved.
+  const BACKUP_ONLY_PATH = WAIT_PATHS.find((p: { passkey: boolean }) => !p.passkey);
+  const backupOnlyWalk = async (box: string) => {
+    const { lines, rep, ctx } = sectionCtx();
+    rep.stage("seal/keep");
+    const edit: Edit = (html) => html.replaceAll("no-backup-understood", box);
+    await walkWaitPath(serving({ "/seal": "seal-backup-only.html" }, edit), ctx, BACKUP_ONLY_PATH);
+    return { lines, stages: new Set(seen(lines).map((r) => r.stage)) };
+  };
+  const BACKUP_ONLY_HOME = `seal/keep (${BACKUP_ONLY_PATH?.label})`;
+
+  for (const box of ["no-backup-understood", "key-saved"]) {
+    it(`walkWaitPath: Backup key only with name="${box}" goes on to Sealed`, async () => {
+      const { lines, stages } = await backupOnlyWalk(box);
+      expect(stages).toContain(`${BACKUP_ONLY_HOME} / backup-only`);
+      expect(stages).toContain(`${BACKUP_ONLY_HOME} / sealed`);
+      expect(lines.some((l) => /was not reached/.test(l.text))).toBe(false);
+    });
+  }
+
+  it("walkWaitPath: Backup key only with neither box stops and names both", async () => {
+    const { lines, stages } = await backupOnlyWalk("some-other-box");
+    expect(stages).not.toContain(`${BACKUP_ONLY_HOME} / sealed`);
+    const stop = lines.filter((l) => l.kind === "blocker" && /was not reached/.test(l.text));
+    expect(stop.length).toBeGreaterThan(0);
+    for (const l of stop) expect(l.text).toContain('neither [name="no-backup-understood"] nor [name="key-saved"] is visible');
+  });
+
+  // /letters and /open are new pages here; the unknown-letter page is new or old per test.
+  const walkRows = async (size: string, sizes: string[], sizesGiven: boolean, letterPage: string) => {
+    const lines: Line[] = [];
+    const rep = makeReport((line: Line) => lines.push(line));
+    const routes = { "/letters": "home.html", "/open": "home.html", "/l/layoutcheck-unknown-id": letterPage };
+    const opts = { sizes, sizesGiven, onlySizes: null, stages: ["letters", "letter-page"], shots: shotsDir, required: new Set() };
+    await runSize(serving(routes), ORIGIN, size, opts, rep);
+    return seen(lines);
+  };
+  const DEFAULTS = ["1366x800", "390x844"];
+  const at = (rows: Seen[], size: string) => rows.filter((r) => r.text.includes(` ${size} `));
+
+  it("runSize: a default walk adds only the S22 rows at 1440x900 on new pages, once per page", async () => {
+    const rows = await walkRows(SIZE, DEFAULTS, false, "home.html");
+    const added = at(rows, "1440x900");
+    for (const stage of ["letter-page", "letters", "open"]) {
+      expect(added.filter((r) => r.stage === stage).map((r) => r.id), stage).toEqual(S22_RULE_IDS);
+    }
+    expect(added).toHaveLength(3 * S22_RULE_IDS.length);
+    // The rest is what the walk prints with the same sizes given by hand.
+    expect(rows.filter((r) => !added.includes(r))).toEqual(await walkRows(SIZE, DEFAULTS, true, "home.html"));
+    // The other default sizes do not read the page at 1440x900 again.
+    expect(at(await walkRows("1366x800", DEFAULTS, false, "home.html"), "1440x900")).toEqual([]);
+  });
+
+  it("runSize: an old page gets the same rows with default and with given sizes", async () => {
+    const ofPage = (rows: Seen[]) => rows.filter((r) => r.stage === "letter-page");
+    const rows = ofPage(await walkRows(SIZE, DEFAULTS, false, "how.html"));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(at(rows, "1440x900")).toEqual([]);
+    expect(rows).toEqual(ofPage(await walkRows(SIZE, DEFAULTS, true, "how.html")));
   });
 
   it("checkTb1: the new pages are left out with one TB1 note; the old page is still read", async () => {

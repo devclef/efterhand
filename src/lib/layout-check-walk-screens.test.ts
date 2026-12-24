@@ -12,15 +12,18 @@ import { describe, expect, it } from "vitest";
 
 import { sealWalkChoices } from "../../tools/qa/layout-check.mjs";
 import {
+  BACKUP_ONLY_BOXES,
   END_SCREENS,
   NEW_SCREENS,
   pickScreenDriver,
+  runScreenSteps,
+  SCREEN_ACTION_MS,
   screenSteps,
   walkScreens,
 } from "../../tools/qa/layout-screens-22.mjs";
 
 type Reading = { look: boolean; screen: string | null; sign: string };
-type Step = { op: string; sel?: string; name?: string | RegExp; text?: string; when?: string; unless?: string; want?: boolean };
+type Step = { op: string; sel?: string; sels?: string[]; name?: string | RegExp; text?: string; when?: string; unless?: string; want?: boolean };
 
 const ROOT = resolve(__dirname, "../..");
 const source = readFileSync(resolve(ROOT, "tools/qa/layout-check.mjs"), "utf8");
@@ -50,7 +53,7 @@ function script(readings: Reading[]) {
 }
 
 /** The selectors and names a screen's steps touch, in order. */
-const touched = (steps: Step[]) => steps.map((s) => s.sel ?? String(s.name ?? s.text));
+const touched = (steps: Step[]) => steps.map((s) => s.sels?.join(" or ") ?? s.sel ?? String(s.name ?? s.text));
 
 describe("pickScreenDriver", () => {
   it("maps every new data-screen to its new driver", () => {
@@ -103,7 +106,7 @@ describe("screenSteps uses the design.md hooks", () => {
 
   it("confirm, backup-only, sealed, unlock and remember use their hooks", () => {
     expect(touched(stepsOf("confirm"))).toEqual(["[data-primary]"]);
-    expect(touched(stepsOf("backup-only"))).toEqual(['[name="no-backup-understood"]', "[data-primary]"]);
+    expect(touched(stepsOf("backup-only"))).toEqual(['[name="no-backup-understood"] or [name="key-saved"]', "[data-primary]"]);
     expect(touched(stepsOf("sealed"))).toContain('[name="key-saved"]');
     expect(touched(stepsOf("unlock", { backupKey: "K" }))).toContain('[name="backup-key"]');
     expect(stepsOf("unlock", { backupKey: "K" }).find((s) => s.sel === '[name="backup-key"]')?.text).toBe("K");
@@ -124,6 +127,43 @@ describe("screenSteps uses the design.md hooks", () => {
   it("a backup-key walk takes the backup key on Nothing was sealed; a passkey walk stops", () => {
     expect(stepsOf("failed", { passkey: false })[0].op).toBe("click");
     expect(stepsOf("failed", { passkey: true })[0].op).toBe("fail");
+  });
+});
+
+describe("the box on Backup key only", () => {
+  /** A stand-in page that shows only the controls in `visible` and records what is ticked and pressed. */
+  function boxPage(visible: string[]) {
+    const did: string[] = [];
+    const locator = (sel: string) => {
+      const act = (what: string) => async () => {
+        if (!visible.includes(sel)) throw new Error(`${what} on hidden ${sel}`);
+        did.push(`${what} ${sel}`);
+      };
+      const loc = { first: () => loc, isVisible: async () => visible.includes(sel), check: act("check"), click: act("click") };
+      return loc;
+    };
+    return { page: { locator }, did };
+  }
+
+  for (const box of ['[name="no-backup-understood"]', '[name="key-saved"]']) {
+    it(`ticks ${box} when that is the box shown, then goes on`, async () => {
+      expect(BACKUP_ONLY_BOXES).toContain(box);
+      const { page, did } = boxPage([box, "[data-primary]"]);
+      await runScreenSteps(page, stepsOf("backup-only"));
+      expect(did).toEqual([`check ${box}`, "click [data-primary]"]);
+    });
+  }
+
+  it("stops and names both boxes when neither is shown, without pressing the filled button", async () => {
+    const { page, did } = boxPage(["[data-primary]"]);
+    await expect(runScreenSteps(page, stepsOf("backup-only"))).rejects.toThrow(
+      'no box to tick on data-screen="backup-only": neither [name="no-backup-understood"] nor [name="key-saved"] is visible',
+    );
+    expect(did).toEqual([]);
+  }, SCREEN_ACTION_MS * 2);
+
+  it("leaves the Sealed screen on key-saved alone, still optional", () => {
+    expect(stepsOf("sealed")).toEqual([{ op: "check", sel: '[name="key-saved"]', ifPresent: true }]);
   });
 });
 

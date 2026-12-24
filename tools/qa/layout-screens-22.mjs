@@ -13,7 +13,10 @@
 //   confirm      [data-primary]
 //                A backup-key walk holds the wax too: its passkey prompt has no PRF and fails.
 //   failed       a backup-key walk takes "Seal with a backup key"; any other walk stops there.
-//   backup-only  name="no-backup-understood", then [data-primary]
+//   backup-only  name="no-backup-understood" or name="key-saved", whichever the screen shows, then
+//                [data-primary]. design.md lists both names for Seal, Backup key only and Sealed
+//                without saying which one this screen uses. With neither, the walk stops and
+//                names both.
 //   sealed       "Save my backup key" when the walk opens the card, then name="key-saved"
 //   waiting      "Still sealed" shows, and no name="backup-key" field
 //   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key"
@@ -44,6 +47,9 @@ export const SCREEN_POLL_MS = 200;
 export const SCREEN_ACTION_MS = 8000;
 export const UNLOCK_WITH_KEY_LABEL = "Unlock with this key";
 export const DEFAULT_REMEMBER = "Remembered for the QA walk";
+
+// The box on Backup key only goes by one of these names.
+export const BACKUP_ONLY_BOXES = ['[name="no-backup-understood"]', '[name="key-saved"]'];
 
 const SEALED_WAX = '[data-wax="sealed"]';
 const BUSY_WAX = '[data-press][data-wax="pressed"], [data-wax="sealed"]';
@@ -120,7 +126,7 @@ export function screenSteps(screen, walk = {}) {
       if (walk.passkey === false) return [{ op: "click", role: "button", name: /^Seal with a backup key/i }];
       return [{ op: "fail", why: "the Seal screen showed Nothing was sealed" }];
     case "backup-only":
-      return [{ op: "check", sel: '[name="no-backup-understood"]' }, primary];
+      return [{ op: "checkAny", sels: BACKUP_ONLY_BOXES, screen: "backup-only" }, primary];
     case "sealed": {
       const steps = [];
       if (walk.backupCard) steps.push({ op: "click", role: "button", name: "Save my backup key", ifPresent: true });
@@ -181,6 +187,25 @@ async function holdTarget(page, loc, step) {
   }
 }
 
+/**
+ * Ticks every box of a checkAny step that shows, and waits up to SCREEN_ACTION_MS for the first.
+ * Throws, naming every selector, when none shows.
+ */
+async function checkAny(page, step) {
+  const end = Date.now() + SCREEN_ACTION_MS;
+  for (;;) {
+    let ticked = 0;
+    for (const sel of step.sels) {
+      if (!(await shown(page, sel))) continue;
+      await page.locator(sel).first().check({ timeout: SCREEN_ACTION_MS });
+      ticked += 1;
+    }
+    if (ticked > 0) return;
+    if (Date.now() > end) throw new Error(`no box to tick on data-screen="${step.screen}": neither ${step.sels.join(" nor ")} is visible after ${SCREEN_ACTION_MS / 1000} s`);
+    await sleep(SCREEN_POLL_MS);
+  }
+}
+
 /** Runs one screen's steps with Playwright. Throws when a needed control is missing. */
 export async function runScreenSteps(page, steps) {
   for (const step of steps) {
@@ -193,6 +218,10 @@ export async function runScreenSteps(page, steps) {
     }
     if (step.op === "expectAbsent") {
       if (await shown(page, step.sel)) throw new Error(`${step.sel} is shown, want none`);
+      continue;
+    }
+    if (step.op === "checkAny") {
+      await checkAny(page, step);
       continue;
     }
     const loc = target(page, step);
