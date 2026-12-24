@@ -143,6 +143,16 @@ export const REAL_SEAL_BUCKET: Bucket = {
 };
 
 /**
+ * Shelf lookup (`POST /api/letters/shelf`): 30 per 10 minutes from one
+ * Client_Key, in its own bucket so it never shares counts with prepare, seal or
+ * openings (spec 22).
+ */
+export const SHELF_BUCKET: Bucket = {
+  name: "shelf",
+  windows: [{ limit: 30, windowMs: TEN_MINUTES }],
+};
+
+/**
  * The one shared Client_Key for every request with no usable proxy address.
  * It is not an address, so it can't collide with a real one. It is limited
  * like any other key.

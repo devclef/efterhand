@@ -151,6 +151,7 @@ const selfReportedRowArb = fc.record({
 });
 
 const draftArb: fc.Arbitrary<WriteDraft> = fc.record({
+  name: fc.string({ maxLength: 60 }),
   text: fc.oneof(
     fc.constant(""),
     fc.constant("   \n\t "),

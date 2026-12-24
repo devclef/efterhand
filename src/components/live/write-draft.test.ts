@@ -18,6 +18,7 @@ import {
   CLEARED_WRITE_DRAFT,
   DEFAULT_QUESTION,
   INITIAL_WRITE_DRAFT,
+  LETTER_NAME_MAX,
   answersForOccasion,
   reduceWriteDraft,
   type WriteDraft,
@@ -30,6 +31,7 @@ function typeLetter(draft: WriteDraft, text: string): WriteDraft {
 describe("the write draft starts empty", () => {
   it("has no letter, no figures, an unticked warning and the default question row, so it is never blocked (C2.13, C9.5)", () => {
     expect(INITIAL_WRITE_DRAFT).toEqual({
+      name: "",
       text: "",
       metricIds: [],
       warningTicked: false,
@@ -39,6 +41,45 @@ describe("the write draft starts empty", () => {
       answers: [""],
       selfReported: [],
     });
+  });
+});
+
+describe("the letter's name (spec 22, Requirement 4.1)", () => {
+  const named = (name: string) =>
+    reduceWriteDraft(INITIAL_WRITE_DRAFT, { type: "NAME_CHANGED", name }).name;
+
+  it("starts empty and is cleared after a 201", () => {
+    expect(INITIAL_WRITE_DRAFT.name).toBe("");
+    expect(CLEARED_WRITE_DRAFT.name).toBe("");
+  });
+
+  it("changes the name and nothing else", () => {
+    const before = typeLetter(INITIAL_WRITE_DRAFT, "Kept.");
+    const next = reduceWriteDraft(before, { type: "NAME_CHANGED", name: "Autumn" });
+    expect(next).toEqual({ ...before, name: "Autumn" });
+  });
+
+  it("keeps 60 code points and cuts the 61st", () => {
+    expect(LETTER_NAME_MAX).toBe(60);
+    expect(named("a".repeat(60))).toBe("a".repeat(60));
+    expect(named("a".repeat(60) + "b")).toBe("a".repeat(60));
+  });
+
+  it("counts an emoji once and never keeps half of one", () => {
+    expect(named("🌲".repeat(60))).toBe("🌲".repeat(60));
+    expect(named("🌲".repeat(61))).toBe("🌲".repeat(60));
+    expect(named("a".repeat(59) + "🌲🌲")).toBe("a".repeat(59) + "🌲");
+  });
+
+  it("removes control characters before it counts", () => {
+    expect(named("My\u0000 \tyear\n\u007f\u0085")).toBe("My year");
+    expect(named("\n".repeat(5) + "a".repeat(60))).toBe("a".repeat(60));
+  });
+
+  it("does not trim or fill in a name while it is typed", () => {
+    expect(named("  My ")).toBe("  My ");
+    expect(named("   ")).toBe("   ");
+    expect(named("")).toBe("");
   });
 });
 
