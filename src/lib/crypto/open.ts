@@ -156,6 +156,11 @@ async function openChecked(input: OpenInput): Promise<OpenResult> {
     }
     return fail({ kind: "invalid_input", field: "envelope" });
   }
+  // Format 3 is registered in seal-format but this opener does not read it
+  // yet, so it stays unsupported here, exactly as before it was registered.
+  if (parsedEnvelope.value.formatVersion === 3) {
+    return fail({ kind: "unsupported_format", formatVersion: 3 });
+  }
   const envelope = parsedEnvelope.value;
 
   // Step 3: recompute the hash and compare in CONSTANT TIME. On mismatch,
@@ -248,6 +253,10 @@ async function openChecked(input: OpenInput): Promise<OpenResult> {
         return fail({ kind: "unsupported_format", formatVersion });
       }
       return fail({ kind: "invalid_payload", field: parsedPayload.field });
+    }
+    // Format 3 payloads are not read by this opener yet (see above).
+    if (parsedPayload.value.format_version === 3) {
+      return fail({ kind: "unsupported_format", formatVersion: 3 });
     }
 
     // Step 7: derive the opening-records key from the DEK and return it with

@@ -56,6 +56,22 @@ export {
 // Header v2 schema and type.
 export { headerV2Schema, type EnvelopeV2 } from "./v2/header";
 
+// Payload v3 schema and type: version 2 plus the letter's sealed name.
+export {
+  payloadV3Schema,
+  type PayloadV3,
+  type RecallQuestionV3,
+  type TextRecallQuestionV3,
+} from "./v3/payload";
+
+// Header v3 schema and type: version 2 plus the wax colour.
+export {
+  headerV3Schema,
+  WAX_COLOURS,
+  type WaxColour,
+  type EnvelopeV3,
+} from "./v3/header";
+
 // The 3-calendar-month rule for real letters (shared by the browser and the server).
 export {
   SEAL_MARGIN_MS,

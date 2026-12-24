@@ -258,7 +258,9 @@ async function sealChecked(input: SealInput): Promise<SealResult> {
   // A bad payload, or an unknown version, is an invalid envelope input; surface
   // it before any derivation too.
   const parsed = parsePayload(input.payload);
-  if (!parsed.ok) {
+  // Format 3 is registered in seal-format but this sealer does not write it
+  // yet, so it is refused here, exactly as before it was registered.
+  if (!parsed.ok || parsed.value.format_version === 3) {
     throw new SealError("envelope");
   }
   const payload: PayloadV1 | PayloadV2 = parsed.value;

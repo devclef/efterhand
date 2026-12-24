@@ -62,13 +62,16 @@ const validPayload = {
 } as const;
 
 describe("formats registry", () => {
-  // Version 2 is added alongside version 1 (sealed answers). Version 1 stays.
-  it("has exactly versions 1 and 2, each with payload and header schemas", () => {
-    expect(Object.keys(formats)).toEqual(["1", "2"]);
+  // Version 2 added sealed answers; version 3 adds the name and the wax.
+  // Versions 1 and 2 stay.
+  it("has exactly versions 1, 2 and 3, each with payload and header schemas", () => {
+    expect(Object.keys(formats)).toEqual(["1", "2", "3"]);
     expect(formats[1].payload).toBeDefined();
     expect(formats[1].header).toBeDefined();
     expect(formats[2].payload).toBeDefined();
     expect(formats[2].header).toBeDefined();
+    expect(formats[3].payload).toBeDefined();
+    expect(formats[3].header).toBeDefined();
   });
 });
 
@@ -82,9 +85,9 @@ describe("parseEnvelope", () => {
     }
   });
 
-  // Version 2 is now known, so an unknown version is 3 here.
+  // Versions 2 and 3 are now known, so an unknown version is 4 here.
   it("returns unsupported_format for an unknown version", () => {
-    const result = parseEnvelope({ ...validEnvelope, formatVersion: 3 });
+    const result = parseEnvelope({ ...validEnvelope, formatVersion: 4 });
     expect(result).toEqual({ ok: false, error: "unsupported_format" });
   });
 
@@ -204,5 +207,49 @@ describe("parsePayload", () => {
     } else {
       throw new Error("expected invalid result");
     }
+  });
+});
+
+describe("registry routes version 3", () => {
+  it("parseEnvelope selects the v3 header by formatVersion", () => {
+    const result = parseEnvelope({
+      ...validEnvelope,
+      formatVersion: 3,
+      wax: "ochre",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.formatVersion).toBe(3);
+    }
+  });
+
+  it("parseEnvelope reports wax for a v3 header without it", () => {
+    const result = parseEnvelope({ ...validEnvelope, formatVersion: 3 });
+    expect(result).toEqual({ ok: false, error: "invalid", field: "wax" });
+  });
+
+  it("parsePayload selects the v3 schema by format_version", () => {
+    const result = parsePayload({
+      ...validPayload,
+      format_version: 3,
+      name: "The autumn letter",
+      recall_questions: [
+        validPayload.recall_questions[0],
+        { ...validPayload.recall_questions[1], sealed_answer: "Quiet." },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.format_version).toBe(3);
+    }
+  });
+
+  it("parsePayload reports name for a v3 payload without it", () => {
+    const result = parsePayload({
+      ...validPayload,
+      format_version: 3,
+      recall_questions: [validPayload.recall_questions[0]],
+    });
+    expect(result).toEqual({ ok: false, error: "invalid", field: "name" });
   });
 });
