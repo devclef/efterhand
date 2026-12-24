@@ -30,11 +30,12 @@ Not built: user accounts and login, email or any other delivery channel, LLM fea
 Full rules, key hierarchy and threat model are in `crypto.md`, which loads when working on crypto code. These invariants apply everywhere:
 
 - The browser encrypts. The server only ever stores ciphertext, the unencrypted header, and the per-letter time-lock `serverSecret`.
-- A letter has a random content key that is wrapped twice: once with a key from the user's passkey (WebAuthn PRF), and once with a backup key. Both wraps also require the `serverSecret`.
+- A letter has a random content key that is wrapped twice: once with a key from the user's Efterhand passkey (WebAuthn PRF), and once with a backup key. Both wraps also require the `serverSecret`.
 - The server releases the `serverSecret` only when its UTC clock is at or after `opens_at`. The client clock never decides.
 - PRF support must be checked at sealing on the user's actual device. If it passes, the backup key is optional. If it fails, the backup key is required. The author may skip the passkey and seal with the backup key only.
 - The backup key, PRF output and content key never leave the browser and are never logged.
-- Recall answers are encrypted too, so the operator can't read them.
+- Recall answers and letter names are encrypted too, so the operator can't read them.
+- "Your letters" is found with a token that only the passkey can produce. The server stores a hash of it (`crypto.md`, "The shelf"). Nothing about letters is stored on the device.
 
 ### PRF support
 
@@ -46,6 +47,7 @@ A sealed letter carries everything needed to open and present it. It must not de
 
 The encrypted payload contains:
 
+- The letter's name (from format 3).
 - The letter text (plain text only, at most 5,000 characters).
 - Every tracked figure with full provenance (value, unit, region, period, source, series ID, `source_url`, `retrieved_at`), both official and self-reported.
 - Metric definitions as they were at sealing: display name, unit, region, source and series ID, so "now" data can be looked up later without the app's catalogue.
@@ -59,7 +61,7 @@ Opening code must support every `format_version` ever sealed. Never change the m
 
 ## Opening
 
-1. Letter link loads. Before `opens_at`: "still sealed" and a countdown, nothing else.
+1. Letter link loads. Before `opens_at`: the letter's seal, "still sealed", the date and the time left, nothing else.
 2. After `opens_at`: unlock with passkey or backup key, verify, decrypt in the browser.
 3. Show the sealed recall questions. For each author question the reader writes what they think they answered. Store the encrypted answers before anything sealed is displayed.
 4. Reveal each author question with the testimony beside its sealed answer, then the letter, then the sealed figures.

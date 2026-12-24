@@ -4,49 +4,50 @@ inclusion: always
 
 # Tone and Visual Voice
 
-Efterhand is a sealed letter that comes back. It rises out of the dark, carried by the ghost of your past self, and before you read it you remember first. The look and voice below came with the code from Revenant. The owner keeps them (issue 4), without the Halloween framing; do not invent a new direction in a ticket. The mood is a dark room and one shaft of purple light: something you buried comes back up, carrying your letter. It is spooky the way a quiet night is spooky, not the way a haunted house ride is.
+Efterhand is a letter you seal and can't change. Before you read it again you say what you remember. The look and voice are calm, plain and a little solemn. The owner picked them on 24 December 2026. The full design, with pictures, is `.kiro/specs/22-one-of-a-kind/design.md`.
+
+**While the move is under way.** Pages without `data-look="22"` still have the look from the hackathon (ghost, purple light, soil, orange, paper, serif). Don't fix, restyle or extend it. It changes only through a spec 22 ticket.
 
 ## The feeling
 
-- **Bold, friendly, a little uncanny.** Confident type, strong light, quick moments. The past is speaking, and it gets to the point.
+- **Quiet.** A dark page with one thing on it at a time. Space does the work.
+- **Personal.** The only decoration is the letter's own wax seal, which no other letter has.
 - **Respectful.** Users are confronting their own memories, sometimes painful ones. Never mock them for misremembering.
-- **Plain-spoken.** Atmosphere comes from design and restraint, not from wordplay.
+- **Plain-spoken.** The atmosphere comes from restraint, not from wordplay or theatre.
 
 ## Copy
 
 - Short sentences. Second person. Calm.
-- **One first-person passage:** the maker's story on the home page ("Why I built it") is the only first-person passage in the UI. It is from the hackathon, and issue 31 removes it. Everywhere else the second-person rule holds.
-- Light, consistent metaphor: *seal*, *sealed*, *open*, *unseal*, *letter*, *record*, *then* and *now*, *remember*, *remember first*, *what you remembered*, *the record*, *see the receipts*. Use these as product vocabulary everywhere.
+- Light, consistent metaphor: *seal*, *sealed*, *open*, *unseal*, *letter*, *record*, *then* and *now*, *remember*, *remember first*, *what you remembered*, *the record*. Use these as product vocabulary everywhere.
 - Good: "This letter was sealed on 30 October 2026. Before you read it, say what you remember about that autumn."
 - Good: "The seal is intact. Nothing here has changed since it was sealed."
 - Avoid: puns ("boo-tiful", "spooktacular"), skulls, blood, gore, jump scares, "mwahaha", horror clichés, exclamation marks.
 - Words about what the reader remembered stay calm and never accuse. Never use "cross-examine", "caught", "wrong", "you misremembered" or anything that grades what the reader remembered in the UI.
 - Data copy stays literal and neutral (see `neutrality.md`). Atmosphere never bends a number or adds a judgement.
-- Errors and empty states stay in voice but stay clear: say what happened and what the user can do.
+- Errors and empty states are plain: say what happened and what the user can do. When sealing fails, say that nothing was sealed and that the letter is still there.
 - A question is written by the author, in their own voice and in the present tense ("What worries me most right now?"). The opening screens add the sealing date ("On 19 November 2026 you asked yourself:"), so the question carries no date of its own.
+- Buttons say what happens: "Break the seal", "Add the date to my calendar". Never "Submit", "OK" or "Continue" where a better verb exists.
+- Never say "real letter", "demo", "Dear future me", or that a draft was saved.
 
 ## Visual direction
 
-- Near-black background, saturated purple light (about `#8F46FF`), white, and one pumpkin-orange accent. Plenty of negative space.
-- The ghost is the concept, not decoration: it is your past self. It is the one such figure we allow. It is our own drawing, a plain sheet ghost, never another product's logo or mascot.
-- Props stay few and physical: lit soil, the envelope, the wax seal, the letter on warm paper. No desk, candle, parchment texture, moon, gravestones, mounds, crosses or cartoon Halloween props.
-- Typography: a very big, heavy sans for headlines, the same clean sans for data and UI, and a serif only for what was sealed: the letter, the author's questions as written and the sealed answers.
-- Paper means then: warm paper and the serif hold only what was sealed. Inter on the dark page is for everything else.
-- In the opening flow the ghost is part of the column: centred, in the flow, never beside or behind a card. It appears from the moment the letter is unlocked until the seal breaks, then it leaves. On home, at 900 px and wider, it stands in the light holding the sealed envelope beside the headline, as in `docs/readme-hero@2x.png` (an image from the Revenant README). It is not on Write, Press the seal, Wait or the receipts.
-- Orange means "you": the main buttons, the wax, the focus ring, the reader's own answer, what the reader remembered on the receipts screen, the reader's current step on the step track, the press instruction under the seal, the selected backup card, and the numbered question disc (a drop of wax). It never marks a figure, a change or a direction, and it is never text on purple.
-- Text on purple is pure white. Body text and all numbers meet WCAG 2.2 AA contrast on the surface they sit on. Dirt, glow and texture are decoration only and never sit on text.
-- Motion is quick and deliberate. Every sequence can be skipped, and `prefers-reduced-motion` or the calm control turns all decorative motion off.
-- No colour coding that implies a number moved in a good or bad direction.
+- Charcoal `#17181a`, off-white `#f1f1ef`, one grey. No accent colour. Buttons are off-white with dark text. The tokens are in the spec.
+- Colour comes from the wax alone: red, blue, green, ochre, grey or bone, picked by the writer. A wax colour means nothing and is never used for text, buttons, states or figures.
+- The wax looks like wax. Its pattern is drawn from the letter's sealed envelope. It is blank until the letter is sealed. Never show a pattern for a letter that has none, and never say that the picture proves anything.
+- One typeface, Geist, in two weights. Big, tight headings and comfortable reading text. Nothing smaller than 16 px.
+- The letter is plain, clean text. No paper, serif, italics, handwriting, ruled lines, salutation or envelope, anywhere.
+- No ghosts, light beams, soil, candles, textures, gradients, glows, emoji or stock pictures.
+- One filled button on a screen. One heading. One column on phones, and the same column on a desktop for anything that is a single step.
+- Text and numbers meet WCAG 2.2 AA. Touch targets are at least 44 px.
+- Motion is short and belongs to the wax: it sinks when held, takes its pattern when sealed and parts when broken. `prefers-reduced-motion` turns it into cuts. Nothing else moves, and there is no sound.
+- What was remembered and what was written always have the same size, weight and colour. Rises and falls of figures look the same.
 
 ## Moments that matter
 
-- **Arrival:** dark first, then the light finds the soil. The headline says what Efterhand is before anything moves.
-- **Emergence:** the ghost rises out of the soil holding the sealed envelope while the seal is really checked. The letter is offered only once the check has passed.
-- **Sealing:** feels final and a little solemn. Make it clear the letter can't be changed after this.
-- **Waiting:** the sealed letter is visible but unreadable, held and unopened.
-- **Remember:** one question at a time, gentle prompts, no hints about what's inside, and no sample answers. For each author question the reader writes what they think they answered. The wording never grades it.
-- **See the receipts:** each question with what the reader remembered beside the answer sealed with it, then the letter, then the numbers. By then the reader has already read the letter, so on the Receipts step it stays open where they read it: beside the receipts on a wide screen, before the figures on a phone. A letter with no figures shows the letter in full after the questions. Breaking the seal is the reader's own act. The ghost delivers the letter and leaves; the letter unfolds.
-- **Ending:** quiet. Nothing is added to what the reader remembered, what was written, or the record.
-- **Locking:** the passkey prompt is the wax seal being pressed. Warnings about lost keys stay plain and unmissable. Atmosphere never softens a warning that could cost the user their letter.
-- **Cards:** the letter card and backup key card are printable keepsakes in the same visual language. The backup key card says clearly what it is, that it opens the letter on its own after the opening date, and that it should be kept somewhere safe.
-- **Countdown:** scanning early shows a quiet "still sealed" state and the time remaining. Nothing about the contents.
+- **Writing:** the letter is the page. Help is there when asked for and out of the way otherwise.
+- **Sealing:** the writer presses and holds the wax, and the device asks for the passkey. It feels final and says so. Warnings about lost keys stay plain and unmissable.
+- **Sealed:** the pattern appears. The calendar comes first, because it is the only reminder.
+- **Waiting:** the letter's own seal, the date and the time left. Nothing about the contents, not even the name.
+- **Remember:** one question at a time, with the seal still whole. No hints, no sample answers. "I don't remember" is as good an answer as any.
+- **Reveal:** the seal breaks once. What you remembered on one side, what you wrote on the other, then the letter. Efterhand adds nothing.
+- **Cards:** white, printable, plain. The backup key card says clearly what it is and that it opens the letter on its own after the opening date. No card shows the letter's name.

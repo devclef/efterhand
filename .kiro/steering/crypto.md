@@ -44,19 +44,23 @@ The three `info` strings above keep the name of the project this code came from.
 
 The same holds for these, which also keep the old name:
 
+- `efterhand-shelf-salt-v1`, `efterhand-shelf-token-v1` and `efterhand-shelf-name-v1` (spec 22): change one and people can no longer find their letters.
 - The trigger function `revenant_forbid_change()` in the applied migrations (`drizzle/0000_sealed_letters.sql`, `0002_figures.sql`). Applied migrations are never edited.
 - The figures response format `revenant-figures-v1`.
 
 ## Passkey (WebAuthn PRF)
 
 - RP ID comes from config (`RP_ID`), never from the request host. Production uses `efterhand.com`; local development uses `localhost`. The RP ID is stored in each envelope header so a letter always knows which domain its passkey belongs to.
-- One new passkey per letter, discoverable (`residentKey: "required"`), `userVerification: "required"`. The user name shown in the passkey manager identifies the letter, for example `Efterhand letter · opens 5 Nov 2030`. No passkey is named as a demo. The names come from `src/lib/brand.ts` once it exists (issue 8).
-- PRF input: a random 32-byte `prfSalt` per letter, stored in the header.
+- One Efterhand passkey per person, reused for every letter (spec 22), discoverable (`residentKey: "required"`), `userVerification: "required"`. Its user name is `Efterhand letters · made 24 Dec 2026`. Letters sealed before spec 22 have one passkey each and keep opening with it. The names come from `src/lib/brand.ts`.
+- PRF input: a random 32-byte `prfSalt` per letter, stored in the header. Reusing the passkey never reuses a key, because every letter has its own salt and its own serverSecret.
+- Second PRF input, in the same prompt: the constant shelf salt. See "The shelf".
 - The server does not verify WebAuthn assertions. The passkey is a key source, not a login. Security comes from the PRF output, which never leaves the browser.
 
 ### PRF check at sealing
 
 Support depends on browser, OS and passkey provider, and some providers only return PRF on `get()`, not on `create()`. Never assume it works.
+
+A writer who already has an Efterhand passkey skips `create()`: one `get()` without `allowCredentials`, then steps 4 and 5.
 
 1. `create()` with the `prf` extension and `eval.first = prfSalt`.
 2. `get()` with `allowCredentials = [credentialId]` and the same salt. Require a 32-byte `prf.results.first`.
@@ -70,6 +74,16 @@ A backup-key-only seal skips the check and stores no passkey wrap.
 
 Sealing from a computer without a capable platform passkey should offer the browser's "use a phone or tablet" option, which can create the passkey on the phone. The sealing screen also explains that a passkey may not be usable on a device from a different ecosystem, and what to do instead (the "use a phone" option, or the backup key).
 
+## The shelf
+
+How a person finds their letters with nothing on the device and no account (spec 22, design.md "The Efterhand passkey and the shelf"). The passkey's PRF output for the constant shelf salt gives two keys with HKDF-SHA256: a 32-byte shelf token and an AES-256-GCM name key.
+
+- The browser sends the token in a POST body. The server stores and compares only `SHA-256(token)`, in the append-only table `letter_shelf`.
+- The letter's name on the shelf is encrypted with the name key, padded to one length, with AAD = `letterId`.
+- The shelf output never opens a letter. Opening always asks for the letter's own PRF output on the letter's own page.
+- A missing second PRF output is not an error. The letter is sealed without a shelf entry and the writer is told.
+- The token is never logged, put in a URL or stored in the browser.
+
 ## Backup key
 
 - 128-bit random, encoded as Crockford Base32 in groups of four, with a checksum so typos are caught before any decryption attempt.
@@ -79,7 +93,7 @@ Sealing from a computer without a capable platform passkey should offer the brow
 
 ## Envelope
 
-Unencrypted header: `letterId`, `formatVersion`, `sealedAt`, `opensAt`, `rpId`, `credentialId` (if a passkey wrap exists), `prfSalt`, the wrapped DEKs with their nonces, the payload nonce, and the payload ciphertext. The envelope hash is stored alongside.
+Unencrypted header: `letterId`, `formatVersion`, `sealedAt`, `opensAt`, `rpId`, `credentialId` (if a passkey wrap exists), `prfSalt`, the wrapped DEKs with their nonces, the payload nonce, and the payload ciphertext. The envelope hash is stored alongside. Format 3 adds `wax`, the colour of the seal. The letter's name is only in the encrypted payload and, encrypted, on the shelf.
 
 The header must not reveal what the letter contains or tracks.
 
@@ -93,7 +107,7 @@ The header must not reveal what the letter contains or tracks.
 
 ## Opening flow
 
-1. The letter link loads the header. Before `opensAt`, the API returns only `opensAt` and sealed status for the countdown.
+1. The letter link loads the header. Before `opensAt`, the API returns only the sealed status, `opensAt`, the wax colour and the envelope hash, which are what the page needs to draw the seal and the countdown.
 2. At or after `opensAt`, the API returns the envelope and the serverSecret.
 3. Browser verifies the envelope hash, derives the KEK from the passkey PRF output or the backup key, unwraps the DEK and decrypts. An AES-GCM failure means wrong key or tampering. Say which is likely, but never show partial data.
 4. Recall answers are encrypted with the opening records key and stored before anything else is shown.
@@ -106,15 +120,17 @@ The hackathon demos are being removed (issue 38). Until issue 41 lands, the code
 
 | Threat | Protection | Accepted risk |
 |---|---|---|
-| Operator or database breach reads letters | Payload and opening records are encrypted. The server never sees the PRF output, backup key or DEK. | Metadata is visible: `sealedAt`, `opensAt`, letter count. |
+| Operator or database breach reads letters | Payload and opening records are encrypted. The server never sees the PRF output, backup key or DEK. | Metadata is visible: `sealedAt`, `opensAt`, wax colour, envelope hash, letter count, and which letters share a shelf. |
+| A database copy is used to list someone's letters | Only `SHA-256(token)` is stored, and the token has 256 bits. | Rows of one shelf can be seen to belong together. |
+| Someone captures a shelf token | CSP, POST body, no logging. | They can list that shelf's dates, colours and hashes. They can't read names or open letters. |
 | Author or someone with their key opens early | serverSecret is part of every KEK and is released only after `opensAt`. | The author knows what they wrote and could copy it before sealing. The lock stops early opening through Efterhand, not memory. An operator or breach with the serverSecret can bypass the lock, but still needs a key. |
-| Someone finds the letter card (QR) | The card holds only a link. Before the date: countdown. After: still needs passkey or backup key. | They learn the opening date. |
+| Someone finds the letter card (QR) | The card holds only a link. Before the date: countdown. After: still needs passkey or backup key. | They learn the opening date and see the seal. |
 | Someone finds the backup key card | Before the date: useless. | The card holds the link and the key, so after the date it alone opens the letter. Users are told to store it like a house key. |
 | Stolen phone with the passkey | `userVerification: "required"` needs fingerprint, face or PIN. | A compromised or unlocked device. |
 | Guessing letter IDs, spam letters, filling the openings table | 128-bit random IDs. Per-client limits on the prepare, seal and openings routes, and per-letter limits on openings, kept in the memory of the one app process (spec 21). The global draft and live-seal caps stay. | The limits reset when the app restarts, and many addresses can still add letters up to the global caps. Clients behind one shared address share one limit. |
 | Tampering with sealed data | Database triggers block updates and deletes; envelope hash; AES-GCM tags. | Deletion by the operator (availability, not integrity). |
 | Malicious or injected JavaScript (XSS, compromised dependency, malicious deploy) | Strict CSP, no third-party scripts or analytics on sealing and opening pages, pinned lockfile, minimal dependencies. | This is the main residual risk. Browser crypto is only as trustworthy as the code the server serves. |
-| Lost passkey, deleted passkey, or PRF inconsistency across devices | Backup key card; PRF check at sealing. | The backup key is optional. A user who skipped it and loses the passkey loses the letter forever. |
+| Lost passkey, deleted passkey, or PRF inconsistency across devices | Backup key card; PRF check at sealing. | The backup key is on by default but optional. A user who skipped it and loses the passkey loses every letter sealed that way, forever. |
 | Domain changed | RP ID stored in each header. | Passkeys only work on their original domain. On a new domain, only the backup key opens older letters. |
 | Efterhand shuts down | | Accepted for now: letters can't be opened. |
 

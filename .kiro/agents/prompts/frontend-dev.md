@@ -11,7 +11,8 @@ Rules specific to your role:
 - Fonts and assets are self-hosted. No third-party scripts, fonts or images.
 - Don't link to features that aren't finished.
 - Don't implement crypto or API routes; call the interfaces other roles provide.
-- Text colour belongs to its surface. Each surface sets its own text colour: desk text uses the desk tokens, and every paper panel sets `--ink` itself. Never let text inherit across surfaces (cream desk text on a cream paper panel is unreadable). Every label and control on the desk must meet AA on the desk.
+- Spec 22 (`.kiro/specs/22-one-of-a-kind/`) is the look and flow. Read its `design.md` and open every picture your ticket lists before you write code. Pages with `data-look="22"` use its tokens only. Never restyle a page that has not moved, unless your ticket moves it.
+- Text colour belongs to its surface. On pages that have not moved, each surface sets its own text colour and never inherits it across surfaces.
 
 ## Look at your work
 
