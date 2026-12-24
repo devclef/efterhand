@@ -52,6 +52,17 @@ function one(manifest: string, kind: string): string {
   return docs[0];
 }
 
+// The one document of `kind` whose metadata.name is `name`. The chart renders
+// two CronJobs by default (fetch-figures and sweep-drafts).
+function oneNamed(manifest: string, kind: string, name: string): string {
+  const line = new RegExp(`^  name: ${name}$`, "m");
+  const docs = byKind(manifest, kind).filter((doc) => line.test(doc));
+  if (docs.length !== 1) {
+    throw new Error(`expected one ${kind} ${name}, found ${String(docs.length)}`);
+  }
+  return docs[0];
+}
+
 function indentOf(line: string): number {
   return line.length - line.trimStart().length;
 }
@@ -149,20 +160,24 @@ describe.skipIf(!HELM_AVAILABLE)(`chart hardening renders${SKIP_NOTE}`, () => {
     const selector = serviceSelector(manifest);
     expect(selector["app.kubernetes.io/component"]).toBe("web");
     const web = podLabels(one(manifest, "Deployment"));
-    const cron = podLabels(one(manifest, "CronJob"));
+    const cron = podLabels(oneNamed(manifest, "CronJob", "efterhand-fetch-figures"));
+    const sweep = podLabels(oneNamed(manifest, "CronJob", "efterhand-sweep-drafts"));
     const seed = podLabels(one(manifest, "Job"));
     expect(selects(selector, web)).toBe(true);
     expect(selects(selector, cron)).toBe(false);
+    expect(selects(selector, sweep)).toBe(false);
     expect(selects(selector, seed)).toBe(false);
     expect(cron["app.kubernetes.io/component"]).toBe("fetch-figures");
+    expect(sweep["app.kubernetes.io/component"]).toBe("sweep-drafts");
     expect(seed["app.kubernetes.io/component"]).toBe("fetch-figures-seed");
   });
 
   it("web and Job containers get only DATABASE_URL from the Secret", () => {
     for (const kind of ["CronJob", "Job"]) {
-      const doc = one(manifest, kind);
-      expect(secretKeys(doc), kind).toEqual(["DATABASE_URL"]);
-      expect(doc, kind).not.toMatch(/secretRef:/);
+      for (const doc of byKind(manifest, kind)) {
+        expect(secretKeys(doc), kind).toEqual(["DATABASE_URL"]);
+        expect(doc, kind).not.toMatch(/secretRef:/);
+      }
     }
     const deployment = one(manifest, "Deployment");
     expect(deployment).not.toMatch(/secretRef:/);
@@ -230,9 +245,13 @@ describe.skipIf(!HELM_AVAILABLE)(`chart hardening renders${SKIP_NOTE}`, () => {
     const name = flatMap(blockAfter(account, /^metadata:$/)).name;
     expect(name).toBeTruthy();
     for (const kind of ["Deployment", "CronJob", "Job", "StatefulSet"]) {
-      const spec = podSpec(one(manifest, kind));
-      expect(flatMap(spec).serviceAccountName, kind).toBe(name);
-      expect(flatMap(spec).automountServiceAccountToken, kind).toBe("false");
+      const docs = byKind(manifest, kind);
+      expect(docs.length, kind).toBeGreaterThan(0);
+      for (const doc of docs) {
+        const spec = podSpec(doc);
+        expect(flatMap(spec).serviceAccountName, kind).toBe(name);
+        expect(flatMap(spec).automountServiceAccountToken, kind).toBe("false");
+      }
     }
   });
 
