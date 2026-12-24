@@ -260,7 +260,7 @@ describe("R8.6 — POST /api/openings never leaks secrets (body or console)", ()
     expectOneFailureLine("read", leakyMessage);
   });
 
-  it("insertOpening failure (500): a leaky insert error is not surfaced or logged", async () => {
+  it("insertOpening failure (500): a leaky insert error is not surfaced; only the fixed line is logged", async () => {
     // Same guarantee on the write path: the insert throws an error whose
     // message carries the secrets, and the route still returns a clean 500.
     findLetterSpy.mockResolvedValueOnce(openableRow());
