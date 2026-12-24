@@ -26,17 +26,30 @@ export const UI_COPY = {
 
   error: {
     heading: "This page could not be shown.",
-    body: "Something failed while the page was loading. Try again in a moment, or go to the home page.",
+    body: "Something failed while the page was loading. Try again in a moment, go to the home page, or seal a letter.",
     /** The control that asks the page to render again. */
     retry: "Try again",
+  },
+
+  /**
+   * The root error boundary (app/global-error.tsx). It replaces the root
+   * layout, so it carries its own document title.
+   */
+  globalError: {
+    title: "Something failed",
+    heading: "This page could not be shown.",
+    body: "Something failed before the page could load. Try again in a moment, go to the home page, or seal a letter.",
+    retry: "Try again",
+  },
+
+  /** The root loading state (app/loading.tsx). Calm and literal. */
+  loading: {
+    label: "Loading the page.",
   },
 
   footer: {
     /** The link to the How_Page. */
     how: "How a letter is sealed",
-
-    /** The link to the source code on GitHub. */
-    source: "Source code on GitHub",
   },
 
   /**

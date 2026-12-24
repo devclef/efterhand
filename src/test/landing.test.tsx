@@ -66,10 +66,10 @@ describe("landing page `/`", () => {
     expect(html).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
   });
 
-  it("leaves How and GitHub to the footer", () => {
+  it("leaves How to the footer and links to no repository", () => {
     const html = decode(render());
     expect(html).not.toContain('href="/how-it-is-sealed"');
-    expect(html).not.toContain('href="https://github.com/devclef/Revenant"');
+    expect(html).not.toContain("github.com");
   });
 
   it("imports nothing from crypto, the opening flow, the API, or the database", () => {

@@ -32,20 +32,6 @@ const EXCEPTIONS: readonly Exception[] = [
     file: "src/components/reveal/figures-stub.test-data.ts",
     text: '"revenant-figures-v1"',
   },
-  // The old repository's address. Issue #31 removes it.
-  {
-    file: "src/components/ui/Footer.tsx",
-    text: '"https://github.com/devclef/Revenant"',
-  },
-  // Two links into the old repository. Issue #31 removes them.
-  {
-    file: "src/components/landing/CovenStrip.tsx",
-    text: '"https://github.com/devclef/Revenant/tree/main/.kiro"',
-  },
-  {
-    file: "src/components/landing/CovenStrip.tsx",
-    text: '"https://github.com/devclef/Revenant/blob/main/docs/agent-loop.md"',
-  },
 ];
 
 /** `file:line: text` for each line that uses the old name outside an exception. */
@@ -130,7 +116,7 @@ describe("the guard itself", () => {
     expect(oldNameUses(owner, `const a = ${text}; // Revenant`)).toHaveLength(1);
   });
 
-  it("flags a longer address that starts like an allowed one", () => {
+  it("flags the old repository's address in the footer, which has no exception now", () => {
     expect(
       oldNameUses(
         "src/components/ui/Footer.tsx",

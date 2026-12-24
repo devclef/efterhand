@@ -8,19 +8,17 @@ import Home from "./page";
 import { Footer } from "@/components/ui/Footer";
 import { BRAND_COPY } from "@/components/brand/copy";
 import { LANDING_COPY } from "@/components/landing/copy";
-import { COVEN_LINKS } from "@/components/landing/CovenStrip";
 
 /**
  * Markup tests for the landing hero. Renders with
  * `renderToStaticMarkup` and `createElement`, no DOM library and no JSX.
  *
- * The How_Page and GitHub links live in the site footer, which the root layout
- * renders after the page. To check them "exactly once" on `/`, the page markup
- * is joined with the footer markup, as the layout would output them.
+ * The How_Page link lives in the site footer, which the root layout renders
+ * after the page. To check it "exactly once" on `/`, the page markup is joined
+ * with the footer markup, as the layout would output them.
  */
 
 const HOW_HREF = "/how-it-is-sealed";
-const GITHUB_HREF = "https://github.com/devclef/Revenant";
 
 /** Page markup followed by the footer the root layout adds to it. */
 function render(): string {
@@ -54,9 +52,9 @@ describe("landing page hero markup (B1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the eyebrow, the Tagline as the one h1, and the hero sentence", () => {
+  it("renders the Tagline as the one h1 and the hero sentence, with no eyebrow", () => {
     const html = render();
-    expect(textOf(html)).toContain(BRAND_COPY.eyebrow);
+    expect(textOf(html)).not.toContain(BRAND_COPY.eyebrow);
     expect(countOf(html, "<h1")).toBe(1);
 
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
@@ -64,15 +62,16 @@ describe("landing page hero markup (B1)", () => {
     expect(textOf(html)).toContain(BRAND_COPY.heroSentence);
   });
 
-  it("renders exactly one Accent button, and it links to /seal", () => {
+  it("renders exactly one shared primary button, and it links to /seal", () => {
     const html = render();
-    const accents = html.match(/class="[^"]*accent[^"]*"/g) ?? [];
-    expect(accents).toHaveLength(1);
+    const primaries = html.match(/class="[^"]*primary[^"]*"/g) ?? [];
+    expect(primaries).toHaveLength(1);
+    expect(html).not.toMatch(/class="[^"]*accent[^"]*"/);
 
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
     expect(links[0]).toContain('data-cta="primary"');
-    expect(links[0]).toContain("accent");
+    expect(links[0]).toMatch(/class="[^"]*primary[^"]*"/);
 
     const anchor = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
     expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
@@ -128,8 +127,8 @@ describe("landing page hero markup (B1)", () => {
     expect(noscript).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
   });
 
-  it("links the GitHub repository exactly once", () => {
-    expect(countOf(render(), `href="${GITHUB_HREF}"`)).toBe(1);
+  it("links to no source repository, on the page or in the footer", () => {
+    expect(render()).not.toContain("github.com");
   });
 });
 
@@ -147,59 +146,36 @@ describe("landing page render on / (H1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the sections in order: hero, ritual, resurrection, coven", () => {
+  it("renders the hero, then the ritual, and no hackathon section", () => {
     const html = renderPage();
-    const positions = [
-      html.indexOf("data-landing-hero"),
-      html.indexOf('id="ritual-title"'),
-      html.indexOf('id="resurrected-title"'),
-      html.indexOf('id="coven-title"'),
-    ];
-    for (const position of positions) {
-      expect(position).toBeGreaterThan(-1);
-    }
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    const heroAt = html.indexOf("data-landing-hero");
+    const ritualAt = html.indexOf('id="ritual-title"');
+    expect(heroAt).toBeGreaterThan(-1);
+    expect(ritualAt).toBeGreaterThan(heroAt);
+    expect(html).not.toContain('id="resurrected-title"');
+    expect(html).not.toContain('id="coven-title"');
+    expect(html).not.toContain("Why I built it");
   });
 
-  it("renders each landing section exactly once", () => {
+  it("renders the hero and the ritual section exactly once", () => {
     const html = renderPage();
-    for (const id of [
-      "ritual-title",
-      "resurrected-title",
-      "coven-title",
-    ]) {
-    }
     expect(countOf(html, "data-landing-hero")).toBe(1);
+    expect(countOf(html, 'id="ritual-title"')).toBe(1);
+    expect(countOf(html, "<section")).toBe(2);
   });
 
-  it("keeps the How_Page and GitHub repository links out of the page body", () => {
-    const html = renderPage();
-    expect(countOf(html, `href="${HOW_HREF}"`)).toBe(0);
-    expect(countOf(html, `href="${GITHUB_HREF}"`)).toBe(0);
+  it("keeps the How_Page link out of the page body", () => {
+    expect(countOf(renderPage(), `href="${HOW_HREF}"`)).toBe(0);
   });
 
-  it("renders the How_Page and GitHub repository links exactly once, in the footer", () => {
+  it("renders the How_Page link exactly once, in the footer, as its only link", () => {
     const footer = renderToStaticMarkup(createElement(Footer));
     expect(countOf(footer, `href="${HOW_HREF}"`)).toBe(1);
-    expect(countOf(footer, `href="${GITHUB_HREF}"`)).toBe(1);
+    expect(countOf(footer, "<a ")).toBe(1);
   });
 
-  it("places the Coven_Strip links only inside the strip", () => {
-    const html = renderPage();
-    const stripStart = html.indexOf('id="coven-title"');
-    expect(stripStart).toBeGreaterThan(-1);
-    const beforeStrip = html.slice(0, stripStart);
-
-    for (const href of [COVEN_LINKS.kiro, COVEN_LINKS.loop]) {
-      expect(countOf(html, `href="${href}"`)).toBe(1);
-      expect(countOf(beforeStrip, `href="${href}"`)).toBe(0);
-      expect(html.indexOf(`href="${href}"`)).toBeGreaterThan(stripStart);
-    }
-
-    // The footer carries no Coven link either.
-    const footer = renderToStaticMarkup(createElement(Footer));
-    expect(footer).not.toContain(COVEN_LINKS.kiro);
-    expect(footer).not.toContain(COVEN_LINKS.loop);
+  it("links to no outside site from the page body", () => {
+    expect(renderPage()).not.toMatch(/href="https?:/);
   });
 });
 
@@ -214,34 +190,14 @@ describe("landing sections below the hero and heading colour (H1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the four sections after the hero, with no landingBelow wrapper", () => {
+  it("renders the ritual section after the hero, with no landingBelow wrapper", () => {
     const html = renderPage();
-    // The sections are passed as SceneShell `below`, not wrapped in a page div.
+    // The section is passed as SceneShell `below`, not wrapped in a page div.
     expect(countOf(html, 'class="landingBelow"')).toBe(0);
 
     const heroStart = html.indexOf("data-landing-hero");
     expect(heroStart).toBeGreaterThan(-1);
-    for (const id of [
-      "ritual-title",
-      "resurrected-title",
-      "coven-title",
-    ]) {
-      const position = html.indexOf(`id="${id}"`);
-      expect(position).toBeGreaterThan(heroStart);
-    }
-  });
-
-  it("keeps the section order", () => {
-    const html = renderPage();
-    const positions = [
-      html.indexOf('id="ritual-title"'),
-      html.indexOf('id="resurrected-title"'),
-      html.indexOf('id="coven-title"'),
-    ];
-    for (const position of positions) {
-      expect(position).toBeGreaterThan(-1);
-    }
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(html.indexOf('id="ritual-title"')).toBeGreaterThan(heroStart);
   });
 });
 

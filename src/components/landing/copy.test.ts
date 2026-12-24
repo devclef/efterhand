@@ -22,24 +22,15 @@ describe("LANDING_COPY", () => {
   });
 });
 
-describe("LANDING_SECTION_COPY after the Coven_Strip counts and Sample_Receipt were removed", () => {
-  it("keeps the Coven_Strip heading and link labels", () => {
-    expect(LANDING_SECTION_COPY.covenTitle).toBe(
-      "Built by a coven of Kiro agents",
-    );
-    expect(LANDING_SECTION_COPY.covenKiroLink).toBe(
-      "Browse the .kiro folder on GitHub",
-    );
-    expect(LANDING_SECTION_COPY.covenLoopLink).toBe(
-      "Read how the agent loop works",
-    );
+describe("LANDING_SECTION_COPY after the hackathon sections were removed (issue #31)", () => {
+  it("holds only the ritual heading and steps", () => {
+    expect(LANDING_SECTION_COPY.ritualTitle).toBe("The ritual");
+    expect(Object.keys(LANDING_SECTION_COPY)).toEqual(["ritualTitle", "ritualSteps"]);
   });
 
-  it("no longer has the count labels or the receipt keys", () => {
-    const keys: string[] = Object.keys(LANDING_SECTION_COPY);
-    expect(keys).not.toContain("covenCounts");
-    for (const key of keys) {
-      expect(key.startsWith("receipt")).toBe(false);
+  it("has no coven, resurrection, maker or receipt key", () => {
+    for (const key of Object.keys(LANDING_SECTION_COPY)) {
+      expect(key).not.toMatch(/^(coven|resurrected|maker|noSeal|receipt)/);
     }
   });
 });

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { FOOTER_MAX_PX } from "@/components/ceremony/constants";
 
-import { Footer, FOOTER_SOURCE_URL } from "./Footer";
+import { Footer } from "./Footer";
 import { UI_COPY } from "./copy";
 
 const html = renderToStaticMarkup(createElement(Footer));
@@ -41,21 +41,20 @@ describe("Footer links", () => {
     expect(html).toContain(UI_COPY.footer.how);
   });
 
-  it("links to exactly the GitHub repository with the footer label", () => {
-    expect(FOOTER_SOURCE_URL).toBe("https://github.com/devclef/Revenant");
-    expect(html).toContain(`href="https://github.com/devclef/Revenant"`);
-    expect(html).toContain(UI_COPY.footer.source);
+  it("links to no source repository", () => {
+    expect(html).not.toContain("github.com");
+    expect(html.toLowerCase()).not.toContain("source code");
   });
 
-  it("has exactly two links", () => {
-    expect(html.match(/<a /g)).toHaveLength(2);
+  it("has exactly one link", () => {
+    expect(html.match(/<a /g)).toHaveLength(1);
   });
 });
 
 describe("Footer copy", () => {
-  it("holds the footer labels from design.md \"Copy\"", () => {
+  it("holds only the How label from design.md \"Copy\"", () => {
     expect(UI_COPY.footer.how).toBe("How a letter is sealed");
-    expect(UI_COPY.footer.source).toBe("Source code on GitHub");
+    expect(Object.keys(UI_COPY.footer)).toEqual(["how"]);
   });
 });
 
@@ -80,13 +79,12 @@ describe("Footer tap targets (P8.4, PH7)", () => {
     expect(link).toMatch(/min-height:\s*44px/);
   });
 
-  it("applies the same link class to both footer links", () => {
+  it("applies the link class to the footer link", () => {
     const classes = [...html.matchAll(/<a [^>]*class="([^"]+)"/g)].map(
       (m) => m[1],
     );
-    expect(classes).toHaveLength(2);
+    expect(classes).toHaveLength(1);
     expect(classes[0]).not.toBe("");
-    expect(classes[0]).toBe(classes[1]);
   });
 
   it("keeps the footer class on the footer element", () => {

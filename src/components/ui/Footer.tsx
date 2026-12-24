@@ -12,9 +12,6 @@ import "@/components/ceremony/scene/tokens.css";
 import { UI_COPY } from "./copy";
 import styles from "./Footer.module.css";
 
-/** The GitHub repository linked from the footer. */
-export const FOOTER_SOURCE_URL = "https://github.com/devclef/Revenant";
-
 /**
  * Stacked above the fixed Soil strip (z-index 3). The strip is fixed between
  * 74 and 88vh, so with the page scrolled to its end the footer sits in the last
@@ -49,14 +46,6 @@ export function Footer() {
       <Link href="/how-it-is-sealed" className={styles.link} style={LINK_STYLE}>
         {UI_COPY.footer.how}
       </Link>
-      <a
-        href={FOOTER_SOURCE_URL}
-        rel="noopener noreferrer"
-        className={styles.link}
-        style={LINK_STYLE}
-      >
-        {UI_COPY.footer.source}
-      </a>
     </footer>
   );
 }

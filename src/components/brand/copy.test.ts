@@ -4,12 +4,16 @@
 // "Copy" gives them.
 
 import { describe, expect, it } from "vitest";
-import { BRAND_COPY } from "./copy";
+import { BRAND_COPY, TAGLINE_KEPT_TOGETHER } from "./copy";
 
 describe("BRAND_COPY", () => {
-  it("has the eyebrow and tagline exactly", () => {
-    expect(BRAND_COPY.eyebrow).toBe("The wax seal, resurrected.");
+  it("has the issue #4 tagline exactly", () => {
     expect(BRAND_COPY.tagline).toBe("Memory drifts with time. A sealed letter doesn't.");
+  });
+
+  it("keeps a phrase together that ends the tagline", () => {
+    expect(TAGLINE_KEPT_TOGETHER).toBe("letter doesn't.");
+    expect(BRAND_COPY.tagline.endsWith(TAGLINE_KEPT_TOGETHER)).toBe(true);
   });
 
   it("has the hero sentence exactly", () => {
@@ -38,6 +42,13 @@ describe("BRAND_COPY", () => {
         line: "What you remembered beside what you wrote, then any numbers then and now.",
       },
     ]);
+  });
+
+  it("names no demo, rehearsal or seconds-long lock in any ritual step (issue #31)", () => {
+    for (const step of BRAND_COPY.ritualSteps) {
+      const text = `${step.name} ${step.line}`;
+      expect(text).not.toMatch(/demo|rehears|seconds?\b|\b30\b/i);
+    }
   });
 
   it("does not offer Seal the figures as a step name", () => {

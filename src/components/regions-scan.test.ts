@@ -148,7 +148,6 @@ const REAL_SEALING_WORDING: readonly RegExp[] = [
 // the copy that holds it changes.
 const HELD_FOR_OWNER: readonly string[] = [
   "src/components/brand/copy.ts|lock it with your passkey",
-  "src/components/how/copy.ts|count as test letters",
 ];
 
 type PhraseMatch = { file: string; line: number; text: string; phrase: string };

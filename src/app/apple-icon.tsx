@@ -2,7 +2,8 @@
 // The 180 x 180 Apple touch icon (design.md "Icons and Open Graph"). It draws
 // the Ghost from the shared geometry in ghost-geometry.ts, so it matches the
 // on-page Ghost. It is this repository's own drawing (ASSETS.md): a plain sheet
-// ghost, not Kiro's logo or mascot. Nothing is loaded from outside the app.
+// ghost, not another product's logo or mascot. It holds no text. Nothing is
+// loaded from outside the app.
 
 import { ImageResponse } from "next/og";
 import {

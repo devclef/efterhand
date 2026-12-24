@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
+import buttons from "@/components/ui/buttons.module.css";
 import { UI_COPY } from "@/components/ui/copy";
 
 vi.mock("@/components/ceremony/motion", () => ({
@@ -39,6 +40,12 @@ describe("app not-found page", () => {
     expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
     expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
     expect(html).not.toContain('href="/demo');
+  });
+
+  it("has no retry button, so the primary button class is not on the page", () => {
+    expect(buttons.primary).toBeTruthy();
+    expect(html).not.toContain(buttons.primary);
+    expect(html).not.toContain(UI_COPY.error.retry);
   });
 
   it("renders the Top_Bar and not the Demo chip", () => {

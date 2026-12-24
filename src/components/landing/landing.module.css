@@ -6,8 +6,7 @@
  * --bg, and the one Accent button is --on-accent on --accent.
  */
 
-/* Stacked column. Source order is the phone order (OD12 c): eyebrow,
-   headline, sentence, then the seal box (the calls to action take order 1 on
+/* Stacked column. Source order is the phone order (OD12 c): headline, sentence, then the seal box (the calls to action take order 1 on
    phones, so they follow the seal box there). */
 .hero {
   display: flex;
@@ -16,14 +15,6 @@
   max-width: 40rem;
   padding: 1.5rem 1.25rem 2rem;
   color: var(--text);
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 /* Phone headline: the design's phone clamp, balanced, at most 3 lines. The
@@ -57,8 +48,15 @@
   gap: 0.75rem;
 }
 
-/* The shape of the call to action. It is at least 44 px tall. */
-.cta {
+/* The size of the call to action in the hero. Its colours, weight and focus
+   ring come from the shared primary button (ui/buttons.module.css): orange
+   means "you", never text on purple. The selector is scoped to .actions so it
+   outranks the shared rule whatever order the CSS chunks load in. It is at
+   least 44 px tall. The label colour is set again here because the Scene's
+   desk link rule (`.scene a`, scene.module.css) outranks the shared button
+   class and would paint it in the desk text colour, white on orange. */
+.actions > .cta {
+  color: var(--on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,17 +66,6 @@
   border-radius: 4px;
   font-size: 1.05rem;
   text-decoration: none;
-}
-
-/* The only Accent button: orange means "you". Never text on purple. */
-.accent {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.cta:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
 }
 
 /* Phone hero (below 600 px): the calls to action take order 1, so the seal
@@ -141,7 +128,7 @@
     width: min(100%, 200px);
   }
 
-  .cta {
+  .actions > .cta {
     min-height: 2.75rem;
   }
 
@@ -229,10 +216,15 @@
 }
 
 /* At 900 px and wider the hero drops its top padding, so the call to action
-   ends above the Soil strip. */
+   ends above the Soil strip. The hero is at least as tall as the first screen
+   down to the Soil strip's lower edge (--soil-top + --soil-band, 88vh here),
+   less the 5rem the Scene's main padding puts above it. The Landing_Ghost box
+   ends 3vh below --soil-top, so the ritual cards start below the Ghost and the
+   Soil, never under them. */
 @media (min-width: 900px) {
   .hero {
     padding-top: 0;
+    min-height: calc(var(--soil-top, 74vh) + var(--soil-band, 14vh) - 5rem);
   }
 
   /* The landing Ghost holds the envelope (LandingGhost.tsx), so the column
@@ -304,16 +296,6 @@
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.6;
-}
-
-/* The maker's story heading. The global h3 rule uses the paper ink, which is
-   unreadable on this desk, so the colour is set here. */
-.makerTitle {
-  margin: 1rem 0 0;
-  color: var(--text);
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1.3;
 }
 
 /* Five rectangular cards with rounded corners, stacked on the phone. */
@@ -589,8 +571,7 @@
 }
 
 /* Every link and control is at least 44 by 44 px (P8.4). */
-.receiptLink,
-.covenLink {
+.receiptLink {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -600,26 +581,9 @@
   text-underline-offset: 3px;
 }
 
-.receiptLink:focus-visible,
-.covenLink:focus-visible {
+.receiptLink:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-}
-
-/* Coven_Strip (B3.5). */
-.covenList,
-.covenLinks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.covenCount {
-  font-size: 1.05rem;
-  font-weight: 700;
 }
 
 /* One column at every size, with no sideways scroll (P1, P8). */

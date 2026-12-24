@@ -1,8 +1,7 @@
 // Feature: 09-demo-polish (H1, example tests)
 //
-// Example tests for the general-letter landing sections and the static
-// Coven_Strip: the strip takes no props and renders two links, no source file
-// under src imports kiro-stats, the three SampleReceipt files are gone, and the
+// Example tests for the general-letter landing section: no source file under
+// src imports kiro-stats, the three SampleReceipt files are gone, and the
 // section copy names no fuel price as what a letter holds.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -13,8 +12,6 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { LANDING_SECTION_COPY } from "./copy";
-import { CovenStrip } from "./CovenStrip";
-import { ResurrectionSection } from "./ResurrectionSection";
 import { RitualSection } from "./RitualSection";
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 
@@ -28,23 +25,14 @@ function walk(dir: string): string[] {
   });
 }
 
-describe("CovenStrip (H1 example tests)", () => {
-  it("takes no props", () => {
-    expect(CovenStrip.length).toBe(0);
-  });
-
-  it("renders exactly two links in the rendered markup", () => {
-    const html = renderToStaticMarkup(<CovenStrip />);
-    expect((html.match(/<a /g) ?? []).length).toBe(2);
-  });
-});
-
 describe("touch targets and one column (H1)", () => {
-  it("sets every landing link to at least 44 CSS px in both directions", () => {
+  it("sets the hero call to action to at least 44 CSS px in both directions", () => {
     const css = readFileSync(join(here, "landing.module.css"), "utf8");
-    const rule = css.match(/\.covenLink \{([^}]*)\}/)?.[1] ?? "";
-    expect(rule).toMatch(/min-height:\s*2\.75rem/);
+    const rule = css.match(/\.actions > \.cta \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/min-height:\s*3\.5rem/);
     expect(rule).toMatch(/min-width:\s*2\.75rem/);
+    // The short-phone rule keeps it at 44 px.
+    expect(css).toMatch(/\.actions > \.cta \{\s*min-height:\s*2\.75rem;/);
   });
 });
 
@@ -90,13 +78,7 @@ describe("section text measure clear of the Ghost (H1 step 1)", () => {
 });
 
 describe("Retired_Phrase search over the rendered sections (H1)", () => {
-  const rendered = [
-    renderToStaticMarkup(<RitualSection />),
-    renderToStaticMarkup(<ResurrectionSection />),
-    renderToStaticMarkup(<CovenStrip />),
-  ]
-    .join(" ")
-    .toLowerCase();
+  const rendered = renderToStaticMarkup(<RitualSection />).toLowerCase();
 
   it("finds no retired phrase in any rendered section", () => {
     for (const phrase of [
@@ -165,27 +147,15 @@ describe("SceneShell below slot (H1)", () => {
     expect(html.slice(child, below)).toContain("</div>");
   });
 
-  it("keeps the four sections in order, after the landing column", () => {
+  it("keeps the ritual section after the landing column", () => {
     const html = renderToStaticMarkup(
-      <SceneShell
-        variant="landing"
-        below={
-          <>
-            <RitualSection />
-            <ResurrectionSection />
-            <CovenStrip />
-          </>
-        }
-      >
+      <SceneShell variant="landing" below={<RitualSection />}>
         <p>hero</p>
       </SceneShell>,
     );
-    const ids = ["ritual-title", "resurrected-title", "coven-title"];
-    const positions = ids.map((id) => html.indexOf(`id="${id}"`));
-    for (const position of positions) expect(position).toBeGreaterThan(-1);
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    // Added in step 3 as a check on the wiring: the sections come after the column opens.
-    expect(positions[0]).toBeGreaterThan(html.indexOf("data-landing-column"));
+    const ritualAt = html.indexOf('id="ritual-title"');
+    expect(ritualAt).toBeGreaterThan(-1);
+    expect(ritualAt).toBeGreaterThan(html.indexOf("data-landing-column"));
   });
 
   it("adds no client-only import to the landing sections or SceneShell", () => {
@@ -193,8 +163,6 @@ describe("SceneShell below slot (H1)", () => {
     // browser-only Soil canvas and dynamic imports are checked here.
     const files = [
       join(here, "RitualSection.tsx"),
-      join(here, "ResurrectionSection.tsx"),
-      join(here, "CovenStrip.tsx"),
       resolve(here, "../ceremony/scene/SceneShell.tsx"),
     ];
     for (const file of files) {

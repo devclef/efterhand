@@ -134,23 +134,20 @@ describe("How_Page statements (R18.1 to R18.5)", () => {
     expect(body).toContain("has not changed since it was sealed");
   });
 
-  it("R18.5: letters sealed on this site count as test letters, and open only on the domain they were sealed on or with their backup key", () => {
-    const body = sectionBody("test-letters");
+  it("states the domain rule in general terms: a passkey works only on its own site, the backup key anywhere", () => {
+    const body = sectionBody("one-site");
     expect(html).toContain(body);
-    expect(body).toContain("Letters sealed on this site count as test letters");
+    expect(body).toContain("A passkey works only on the site it was made on");
     expect(body).toContain(
-      "only on the domain they were sealed on or with their backup key",
+      "The backup key opens the letter anywhere the letter is served",
     );
   });
 });
 
-describe("How_Page Demo chip and plain Scene (spec 14 B1.1, D2)", () => {
-  it("renders the Demo chip in the Top_Bar chip slot, after the wordmark", () => {
-    const chip = /<span\b[^>]*data-topbar-slot="chip"[^>]*>([^<]*)<\/span>/.exec(html);
-    expect(chip?.[1]).toBe(SCENE_COPY.demoChip);
-    const wordmarkAt = html.indexOf("data-wordmark");
-    expect(wordmarkAt).toBeGreaterThanOrEqual(0);
-    expect(chip?.index ?? -1).toBeGreaterThan(wordmarkAt);
+describe("How_Page Top_Bar and plain Scene (issue #31)", () => {
+  it("renders no Demo chip in the Top_Bar", () => {
+    expect(html).not.toContain('data-topbar-slot="chip"');
+    expect(html).not.toContain(`>${SCENE_COPY.demoChip}<`);
   });
 
   it("has no Soil strip, canvas or Ghost, so the plain page gets no backdrop", () => {
@@ -164,6 +161,20 @@ describe("How_Page wordmark link (R3.4, R11.2)", () => {
   it("links the wordmark to the landing page", () => {
     const wordmark = /<a\b[^>]*data-wordmark[^>]*>/.exec(html)?.[0] ?? "";
     expect(wordmark).toContain('href="/"');
+  });
+});
+
+describe("How_Page without test letters or a host name (issue #31)", () => {
+  it("has no test-letter section", () => {
+    expect(HOW_COPY.sections.map((s) => s.id)).not.toContain("test-letters");
+    expect(html).not.toMatch(/test letters?/i);
+  });
+
+  it("names no host name or domain in the rendered page or its copy", () => {
+    const text = html.replace(/<[^>]*>/g, " ");
+    expect(text).not.toMatch(/\b[a-z0-9-]+\.(com|org|net|se|io|app|dev)\b/i);
+    expect(text).not.toMatch(/efterhand\.|localhost/i);
+    expect(JSON.stringify(HOW_COPY)).not.toMatch(/\.(com|org|net|se|io|app|dev)\b/i);
   });
 });
 
