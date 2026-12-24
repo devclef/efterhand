@@ -44,6 +44,9 @@ scripts/
 # must be in the build context.
 !scripts/migrate.mjs
 !scripts/fetch-figures*
+# The draft sweep job (issue 111): `npm run build` bundles it from
+# scripts/jobs/, and a test that `next build` type-checks imports it.
+!scripts/jobs
 # Persona sealing was removed (issues 41 and 42): keep its scripts out.
 scripts/seal-personas*
 # content/personas/ stays in the context for now. src/lib/personas/*.ts and
