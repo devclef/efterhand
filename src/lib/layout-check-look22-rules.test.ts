@@ -6,6 +6,9 @@
 // fail its bad page at 390x844. Every good page must also pass every rule, so a good page never
 // passes one rule by breaking another.
 //
+// The app-*.html pages are shaped like the app: data-look="22" on a div inside a body set in another
+// font, with the shell's CSS. They run at both sizes.
+//
 // Without a Chromium binary ($CHROMIUM_PATH, else /usr/bin/chromium) the browser tests are skipped.
 // That is decided once, below, before any test runs.
 import { existsSync, readFileSync } from "node:fs";
@@ -216,7 +219,65 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
 
   it("S22-N8 finds the wrong font and the missing Geist face", async () => {
     const messages = (await failuresOf("n8-bad.html", "390x844", "S22-N8")).map((f) => f.message);
-    expect(messages.some((m) => m.startsWith("body font is Arial"))).toBe(true);
+    expect(messages.some((m) => m.startsWith('[data-look="22"] root font is Arial'))).toBe(true);
     expect(messages).toContain("document.fonts reports no Geist face loaded");
+  });
+
+  describe.each(S22_SIZES)("app-shaped pages at %s", (size) => {
+    it.each(["app-n8-good", "app-n5-hidden-label-good", "app-n5-sticky-good", "app-n5-picture-good"])(
+      "passes every rule on %s",
+      async (name) => {
+        expect(await failuresOf(`${name}.html`, size)).toEqual([]);
+      },
+    );
+
+    it("S22-N8 fails a root that is not in Geist, though all its text is", async () => {
+      expect(await failuresOf("app-n8-bad.html", size)).toEqual([
+        { id: "S22-N8", level: "blocker", message: '[data-look="22"] root font is Arial, need Geist' },
+      ]);
+    });
+
+    it("S22-N5 fails an overlap inside a stuck bar, and only that", async () => {
+      const messages = (await failuresOf("app-n5-sticky-bad.html", size)).map((f) => f.message);
+      expect(messages).toEqual(['text span "Letter / Questions / Seal" overlaps text span "Seal comes last"']);
+    });
+
+    it("S22-N5 fails a line under a bar that is not stuck", async () => {
+      const messages = (await failuresOf("app-n5-flow-bar-bad.html", size)).map((f) => f.message);
+      expect(messages).toContain('text p "This line lies under the bar." overlaps text span "Letter / Questions / Seal"');
+    });
+
+    it("S22-N5 fails text cut at the side and at the bottom", async () => {
+      const messages = (await failuresOf("app-n5-cut-bad.html", size)).map((f) => f.message);
+      expect(messages.filter((m) => m.startsWith('p "This sentence runs') && m.includes("cuts its text sideways"))).toHaveLength(1);
+      expect(messages.filter((m) => m.startsWith('p "This sentence has') && m.includes("cuts its text at the bottom"))).toHaveLength(1);
+    });
+
+    it("has a bar that is stuck over the text areas, and leaves the page as it was", async () => {
+      const page = await open("app-n5-sticky-good.html", size);
+      const read = () =>
+        page.evaluate(() => {
+          const bar = document.querySelector(".bar")!;
+          const covered = [...document.querySelectorAll("textarea")].some(
+            (t) => t.getBoundingClientRect().bottom > bar.getBoundingClientRect().top,
+          );
+          return { covered, top: bar.getBoundingClientRect().top, scrollY, html: document.documentElement.outerHTML };
+        });
+      try {
+        const before = await read();
+        expect(before.covered).toBe(true);
+        await checkS22Rule(page, "S22-N5");
+        expect(await read()).toEqual(before);
+
+        // As useAboveKeyboard lifts it. The page's CSP allows no style attribute set as text.
+        await page.evaluate(() => document.querySelector<HTMLElement>(".bar")!.style.setProperty("--page-keyboard", "40px"));
+        const lifted = await read();
+        expect(lifted.top).toBe(before.top - 40);
+        expect(await checkS22Rule(page, "S22-N5")).toEqual([]);
+        expect(await read()).toEqual(lifted);
+      } finally {
+        await page.close();
+      }
+    });
   });
 });

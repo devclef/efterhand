@@ -13,14 +13,18 @@
 //   S22-N4  buttons, links outside running text and fields are at least 44 px tall. A link is in
 //           running text when its nearest block holds letters or digits outside any link. A tick
 //           box or radio is measured by its label (the target a finger hits), else by itself.
-//   S22-N5  no text is cut off (overflow hidden or clip with more content than box) and no text
-//           line overlaps another block's text or a control it is not part of.
+//   S22-N5  no text line reaches past the edge of a box that clips it (overflow hidden or clip),
+//           sideways or at the bottom, and no text line overlaps another block's text or a control
+//           it is not part of. Text in a visually hidden box (a screen reader label) is left out. A
+//           sticky box is compared where it sits in the page's flow, not where it is stuck. What is
+//           inside a fixed box is compared only with the rest of that box.
 //   S22-N6  text contrast at least 4.5:1 against the colour behind it; field boundary contrast at
 //           least 3:1 (the border when it is drawn, else the field fill).
 //   S22-N7  no [data-ghost], [data-ghost-pit], soil ([data-soil-canvas], [data-soil-strip]), serif
 //           text, or the old orange accent (#ff7b1c, or the --accent token when a page defines it).
-//   S22-N8  the computed font of the body, every text element and every control is Geist, and
-//           document.fonts reports a Geist face loaded.
+//   S22-N8  the computed font of every [data-look="22"] root, every text element and every control
+//           is Geist, and document.fonts reports a Geist face loaded. The body does not count: in
+//           the app the root is a div inside a body that keeps the old look's font.
 //
 // The ghost, soil, serif and orange detectors reuse the selectors and colour of the old rules in
 // layout-check.mjs (GZ1 and LG1 for [data-ghost] and [data-ghost-pit], GO1 for [data-soil-strip],
@@ -140,6 +144,107 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
   const CONTROL_SELECTOR = `a[href], ${BUTTON_SELECTOR}, ${FIELD_SELECTOR}, input[type="checkbox"], input[type="radio"]`;
   const textElements = () => [...new Set(textNodes().map((n) => n.parentElement))];
 
+  // Clipping, for S22-N5. Range.getClientRects() ignores it, so the rule works it out here.
+  const hides = (v) => v === "hidden" || v === "clip";
+  // Overflow does not apply to an inline box, except an inline svg.
+  const overflowOf = (el) => {
+    const cs = css(el);
+    const applies = cs.display !== "contents" && (cs.display !== "inline" || el.tagName.toLowerCase() === "svg");
+    return applies ? { x: cs.overflowX, y: cs.overflowY } : { x: "visible", y: "visible" };
+  };
+  const paddingBox = (el) => {
+    const r = box(el);
+    const cs = css(el);
+    const width = (side) => parseFloat(cs[`border${side}Width`]) || 0;
+    return { left: r.left + width("Left"), right: r.right - width("Right"), top: r.top + width("Top"), bottom: r.bottom - width("Bottom") };
+  };
+  // The next box up whose overflow can clip el. An absolute or fixed box skips the ancestors
+  // between it and the box it is placed against.
+  const containerOf = (el) => {
+    const position = css(el).position;
+    let n = el.parentElement;
+    if (position !== "absolute" && position !== "fixed") return n;
+    for (; n; n = n.parentElement) {
+      const cs = css(n);
+      if (cs.transform !== "none" || cs.filter !== "none" || cs.perspective !== "none") return n;
+      if (position === "absolute" && cs.position !== "static") return n;
+    }
+    return null;
+  };
+  // True when clip-path leaves nothing of el, as inset(50%) does.
+  const clipPathHides = (el) => {
+    const v = css(el).clipPath;
+    if (/^circle\(0(px|%)?[ )]/.test(v)) return true;
+    const m = /^inset\(([^()]+)\)/.exec(v);
+    if (!m) return false;
+    const [top, right = top, bottom = top, left = right] = m[1].split("round")[0].trim().split(/\s+/);
+    const r = box(el);
+    const px = (part, size) => (part.endsWith("%") ? (parseFloat(part) / 100) * size : parseFloat(part));
+    return px(top, r.height) + px(bottom, r.height) >= r.height - 0.01 || px(left, r.width) + px(right, r.width) >= r.width - 0.01;
+  };
+  // True when el or an ancestor is a visually hidden box: at most 1 px along an axis it clips, or
+  // clipped to nothing by clip-path. Only screen readers get its text.
+  const visuallyHidden = (el) => {
+    for (let n = el; n; n = n.parentElement) if (clipPathHides(n)) return true;
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = containerOf(n)) {
+      const { x, y } = overflowOf(n);
+      const r = box(n);
+      if ((hides(x) && r.width <= 1) || (hides(y) && r.height <= 1)) return true;
+    }
+    return false;
+  };
+  // A line's rect is as tall as the font, which is taller than a tight line. Trim it to the line.
+  const lineBox = (r, el) => {
+    const height = el instanceof SVGElement ? NaN : parseFloat(css(el).lineHeight);
+    const trim = height < r.height ? (r.height - height) / 2 : 0;
+    return { left: r.left, right: r.right, top: r.top + trim, bottom: r.bottom - trim };
+  };
+
+  // Sticky and fixed boxes, for S22-N5. While a sticky box is stuck it lies over content that
+  // scrolls clear of it, so it is measured where the flow puts it.
+  const stickyShifts = new Map();
+  // How far a sticky box is from its place in the flow. As a relative box with no offsets it takes
+  // the same space and sits in that place. Its own inline style is put back at once.
+  const stickyShift = (el) => {
+    if (!stickyShifts.has(el)) {
+      const hadStyle = el.hasAttribute("style");
+      const style = el.style.cssText;
+      const stuck = box(el);
+      let flow;
+      try {
+        el.style.setProperty("transition", "none", "important");
+        el.style.setProperty("inset", "auto", "important");
+        el.style.setProperty("position", "relative", "important");
+        flow = box(el);
+      } finally {
+        // Through cssText, because the app's CSP blocks setAttribute("style"). Chromium leaves an
+        // empty attribute behind unless it is read before it is removed.
+        el.style.cssText = style;
+        if (!hadStyle && el.getAttribute("style") !== null) el.removeAttribute("style");
+      }
+      stickyShifts.set(el, { dx: flow.left - stuck.left, dy: flow.top - stuck.top });
+    }
+    return stickyShifts.get(el);
+  };
+  // The nearest fixed box around el (null when there is none), and the way back to the flow.
+  const placeOf = (el) => {
+    const place = { layer: null, dx: 0, dy: 0 };
+    for (let n = el; n; n = n.parentElement) {
+      const position = css(n).position;
+      if (position === "fixed") {
+        place.layer = n;
+        break;
+      }
+      if (position === "sticky") {
+        const { dx, dy } = stickyShift(n);
+        place.dx += dx;
+        place.dy += dy;
+      }
+    }
+    return place;
+  };
+  const moved = (r, { dx, dy }) => ({ left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy });
+
   // Colour parsing and WCAG 2.2 contrast.
   const probe = document.createElement("span");
   probe.style.display = "none";
@@ -232,23 +337,53 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
     }
 
     if (out["S22-N5"]) {
-      for (const el of document.body ? document.body.querySelectorAll("*") : []) {
-        if (el.matches("input, textarea, select, script, style, template") || !shown(el)) continue;
-        const cs = css(el);
-        const clipsX = cs.overflowX === "hidden" || cs.overflowX === "clip";
-        const clipsY = cs.overflowY === "hidden" || cs.overflowY === "clip";
-        if (!clipsX && !clipsY) continue;
-        if (tiny(box(el)) || !/\S/.test(el.textContent || "")) continue;
-        if (clipsX && el.scrollWidth > el.clientWidth + 1) out["S22-N5"].push(`${nameOf(el)} cuts its text sideways (${el.scrollWidth} > ${el.clientWidth} px)`);
-        else if (clipsY && el.scrollHeight > el.clientHeight + 1) out["S22-N5"].push(`${nameOf(el)} cuts its text at the bottom (${el.scrollHeight} > ${el.clientHeight} px)`);
+      const texts = textNodes().filter((n) => !visuallyHidden(n.parentElement));
+
+      // Cut text: follow each line up through the boxes that clip or scroll it. A box that hides
+      // its overflow is at fault when the line reaches past its edge. After each box only the part
+      // of the line inside it goes on, so an outer box is not blamed for what an inner one hides.
+      const cuts = new Map();
+      for (const node of texts) {
+        for (const line of fragmentsOf(node)) {
+          let r = lineBox(line, node.parentElement);
+          for (let n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = containerOf(n)) {
+            const { x, y } = overflowOf(n);
+            if (x === "visible" && y === "visible") continue;
+            const edge = paddingBox(n);
+            const sideways = hides(x) ? Math.max(r.right - edge.right, edge.left - r.left) : 0;
+            const below = hides(y) ? r.bottom - edge.bottom : 0;
+            if (sideways > 1 || below > 1) {
+              const cut = cuts.get(n) ?? { sideways: 0, below: 0 };
+              cuts.set(n, { sideways: Math.max(cut.sideways, sideways), below: Math.max(cut.below, below) });
+            }
+            r = {
+              left: x === "visible" ? r.left : Math.max(r.left, edge.left),
+              right: x === "visible" ? r.right : Math.min(r.right, edge.right),
+              top: y === "visible" ? r.top : Math.max(r.top, edge.top),
+              bottom: y === "visible" ? r.bottom : Math.min(r.bottom, edge.bottom),
+            };
+            if (r.right <= r.left || r.bottom <= r.top) break;
+          }
+        }
       }
-      const lines = textNodes().map((n) => ({ el: n.parentElement, block: blockOf(n.parentElement), rects: fragmentsOf(n) })).filter((t) => t.rects.length > 0);
+      for (const [el, { sideways, below }] of cuts) {
+        if (sideways > 1) out["S22-N5"].push(`${nameOf(el)} cuts its text sideways (a line runs ${sideways.toFixed(0)} px past its edge)`);
+        else out["S22-N5"].push(`${nameOf(el)} cuts its text at the bottom (a line runs ${below.toFixed(0)} px past its edge)`);
+      }
+
+      const lines = texts
+        .map((n) => {
+          const el = n.parentElement;
+          const place = placeOf(el);
+          return { el, block: blockOf(el), layer: place.layer, rects: fragmentsOf(n).map((r) => moved(r, place)) };
+        })
+        .filter((t) => t.rects.length > 0);
       const seen = new Set();
       for (let i = 0; i < lines.length; i += 1) {
         for (let j = i + 1; j < lines.length; j += 1) {
           const a = lines[i];
           const b = lines[j];
-          if (a.block === b.block) continue;
+          if (a.block === b.block || a.layer !== b.layer) continue;
           if (a.rects.some((ra) => b.rects.some((rb) => meets(ra, rb)))) {
             const key = `${nameOf(a.el)}|${nameOf(b.el)}`;
             if (!seen.has(key)) out["S22-N5"].push(`text ${nameOf(a.el)} overlaps text ${nameOf(b.el)}`);
@@ -256,12 +391,16 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
           }
         }
       }
-      const controls = [...document.querySelectorAll(CONTROL_SELECTOR)].filter(shown);
+      const controls = [...document.querySelectorAll(CONTROL_SELECTOR)]
+        .filter((el) => shown(el) && !visuallyHidden(el))
+        .map((el) => {
+          const place = placeOf(el);
+          return { el, layer: place.layer, rects: [...el.getClientRects()].filter((r) => !tiny(r)).map((r) => moved(r, place)) };
+        });
       for (const t of lines) {
-        for (const c of controls) {
-          if (c.contains(t.el)) continue;
-          const crects = [...c.getClientRects()].filter((r) => !tiny(r));
-          if (t.rects.some((rt) => crects.some((rc) => meets(rt, rc)))) {
+        for (const { el: c, layer, rects } of controls) {
+          if (layer !== t.layer || c.contains(t.el)) continue;
+          if (t.rects.some((rt) => rects.some((rc) => meets(rt, rc)))) {
             const key = `${nameOf(t.el)}|${nameOf(c)}`;
             if (!seen.has(key)) out["S22-N5"].push(`text ${nameOf(t.el)} overlaps control ${nameOf(c)}`);
             seen.add(key);
@@ -323,8 +462,12 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
 
     if (out["S22-N8"]) {
       await document.fonts.ready;
-      const bodyFam = document.body ? firstFamily(css(document.body).fontFamily) : "";
-      if (!isGeist(bodyFam)) out["S22-N8"].push(`body font is ${bodyFam || "unset"}, need Geist`);
+      const roots = [...document.querySelectorAll('[data-look="22"]')];
+      if (roots.length === 0) out["S22-N8"].push('no [data-look="22"] root to read the font from');
+      for (const root of roots) {
+        const fam = firstFamily(css(root).fontFamily);
+        if (!isGeist(fam)) out["S22-N8"].push(`[data-look="22"] root font is ${fam || "unset"}, need Geist`);
+      }
       // Tick boxes and radios draw no glyphs, so their font does not count.
       const glyphControls = [...document.querySelectorAll(`a[href], ${BUTTON_SELECTOR}, ${FIELD_SELECTOR}`)].filter(shown);
       const els = new Set([...textElements(), ...glyphControls]);

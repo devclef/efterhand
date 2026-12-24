@@ -1,0 +1,130 @@
+/* App-shaped pages for the spec 22 layout rule fixtures: data-look="22" sits on a div inside a body
+   set in another font, as in src/app/globals.css. .page to .bar mirror
+   src/components/shell/Page.module.css, and .group to .control mirror Labelled.module.css. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+}
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: #17181a;
+}
+[data-look="22"] {
+  --bg: #17181a;
+  --ink: #f1f1ef;
+  --muted: #a9acb1;
+  --field-line: #74787f;
+  font-family: "Geist", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+.page {
+  --page-pad: 24px;
+  --page-column: 900px;
+  --page-frame: 1184px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-wrap: break-word;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+@media (min-width: 600px) {
+  .page {
+    --page-pad: clamp(20px, 4vw, 48px);
+  }
+}
+.frame,
+.main {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+.frame {
+  max-width: calc(var(--page-frame) + 2 * var(--page-pad));
+}
+.main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 24px;
+  max-width: calc(var(--page-column) + 2 * var(--page-pad));
+}
+.bar {
+  position: sticky;
+  bottom: var(--page-keyboard, 0px);
+  background: var(--bg);
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 0 36px;
+  color: var(--muted);
+}
+h1 {
+  margin: 24px 0 0;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+p {
+  margin: 0;
+}
+.group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.label {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.control {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.125rem/1.5 "Geist", sans-serif;
+}
+/* Three of these make the page taller than the screen at both sizes. */
+.area {
+  height: 360px;
+}
+.primary {
+  align-self: flex-start;
+  height: 54px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 1.125rem/1 "Geist", sans-serif;
+}
