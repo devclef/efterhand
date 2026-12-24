@@ -45,7 +45,6 @@ export const SKIP_DIRS = [
   "dist",
   ".git",
   ".kiro/specs",
-  "docs/design",
 ];
 
 /**
