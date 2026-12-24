@@ -106,9 +106,9 @@ describe("LetterCard", () => {
     expect(fpAt).toBeGreaterThan(linkAt);
   });
 
-  it("offers Save the card as an image inside the print-hidden group", () => {
+  it("offers Save as an image inside the print-hidden group", () => {
     const out = html();
-    expect(out).toContain(LIVE_COPY.saveCardImage);
+    expect(out).toContain(WRITE_COPY.saveImage);
     expect(out).toContain("data-live-save-image");
     const at = out.indexOf("data-live-save-image");
     expect(out.lastIndexOf(styles.noPrint, at)).toBeGreaterThan(-1);
@@ -130,7 +130,7 @@ describe("LetterCard", () => {
       LIVE_COPY.letterCardFingerprint,
       formatFingerprint(ENVELOPE_HASH),
       LIVE_COPY.printCard,
-      LIVE_COPY.saveCardImage,
+      WRITE_COPY.saveImage,
     ]);
   });
 

@@ -41,4 +41,8 @@ export const WRITE_COPY = {
   backupCardOpens: "Opens the letter on its own after {date}",
   backupCardKeep:
     "Keep it like a house key. Anyone who holds this card can open the letter. Efterhand cannot replace it.",
+
+  /** On both cards. */
+  saveImage: "Save as an image",
+  saveImageFailed: "The image was not saved. Try again, or print the card.",
 } as const;

@@ -5,7 +5,9 @@ import { Fragment, useId, useMemo } from "react";
 import { browserTimeZone, formatLongDate } from "@/components/ui/letter-date";
 import { WRITE_COPY } from "@/components/write/copy";
 import { encodeQr, qrPath } from "@/lib/cards";
+import { cardImageFileName } from "@/lib/cards/card-image";
 import card from "@/lib/cards/card.module.css";
+import { useSaveImage } from "@/lib/cards/use-save-image";
 
 import { keyGroups } from "./BackupFallback";
 import { LIVE_COPY } from "./copy";
@@ -20,8 +22,9 @@ import live from "./live.module.css";
  * lost, so it shows no letter name.
  *
  * The key sits in the URL fragment, which browsers never send to the server.
- * The card makes no request, writes nothing to storage and logs nothing. It
- * is shown only after the writer asks for it on the sealed view.
+ * The card makes no request with it, writes nothing to storage and logs nothing.
+ * "Save as an image" paints the card in the browser and saves it as a PNG file
+ * whose name does not hold the key. The card is shown only after the writer asks for it on the sealed view.
  */
 
 export interface BackupKeyCardProps {
@@ -60,6 +63,19 @@ export function BackupKeyCard({
         formatLongDate(new Date(opensAt), browserTimeZone()),
       )
     : LIVE_COPY.backupCardWhat;
+  const groups = keyGroups(keyText);
+  const image = useSaveImage(
+    {
+      title: LIVE_COPY.backupCardTitle,
+      opens: opensText,
+      qr,
+      // Three groups, then the rest, as card.module.css breaks them.
+      keyLines: [groups.slice(0, 3).join(" "), groups.slice(3).join(" ")],
+      hint: WRITE_COPY.backupCardKeep,
+      link: linkText,
+    },
+    cardImageFileName("backup-key-card", letterId),
+  );
 
   return (
     <section
@@ -90,7 +106,7 @@ export function BackupKeyCard({
         translate="no"
         data-live-key
       >
-        {keyGroups(keyText).map((group, index) => (
+        {groups.map((group, index) => (
           <Fragment key={index}>
             {index > 0 ? " " : null}
             <span className={card.group}>{group}</span>
@@ -110,7 +126,18 @@ export function BackupKeyCard({
         >
           {LIVE_COPY.printCard}
         </button>
+        <button
+          type="button"
+          className={card.button}
+          onClick={(event) => void image.save(event.currentTarget.closest("section"))}
+          data-live-save-image
+        >
+          {WRITE_COPY.saveImage}
+        </button>
       </div>
+      <p className={`${card.status} ${live.noPrint}`} role="status" data-live-save-status>
+        {image.failed ? WRITE_COPY.saveImageFailed : ""}
+      </p>
     </section>
   );
 }

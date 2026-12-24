@@ -126,6 +126,11 @@
   margin-top: 28px;
 }
 
+/* Empty until saving the image fails. */
+.card .status:not(:empty) {
+  margin-top: 12px;
+}
+
 .button {
   max-width: 100%;
   min-width: 44px;

@@ -63,6 +63,7 @@ describe("BackupKeyCard — static markup", () => {
       "Keep it like a house key. Anyone who holds this card can open the letter. Efterhand cannot replace it.",
       letterLinkText(APP_ORIGIN, LETTER_ID),
       LIVE_COPY.printCard,
+      WRITE_COPY.saveImage,
     ]);
   });
 
@@ -118,6 +119,12 @@ describe("BackupKeyCard — static markup", () => {
     expect(html).toContain(LIVE_COPY.printCard);
     expect(html).toContain("data-live-print");
     expect(html).toMatch(new RegExp(`<div class="[^"]*${live.noPrint}[^"]*"><button[^>]*data-live-print`));
+  });
+
+  it("offers Save as an image beside it, in the same hidden group", () => {
+    expect(renderCard()).toMatch(
+      new RegExp(`<div class="[^"]*${live.noPrint}[^"]*">(?:(?!</div>).)*data-live-save-image`),
+    );
   });
 });
 

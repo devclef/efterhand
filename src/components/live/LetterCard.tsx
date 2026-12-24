@@ -6,12 +6,14 @@ import { browserTimeZone, formatLongDate } from "@/components/ui/letter-date";
 import type { WaxColour } from "@/components/wax/params";
 import { Wax } from "@/components/wax/Wax";
 import { WRITE_COPY } from "@/components/write/copy";
-import { encodeQr, qrPath, letterCardSvg } from "@/lib/cards";
+import { encodeQr, qrPath } from "@/lib/cards";
+import { cardImageFileName } from "@/lib/cards/card-image";
 import card from "@/lib/cards/card.module.css";
+import { useSaveImage } from "@/lib/cards/use-save-image";
 import { formatFingerprint } from "@/lib/seal-format";
 
 import { LIVE_COPY } from "./copy";
-import { downloadTextFile, letterCardFileName, letterLinkText } from "./keepsake-files";
+import { letterLinkText } from "./keepsake-files";
 import live from "./live.module.css";
 
 /** The wax on the card, in CSS pixels. */
@@ -23,8 +25,8 @@ const WAX_SIZE = 88;
  * Cards get lost, so it shows no key and no letter name, and the QR code holds
  * only `{origin}/l/{letterId}`.
  *
- * The buttons are hidden in print through `.noPrint`. "Save the card as an
- * image" builds the picture in the browser and saves it as a file.
+ * The buttons are hidden in print through `.noPrint`. "Save as an image" paints
+ * the card in the browser and saves it as a PNG file.
  */
 
 export interface LetterCardProps {
@@ -57,19 +59,21 @@ export function LetterCard({
   // defensive: a malformed hash shows pressed wax and no Fingerprint.
   const fingerprint = formatFingerprint(envelopeHash);
 
-  function onSaveImage(): void {
-    if (fingerprint === null) return;
-    const svg = letterCardSvg({
-      qr,
+  const image = useSaveImage(
+    {
       title: LIVE_COPY.letterCardTitle,
-      opensLabel: opensText,
+      opens: opensText,
+      qr,
+      hint: WRITE_COPY.cardHint,
       link: linkText,
-      fingerprintLabel: LIVE_COPY.letterCardFingerprint,
-      fingerprint,
-      seal: { hash: envelopeHash },
-    });
-    downloadTextFile(svg, letterCardFileName(letterId), "image/svg+xml;charset=utf-8");
-  }
+      fingerprint:
+        fingerprint !== null
+          ? { label: LIVE_COPY.letterCardFingerprint, text: fingerprint }
+          : undefined,
+      wax: { hash: envelopeHash, colour: wax },
+    },
+    cardImageFileName("letter-card", letterId),
+  );
 
   return (
     <section
@@ -133,13 +137,16 @@ export function LetterCard({
           <button
             type="button"
             className={card.button}
-            onClick={onSaveImage}
+            onClick={(event) => void image.save(event.currentTarget.closest("section"))}
             data-live-save-image
           >
-            {LIVE_COPY.saveCardImage}
+            {WRITE_COPY.saveImage}
           </button>
         ) : null}
       </div>
+      <p className={`${card.status} ${live.noPrint}`} role="status" data-live-save-status>
+        {image.failed ? WRITE_COPY.saveImageFailed : ""}
+      </p>
     </section>
   );
 }
