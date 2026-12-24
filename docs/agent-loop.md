@@ -12,7 +12,7 @@ The refactor from Revenant to Efterhand is tracked in issue 3. Its tickets were 
 |---|---|---|
 | Specs | `.kiro/specs/NN-name/` | Requirements, design and tasks of the Revenant build. History. |
 | Role agents | `.kiro/agents/*.json`, prompts in `.kiro/agents/prompts/` | `platform-dev`, `frontend-dev`, `data-dev`, `crypto-dev`, `qa`. Generated from `.github/agents.json` and the prompts by oompah's `tools/project.py agents`. |
-| Ownership | `.github/agents.json` | Which paths each role may change, the shell commands roles may run, and extra owner-only paths. Used by agents, CI and the dispatcher. `docs/kiro-writeup.md` stays out of every role. |
+| Ownership | `.github/agents.json` | Which paths each role may change, the shell commands roles may run, and extra owner-only paths. Used by agents, CI and the dispatcher. |
 | Check script | `scripts/check.sh` | One command for "is this OK?". Used by agents, Task Runner and CI. |
 | Dispatcher | `oompah_dispatch.py` in `devclef/oompah` | Crew script cron. Claims issues, starts Task Runner runs, opens PRs, runs QA, merges. The only holder of the GitHub token. Nothing of it lives in this repository. |
 | CI | `.github/workflows/` | `ci` (required `ci-gate`), `pr-policy` (required `policy`; runs oompah's `tools/pr_policy.py`, at a pinned commit, against `.github/agents.json` from the PR's base), `build` (image to GHCR). `journey-check`, `freshness-check` and `keepalive` are scheduled, and their jobs run only when the repository variable `PRODUCTION_URL` is set. |
