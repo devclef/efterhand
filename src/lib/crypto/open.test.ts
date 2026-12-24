@@ -590,7 +590,7 @@ describe("open paths reachable only with an unvalidated sealed plaintext", () =>
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
     const futurePayload = JSON.stringify({
-      format_version: 3,
+      format_version: 4,
       letter_text: "from the future",
     });
     const { envelope, envelopeHash } = await sealRawPlaintext({
@@ -604,7 +604,7 @@ describe("open paths reachable only with an unvalidated sealed plaintext", () =>
     if (!result.ok) {
       expect(result.error.kind).toBe("unsupported_format");
       if (result.error.kind === "unsupported_format") {
-        expect(result.error.formatVersion).toBe(3);
+        expect(result.error.formatVersion).toBe(4);
       }
     }
   });
@@ -809,7 +809,7 @@ describe("openLetter rejects an envelope with an unknown formatVersion", () => {
       opensAt: OPENS_AT,
     });
 
-    const future = { ...envelope, formatVersion: 3 };
+    const future = { ...envelope, formatVersion: 4 };
     const result = await openLetter({
       envelope: future,
       envelopeHash,
@@ -818,7 +818,7 @@ describe("openLetter rejects an envelope with an unknown formatVersion", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.error).toEqual({ kind: "unsupported_format", formatVersion: 3 });
+      expect(result.error).toEqual({ kind: "unsupported_format", formatVersion: 4 });
     }
     expect(result).not.toHaveProperty("payload");
   });

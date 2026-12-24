@@ -1,0 +1,52 @@
+{
+  "envelope": {
+    "letterId": "AQ4bKDVCT1xpdoOQnaq3xA",
+    "sealedAt": "2026-12-24T12:00:00.000Z",
+    "opensAt": "2027-04-01T00:00:00.000Z",
+    "payloadNonce": "KNTdyBfxGO7VDgnr",
+    "wrappedDeks": [
+      {
+        "factor": "backup",
+        "nonce": "OqjEt3w3oJPgYBMo",
+        "wrappedKey": "pEcRqQ0ykWxipzovHg0RDKoQVsuKix2MtF60DOrE-Hjg38ptfb3PPxkHvfVh6lBe"
+      },
+      {
+        "factor": "passkey",
+        "nonce": "sN8-hgqA7L_tbXz5",
+        "wrappedKey": "1aHAM5DWNNl_J_D4itIrwiQLSEERtUmGMw3KNGP4sKKFlkKNbDBSQHKCCEoSdbG-"
+      }
+    ],
+    "rpId": "localhost",
+    "credentialId": "yMvO0dTX2t3g4-bp7O_y9Q",
+    "prfSalt": "ERwnMj1IU15pdH-KlaCrtsHM1-Lt-AMOGSQvOkVQW2Y",
+    "formatVersion": 3,
+    "wax": "ochre",
+    "payloadCiphertext": "lxWFnAyiUmIXJmJirIWwU1zigX__vcb2jR4yN0wDwwHlAbhxFIPzHMS3jre1Xh1nGoa-8aZxB2ZIcRsbnJJ2rS9VDRn3ywxAzlbAtsVWDSDEWmhOGrSTBuOZuHxsGhu28u5BUldqL-NBatib9wjLaOgPPKCT6m9H6ZwLzoE_auMreDQVBbbLFflA6uU-8FC6IHNDuCOwBre3-h1MDU5eo7CImHkLvhkA22QALcYEMkXMAf-GLzxK-nVXzYkOJziuSGz4Yq8DrE32X5UDGolT2VmOLBV88rJG4cZgO5VNKI_Baq2DGifNV4YQa6V6mnUGEOktm_eMGJDC8aVdsBGzAs0f-Zi9cd2KftyYTnYNRCsnEVOOrfw19iV03WHr8aJuDhsqSvwpPZtI_iNXJLDX4m25eJx7ADtG90uOsA4tMPnGcQr-fszz0wsuAtOiRbc1m_xC0Mc0CyeGSIvR9UbXpWBVmv7St9Jskym7b6DuD4tjawa0qRoXp24ZjysbuejUb06Ncf4o2xydxhu5sI0hFwke9urj77hiMDvwI7TglRcJ04oiWDy_7uiFldsZm7z5eTPjdDi2RamoD19meZbvZHb-BIx9VidCXbkzhffGjcySyh_7iiclUMs8cscWoJjUtym76E-rERWEB42UelFmULULBg2H"
+  },
+  "envelopeHash": "b9d16df557336bf31b1eb47b205d58844b4c70c73323e1daa1ce7432c7235b52",
+  "serverSecret": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+  "prfOutput": "CxAVGh8kKS4zOD1CR0xRVltgZWpvdHl-g4iNkpecoaY",
+  "backupKey": "1Y6D-AP38-G8QW-QADE-NP2J-ZHEJ-FK9",
+  "expectedPayload": {
+    "format_version": 3,
+    "letter_text": "Test letter for the format 3 golden fixture. The winter was long and I was planning a move.",
+    "written_as_of": "2026-12-24",
+    "metrics": [],
+    "figures": [],
+    "recall_questions": [
+      {
+        "id": "q1",
+        "answer_type": "text",
+        "text": "What worries me most right now?",
+        "sealed_answer": "Whether the move will go well."
+      },
+      {
+        "id": "q2",
+        "answer_type": "text",
+        "text": "What am I looking forward to?",
+        "sealed_answer": "A quiet first morning in the new place."
+      }
+    ],
+    "name": "Golden test letter"
+  }
+}

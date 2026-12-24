@@ -11,7 +11,7 @@
 // the schema runs. A known version that fails its schema returns `invalid` with
 // the first failing Zod issue path.
 //
-// This module imports only the v1 and v2 schema modules. It imports nothing from
+// This module imports only the v1, v2 and v3 schema modules. It imports nothing from
 // src/lib/crypto or src/lib/db; it is pure and safe to import from either the
 // browser or the server.
 
@@ -20,12 +20,15 @@ import { payloadV1Schema, type PayloadV1 } from "./v1/payload";
 import { headerV1Schema, type EnvelopeV1 } from "./v1/header";
 import { payloadV2Schema, type PayloadV2 } from "./v2/payload";
 import { headerV2Schema, type EnvelopeV2 } from "./v2/header";
+import { payloadV3Schema, type PayloadV3 } from "./v3/payload";
+import { headerV3Schema, type EnvelopeV3 } from "./v3/header";
 
 // The registry. Add a new version as a new numeric key with its own schema
 // module; never change an existing entry's meaning.
 export const formats = {
   1: { payload: payloadV1Schema, header: headerV1Schema },
   2: { payload: payloadV2Schema, header: headerV2Schema },
+  3: { payload: payloadV3Schema, header: headerV3Schema },
 } as const;
 
 type FormatVersion = keyof typeof formats;
@@ -79,7 +82,7 @@ function run<S extends z.ZodType>(
  */
 export function parseEnvelope(
   json: unknown,
-): ParseResult<EnvelopeV1 | EnvelopeV2> {
+): ParseResult<EnvelopeV1 | EnvelopeV2 | EnvelopeV3> {
   const version = knownVersion(peek(json, "formatVersion"));
   if (version === undefined) {
     return { ok: false, error: "unsupported_format" };
@@ -94,7 +97,7 @@ export function parseEnvelope(
  */
 export function parsePayload(
   json: unknown,
-): ParseResult<PayloadV1 | PayloadV2> {
+): ParseResult<PayloadV1 | PayloadV2 | PayloadV3> {
   const version = knownVersion(peek(json, "format_version"));
   if (version === undefined) {
     return { ok: false, error: "unsupported_format" };
