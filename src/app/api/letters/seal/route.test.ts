@@ -31,6 +31,14 @@ import {
   markedHeaders,
   spyOnConsole,
 } from "@/lib/letter-store/failure-log.test-data";
+import {
+  SHELF_NAME_CIPHERTEXT,
+  SHELF_NAME_NONCE,
+  SHELF_TOKEN,
+  sealedEnvelope,
+  shelfBody,
+} from "@/lib/letter-store/shelf.test-data";
+import { shelfHash } from "@/lib/letter-store/shelf";
 
 const storeRealLetterSpy = vi.fn<
   (args: StoreRealLetterArgs) => Promise<StoreRealLetterResult>
@@ -525,5 +533,134 @@ describe("POST /api/letters/seal: failure line", () => {
     }
     expect((await POST(await markedSeal())).status).toBe(429);
     expectNoLines(spies);
+  });
+});
+
+describe("POST /api/letters/seal: wax and shelf", () => {
+  /** A synthetic envelope of the given format and wraps, opening at EARLIEST_MS. */
+  function envelopeOf(
+    formatVersion: 1 | 2 | 3,
+    factors: "backup" | "passkey" | "both",
+    letterId: string = ID,
+  ) {
+    return sealedEnvelope({
+      letterId,
+      sealedAt: new Date(NOW_MS).toISOString(),
+      opensAt: new Date(EARLIEST_MS).toISOString(),
+      formatVersion,
+      factors,
+      wax: "grey",
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("passes a format 3 seal with a valid shelf to the store as decoded bytes", async () => {
+    const envelope = envelopeOf(3, "both");
+    const res = await POST(
+      postRequest(await validBody(envelope, { shelf: shelfBody() })),
+    );
+    expect(res.status).toBe(201);
+    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
+    const args = storeRealLetterSpy.mock.calls[0][0];
+    expect(args.envelope).toEqual(envelope);
+    expect(args.shelf).toEqual({
+      token: SHELF_TOKEN,
+      nameNonce: SHELF_NAME_NONCE,
+      nameCiphertext: SHELF_NAME_CIPHERTEXT,
+    });
+    const text = JSON.stringify(await res.json());
+    expect(text).not.toContain(encodeBase64url(SHELF_TOKEN));
+    expect(text).not.toContain(encodeBase64url(SHELF_NAME_CIPHERTEXT));
+  });
+
+  it("passes no shelf when the body has none", async () => {
+    const res = await POST(postRequest(await validBody(envelopeOf(3, "passkey"))));
+    expect(res.status).toBe(201);
+    expect(storeRealLetterSpy.mock.calls[0][0].shelf).toBeUndefined();
+  });
+
+  it.each([1, 2] as const)("still seals a format %i letter without a shelf", async (v) => {
+    const res = await POST(postRequest(await validBody(envelopeOf(v, "both"))));
+    expect(res.status).toBe(201);
+    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a short token", { token: encodeBase64url(new Uint8Array(31)) }],
+    ["a long name nonce", { nameNonce: encodeBase64url(new Uint8Array(13)) }],
+    ["a short name ciphertext", { nameCiphertext: encodeBase64url(new Uint8Array(271)) }],
+    ["a padded token", { token: `${encodeBase64url(SHELF_TOKEN)}=` }],
+    ["an unknown key", { extra: "x" }],
+  ])("refuses a shelf with %s with 400 invalid_body naming shelf", async (_label, overrides) => {
+    const res = await POST(
+      postRequest(
+        await validBody(envelopeOf(3, "both"), { shelf: shelfBody(overrides) }),
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_body", field: "shelf" });
+    expectNothingStored();
+  });
+
+  it.each([
+    ["is sealed with the backup key only", 3, "backup"],
+    ["is format 2", 2, "both"],
+    ["is format 1", 1, "passkey"],
+  ] as const)(
+    "refuses a shelf when the envelope %s with 400 invalid_body naming shelf",
+    async (_label, v, factors) => {
+      const res = await POST(
+        postRequest(await validBody(envelopeOf(v, factors), { shelf: shelfBody() })),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_body", field: "shelf" });
+      expectNothingStored();
+    },
+  );
+
+  it("maps the store's shelf check to 400 invalid_body naming shelf", async () => {
+    storeRealLetterSpy.mockRejectedValueOnce(new LetterStoreError("shelf"));
+    const res = await POST(
+      postRequest(await validBody(envelopeOf(3, "both"), { shelf: shelfBody() })),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_body", field: "shelf" });
+  });
+
+  it("a store failure with a shelf logs one seal line without the token or its hash", async () => {
+    const letterId = MARKS.letterId;
+    storeRealLetterSpy.mockRejectedValueOnce(markedDriverError());
+    const spies = spyOnConsole();
+    const res = await POST(
+      postRequest(
+        await validBody(envelopeOf(3, "both", letterId), {
+          letterId,
+          shelf: shelfBody(),
+        }),
+      ),
+    );
+    expect(res.status).toBe(500);
+    expectOneFailureLine(spies, "letters.seal", "seal", "23505");
+
+    const hash = shelfHash(SHELF_TOKEN);
+    const forbidden = [
+      encodeBase64url(SHELF_TOKEN),
+      Buffer.from(SHELF_TOKEN).toString("hex"),
+      Buffer.from(SHELF_TOKEN).toString("base64"),
+      encodeBase64url(hash),
+      hash.toString("hex"),
+      hash.toString("base64"),
+      encodeBase64url(SHELF_NAME_CIPHERTEXT),
+    ];
+    const seen = [
+      ...spies.flatMap((spy) => spy.mock.calls.map((c) => c.map(String).join(" "))),
+      JSON.stringify(await res.json()),
+    ].join("\n");
+    for (const value of forbidden) {
+      expect(seen).not.toContain(value);
+    }
   });
 });

@@ -4,8 +4,9 @@
 //   0.  Client_Limit, counting every attempt                   -> 429 busy
 //   1.  body over SEAL_BODY_MAX_BYTES bytes                    -> 413 too_large
 //   2.  body is not UTF-8 or not JSON                          -> 400 invalid_body
-//   3.  body fails the Zod shape                               -> 400 invalid_body
+//   3.  body fails the Zod shape, a malformed shelf included   -> 400 invalid_body
 //   4.  envelope fails parseEnvelope, or its letterId differs -> 400 invalid_envelope
+//   4b. shelf with a format below 3 or no passkey wrap        -> 400 invalid_body (shelf)
 //   5a. RP_ID unset or blank                                   -> 503 not_configured
 //   5b. header rpId differs from RP_ID                         -> 400 invalid_envelope
 //   6.  envelope hash differs from the submitted hash          -> 400 hash_mismatch
@@ -23,6 +24,11 @@
 // clock inside its transaction, which is the authoritative one. It also checks
 // the header `sealedAt` against that clock. The route sets no time itself:
 // `sealed_at` comes from the store.
+//
+// The optional `shelf` is `{ token, nameNonce, nameCiphertext }`, canonical
+// base64url of 32, 12 and 272 bytes (spec 22). The store hashes the token with
+// SHA-256 and writes the shelf row in the same transaction as the letter. The
+// token, its hash and the name never reach a response or the failure line.
 //
 // Failure bodies are the frozen constants in `http.ts`. None echoes a submitted
 // value. This route imports nothing from `@/lib/crypto`. A 5xx answer writes one
@@ -55,6 +61,7 @@ import {
   limiter,
 } from "@/lib/letter-store/rate-limit";
 import { storeRealLetter } from "@/lib/letter-store/real";
+import { shelfAllowed, shelfBodySchema } from "@/lib/letter-store/shelf";
 import {
   LetterStoreError,
   type LetterStoreCheck,
@@ -75,6 +82,7 @@ const bodySchema = z.object({
   letterId: z.string(),
   envelope: z.record(z.string(), z.unknown()),
   envelopeHash: z.string(),
+  shelf: shelfBodySchema.optional(),
 });
 
 /** The HTTP status and fixed body for each store check a real seal can fail. */
@@ -82,6 +90,7 @@ const STORE_ERROR_RESPONSE: Partial<
   Record<LetterStoreCheck, readonly [number, object]>
 > = {
   envelope: [400, INVALID_ENVELOPE],
+  shelf: [400, invalidBody("shelf")],
   hash_mismatch: [400, HASH_MISMATCH],
   duplicate_id: [404, NOT_FOUND],
   draft_not_found: [404, NOT_FOUND],
@@ -135,12 +144,18 @@ export async function POST(request: Request): Promise<Response> {
     if (!result.success) {
       return json(400, invalidBody(firstIssueField(result.error)));
     }
-    const { letterId, envelope, envelopeHash: submittedHash } = result.data;
+    const { letterId, envelope, envelopeHash: submittedHash, shelf } =
+      result.data;
 
     // (4) The envelope must parse, and must name the same letter as the body.
     const header = parseEnvelope(envelope);
     if (!header.ok || header.value.letterId !== letterId) {
       return json(400, INVALID_ENVELOPE);
+    }
+
+    // (4b) A shelf entry needs format 3 and a passkey wrap.
+    if (shelf !== undefined && !shelfAllowed(header.value)) {
+      return json(400, invalidBody("shelf"));
     }
 
     // (5a) The passkey relying-party ID must be configured.
@@ -178,6 +193,7 @@ export async function POST(request: Request): Promise<Response> {
     const stored = await storeRealLetter({
       envelope,
       envelopeHash: submittedHash,
+      shelf,
     });
     // Check (6) proved the recomputed hash equals `submittedHash`, so that is the
     // stored value.
