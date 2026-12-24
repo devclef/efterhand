@@ -1,0 +1,276 @@
+// The screen walk for the spec 22 look (GitHub issue #118; design.md, "Check hooks and new
+// layout rules"). Each walk step looks at the current screen first. When the page root has
+// data-look="22", it reads data-screen and drives that screen through the hooks below. A page
+// without data-look="22" is handed to the walk's old driver, unchanged, so a flow that has some
+// old and some new screens still completes.
+//
+// Hooks used (design.md):
+//   letter       name="letter-name", name="letter", then [data-primary]
+//   questions    name="question-N" and name="answer-N" (N = 1 to 3, those shown), then [data-primary]
+//   seal         [data-existing-passkey] when the walk wants it switched, name="backup", then
+//                press and hold [data-press]. The device asks for the passkey once or twice
+//                (the second time on confirm). Once the wax is sealed, [data-primary] goes on.
+//   confirm      [data-primary]
+//   failed       a backup-key walk takes "Seal with a backup key"; any other walk stops there.
+//   backup-only  name="no-backup-understood", then [data-primary]
+//   sealed       "Save my backup key" when the walk opens the card, then name="key-saved"
+//   waiting      "Still sealed" shows, and no name="backup-key" field
+//   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key"
+//   remember     name="remember", one question at a time, then [data-primary]
+//   reveal       "You remembered" and "You wrote" show
+//
+// Nothing here turns on Simulated_Mode. The passkey prompts are answered by the Chrome DevTools
+// virtual authenticator the seal walk adds (CTAP2 with PRF), as before.
+//
+// Exports:
+//   NEW_SCREENS               every data-screen value this walk drives.
+//   END_SCREENS               screens a walk ends on, after their steps run.
+//   SCREEN_READ()             in-page reading: { look, screen, sign }.
+//   pickScreenDriver(r)       { kind: "new", screen } | { kind: "old" } | { kind: "unknown", screen }.
+//   screenSteps(screen, walk) the steps for one screen, as data.
+//   runScreenSteps(page, s)   runs those steps with Playwright.
+//   walkScreens(page, walk, options)  drives screens until `until`, an end screen, or an old page.
+
+export const NEW_SCREENS = ["letter", "questions", "seal", "confirm", "failed", "backup-only", "sealed", "waiting", "unlock", "remember", "reveal"];
+export const END_SCREENS = ["sealed", "waiting", "reveal"];
+
+// The press model needs 900 ms (SEAL_PRESS_HOLD_MS); the walk holds a little longer.
+export const SCREEN_HOLD_MS = 1300;
+// How long one screen may take to change after its steps. Sealing waits for the server.
+export const SCREEN_CHANGE_MS = 30000;
+export const SCREEN_POLL_MS = 200;
+export const SCREEN_ACTION_MS = 8000;
+export const UNLOCK_WITH_KEY_LABEL = "Unlock with this key";
+export const DEFAULT_REMEMBER = "Remembered for the QA walk";
+
+const SEALED_WAX = '[data-wax="sealed"]';
+const BUSY_WAX = '[data-press][data-wax="pressed"], [data-wax="sealed"]';
+
+/**
+ * The page's look and screen. `sign` changes whenever the screen, a wax state or the h1
+ * changes, so a walk sees the next question on Remember and the sealed wax on Seal.
+ */
+export const SCREEN_READ = () => {
+  const root = document.documentElement.getAttribute("data-look") === "22" ? document.documentElement : document.querySelector('[data-look="22"]');
+  if (!root) return { look: false, screen: null, sign: "old" };
+  const screen = root.getAttribute("data-screen") ?? root.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null;
+  const waxes = [...document.querySelectorAll("[data-wax]")].map((el) => el.getAttribute("data-wax")).join(",");
+  const h1 = (document.querySelector("h1")?.textContent ?? "").trim().slice(0, 80);
+  return { look: true, screen, sign: `${screen}|${waxes}|${h1}` };
+};
+
+/** Which driver a reading gets. A page without data-look="22" always gets the old one. */
+export function pickScreenDriver(reading) {
+  if (!reading || reading.look !== true) return { kind: "old" };
+  const screen = reading.screen ?? null;
+  if (!NEW_SCREENS.includes(screen)) return { kind: "unknown", screen };
+  return { kind: "new", screen };
+}
+
+/**
+ * The steps for one new screen, as data. `walk` holds the walk's choices and texts:
+ *   letterName, letter, questions [{ question, answer }], backup (keep the backup key),
+ *   passkey (false: seal with the backup key only), existingPasskey, backupCard,
+ *   backupKey, remember [answers], rememberAt (advanced here, one per Remember visit).
+ * A step skips itself when `unless` is visible, when `when` is not, or (ifPresent) when its
+ * own target is not visible. `endIfRan` ends the screen's steps after that step ran.
+ */
+export function screenSteps(screen, walk = {}) {
+  const primary = { op: "click", sel: "[data-primary]" };
+  switch (screen) {
+    case "letter":
+      return [
+        { op: "fill", sel: '[name="letter-name"]', text: walk.letterName ?? "QA walk letter" },
+        { op: "fill", sel: '[name="letter"]', text: walk.letter ?? "Written for the layout check walk." },
+        primary,
+      ];
+    case "questions": {
+      const steps = [];
+      for (let n = 1; n <= 3; n += 1) {
+        const q = walk.questions?.[n - 1] ?? {};
+        steps.push({ op: "fill", sel: `[name="question-${n}"]`, text: q.question ?? `What is question ${n} about today?`, ifPresent: true, keep: true });
+        steps.push({ op: "fill", sel: `[name="answer-${n}"]`, text: q.answer ?? `Answer ${n} for the QA walk`, ifPresent: true });
+      }
+      steps.push(primary);
+      return steps;
+    }
+    case "seal": {
+      const steps = [];
+      if (walk.passkey === false) {
+        // Sealing with the backup key only starts before any passkey prompt.
+        steps.push({ op: "click", sel: "[data-backup-only-start]", ifPresent: true, unless: BUSY_WAX, endIfRan: true });
+      }
+      steps.push({ op: "existing", sel: "[data-existing-passkey]", want: walk.existingPasskey === true, ifPresent: true, unless: BUSY_WAX });
+      const backup = walk.backup !== false;
+      steps.push({ op: backup ? "check" : "uncheck", sel: '[name="backup"]', ifPresent: true, unless: BUSY_WAX });
+      // Unticked, the Seal screen asks "I understand that a lost passkey means a lost letter."
+      if (!backup) steps.push({ op: "checkAll", sel: '[data-screen] input[type="checkbox"]:not([name="backup"])', ifPresent: true, unless: BUSY_WAX });
+      steps.push({ op: "hold", sel: "[data-press]", ms: SCREEN_HOLD_MS, unless: BUSY_WAX });
+      steps.push({ ...primary, when: SEALED_WAX });
+      return steps;
+    }
+    case "confirm":
+      return [primary];
+    case "failed":
+      if (walk.passkey === false) return [{ op: "click", role: "button", name: /backup key/i }];
+      return [{ op: "fail", why: "the Seal screen showed Nothing was sealed" }];
+    case "backup-only":
+      return [{ op: "check", sel: '[name="no-backup-understood"]' }, primary];
+    case "sealed": {
+      const steps = [];
+      if (walk.backupCard) steps.push({ op: "click", role: "button", name: "Save my backup key", ifPresent: true });
+      steps.push({ op: "check", sel: '[name="key-saved"]', ifPresent: true });
+      return steps;
+    }
+    case "waiting":
+      return [
+        { op: "expectText", text: "Still sealed" },
+        { op: "expectAbsent", sel: '[name="backup-key"]' },
+      ];
+    case "unlock":
+      return [
+        { op: "click", role: "button", name: "Use the backup key", ifPresent: true, unless: '[name="backup-key"]' },
+        { op: "fill", sel: '[name="backup-key"]', text: walk.backupKey ?? "" },
+        { op: "click", role: "button", name: UNLOCK_WITH_KEY_LABEL },
+      ];
+    case "remember": {
+      const at = walk.rememberAt ?? 0;
+      walk.rememberAt = at + 1;
+      return [{ op: "fill", sel: '[name="remember"]', text: walk.remember?.[at] ?? DEFAULT_REMEMBER }, primary];
+    }
+    case "reveal":
+      return [
+        { op: "expectText", text: "You remembered" },
+        { op: "expectText", text: "You wrote" },
+      ];
+    default:
+      throw new Error(`no driver for data-screen="${screen}"`);
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function shown(page, sel) {
+  return page.locator(sel).first().isVisible().catch(() => false);
+}
+
+function target(page, step) {
+  if (step.role) return page.getByRole(step.role, { name: step.name, exact: typeof step.name === "string" }).first();
+  return page.locator(step.sel).first();
+}
+
+/** Runs one screen's steps with Playwright. Throws when a needed control is missing. */
+export async function runScreenSteps(page, steps) {
+  for (const step of steps) {
+    if (step.unless && (await shown(page, step.unless))) continue;
+    if (step.when && !(await shown(page, step.when))) continue;
+    if (step.op === "fail") throw new Error(step.why);
+    if (step.op === "expectText") {
+      await page.getByText(step.text, { exact: false }).first().waitFor({ state: "visible", timeout: SCREEN_ACTION_MS });
+      continue;
+    }
+    if (step.op === "expectAbsent") {
+      if (await shown(page, step.sel)) throw new Error(`${step.sel} is shown, want none`);
+      continue;
+    }
+    const loc = target(page, step);
+    if (step.ifPresent && !(await loc.isVisible().catch(() => false))) continue;
+    const opts = { timeout: SCREEN_ACTION_MS };
+    switch (step.op) {
+      case "fill":
+        if (step.keep && (await loc.inputValue(opts)).trim() !== "") break;
+        await loc.fill(step.text, opts);
+        break;
+      case "click":
+        await loc.click(opts);
+        break;
+      case "check":
+        await loc.check(opts);
+        break;
+      case "uncheck":
+        await loc.uncheck(opts);
+        break;
+      case "checkAll": {
+        const all = page.locator(step.sel);
+        for (let i = 0; i < (await all.count()); i += 1) {
+          const box = all.nth(i);
+          if ((await box.isVisible().catch(() => false)) && !(await box.isChecked())) await box.check(opts);
+        }
+        break;
+      }
+      case "existing": {
+        // The button reads "I already have an Efterhand passkey" or, once switched,
+        // "Make a new passkey instead". Press it only when it is in the other state.
+        const switched = /new passkey/i.test((await loc.textContent(opts)) ?? "");
+        if (switched !== step.want) await loc.click(opts);
+        break;
+      }
+      case "hold": {
+        await loc.scrollIntoViewIfNeeded(opts);
+        const box = await loc.boundingBox();
+        if (!box) throw new Error(`${step.sel} has no box to hold`);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await sleep(step.ms);
+        await page.mouse.up();
+        break;
+      }
+      default:
+        throw new Error(`unknown step ${step.op}`);
+    }
+    if (step.endIfRan) break;
+  }
+}
+
+/** The page's screen reading. A page that cannot be read counts as old. */
+export async function readScreen(page) {
+  return page.evaluate(SCREEN_READ).catch(() => ({ look: false, screen: null, sign: "old" }));
+}
+
+/** Waits until the reading's sign differs from `sign`. Returns the new reading. */
+export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const r = await readScreen(page);
+    if (r.sign !== sign) return r;
+    if (Date.now() > end) throw new Error(`data-screen stayed "${sign.split("|")[0]}" for ${timeout / 1000} s after its steps`);
+    await sleep(SCREEN_POLL_MS);
+  }
+}
+
+/**
+ * Drives screens one at a time. Before each step it reads the screen:
+ *   - an old page (no data-look="22") runs `old(page)` and ends the walk ("old");
+ *   - a screen in `until` ends the walk before its steps;
+ *   - a new screen runs `onScreen(screen)`, then its steps; an end screen then ends the walk.
+ * Returns { ended, trail }, where trail lists the new screens seen, in order.
+ * `read`, `run` and `wait` default to the Playwright versions; tests pass their own.
+ */
+export async function walkScreens(page, walk = {}, options = {}) {
+  const {
+    until = [],
+    old = async () => {},
+    onScreen = async () => {},
+    maxSteps = 24,
+    read = readScreen,
+    run = runScreenSteps,
+    wait = waitForScreenChange,
+  } = options;
+  const trail = [];
+  let reading = await read(page);
+  for (let i = 0; i < maxSteps; i += 1) {
+    const pick = pickScreenDriver(reading);
+    if (pick.kind === "old") {
+      await old(page);
+      return { ended: "old", trail };
+    }
+    if (pick.kind === "unknown") throw new Error(`no driver for data-screen="${pick.screen}" (after ${trail.join(" > ") || "nothing"})`);
+    trail.push(pick.screen);
+    if (until.includes(pick.screen)) return { ended: pick.screen, trail };
+    await onScreen(pick.screen);
+    await run(page, screenSteps(pick.screen, walk));
+    if (END_SCREENS.includes(pick.screen)) return { ended: pick.screen, trail };
+    reading = await wait(page, reading.sign);
+  }
+  throw new Error(`the walk did not finish after ${maxSteps} screens: ${trail.join(" > ")}`);
+}

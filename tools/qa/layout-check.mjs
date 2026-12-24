@@ -428,6 +428,7 @@ import {
   wh1Failures,
 } from "./layout-rules-17.mjs";
 import { checkS22, readIsLook22, S22_LEVEL, S22_RULE_IDS, S22_SIZES } from "./layout-rules-22.mjs";
+import { pickScreenDriver, readScreen, runScreenSteps, screenSteps, walkScreens } from "./layout-screens-22.mjs";
 
 // The look switch (GitHub issue #118; spec 22 design.md, "Moving over without breaking main").
 // lookGate(page, ctx) reads the page root with isLook22 before a stage's rules run (shot() and
@@ -2096,7 +2097,34 @@ async function pressPasskeySeal(page) {
   await page.getByRole("button", { name: "Press the seal", exact: true }).click({ timeout: WAIT_MS });
   await page.locator('[data-press-mode="setting"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
   await page.locator('[data-press-mode="setting"]').click({ timeout: WAIT_MS });
-  await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator(OLD_OR_NEW_SEALED).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+}
+
+// The old sealed step, or the new Sealed screen, so a flow whose Sealed screen is already new
+// still finishes the old seal drivers.
+const OLD_OR_NEW_SEALED = '[data-live-step="sealed"], [data-look="22"][data-screen="sealed"], [data-look="22"] [data-screen="sealed"]';
+
+// The choices a seal path makes on the new screens (layout-screens-22.mjs).
+export function sealWalkChoices(path) {
+  return {
+    passkey: path.passkey,
+    backup: !path.passkey || path.card === "offer",
+    backupCard: path.card === "offer",
+    existingPasskey: false,
+    letter: S16_LETTER,
+  };
+}
+
+// Press the seal to Keep (Sealed): new screens are driven by data-screen; an old page runs the
+// path's old driver unchanged. A new Seal followed by an old sealed step ends at once.
+async function driveSealScreens(page, path) {
+  await walkScreens(page, sealWalkChoices(path), {
+    until: ["sealed"],
+    old: async (p) => {
+      if (await p.locator('[data-live-step="sealed"]').first().isVisible().catch(() => false)) return;
+      await path.drive(p);
+    },
+  });
 }
 
 // Presses [data-live-backup-offer] on the Wait step, so the Backup_Key_Card is in view.
@@ -2129,7 +2157,7 @@ async function driveWaitBackupOnly(page) {
   await fallback.waitFor({ state: "visible", timeout: S16_STEP_MS });
   await fallback.locator('input[type="checkbox"]').first().check({ timeout: WAIT_MS });
   await fallback.getByRole("button", { name: "Seal with this key", exact: true }).click({ timeout: WAIT_MS });
-  await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator(OLD_OR_NEW_SEALED).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
 }
 
 // WH1 (GitHub issue #712): reads the Wait step's heading structure and focus after arrival. Sends no
@@ -2216,9 +2244,10 @@ async function walkWaitPath(browser, ctx, path) {
       try {
         await asOwnSealClient(page);
         await s16LiveToSeal(page, ctx.base, { figure: false });
-        await path.drive(page);
+        await driveSealScreens(page, path);
       } catch (error) {
-        const where = await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
+        const screen = (await readScreen(page)).screen;
+        const where = screen ? `data-screen ${screen}` : await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
         // Playwright's call log says why an action failed (for example "intercepts pointer events"
         // or "not visible"). Keep those lines, not only the first line of the error.
         const lines = String(error?.message ?? error).split("\n").map((l) => l.trim());
@@ -2248,7 +2277,10 @@ async function walkWaitPath(browser, ctx, path) {
       for (const f of wh) ctx.rep.add("blocker", "WH1", f.message, f.check);
       if (wh.length === 0) ctx.rep.add("ok", "WH1", `one h1 holds focus and no h2 sits above the step on the Keep step at ${ctx.size}`);
 
-      if (path.card === "offer") await openBackupCard(page);
+      // The new Sealed screen opens the card in place and ticks name="key-saved"; the old
+      // step presses its backup offer.
+      if (pickScreenDriver(await readScreen(page)).kind === "new") await runScreenSteps(page, screenSteps("sealed", sealWalkChoices(path)));
+      else if (path.card === "offer") await openBackupCard(page);
       await sleep(300);
 
       // A letter sealed on /seal is real, so its Keep step shows no Demo label. The seal count is
@@ -3373,9 +3405,35 @@ export async function qaLetter(ctx, fixture, write = sealQaLetters) {
 // Opens a QA letter on /l/<id>, unlocks it with its backup key and waits for the
 // recall Stage. `atUnlock` runs on the unlock step, before the key is given.
 // Returns null, or the reason the letter did not reach recall.
+// On the new screens (data-look="22") it fills name="backup-key" on Unlock and stops on
+// Remember; an old page runs the old unlock below.
 async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
   const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
   if (!res || res.status() !== 200) return `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"}`;
+  if (pickScreenDriver(await readScreen(page)).kind === "old") return oldUnlockToRecall(page, letter, atUnlock);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  let oldReason = null;
+  try {
+    const r = await walkScreens(page, { backupKey: letter.backupKey }, {
+      until: ["remember"],
+      onScreen: async (screen) => {
+        if (screen === "unlock") await atUnlock();
+      },
+      old: async (p) => {
+        oldReason = await oldUnlockToRecall(p, letter, atUnlock);
+      },
+    });
+    if (r.ended === "old") return oldReason;
+    if (r.ended !== "remember") return `the unlock walk ended on data-screen "${r.ended}", not remember`;
+    return null;
+  } catch (error) {
+    return `the unlock walk stopped: ${String(error.message ?? error).split("\n")[0]}`;
+  }
+}
+
+// The old unlock, unchanged: #unlock-backup-key, "Unlock with this key", then the recall stage
+// (or, in a flow whose Remember is already new, the new Remember screen).
+async function oldUnlockToRecall(page, letter, atUnlock) {
   const field = page.locator("#unlock-backup-key").first();
   try {
     await field.waitFor({ state: "visible", timeout: FIRST_STAGE_WAIT_MS });
@@ -3385,8 +3443,26 @@ async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
   await atUnlock();
   await field.fill(letter.backupKey);
   await page.getByRole("button", { name: UNLOCK_WITH_KEY, exact: true }).first().click({ timeout: WAIT_MS });
-  if (!(await waitForStage(page, "recall", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
+  if (!(await waitForStageOrScreen(page, "recall", "remember", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
   return null;
+}
+
+// Waits until data-ceremony is `stage`, or the new data-screen is `screen`. True when reached.
+async function waitForStageOrScreen(page, stage, screen, timeout = WAIT_MS) {
+  try {
+    await page.waitForFunction(
+      ([st, sc]) => {
+        if (document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") === st) return true;
+        const root = document.querySelector('[data-look="22"]');
+        return !!root && (root.getAttribute("data-screen") ?? root.querySelector("[data-screen]")?.getAttribute("data-screen")) === sc;
+      },
+      [stage, screen],
+      { timeout },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // The still-sealed letter: only the opening date and the countdown, no unlock step.
@@ -3407,15 +3483,28 @@ async function stillSealed(context, ctx) {
       ctx.rep.add("blocker", "walk", `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"} for a still-sealed letter`);
       return;
     }
-    // A page that is still loading or shows an error has no unlock step either.
-    if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
-      ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
-      return;
+    if (pickScreenDriver(await readScreen(page)).kind !== "old") {
+      // The new Still sealed screen: "Still sealed" shows and no name="backup-key" field.
+      await sleep(1500);
+      try {
+        const r = await walkScreens(page, {}, { until: ["unlock", "remember", "reveal"], old: async () => { throw new Error("the page left the new look"); } });
+        if (r.ended !== "waiting") throw new Error(`data-screen is "${r.trail.at(-1)}", want waiting`);
+      } catch (error) {
+        ctx.rep.add("blocker", "walk", `a still-sealed letter does not show Still sealed alone: ${String(error.message ?? error).split("\n")[0]}`);
+        return;
+      }
+      ctx.rep.add("ok", "walk", "the still-sealed letter shows Still sealed and no unlock step");
+    } else {
+      // A page that is still loading or shows an error has no unlock step either.
+      if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
+        ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
+        return;
+      }
+      await sleep(1500);
+      const unlock = await page.locator("#unlock-backup-key").count();
+      if (unlock > 0) ctx.rep.add("blocker", "walk", "a still-sealed letter shows the backup key field before its opening date");
+      else ctx.rep.add("ok", "walk", "the still-sealed letter shows no unlock step");
     }
-    await sleep(1500);
-    const unlock = await page.locator("#unlock-backup-key").count();
-    if (unlock > 0) ctx.rep.add("blocker", "walk", "a still-sealed letter shows the backup key field before its opening date");
-    else ctx.rep.add("ok", "walk", "the still-sealed letter shows no unlock step");
     await shot(page, ctx, "still sealed");
     await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
     await guard(ctx, "F2", () => checkSoil(page, ctx));
@@ -3475,6 +3564,10 @@ async function openingWalk(page, ctx, p, letter, via) {
   });
   if (notOpened) {
     ctx.rep.add("blocker", "walk", `${notOpened}; the flow cannot be finished`);
+    return;
+  }
+  if (pickScreenDriver(await readScreen(page)).kind === "new") {
+    await newRememberToReveal(page, ctx, p, S);
     return;
   }
   // The unlock step comes before recall, so there is no pick-up press.
@@ -3683,6 +3776,41 @@ async function openingWalk(page, ctx, p, letter, via) {
   } else {
     ctx.rep.add("note", "close", `not reached: the walk stops at data-ceremony "${await stageOf(page)}" on this build`);
   }
+}
+
+// The new Remember and Reveal screens: one name="remember" answer per question, then the
+// Reveal shows "You remembered" and "You wrote". Each screen is shot and measured on arrival.
+// A Remember followed by an old ceremony stage is a flow problem, so it stops the walk.
+async function newRememberToReveal(page, ctx, p, S) {
+  ctx.rep.stage(S("recall"));
+  ctx.rep.add("ok", "walk", "Remember reached after the backup key unlock");
+  const route = OPENING_ROUTE;
+  let questions = 0;
+  const r = await walkScreens(page, { remember: p.answers() }, {
+    old: async () => {
+      throw new Error(`the page left the new look after Remember (data-ceremony is ${await stageOf(page)})`);
+    },
+    onScreen: async (screen) => {
+      await sleep(500);
+      if (screen === "remember") {
+        questions += 1;
+        if (questions > 1) ctx.rep.stage(S(`recall ${questions}`));
+        await shot(page, ctx, questions > 1 ? S(`recall ${questions}`) : S("recall"));
+      } else if (screen === "reveal") {
+        ctx.rep.stage(S("close"));
+        await shot(page, ctx, S("close"));
+      }
+      await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await guard(ctx, "CT1", () => checkCt1(page, ctx));
+      await checkEveryPage(page, ctx, route, { fonts: true });
+    },
+  });
+  if (r.ended !== "reveal") {
+    ctx.rep.add("blocker", "walk", `the opening walk ended on data-screen "${r.ended}", not reveal`);
+    return;
+  }
+  ctx.rep.add("ok", "walk", `the reveal shows what was remembered and what was written, after ${questions} Remember screens`);
 }
 
 // N1 again through "Show everything" from the marks Stage (R2.3). Runs only on
@@ -6647,8 +6775,24 @@ async function s16Hero(context, ctx, base) {
 
 // Write step to Press the seal on /seal: letter, every question answered, optionally one
 // public price ticked, then the fold. Returns once the Seal step is shown and its scroll is done.
+// On the new screens (data-look="22") it fills Letter and Questions by their name= hooks and
+// stops on Seal; it adds no figure there. Any old screen runs the old desk driver below.
 async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
   await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
+  if (pickScreenDriver(await readScreen(page)).kind !== "old") {
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.evaluate(() => document.fonts.ready);
+    await walkScreens(page, { letter }, { until: ["seal"], old: (p) => s16OldDeskToSeal(p, { figure, letter }) });
+    await sleep(1200);
+    return;
+  }
+  await s16OldDeskToSeal(page, { figure, letter });
+}
+
+// The old Write desk to Press the seal, unchanged. It returns at once when the old seal step
+// is already shown (a flow whose new screens led to it).
+async function s16OldDeskToSeal(page, { figure, letter }) {
+  if (await page.locator("[data-seal-step]").first().isVisible().catch(() => false)) return;
   // The Write step is in the server HTML. A page without any seal step (no RP_ID, or a server
   // without REAL_SEALING=on, which shows the not-found page) has nothing to wait for.
   await need(page.locator("[data-live-step]"), `[data-live-step] on ${SEAL_PATH}`);
@@ -6665,7 +6809,7 @@ async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
     await page.locator("[data-figure-row]").first().click();
   }
   await page.locator("[data-fold-button]").first().click();
-  await page.locator("[data-seal-step]").first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator('[data-seal-step], [data-look="22"][data-screen="seal"], [data-look="22"] [data-screen="seal"]').first().waitFor({ state: "visible", timeout: S16_STEP_MS });
   await sleep(1200);
 }
 
