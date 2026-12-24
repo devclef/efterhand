@@ -39,7 +39,15 @@ export type SelfReportedField = keyof SelfReportedRow;
  */
 export type BackupChoiceValue = "card" | "skip";
 
+/** The longest letter name, in Unicode code points (`letterName`, seal format 3). */
+export const LETTER_NAME_MAX = 60;
+
 export interface WriteDraft {
+  /**
+   * The letter's name as typed (spec 22, Requirement 4.1). It may be empty or
+   * have spaces around it: `write/letter-name.ts` gives the name to seal.
+   */
+  name: string;
   text: string;
   metricIds: string[];
   /**
@@ -79,6 +87,7 @@ export function emptySelfReportedRow(): SelfReportedRow {
  * by the something-to-testify rule.
  */
 export const INITIAL_WRITE_DRAFT: WriteDraft = {
+  name: "",
   text: "",
   metricIds: [],
   backupChoice: null,
@@ -96,6 +105,7 @@ export const INITIAL_WRITE_DRAFT: WriteDraft = {
  * again until the letter opens.
  */
 export const CLEARED_WRITE_DRAFT: WriteDraft = {
+  name: "",
   text: "",
   metricIds: [],
   backupChoice: null,
@@ -107,6 +117,7 @@ export const CLEARED_WRITE_DRAFT: WriteDraft = {
 };
 
 export type WriteDraftEvent =
+  | { type: "NAME_CHANGED"; name: string }
   | { type: "TEXT_CHANGED"; text: string }
   | { type: "FIGURE_TOGGLED"; metricId: string; limit?: number }
   | { type: "WARNING_CHANGED"; ticked: boolean }
@@ -132,6 +143,14 @@ export type WriteDraftEvent =
       /** The local sealing day, YYYY-MM-DD. Used only when the row is in use. */
       sealingDay: string;
     };
+
+/**
+ * A typed name without control characters, cut to LETTER_NAME_MAX code points.
+ * Spreading reads code points, so an emoji is never cut into half a pair.
+ */
+function fitName(typed: string): string {
+  return [...typed.replace(/\p{Cc}/gu, "")].slice(0, LETTER_NAME_MAX).join("");
+}
 
 /**
  * The answers of a draft, padded or cut to one per question, so a missing
@@ -191,6 +210,8 @@ export function reduceWriteDraft(
   event: WriteDraftEvent,
 ): WriteDraft {
   switch (event.type) {
+    case "NAME_CHANGED":
+      return { ...state, name: fitName(event.name) };
     case "TEXT_CHANGED":
       return { ...state, text: event.text };
     case "WARNING_CHANGED":

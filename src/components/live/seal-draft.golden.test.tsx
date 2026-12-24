@@ -123,6 +123,7 @@ const SEED = 0x5eed02;
 /** The one fixed draft: letter text, two questions with answers, one figure. */
 function fixedWriteDraft(): WriteDraft {
   return {
+    name: "",
     text: "The bins go out on Tuesdays. The garden fence needs replacing.",
     metricIds: [[...DEMO_FIGURES.series.values()][0].metric.id],
     backupChoice: null,

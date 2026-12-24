@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+
+import { collectStrings, toneProblems } from "@/components/copy-tone";
+import { LIVE_COPY } from "@/components/live/copy";
+import { MAX_LETTER_CODE_POINTS } from "@/components/live/constants";
+import { formatCount } from "@/components/ui/letter-date";
+
+import { WRITE_COPY } from "./copy";
+
+describe("WRITE_COPY", () => {
+  it("has the words design.md quotes", () => {
+    expect(WRITE_COPY).toMatchObject({
+      wordmark: "Efterhand",
+      nameLabel: "Name this letter",
+      unnamed: "Letter of {day}",
+      letterPlaceholder: "What is true today?",
+      letterCount: "{count} of 5,000 characters",
+      prompt: "Give me a prompt",
+      stepLetter: "Letter",
+      stepQuestions: "Questions",
+      stepSeal: "Seal",
+      next: "Next",
+      leave: "Leave",
+      leaveTitle: "Leave without sealing?",
+      leaveBody: "What you wrote is not saved anywhere.",
+      keepWriting: "Keep writing",
+    });
+  });
+
+  it("names the limit the form enforces", () => {
+    expect(WRITE_COPY.letterCount).toContain(formatCount(MAX_LETTER_CODE_POINTS));
+  });
+
+  it("reuses the problem words of the live form", () => {
+    expect(WRITE_COPY.letterEmpty).toBe(LIVE_COPY.letterEmpty);
+    expect(WRITE_COPY.letterTooLong).toBe(LIVE_COPY.letterTooLong);
+  });
+
+  it.each(collectStrings(WRITE_COPY))("passes the tone checks: %s", (text) => {
+    expect(text).not.toBe("");
+    expect(toneProblems(text)).toEqual([]);
+  });
+});

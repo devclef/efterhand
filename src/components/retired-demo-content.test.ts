@@ -14,6 +14,7 @@ import * as pressCopy from "./live/press/copy";
 import * as revealCopy from "./reveal/copy";
 import * as sceneCopy from "./ceremony/scene/copy";
 import * as uiCopy from "./ui/copy";
+import * as writeCopy from "./write/copy";
 
 /**
  * Guards that keep the removed example letters out of the pages.
@@ -63,6 +64,7 @@ const COPY_MODULES: Record<string, Record<string, unknown>> = {
   "src/components/live/press/copy.ts": pressCopy,
   "src/components/reveal/copy.ts": revealCopy,
   "src/components/ui/copy.ts": uiCopy,
+  "src/components/write/copy.ts": writeCopy,
 };
 
 /** A path to the persona module or its content. The slash is escaped, so this file never matches. */
