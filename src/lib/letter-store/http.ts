@@ -14,7 +14,8 @@
 // Import boundary: this module imports only `next/server`. It never imports
 // `@/lib/crypto`; it holds no key material and performs no cryptography. The
 // `crypto.md` import-boundary test enforces this. No `console.*` calls anywhere:
-// routes must not log request-derived data (R8.6).
+// routes must not log request-derived data (R8.6). A failed route logs one
+// fixed line through `failure-log.ts`, never values.
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `clock.ts` and `errors.ts`.

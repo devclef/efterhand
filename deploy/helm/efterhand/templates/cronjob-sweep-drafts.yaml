@@ -1,0 +1,78 @@
+{{/*
+Draft sweep CronJob (scripts/sweep-drafts.mjs from the app image, issue 111).
+
+Deletes letter drafts past their lifetime. It touches only `letter_drafts`,
+never a sealed table. Rendered only when sweepDrafts.enabled is true. It uses
+the same pod and container security context and ServiceAccount as the fetch
+CronJob, and DATABASE_URL (the runtime role) comes from the existing Secret;
+it never gets MIGRATE_DATABASE_URL. This template renders no Secret. Its pods
+carry app.kubernetes.io/component: sweep-drafts, so the web Service never
+selects them.
+
+concurrencyPolicy Forbid stops a second run starting while one is still
+going. backoffLimit 0 and restartPolicy Never mean a failed run is not retried
+inside the Job; the next scheduled run tries again.
+*/}}
+{{- if .Values.sweepDrafts.enabled }}
+{{- if lt (int .Values.sweepDrafts.successfulJobsHistoryLimit) 1 }}
+{{- fail "sweepDrafts.successfulJobsHistoryLimit must be at least 1" }}
+{{- end }}
+{{- if lt (int .Values.sweepDrafts.failedJobsHistoryLimit) 1 }}
+{{- fail "sweepDrafts.failedJobsHistoryLimit must be at least 1" }}
+{{- end }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "efterhand.fullname" . }}-sweep-drafts
+  labels:
+    {{- include "efterhand.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.sweepDrafts.schedule | quote }}
+  timeZone: {{ .Values.sweepDrafts.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  {{- with .Values.sweepDrafts.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ . }}
+  {{- end }}
+  successfulJobsHistoryLimit: {{ .Values.sweepDrafts.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.sweepDrafts.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      {{- with .Values.sweepDrafts.activeDeadlineSeconds }}
+      activeDeadlineSeconds: {{ . }}
+      {{- end }}
+      template:
+        metadata:
+          labels:
+            {{- include "efterhand.jobStableLabels" (dict "root" . "component" "sweep-drafts") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+          automountServiceAccountToken: false
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: sweep-drafts
+              image: {{ include "efterhand.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command:
+                - node
+                - scripts/sweep-drafts.mjs
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret | quote }}
+                      key: DATABASE_URL
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
+              resources:
+                {{- toYaml .Values.sweepDrafts.resources | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          # The root filesystem is read-only, so /tmp is a writable emptyDir.
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}

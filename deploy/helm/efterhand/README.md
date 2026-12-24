@@ -181,6 +181,14 @@ helm template t deploy/helm/efterhand
 | `fetchFigures.seedOnDeploy` | `true` | Run the figure fetch once as a Job on every install and upgrade (see [Seed run](#seed-run)). Set to `false` to skip it. |
 | `fetchFigures.seedWaitForSchemaSeconds` | `600` | Seconds the seed Job waits for the database schema before it gives up. |
 | `fetchFigures.seedTtlSecondsAfterFinished` | `86400` | Seconds after a seed Job finishes before Kubernetes deletes it and its logs. Empty keeps finished seed Jobs. |
+| `sweepDrafts.enabled` | `true` | Render the draft sweep CronJob (`scripts/sweep-drafts.mjs`, see [Draft sweep](#draft-sweep)). Uses the same image, security context and `DATABASE_URL` Secret key as the fetch CronJob. |
+| `sweepDrafts.schedule` | `"*/15 * * * *"` | Cron schedule for the sweep, in `sweepDrafts.timeZone`. |
+| `sweepDrafts.timeZone` | `"Etc/UTC"` | IANA time zone the schedule is evaluated in. |
+| `sweepDrafts.startingDeadlineSeconds` | `300` | Seconds after the scheduled time a missed run may still start. Empty or `0` means no deadline. |
+| `sweepDrafts.activeDeadlineSeconds` | `600` | Seconds a single sweep run may take before Kubernetes stops it. Empty or `0` means unlimited. |
+| `sweepDrafts.successfulJobsHistoryLimit` | `1` | Successful CronJob runs kept. Minimum `1`. |
+| `sweepDrafts.failedJobsHistoryLimit` | `3` | Failed CronJob runs kept. Minimum `1`. |
+| `sweepDrafts.resources` | `{}` | CPU/memory requests and limits for the sweep container. |
 | `backup.enabled` | `false` | Render the database backup CronJob and, unless `backup.storage.existingClaim` is set, its dump claim (see [Database backup](#database-backup)). |
 | `backup.schedule` | `"30 3 * * *"` | Cron schedule for the backup, in `backup.timeZone`. |
 | `backup.timeZone` | `"Etc/UTC"` | IANA time zone the schedule is evaluated in. |
@@ -218,6 +226,21 @@ example `kubectl create secret generic efterhand --from-literal=BLS_API_KEY='...
 `secretKeyRef` to the `fetch-figures` container in
 `templates/cronjob-fetch-figures.yaml`, and bump the chart `version`. Never put
 the key in `values.yaml` or the ConfigMap.
+
+## Draft sweep
+
+When `sweepDrafts.enabled` is `true` (the default), the chart renders a CronJob
+that runs `node scripts/sweep-drafts.mjs` from the app image. It deletes letter
+drafts older than the draft lifetime the app uses, and prints only how many it
+deleted. It touches only `letter_drafts`, never a sealed table.
+
+- **Schedule:** `sweepDrafts.schedule` defaults to `"*/15 * * * *"`, every 15
+  minutes, in `sweepDrafts.timeZone` (default `"Etc/UTC"`).
+- **Overlap and retries:** `concurrencyPolicy: Forbid` stops a second run from
+  starting while one is still going. `backoffLimit: 0` and `restartPolicy: Never`
+  mean a failed run is not retried inside the Job; the next run tries again.
+- **Database access:** the job reads `DATABASE_URL` (the runtime role) from the
+  existing Secret, never `MIGRATE_DATABASE_URL`. It needs no other secret.
 
 ## Database backup
 
@@ -428,3 +451,4 @@ matches the app version in `package.json`.
 | `0.11.0` | Web pod, fetch Jobs and Postgres run as a ServiceAccount with no token mounted. Web pod and fetch Jobs use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |
 | `0.12.0` | The migrate init container also reads the optional Secret key `MIGRATE_DATABASE_URL` (owner role). `DATABASE_URL`, read by the web container and the fetch Jobs, is now documented as the runtime role, a member of `efterhand_runtime`. See [Upgrading to 0.12.0](#upgrading-to-0120). |
 | `0.13.0` | Optional database backup CronJob and dump claim, off by default (`backup.*`). See [Database backup](#database-backup). |
+| `0.14.0` | Draft sweep CronJob, on by default, every 15 minutes (`sweepDrafts.*`). See [Draft sweep](#draft-sweep). |

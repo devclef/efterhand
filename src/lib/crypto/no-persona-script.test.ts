@@ -26,7 +26,11 @@ describe("package.json does not name seal-personas", () => {
 
   it("the build script does not build or run seal-personas (issue 42)", () => {
     const steps = (scripts.build ?? "").split(" && ");
-    expect(steps).toEqual(["next build", "node scripts/fetch-figures.build.mjs"]);
+    expect(steps).toEqual([
+      "next build",
+      "node scripts/fetch-figures.build.mjs",
+      "node scripts/jobs/sweep-drafts.build.mjs",
+    ]);
   });
 
   it("no other script is named seal-personas or runs it", () => {

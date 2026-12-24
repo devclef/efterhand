@@ -24,6 +24,11 @@ import {
 } from "@/lib/seal-format";
 import { DRAFT_LIFETIME_MS } from "@/lib/letter-store/draft-rules";
 import { LetterStoreError } from "@/lib/letter-store/errors";
+import {
+  expectCodeOnly,
+  markedDriverError,
+  markedWrappedDriverError,
+} from "@/lib/letter-store/failure-log.test-data";
 
 import {
   SEALED_AT_TOLERANCE_MINUTES,
@@ -36,6 +41,12 @@ import {
 vi.mock("@/lib/db/client", () => ({
   getDb: vi.fn(),
 }));
+
+/** `err` with its `code` set to `code`. */
+function withCode(err: Error, code: string): Error {
+  (err as Error & { code?: string }).code = code;
+  return err;
+}
 
 /** The database clock the fake returns from `clock_timestamp()`. */
 const CLOCK = new Date("2026-11-01T21:00:00.000Z");
@@ -547,6 +558,23 @@ describe("storeRealLetter", () => {
     expect((error as Error).message).not.toContain("secret");
     expect((error as Error & { cause?: unknown }).cause).toBeUndefined();
     expect(fake.drafts()).toHaveLength(1);
+  });
+
+  it.each([
+    ["plain", () => withCode(markedDriverError(), "40001"), "40001"],
+    ["wrapped in a cause", () => markedWrappedDriverError("40P01"), "40P01"],
+  ])("keeps only the SQLSTATE of a %s driver error", async (_label, make, code) => {
+    const driverError = make();
+    vi.mocked(getDb).mockReturnValue({
+      transaction: async () => {
+        throw driverError;
+      },
+    } as never);
+
+    const error = await errorFrom(storeRealLetter(await submit(VALID_ENVELOPE)));
+
+    expect(error).not.toBeInstanceOf(LetterStoreError);
+    expectCodeOnly(error, code, "The letter could not be stored.");
   });
 
   it("never writes to a demo table", async () => {

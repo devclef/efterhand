@@ -161,6 +161,27 @@ fetchFigures:
   # Empty (null or "") keeps finished seed Jobs until deleted by hand.
   seedTtlSecondsAfterFinished: 86400
 
+sweepDrafts:
+  # -- Render the draft sweep CronJob (scripts/sweep-drafts.mjs). It deletes
+  # letter drafts past their lifetime and touches no sealed table.
+  enabled: true
+  # -- Cron schedule for the sweep, in `timeZone`. Default: every 15 minutes.
+  schedule: "*/15 * * * *"
+  # -- IANA time zone the schedule is evaluated in.
+  timeZone: "Etc/UTC"
+  # -- Seconds after the scheduled time a run may still start if it was missed.
+  # Empty or 0 leaves the Kubernetes default (no deadline).
+  startingDeadlineSeconds: 300
+  # -- Seconds a single sweep run may take before Kubernetes stops it. Empty or
+  # 0 leaves it unlimited.
+  activeDeadlineSeconds: 600
+  # -- Successful CronJob runs kept. Minimum 1.
+  successfulJobsHistoryLimit: 1
+  # -- Failed CronJob runs kept. Minimum 1.
+  failedJobsHistoryLimit: 3
+  # -- CPU/memory requests and limits for the sweep container.
+  resources: {}
+
 backup:
   # -- Render the database backup CronJob and its dump volume claim. Off by
   # default. Each run writes one `pg_dump -Fc` file, efterhand-<UTC stamp>.dump,

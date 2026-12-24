@@ -22,7 +22,9 @@
 // Check 1 counts the bytes as the body streams in and stops reading once it
 // passes the cap, whatever `Content-Length` says. A declared length over the
 // cap is refused before reading, as a fast path only.
-// Any unexpected throw becomes a fixed 500 with the error dropped (R8.6).
+// Any unexpected throw becomes a fixed 500 and one value-free line through
+// `logLetterFailure` (route, step, SQLSTATE), never a value; the error is never
+// chained (R8.6). 4xx and 429 answers log nothing.
 //
 // Every response — success and error — carries `Cache-Control: no-store` via
 // `http.ts`. A validation error names only the failing field, never echoing a
@@ -41,6 +43,10 @@ import {
   invalidBody,
 } from "@/lib/letter-store/http";
 import { firstIssueField } from "@/lib/letter-store/request-errors";
+import {
+  logLetterFailure,
+  type LetterRouteStep,
+} from "@/lib/letter-store/failure-log";
 import {
   OPENINGS_BODY_MAX_BYTES,
   declaresTooLarge,
@@ -93,6 +99,10 @@ const bodySchema = z.object({
  * @returns A JSON response per the design Routes table.
  */
 export async function POST(request: Request): Promise<Response> {
+  // The step the handler is in, so a failure line names where it failed. The
+  // inner catches (JSON parse, base64url decode) answer 400 or return false and
+  // never rethrow, so only the outer catch logs.
+  let step: LetterRouteStep<"openings"> = "limit";
   try {
     // Client_Limit: 30 posts per 10 minutes from one Client_Key, checked and
     // counted in one synchronous take before the body is read. Every attempt
@@ -103,6 +113,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!openingsLimiter.take(OPENINGS_CLIENT_BUCKET, key, now)) {
       return limited();
     }
+    step = "body";
 
     // (1) Size in bytes: reject before parsing anything larger than the bound.
     // A sealed recall record is small; the cap rejects abuse before any JSON
@@ -156,6 +167,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!isLetterId(letterId)) {
       return json(404, NOT_FOUND);
     }
+    step = "read";
     const row = await findLetter(letterId);
     if (row === null) {
       return json(404, NOT_FOUND);
@@ -167,6 +179,7 @@ export async function POST(request: Request): Promise<Response> {
       return json(403, { opensAt: row.opensAt.toISOString() });
     }
 
+    step = "limit";
     // Per-letter budgets, keyed by the letter ID. They are taken only once
     // the letter is known and openable, so random IDs can't fill the limiter
     // with keys. Each bucket is checked and counted in its own synchronous
@@ -179,6 +192,7 @@ export async function POST(request: Request): Promise<Response> {
       return limited();
     }
 
+    step = "insert";
     // (7) Append the encrypted record. `opened_at` is the database default, so
     // the recorded time is the server clock's, never the client's.
     const nonceBytes = decodeBase64url(nonce);
@@ -187,15 +201,18 @@ export async function POST(request: Request): Promise<Response> {
       ciphertext: Buffer.from(ciphertextBytes),
       nonce: Buffer.from(nonceBytes),
     });
+    step = "respond";
 
     return json(201, {
       openingId,
       openedAt: openedAt.toISOString(),
     });
-  } catch {
+  } catch (error) {
     // Any failure — a driver error, a decode surprise, anything — becomes a
-    // fixed, value-free 500. The error is dropped, never logged or chained, so
-    // nothing request- or row-derived can leak (R8.6).
+    // fixed, value-free 500 and one line with only the route, the step and a
+    // SQLSTATE. The error is never chained, so nothing request- or row-derived
+    // can leak (R8.6).
+    logLetterFailure("openings", step, error);
     return json(500, INTERNAL);
   }
 }

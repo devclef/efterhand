@@ -20,6 +20,11 @@ import {
   PREPARE_ID_ATTEMPTS,
 } from "@/lib/letter-store/draft-rules";
 import { LetterStoreError } from "@/lib/letter-store/errors";
+import {
+  expectCodeOnly,
+  markedDriverError,
+  markedWrappedDriverError,
+} from "@/lib/letter-store/failure-log.test-data";
 
 import {
   DRAFT_CAP_PER_CLIENT,
@@ -379,6 +384,26 @@ describe("createDraft", () => {
     expect((error as Error).message).toBe("The draft could not be created.");
     expect((error as Error).message).not.toContain("secret");
     expect((error as Error & { cause?: unknown }).cause).toBeUndefined();
+  });
+
+  it.each([
+    ["plain", () => markedDriverError(), "23505"],
+    ["wrapped in a cause", () => markedWrappedDriverError("53300"), "53300"],
+  ])("keeps only the SQLSTATE of a %s driver error", async (_label, make, code) => {
+    const driverError = make();
+    vi.mocked(getDb).mockReturnValue({
+      transaction: async () => {
+        throw driverError;
+      },
+    } as never);
+
+    const error = await createDraft(scriptedRandom([ONES]).fn).then(
+      () => null,
+      (e: unknown) => e,
+    );
+
+    expect(error).not.toBeInstanceOf(LetterStoreError);
+    expectCodeOnly(error, code, "The draft could not be created.");
   });
 });
 

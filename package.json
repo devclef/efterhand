@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/fetch-figures.build.mjs",
+    "build": "next build && node scripts/fetch-figures.build.mjs && node scripts/jobs/sweep-drafts.build.mjs",
     "start": "next start",
     "lint": "eslint . --ignore-pattern \"dist/**\"",
     "typecheck": "tsc --noEmit",
@@ -20,6 +20,7 @@
     "layout-gate": "node tools/qa/layout-gate.mjs",
     "prefetch": "node scripts/prefetch-figures.mjs",
     "fetch-figures": "node dist/fetch-figures.mjs",
+    "sweep-drafts": "node dist/sweep-drafts.mjs",
     "freshness-check": "node scripts/fetch-figures-freshness.mjs"
   },
   "dependencies": {
