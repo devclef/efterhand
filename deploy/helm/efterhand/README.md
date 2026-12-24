@@ -222,7 +222,9 @@ the key in `values.yaml` or the ConfigMap.
 ## Database backup
 
 Set `backup.enabled: true` to render a CronJob named `<fullname>-backup`. It is
-off by default.
+off by default. To take a backup by hand, copy a dump off the volume, restore
+it and check the result, see
+[docs/backup-and-restore.md](../../../docs/backup-and-restore.md).
 
 - **What a run does:** `pg_dump -Fc` writes
   `/backups/.efterhand-<UTC stamp>.dump.tmp`. The run fails if that file is
