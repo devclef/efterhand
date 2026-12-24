@@ -425,7 +425,7 @@ passkey ── eval.first  = the letter's prfSalt ──► prfOutput ──► 
 
 **Why two prompts to open from the shelf.** One prompt could release keys for everything on the shelf. Then one bad script on `/letters` could open every letter that is due. A key per letter, asked for on that letter's page, limits that to one letter.
 
-**What this costs.** The owner accepted neither of these explicitly yet, so the tasks that make them permanent wait for a person to approve:
+**What this costs.** The owner accepted both on 24 December 2026:
 
 1. Efterhand can see which letters share a shelf, though not whose they are.
 2. Losing that one passkey locks every letter that has no backup key. This is why the backup key is on by default.
