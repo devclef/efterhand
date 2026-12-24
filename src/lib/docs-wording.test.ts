@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// Spec 16, Requirement 17.4 and 17.5. Lives under src/lib (the agent's own
-// test path), not src/test, per the platform-dev test location rule.
+import { CATALOGUE } from "./figures/catalogue";
+
+// The Efterhand README (issue 30). Lives under src/lib (the platform-dev test
+// path), not src/test.
 const readDoc = (relative: string): string =>
   readFileSync(
     fileURLToPath(new URL(`../../${relative}`, import.meta.url)),
@@ -12,48 +14,141 @@ const readDoc = (relative: string): string =>
 
 const README = readDoc("README.md");
 
-const HEADLINE = "Memory drifts with time. A sealed letter doesn't.";
-const RECEIPTS_LETTER_FOLD = "Read the letter again";
+const TAGLINE = "Memory drifts with time. A sealed letter doesn't.";
 
-describe("README wording (spec 16, Requirement 17.4)", () => {
-  it("carries the Requirement 5.1 headline in the README", () => {
-    expect(README).toContain(HEADLINE);
+// Hackathon and demo wording the README must no longer carry. Matched without
+// regard to case.
+const RETIRED = [
+  "Kiroween",
+  "judge",
+  "demo",
+  "example letter",
+  "rehearsal",
+  "REAL_SEALING",
+  "revenant.devclef.se",
+  "ghcr.io/devclef/revenant",
+  "PDF",
+  "API key",
+];
+
+describe("README names Efterhand", () => {
+  it("is titled Efterhand", () => {
+    expect(README).toMatch(/^# Efterhand$/m);
   });
 
-  it("names the third step Remember in the README", () => {
-    expect(README).toContain("Remember");
+  it("carries the tagline", () => {
+    expect(README).toContain(TAGLINE);
   });
 
-  it("states the open-letter receipts wording verbatim in the README (Requirements 6.5, 6.6)", () => {
+  it("names the image ghcr.io/devclef/efterhand", () => {
+    expect(README).toContain("ghcr.io/devclef/efterhand");
+  });
+
+  it("points to the chart README", () => {
+    expect(README).toContain("deploy/helm/efterhand/README.md");
+  });
+
+  it("names DATABASE_URL as the only secret", () => {
+    expect(README).toContain("The only secret the app reads is `DATABASE_URL`.");
+  });
+});
+
+describe("README carries no hackathon or demo wording", () => {
+  for (const term of RETIRED) {
+    it(`contains no "${term}"`, () => {
+      expect(README.toLowerCase()).not.toContain(term.toLowerCase());
+    });
+  }
+
+  it("contains no 'Read the letter again' fold", () => {
+    expect(README).not.toContain("Read the letter again");
+  });
+});
+
+describe("README states the principles and the seal", () => {
+  it("keeps the neutrality sentence", () => {
+    expect(README).toContain("Efterhand never takes a political side.");
+  });
+
+  it("states figure provenance", () => {
     expect(README).toContain(
-      "6. **Receipts.** Break the seal. Each question with what you remembered beside the answer you sealed. The letter stays open, beside them on a wide screen and in its place on a phone. Then any figures, then and now. Revenant does not explain the difference.",
+      "Every number has a source, period, unit and region.",
     );
   });
 
-  it("contains no 'Read the letter again' fold in the README", () => {
-    expect(README).not.toContain(RECEIPTS_LETTER_FOLD);
+  it("names the canonical envelope hash and RFC 8785", () => {
+    expect(README).toContain("SHA-256 hash of the canonical envelope");
+    expect(README).toContain("RFC 8785");
+  });
+});
+
+describe("README names the four fuel series", () => {
+  it("has four series in the catalogue", () => {
+    expect(CATALOGUE).toHaveLength(4);
   });
 
-  it("keeps the fold out of the README receipts line (Requirement 6.5)", () => {
-    const readmeReceipts = /^6\. \*\*Receipts\.\*\*.*$/m.exec(README)?.[0] ?? "";
-    expect(readmeReceipts).not.toBe("");
-    expect(readmeReceipts).not.toMatch(/fold/i);
+  for (const { metric } of CATALOGUE) {
+    it(`names ${metric.id} with its unit and region`, () => {
+      const row = README.split("\n").find((line) =>
+        line.startsWith(`| ${metric.display_name} |`),
+      );
+      expect(row, metric.display_name).toBeDefined();
+      expect(row).toContain(`| ${metric.unit} |`);
+      expect(row).toContain(`| ${metric.region} |`);
+    });
+  }
+
+  it("names both adapters", () => {
+    expect(README).toContain("`eia`");
+    expect(README).toContain("`oil-bulletin`");
+  });
+});
+
+describe("README local run steps match the code", () => {
+  const scripts = (
+    JSON.parse(readDoc("package.json")) as { scripts: Record<string, string> }
+  ).scripts;
+
+  for (const [name, command] of [
+    ["db:migrate", "npm run db:migrate"],
+    ["build", "npm run build"],
+    ["start", "npm start"],
+  ]) {
+    it(`runs ${command}, which package.json defines`, () => {
+      expect(README).toContain(command);
+      expect(scripts[name]).toBeDefined();
+    });
+  }
+
+  it("uses the same database name in docker run and DATABASE_URL", () => {
+    expect(README).toContain("POSTGRES_DB=efterhand");
+    expect(README).toContain("DATABASE_URL=postgres://postgres@localhost:5432/efterhand");
   });
 
-  it("no longer contains the retired teacher and tenure detail in the README", () => {
-    expect(README).not.toContain("English teacher");
-    expect(README).not.toContain("fifteen years");
+  it("names only variables that .env.example lists", () => {
+    const example = readDoc(".env.example");
+    for (const name of ["DATABASE_URL", "RP_ID", "APP_ORIGIN"]) {
+      expect(example).toMatch(new RegExp(`^${name}=`, "m"));
+    }
   });
 
-  // Requirement 17.5: the alt text names the words the image shows today. The
-  // owner redrew the one-pager in 6467582, so it now shows the three steps
-  // Write and press the seal, Remember first, and Receipts, and no Testify.
-  it("names the words the README image shows today in its alt text (Requirement 17.5)", () => {
-    const alt = /<img[^>]*alt="([^"]*)"/.exec(README)?.[1] ?? "";
-    expect(alt).toContain("Write and press the seal");
-    expect(alt).toContain("Remember first");
-    expect(alt).toContain("Receipts");
-    expect(alt).not.toMatch(/testif|testimon/i);
+  it("says the standalone warning from npm start can be ignored", () => {
+    expect(README).toContain("does not work with `output: standalone`");
+  });
+});
+
+describe("chart README has no hackathon host or judging date", () => {
+  const CHART_README = readDoc("deploy/helm/efterhand/README.md");
+
+  it("does not name revenant.devclef.se", () => {
+    expect(CHART_README).not.toContain("revenant.devclef.se");
   });
 
+  it("does not mention judging", () => {
+    expect(CHART_README.toLowerCase()).not.toContain("judging");
+  });
+
+  it("keeps the upgrade-from-revenant section", () => {
+    expect(CHART_README).toContain("### Upgrading from a revenant release");
+  });
 });
