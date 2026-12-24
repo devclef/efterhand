@@ -12,15 +12,22 @@ import type { WriteDraft, WriteDraftEvent } from "@/components/live/write-draft"
 import { BottomBar } from "@/components/shell/BottomBar";
 import { Button } from "@/components/shell/Button";
 import { Header } from "@/components/shell/Header";
+import { LeaveDialog } from "@/components/shell/LeaveDialog";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
 
 import { WRITE_COPY } from "./copy";
 import { keepAboveBar, useGrowingField } from "./growing-field";
 import { LetterField } from "./LetterField";
-import { choosePrompt, letterProblem, type PromptMemory } from "./letter-rules";
+import {
+  choosePrompt,
+  hasAnythingTyped,
+  letterProblem,
+  type PromptMemory,
+} from "./letter-rules";
 import { onEscape, pressNext } from "./letter-screen-control";
 import styles from "./LetterScreen.module.css";
+import { useLeaving } from "./use-leaving";
 
 const STEPS = [
   { id: "letter", label: WRITE_COPY.stepLetter },
@@ -56,6 +63,8 @@ export function LetterScreen({
 
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [showProblem, setShowProblem] = useState(false);
+
+  const leaving = useLeaving(hasAnythingTyped(draft));
 
   const problem = letterProblem(draft.text);
   // Once fixed, a new problem waits for the next press of Next.
@@ -101,7 +110,7 @@ export function LetterScreen({
     <Page
       screen="letter"
       layout="writing"
-      header={<Header wordmark={{ label: WRITE_COPY.wordmark, href: "/" }} />}
+      header={<Header wordmark={leaving.wordmark} action={leaving.action} />}
       bottomBar={
         <div ref={bar}>
           <ul
@@ -174,6 +183,7 @@ export function LetterScreen({
         holderRef={holder}
         problemRef={problemText}
       />
+      <LeaveDialog {...leaving.dialog} />
     </Page>
   );
 }

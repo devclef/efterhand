@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { OCCASIONS } from "@/components/live/occasions";
 import { INITIAL_WRITE_DRAFT, type WriteDraft } from "@/components/live/write-draft";
@@ -11,6 +11,8 @@ import { WRITE_COPY } from "./copy";
 import { LetterField } from "./LetterField";
 import { INITIAL_PROMPT_MEMORY, type LetterProblem } from "./letter-rules";
 import { LetterScreen } from "./LetterScreen";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 const nothing = () => {};
 
@@ -67,6 +69,14 @@ describe("LetterScreen", () => {
     const filled = screen({ name: "My year", text: "Hello" });
     expect(filled).toContain('value="My year"');
     expect(filled).toMatch(/<textarea[^>]*>Hello<\/textarea>/);
+  });
+
+  it("has the wordmark and Leave in the header, and a closed dialog", () => {
+    const header = tag(screen({ text: "Hello" }), /<header.*<\/header>/);
+    expect(header).toMatch(/<a [^>]*href="\/"[^>]*>Efterhand<\/a>/);
+    expect(header).toMatch(/<button[^>]*>Leave<\/button>/);
+    expect(header.match(/<a |<button/g)).toHaveLength(2);
+    expect(html).toMatch(/<dialog class="[^"]*"><\/dialog>/);
   });
 
   it("marks Letter as the current step", () => {
