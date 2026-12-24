@@ -27,15 +27,16 @@ describe("pageMetadata", () => {
     });
   });
 
-  it("uses the eyebrow and tagline as the landing description (OD16)", () => {
+  it("uses the owner's description for the landing page (issue 4)", () => {
     expect(HOME_DESCRIPTION).toBe(
-      "The wax seal, resurrected. Memory drifts with time. A sealed letter doesn't.",
+      "Seal what you believe today. When it opens, say what you remember before you read a word.",
     );
     expect(HOME_DESCRIPTION).not.toContain("Your past self returns with the receipts.");
   });
 
-  it("builds HOME_DESCRIPTION from the Brand_Copy eyebrow and tagline", () => {
-    expect(HOME_DESCRIPTION).toBe(`${BRAND_COPY.eyebrow} ${BRAND_COPY.tagline}`);
+  it("no longer carries the retired eyebrow", () => {
+    expect(HOME_DESCRIPTION).not.toContain(BRAND_COPY.eyebrow);
+    expect(HOME_DESCRIPTION).not.toContain("resurrected");
   });
 
   it("uses HOME_DESCRIPTION for the landing page when there is no page info", () => {
