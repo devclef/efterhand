@@ -16,7 +16,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { makeReport, sealWalkChoices, WAIT_PATHS, walkWaitPath } from "../../tools/qa/layout-check.mjs";
-import { SCREEN_CHANGE_MS, screenSteps, waitForScreenChange, walkScreens } from "../../tools/qa/layout-screens-22.mjs";
+import { SCREEN_ACTION_MS, SCREEN_CHANGE_MS, runScreenSteps, screenSteps, waitForScreenChange, walkScreens } from "../../tools/qa/layout-screens-22.mjs";
 
 type Line = { kind: string; text: string };
 type Step = { op: string; sel?: string; name?: unknown };
@@ -51,6 +51,51 @@ describe("the backup key only walk's steps on the new screens", () => {
     expect(name.test("Seal with a backup key instead")).toBe(true);
     expect(name.test("Try again")).toBe(false);
   });
+});
+
+// A stand-in page for the hold step: `screen` is data-screen, `press` whether [data-press] shows.
+function fakePage(state: { screen: string; press: boolean }) {
+  const held: string[] = [];
+  const locator = (sel: string) => {
+    const loc = {
+      first: () => loc,
+      isVisible: async () => (sel === "[data-press]" ? state.press : false),
+      hover: async () => {
+        if (sel !== "[data-press]" || !state.press) throw new Error(`hover on hidden ${sel}`);
+      },
+      boundingBox: async () => (state.press ? { x: 0, y: 0, width: 160, height: 160 } : null),
+    };
+    return loc;
+  };
+  const page = {
+    locator,
+    evaluate: async () => ({ look: true, screen: state.screen, sign: `${state.screen}||` }),
+    mouse: { move: async () => {}, down: async () => held.push("down"), up: async () => held.push("up") },
+  };
+  return { page, held };
+}
+
+describe("the hold step on Seal when the screen moves on by itself", () => {
+  const steps = () => screenSteps("seal", sealWalkChoices(BACKUP_ONLY)).filter((s: Step) => s.op === "hold");
+
+  it("stops the steps without waiting when data-screen has left seal", async () => {
+    const { page, held } = fakePage({ screen: "failed", press: false });
+    const t = Date.now();
+    await runScreenSteps(page, steps());
+    expect(held).toEqual([]);
+    expect(Date.now() - t).toBeLessThan(SCREEN_ACTION_MS);
+  });
+
+  it("holds [data-press] when it shows", async () => {
+    const { page, held } = fakePage({ screen: "seal", press: true });
+    await runScreenSteps(page, steps().map((s: Step) => ({ ...s, ms: 1 })));
+    expect(held).toEqual(["down", "up"]);
+  });
+
+  it("names the selector when Seal stays and nothing can be held", async () => {
+    const { page } = fakePage({ screen: "seal", press: false });
+    await expect(runScreenSteps(page, steps())).rejects.toThrow(/nothing to hold: \[data-press\]/);
+  }, SCREEN_ACTION_MS * 2);
 });
 
 async function serve(context: BrowserContext) {

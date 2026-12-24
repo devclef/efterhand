@@ -106,7 +106,10 @@ export function screenSteps(screen, walk = {}) {
       steps.push({ op: backup ? "check" : "uncheck", sel: '[name="backup"]', ifPresent: true, unless: BUSY_WAX });
       // Unticked, the Seal screen asks "I understand that a lost passkey means a lost letter."
       if (!backup) steps.push({ op: "checkAll", sel: '[data-screen] input[type="checkbox"]:not([name="backup"])', ifPresent: true, unless: BUSY_WAX });
-      steps.push({ op: "hold", sel: "[data-press]", ms: SCREEN_HOLD_MS, unless: BUSY_WAX });
+      // The walk can read Seal with the wax pressed, while the passkey prompt is still out. The
+      // prompt can then end on Nothing was sealed while these steps run, so the hold stops the
+      // steps when data-screen is no longer "seal" instead of waiting for a wax that is gone.
+      steps.push({ op: "hold", sel: "[data-press]", ms: SCREEN_HOLD_MS, unless: BUSY_WAX, screen: "seal" });
       steps.push({ ...primary, when: SEALED_WAX });
       return steps;
     }
@@ -161,6 +164,23 @@ function target(page, step) {
   return page.locator(step.sel).first();
 }
 
+/**
+ * Waits up to SCREEN_ACTION_MS for a hold step's target to be visible. Returns "ready", "left"
+ * when data-screen is no longer step.screen (the screen moved on by itself), or "busy" when
+ * step.unless shows (the wax is already pressed or sealed). Throws, naming the selector, when
+ * the screen stays but there is nothing to hold.
+ */
+async function holdTarget(page, loc, step) {
+  const end = Date.now() + SCREEN_ACTION_MS;
+  for (;;) {
+    if (await loc.isVisible().catch(() => false)) return "ready";
+    if (step.screen && (await readScreen(page)).screen !== step.screen) return "left";
+    if (step.unless && (await shown(page, step.unless))) return "busy";
+    if (Date.now() > end) throw new Error(`nothing to hold: ${step.sel} is not visible on data-screen="${step.screen ?? "?"}" after ${SCREEN_ACTION_MS / 1000} s`);
+    await sleep(SCREEN_POLL_MS);
+  }
+}
+
 /** Runs one screen's steps with Playwright. Throws when a needed control is missing. */
 export async function runScreenSteps(page, steps) {
   for (const step of steps) {
@@ -208,9 +228,12 @@ export async function runScreenSteps(page, steps) {
         break;
       }
       case "hold": {
-        await loc.scrollIntoViewIfNeeded(opts);
-        const box = await loc.boundingBox();
-        if (!box) throw new Error(`${step.sel} has no box to hold`);
+        const ready = await holdTarget(page, loc, step);
+        if (ready === "left") return;
+        if (ready === "busy") break;
+        await loc.hover(opts);
+        const box = await loc.boundingBox(opts);
+        if (!box || box.width === 0 || box.height === 0) throw new Error(`nothing to hold: ${step.sel} has no box`);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await sleep(step.ms);
