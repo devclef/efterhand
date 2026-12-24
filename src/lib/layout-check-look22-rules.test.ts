@@ -101,6 +101,19 @@ describe("S22 rule list and isLook22", () => {
   });
 });
 
+describe("the app-n6-letter pages", () => {
+  // When this fails, LetterScreen.module.css has changed: bring app-letter.css up to date with it.
+  it.each([
+    ["LetterScreen.module.css", join(REPO, "src/components/write/LetterScreen.module.css")],
+    ["app-letter.css", join(FIXTURES, "app-letter.css")],
+  ])("%s draws the name and the letter with no border and no fill", (_name, file) => {
+    const rule = /^\.name,\s*\.letter\s*\{([^}]*)\}/m.exec(readFileSync(file, "utf8"))?.[1] ?? "";
+    const declarations = rule.split(";").map((d) => d.trim());
+    expect(declarations).toContain("border: 0");
+    expect(declarations).toContain("background: none");
+  });
+});
+
 describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROWSER_TEST_TIMEOUT_MS }, () => {
   let browser: Browser;
 
@@ -210,6 +223,26 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
     expect(messages.some((m) => m.startsWith("field") && m.includes("border"))).toBe(true);
   });
 
+  it.each(["top", "right", "bottom", "left"])("S22-N6 measures a field whose only border is at the %s", async (side) => {
+    const page = await open("app-n6-letter-good.html", "390x844");
+    const draw = (colour: string) =>
+      page.evaluate(
+        ([s, c]) => document.querySelector<HTMLElement>(".name")!.style.setProperty(`border-${s}`, `1px solid ${c}`),
+        [side, colour],
+      );
+    try {
+      await draw("#36383c");
+      const messages = ((await checkS22Rule(page, "S22-N6")) as Failure[]).map((f) => f.message);
+      expect(messages).toEqual([expect.stringContaining('field input "letter-name" border #36383c')]);
+      await draw("#74787f");
+      expect(await checkS22Rule(page, "S22-N6")).toEqual([]);
+      await draw("transparent");
+      expect(await checkS22Rule(page, "S22-N6")).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("S22-N7 finds the ghost, the pit, the soil canvas, the serif and the orange", async () => {
     const messages = (await failuresOf("n7-bad.html", "390x844", "S22-N7")).map((f) => f.message);
     for (const part of ["[data-ghost]", "[data-ghost-pit]", "[data-soil-canvas]", "serif", "old accent"]) {
@@ -224,7 +257,7 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
   });
 
   describe.each(S22_SIZES)("app-shaped pages at %s", (size) => {
-    it.each(["app-n8-good", "app-n5-hidden-label-good", "app-n5-sticky-good", "app-n5-picture-good"])(
+    it.each(["app-n8-good", "app-n5-hidden-label-good", "app-n5-sticky-good", "app-n5-picture-good", "app-n6-letter-good"])(
       "passes every rule on %s",
       async (name) => {
         expect(await failuresOf(`${name}.html`, size)).toEqual([]);
@@ -251,6 +284,14 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
       const messages = (await failuresOf("app-n5-cut-bad.html", size)).map((f) => f.message);
       expect(messages.filter((m) => m.startsWith('p "This sentence runs') && m.includes("cuts its text sideways"))).toHaveLength(1);
       expect(messages.filter((m) => m.startsWith('p "This sentence has') && m.includes("cuts its text at the bottom"))).toHaveLength(1);
+    });
+
+    it("S22-N6 fails a faint border, and a faint fill with no border, and only those", async () => {
+      const messages = (await failuresOf("app-n6-letter-bad.html", size)).map((f) => f.message);
+      expect(messages).toEqual([
+        expect.stringMatching(/^field input "letter-name" border #36383c on #17181a is /),
+        expect.stringMatching(/^field textarea "Letter" fill #222427 on #17181a is /),
+      ]);
     });
 
     it("has a bar that is stuck over the text areas, and leaves the page as it was", async () => {

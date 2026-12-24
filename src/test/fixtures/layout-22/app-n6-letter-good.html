@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture app-n6-letter-good</title>
+<link rel="stylesheet" href="/app-shell.css">
+<link rel="stylesheet" href="/app-letter.css">
+</head>
+<body>
+<!-- The Letter screen as LetterScreen.tsx and LetterField.tsx draw it: two fields with no border and no fill.
+     The app shows the count from 4,500 characters. It is here so its contrast is read. -->
+<div class="page writing" data-look="22" data-screen="letter">
+<div class="frame"><header class="header"><a class="item brand" href="/">Efterhand</a><button class="item" type="button">Leave</button></header></div>
+<main class="main">
+<h1 class="heading"><label class="hidden" for="name">Name this letter</label><input class="name" id="name" name="letter-name" type="text" autocomplete="off" placeholder="Name this letter"></h1>
+<div class="holder">
+<textarea class="letter" id="letter" name="letter" rows="1" autocomplete="off" aria-label="Letter" aria-describedby="letter-count" placeholder="What is true today?"></textarea>
+<p class="count" id="letter-count">4,500 of 5,000 characters</p>
+</div>
+</main>
+<div class="bar"><div class="frame"><div>
+<ul class="prompts" id="prompts" aria-label="Give me a prompt" hidden>
+<li><button class="text" type="button">The year ahead</button></li>
+<li><button class="text" type="button">Work</button></li>
+<li><button class="text" type="button">Family</button></li>
+<li><button class="text" type="button">A decision</button></li>
+<li><button class="text" type="button">A blank page</button></li>
+</ul>
+<div class="bottom">
+<ol class="step-list" aria-label="Steps to seal a letter"><li class="step" aria-current="step">Letter</li><li class="step">Questions</li><li class="step">Seal</li></ol>
+<div class="action"><button class="text" type="button" aria-expanded="false" aria-controls="prompts">Give me a prompt</button><button class="button filled" type="button" data-primary>Next</button></div>
+</div>
+</div></div></div>
+</div>
+</body>
+</html>

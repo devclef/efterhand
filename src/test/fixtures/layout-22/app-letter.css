@@ -1,0 +1,192 @@
+/* The Letter screen for the app-n6-letter pages. Load it after app-shell.css.
+   .writing mirrors src/components/shell/Page.module.css; .header to .brand, Header.module.css;
+   .bottom to .action, BottomBar.module.css; .button and .filled, Button.module.css; .text,
+   TextButton.module.css. .heading to .prompts mirror src/components/write/LetterScreen.module.css,
+   and the test checks that .name and .letter still match it. */
+[data-look="22"] {
+  --on-ink: #17181a;
+  --caret: #d8424f;
+  --focus: #f1f1ef;
+}
+input,
+textarea,
+button {
+  box-sizing: border-box;
+  font: inherit;
+}
+.writing .main {
+  gap: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  padding-block: 20px 8px;
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-decoration-line: none;
+}
+.brand {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 12px;
+  padding-bottom: 36px;
+}
+.step-list {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.step[aria-current="step"] {
+  color: var(--ink);
+}
+.step:not(:last-child)::after {
+  margin-inline: 11px;
+  color: var(--muted);
+  content: "/";
+}
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  min-width: 0;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  min-height: 54px;
+  margin: 0;
+  padding: 10px 26px;
+  border: 1px solid transparent;
+  border-radius: 27px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.filled {
+  color: var(--on-ink);
+  background: var(--ink);
+}
+.text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.25em;
+}
+.heading {
+  position: relative;
+  margin: 48px 0 clamp(8px, 1.25vw, 16px);
+  color: var(--muted);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.name,
+.letter {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  caret-color: var(--caret);
+}
+.name {
+  min-height: 54px;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.holder {
+  padding-bottom: 24px;
+}
+.letter {
+  min-height: calc(3 * 1.48em);
+  overflow: hidden;
+  resize: none;
+  color: var(--ink);
+  font-size: clamp(23px, 2.5vw, 31px);
+  font-weight: 400;
+  line-height: 1.48;
+  letter-spacing: -0.01em;
+}
+.name::placeholder,
+.letter::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.name:focus-visible,
+.letter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.count {
+  max-width: none;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+.prompts[hidden] {
+  display: none;
+}

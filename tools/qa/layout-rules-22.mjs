@@ -19,7 +19,11 @@
 //           sticky box is compared where it sits in the page's flow, not where it is stuck. What is
 //           inside a fixed box is compared only with the rest of that box.
 //   S22-N6  text contrast at least 4.5:1 against the colour behind it; field boundary contrast at
-//           least 3:1 (the border when it is drawn, else the field fill).
+//           least 3:1. The boundary is the drawn border (width over 0, a style other than none or
+//           hidden, a colour that is not fully transparent): the bottom one, else another drawn
+//           side. With no drawn border it is the field's own fill (a background colour that is not
+//           fully transparent). A field with neither has no boundary to measure and is skipped, as
+//           design.md asks for a borderless name and letter.
 //   S22-N7  no [data-ghost], [data-ghost-pit], soil ([data-soil-canvas], [data-soil-strip]), serif
 //           text, or the old orange accent (#ff7b1c, or the --accent token when a page defines it).
 //   S22-N8  the computed font of every [data-look="22"] root, every text element and every control
@@ -422,12 +426,15 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
         if (!shown(el) || el.disabled) continue;
         const cs = css(el);
         const outside = backdropOf(el.parentElement ?? document.documentElement);
-        const width = parseFloat(cs.borderBottomWidth) || 0;
-        const border = rgbaOf(cs.borderBottomColor);
-        const drawn = width > 0 && cs.borderBottomStyle !== "none" && cs.borderBottomStyle !== "hidden" && border && border[3] > 0;
-        const edge = drawn ? over(border, outside) : backdropOf(el);
+        const border = ["Bottom", "Top", "Left", "Right"]
+          .filter((side) => parseFloat(cs[`border${side}Width`]) > 0 && !["none", "hidden"].includes(cs[`border${side}Style`]))
+          .map((side) => rgbaOf(cs[`border${side}Color`]))
+          .find((c) => c && c[3] > 0);
+        const fill = rgbaOf(cs.backgroundColor);
+        if (!border && !(fill && fill[3] > 0)) continue;
+        const edge = border ? over(border, outside) : backdropOf(el);
         const r = ratio(edge, outside);
-        if (r < fieldContrast - 0.005) out["S22-N6"].push(`field ${nameOf(el)} ${drawn ? "border" : "fill"} ${hex(edge)} on ${hex(outside)} is ${r.toFixed(2)}:1, need ${fieldContrast}:1`);
+        if (r < fieldContrast - 0.005) out["S22-N6"].push(`field ${nameOf(el)} ${border ? "border" : "fill"} ${hex(edge)} on ${hex(outside)} is ${r.toFixed(2)}:1, need ${fieldContrast}:1`);
       }
     }
 
