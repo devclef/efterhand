@@ -364,7 +364,10 @@
 // Speed and scope (owner change, see docs/agent-loop.md "Layout check"):
 //   --jobs N           sections run N at a time in one browser (default 4; --jobs 1 is
 //                      the old one-after-another order). Output keeps the section order.
-//   --stages a,b       only the sections of these stage groups (layout-scope.mjs STAGE_GROUPS).
+//   --stages a,b       only the sections of these stage groups (layout-scope.mjs STAGE_GROUPS):
+//                      landing, seal, opening, letter-page, letters (/letters, /open), how
+//                      (/how-it-is-sealed). A letters or how page not on the build yet (404,
+//                      or no data-screen root) gives one note and no BLOCKER.
 //   --only-sizes a,b   every section, the walk included, only at these sizes.
 //   --quiet            prints only BLOCKER lines, "could not run" notes and the summary.
 //                      The full output always goes to <shots>/layout-check.log.
@@ -384,9 +387,12 @@ import {
   baselineGaps,
   blockersFile,
   matchBaseline,
+  NEW_PAGES,
+  notBuiltNote,
   parseSizeList,
   parseStages,
   personaOfStage,
+  PRE_22_STAGE_GROUPS,
   readBlockersFile,
   resultOf,
   sectionRuns,
@@ -3780,6 +3786,35 @@ async function otherPages(context, ctx) {
   }
 }
 
+// The spec 22 pages of the letters and how groups (layout-scope.mjs NEW_PAGES). A page
+// that answers 404 or has no data-screen root is not on this build yet: one note, no
+// BLOCKER. Otherwise the every-page rules run on it, and lookGate runs S22-N1 to S22-N8.
+async function newPages(context, ctx) {
+  for (const { group, stage, path } of NEW_PAGES) {
+    if (!sectionRuns({ group }, ctx.scope)) continue;
+    ctx.rep.stage(stage);
+    ctx.look22 = null;
+    const page = await newPage(context);
+    try {
+      const res = await page.goto(`${ctx.base}${path}`, { waitUntil: "load" });
+      await sleep(800);
+      const screen = await page.evaluate(() => document.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null);
+      const note = notBuiltNote({ path, status: res?.status() ?? null, screen });
+      if (note) {
+        ctx.rep.add("note", stage, note);
+        continue;
+      }
+      await shot(page, ctx, stage);
+      await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+      await guard(ctx, "FT1", () => checkFooter(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await checkEveryPage(page, ctx, path, { fonts: true });
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 const U9_SEAL_MIN_PX = 96;
 
 // U9: a seal width passes at 96 px and above. Pure, so unit tests use it without a browser.
@@ -7037,6 +7072,7 @@ async function runSize(browser, base, size, opts, rep) {
     if (runs("seal")) await top("CT1", () => checkPressContrast(context, ctx));
     if (runs("seal")) await top("UQ1", () => checkWaitRules(browser, ctx));
     await top("walk", () => otherPages(context, ctx));
+    await top("walk", () => newPages(context, ctx));
   } finally {
     await context.close();
   }
@@ -7055,7 +7091,7 @@ export function planSections(opts) {
   for (const size of opts.sizes) all.push({ kind: "walk", name: `walk ${size}`, label: "walk", size, groups: ALL_STAGE_GROUPS });
   for (const size of DESK_SIZES) all.push({ kind: "desk", name: `desk rows ${size}`, label: "desk", size, groups: ["seal"] });
   for (const size of TOP_BAR_STEP_SIZES) all.push({ kind: "topbar", name: `Top_Bar steps ${size}`, label: "B1.2", size, groups: ["seal"] });
-  for (const size of TB1_SIZES) all.push({ kind: "tb1", name: `TB1 ${size}`, label: "TB1", size, groups: ALL_STAGE_GROUPS });
+  for (const size of TB1_SIZES) all.push({ kind: "tb1", name: `TB1 ${size}`, label: "TB1", size, groups: PRE_22_STAGE_GROUPS });
   for (const size of OPENING_ROW_SIZES) {
     for (const p of OPENING_ROW_WALKS) all.push({ kind: "openingRows", name: `${p.key} rows ${size}`, label: "opening", size, opening: p, groups: ["opening"] });
   }
