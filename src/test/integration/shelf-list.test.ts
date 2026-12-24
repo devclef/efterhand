@@ -81,9 +81,9 @@ describeDb("shelf list (integration)", () => {
     process.env.RP_ID = "localhost";
     sql = postgres(process.env.DATABASE_URL as string, { max: 1 });
 
-    // Letter i on A is sealed (3 - i) minutes before its draft's server clock,
-    // inside the seal tolerance, so the three sealing times are distinct and
-    // the last one sealed is the newest.
+    // Letter i on A claims a header time (3 - i) minutes before its draft's
+    // server clock, inside the seal tolerance. The stored sealing time is the
+    // server clock at each insert, so the last one sealed is the newest.
     for (let i = 0; i < 3; i += 1) {
       onA.push(await sealOnShelf(tokenA, (3 - i) * MINUTE_MS));
     }
@@ -141,7 +141,13 @@ describeDb("shelf list (integration)", () => {
       }),
     );
     expect(res.status).toBe(201);
-    return { letterId: draft.letterId, sealedAt, opensAt, envelopeHash: hash };
+    // `letters.sealed_at` is the server's clock at the insert, not the header's
+    // `sealedAt` (see `storeRealLetter`). The shelf lists the stored value, so
+    // expect what the seal response reports as stored.
+    const stored = (await res.json()) as SealedLetter;
+    expect(stored.letterId).toBe(draft.letterId);
+    expect(stored.envelopeHash).toBe(hash);
+    return stored;
   }
 
   /** Call the shelf handler with `token` and return the raw response. */
