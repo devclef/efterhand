@@ -95,6 +95,8 @@ describe("findLetter", () => {
     const { text } = inspectSql(statement);
     // The DB clock is read in the same statement as the row.
     expect(text.toLowerCase()).toContain("now()");
+    // The wax colour is read from the letter row.
+    expect(text).toContain("AS wax");
     // Only the letters table is read: no UNION over a second table.
     expect(text.toLowerCase()).not.toContain("union");
     expect(text.toLowerCase()).not.toContain("demo");
@@ -128,6 +130,7 @@ describe("findLetter", () => {
         envelope: "{}",
         envelope_hash: "a".repeat(64),
         opens_at: opensAt,
+        wax: "blue",
         server_secret: serverSecret,
         db_now: dbNow,
       },
@@ -142,8 +145,10 @@ describe("findLetter", () => {
       "id",
       "opensAt",
       "serverSecret",
+      "wax",
     ]);
     expect(row).not.toHaveProperty("demo");
+    expect(row!.wax).toBe("blue");
     expect(row!.opensAt.getTime()).toBe(opensAt.getTime());
     // dbNow is the value the DB returned, not any client clock.
     expect(row!.dbNow.getTime()).toBe(dbNow.getTime());

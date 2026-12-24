@@ -19,6 +19,7 @@ const CHECKS: readonly LetterStoreCheck[] = [
   "draft_not_found",
   "busy",
   "opens_at_too_early",
+  "shelf",
 ];
 
 describe("LetterStoreError", () => {

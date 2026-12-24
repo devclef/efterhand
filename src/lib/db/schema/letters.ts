@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   customType,
+  foreignKey,
   index,
   pgTable,
   text,
@@ -60,11 +61,23 @@ const sharedLetterColumns = {
  * Real sealed letters. In addition to the shared constraints, a real letter
  * must open at least three months after it was sealed. The UTC conversion makes
  * the month arithmetic independent of the session `TimeZone`.
+ *
+ * `wax` is the writer's wax colour, copied from a format 3 header at sealing
+ * (`drizzle/0006_wax_and_shelf.sql`). Letters sealed before it read `red` from
+ * the column default; no sealed row is updated. The CHECK names are the ones
+ * Postgres gives the inline CHECKs in that migration.
  */
 export const letters = pgTable(
   "letters",
-  sharedLetterColumns,
+  {
+    ...sharedLetterColumns,
+    wax: text("wax").notNull().default("red"),
+  },
   (table) => [
+    check(
+      "letters_wax_check",
+      sql`${table.wax} IN ('red','blue','green','ochre','grey','bone')`,
+    ),
     check("letters_id_format", sql`${table.id} ~ '^[A-Za-z0-9_-]{21}[AQgw]$'`),
     check(
       "letters_envelope_hash_format",
@@ -106,6 +119,47 @@ export const openings = pgTable(
     ),
     check("openings_nonce_len", sql`octet_length(${table.nonce}) = 12`),
     index("openings_letter_id_idx").on(table.letterId),
+  ],
+);
+
+/**
+ * The shelf entry of a letter sealed with the Efterhand passkey (spec 22, "The
+ * Efterhand passkey and the shelf"). One row per letter, added in the same
+ * transaction as the letter and never changed: it has the same immutability
+ * triggers as `letters`.
+ *
+ *   - `shelf_hash` is SHA-256 of the 32-byte shelf token, never the token.
+ *   - `name_nonce` and `name_ciphertext` are the AES-GCM nonce and the padded,
+ *     encrypted letter name (256 bytes of plaintext plus a 16-byte tag).
+ */
+export const letterShelf = pgTable(
+  "letter_shelf",
+  {
+    letterId: text("letter_id").primaryKey(),
+    shelfHash: bytea("shelf_hash").notNull(),
+    nameNonce: bytea("name_nonce").notNull(),
+    nameCiphertext: bytea("name_ciphertext").notNull(),
+  },
+  (table) => [
+    check(
+      "letter_shelf_shelf_hash_check",
+      sql`octet_length(${table.shelfHash}) = 32`,
+    ),
+    check(
+      "letter_shelf_name_nonce_check",
+      sql`octet_length(${table.nameNonce}) = 12`,
+    ),
+    check(
+      "letter_shelf_name_ciphertext_check",
+      sql`octet_length(${table.nameCiphertext}) = 272`,
+    ),
+    // Named as Postgres names the inline REFERENCES in the migration.
+    foreignKey({
+      name: "letter_shelf_letter_id_fkey",
+      columns: [table.letterId],
+      foreignColumns: [letters.id],
+    }),
+    index("letter_shelf_hash_idx").on(table.shelfHash),
   ],
 );
 

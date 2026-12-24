@@ -133,6 +133,7 @@ function openableRow(): LetterRow {
     envelope: JSON.stringify({ formatVersion: 1, ciphertext: ENVELOPE_CIPHERTEXT_B64 }),
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2024-11-05T00:00:00.000Z"),
+    wax: "red",
     serverSecret: Buffer.from(SERVER_SECRET_BYTES),
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
   };
