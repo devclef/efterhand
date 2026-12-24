@@ -1,8 +1,8 @@
 // Feature: 09-demo-polish (landing hero, B1 and B2)
 //
 // User-facing strings for the landing hero's call to action. Copied from
-// design.md "Copy" (landing/copy.ts rows). The hero's own eyebrow, tagline and
-// sentence come from Brand_Copy, not from this module.
+// design.md "Copy" (landing/copy.ts rows). The hero's tagline and sentence
+// come from Brand_Copy, not from this module.
 //
 // Tone (tone.md) and neutrality (neutrality.md) apply. Plain readonly
 // constants only. No JSX lives here.

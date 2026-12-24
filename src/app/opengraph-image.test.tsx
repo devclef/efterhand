@@ -19,12 +19,12 @@ describe("opengraph-image route", () => {
   it("serves a PNG with the tagline as alt text", () => {
     expect(contentType).toBe("image/png");
     expect(alt).toBe("Memory drifts with time. A sealed letter doesn't.");
+    expect(alt).toBe(BRAND_COPY.tagline);
   });
 
   it("joins letter and doesn't. with a non-breaking space in the rendered headline", () => {
     expect(source).toContain('const NBSP = "\\u00a0";');
-    expect(source).toContain("letter${NBSP}doesn't.");
-    expect(source).not.toContain("Revenant${NBSP}doesn't.");
+    expect(source).toContain('TAGLINE_KEPT_TOGETHER.replace(" ", NBSP)');
   });
 
   it("renders a PNG response", async () => {
@@ -36,10 +36,20 @@ describe("opengraph-image route", () => {
 });
 
 describe("opengraph-image source (F2)", () => {
-  it("draws the Eyebrow and the Tagline from Brand_Copy", () => {
-    expect(source).toContain("{BRAND_COPY.eyebrow}");
+  it("draws the Tagline from Brand_Copy and no eyebrow (issue #4)", () => {
     expect(source).toContain("{tagline}");
     expect(source).toContain("BRAND_COPY.tagline");
+    expect(source).not.toContain("BRAND_COPY.eyebrow");
+    expect(source).not.toContain("resurrected");
+  });
+
+  it("takes the kept-together phrase from the copy module, not a literal", () => {
+    expect(source).toContain("TAGLINE_KEPT_TOGETHER");
+    expect(source).not.toContain(`"letter doesn't."`);
+  });
+
+  it("names no Revenant, Halloween, Kiro, hackathon or judge", () => {
+    expect(source).not.toMatch(/revenant|halloween|kiro|hackathon|judge/i);
   });
 
   it("has no Accent colour and no retired headline text", () => {
@@ -51,6 +61,5 @@ describe("opengraph-image source (F2)", () => {
 
   it("still imports the ghost geometry it draws", () => {
     expect(source).toContain("ghost-geometry");
-    expect(BRAND_COPY.eyebrow).toBe("The wax seal, resurrected.");
   });
 });

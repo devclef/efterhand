@@ -4,32 +4,32 @@
 // shows one line of text from the caller, and carries no Tagline and no Eyebrow.
 //
 // The landing page keeps its Tagline. `splitTagline` still lives here, so the
-// landing hero can keep "letter doesn't." on one line (F2.3).
+// landing hero can keep the end of the Tagline on one line (F2.3). That
+// phrase is TAGLINE_KEPT_TOGETHER in the brand copy module.
 //
 // `data-scene-ceiling` marks the element whose bottom sets the dust ceiling in
 // the Soil_Canvas (R6.16).
 
-import styles from "./scene.module.css";
+import { TAGLINE_KEPT_TOGETHER } from "@/components/brand/copy";
 
-/** The part of the Tagline kept together on one line. */
-const KEPT_TOGETHER = "letter doesn't.";
+import styles from "./scene.module.css";
 
 const NBSP = "\u00a0";
 
 /**
- * Splits the Tagline so that "letter doesn't." can sit in a nowrap span.
+ * Splits the Tagline so that TAGLINE_KEPT_TOGETHER can sit in a nowrap span.
  * `before` is the text ahead of it, and `kept` is that phrase with a
  * non-breaking space between its two words. A tagline without the phrase is
  * returned whole in `before`.
  */
 export function splitTagline(tagline: string): { before: string; kept: string } {
-  const at = tagline.indexOf(KEPT_TOGETHER);
+  const at = tagline.indexOf(TAGLINE_KEPT_TOGETHER);
   if (at < 0) {
     return { before: tagline, kept: "" };
   }
   return {
     before: tagline.slice(0, at),
-    kept: KEPT_TOGETHER.replace(" ", NBSP),
+    kept: TAGLINE_KEPT_TOGETHER.replace(" ", NBSP),
   };
 }
 

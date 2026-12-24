@@ -1,12 +1,12 @@
 //
 // The Open Graph image, 1200 x 630 (design.md "Icons and Open Graph"). It shows
-// the Eyebrow and the Tagline from Brand_Copy beside the ghost. No text uses the
+// the Tagline from Brand_Copy beside the ghost (issue #4: no eyebrow). No text uses the
 // Accent colour: orange means "you" on the page, and the image carries no
 // orange text. It uses the default next/og font, so it adds no font file and no
 // dependency.
 
 import { ImageResponse } from "next/og";
-import { BRAND_COPY } from "@/components/brand/copy";
+import { BRAND_COPY, TAGLINE_KEPT_TOGETHER } from "@/components/brand/copy";
 import {
   BODY_PATH,
   EYE_CENTRES,
@@ -23,15 +23,16 @@ export const alt = BRAND_COPY.tagline;
 const BG = "#0b0912";
 /** Page text (--text in tokens.css) and the purple fold colour (--purple). */
 const TEXT = "#f5f3ff";
-/** Muted text (--muted in tokens.css), used for the Eyebrow. */
-const MUTED = "#bdb4dc";
 const PURPLE = "#8f46ff";
 
 const NBSP = "\u00a0";
 
 export default function OpenGraphImage() {
-  // Keeps "letter doesn't." on one line, so "doesn't." never starts a line alone.
-  const tagline = BRAND_COPY.tagline.replace("letter doesn't.", `letter${NBSP}doesn't.`);
+  // Keeps the end of the Tagline on one line, so "doesn't." never starts a line alone.
+  const tagline = BRAND_COPY.tagline.replace(
+    TAGLINE_KEPT_TOGETHER,
+    TAGLINE_KEPT_TOGETHER.replace(" ", NBSP),
+  );
   return new ImageResponse(
     (
       <div
@@ -52,18 +53,6 @@ export default function OpenGraphImage() {
             width: 680,
           }}
         >
-          <span
-            style={{
-              fontSize: 28,
-              fontWeight: 600,
-              letterSpacing: 4,
-              textTransform: "uppercase",
-              color: MUTED,
-              marginBottom: 24,
-            }}
-          >
-            {BRAND_COPY.eyebrow}
-          </span>
           <span
             style={{
               fontSize: 72,

@@ -1,7 +1,7 @@
 // Feature: 09-demo-polish, landing hero (B1.1 to B1.5, B2.1, B2.3, P1.1, B4)
 //
-// The landing hero, as a server component. It renders the Eyebrow, the
-// Tagline as the page's h1, the Hero_Sentence and the call to action. It
+// The landing hero, as a server component. It renders the Tagline as the
+// page's h1 (issue #4: no eyebrow above it), the Hero_Sentence and the call to action. It
 // makes no request and uses no storage.
 //
 // The call to action is the only Accent button: the shared primary button
@@ -33,9 +33,6 @@ export function LandingHero() {
 
   return (
     <section className={styles.hero} data-landing-hero>
-      <p className={styles.eyebrow} data-block="eyebrow">
-        {BRAND_COPY.eyebrow}
-      </p>
       <h1 className={styles.headline} data-block="headline">
         <span className={styles.first} data-hero-first="">
           {joinLastWords(sentence)}

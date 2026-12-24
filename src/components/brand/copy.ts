@@ -1,14 +1,19 @@
 // Feature: 09-demo-polish (Brand_Copy, framing F1 to F4)
 //
-// The one source of the framing strings: the eyebrow, the tagline, the hero
-// sentence, the four ritual steps and the four seal mapping rows. Copied from
-// design.md "Copy" (brand/copy.ts row) and "F. Framing".
+// The one source of the framing strings: the tagline, the hero sentence (the
+// site description), the four ritual steps and the four seal mapping rows.
+// The tagline and description are the owner's issue #4 wording.
 //
 // Pure module: no React import, so `src/lib/page-metadata.ts` and
 // `opengraph-image.tsx` can import it. Tone (tone.md) and neutrality
 // (neutrality.md) apply.
 
 export const BRAND_COPY = {
+  /**
+   * Retired by issue #4: no page, card or image shows it. It stays only
+   * because src/lib/page-metadata.ts (not frontend-dev's path) still reads
+   * it for the site description. Remove it once that file uses heroSentence.
+   */
   eyebrow: "The wax seal, resurrected.",
   tagline: "Memory drifts with time. A sealed letter doesn't.",
   heroSentence:
@@ -50,3 +55,11 @@ export const BRAND_COPY = {
     },
   ],
 } as const;
+
+/**
+ * The end of the Tagline that is kept together on one line, so "doesn't."
+ * never starts a line alone. The landing headline and the Open Graph image
+ * both join its two words with a non-breaking space. It must be a suffix of
+ * BRAND_COPY.tagline (brand/copy.test.ts).
+ */
+export const TAGLINE_KEPT_TOGETHER = "letter doesn't.";

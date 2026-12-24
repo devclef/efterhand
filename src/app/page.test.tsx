@@ -52,9 +52,9 @@ describe("landing page hero markup (B1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the eyebrow, the Tagline as the one h1, and the hero sentence", () => {
+  it("renders the Tagline as the one h1 and the hero sentence, with no eyebrow", () => {
     const html = render();
-    expect(textOf(html)).toContain(BRAND_COPY.eyebrow);
+    expect(textOf(html)).not.toContain(BRAND_COPY.eyebrow);
     expect(countOf(html, "<h1")).toBe(1);
 
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);

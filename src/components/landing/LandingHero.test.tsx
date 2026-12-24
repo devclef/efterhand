@@ -18,9 +18,10 @@ function primaryCount(html: string): number {
 }
 
 describe("LandingHero text", () => {
-  it("renders the eyebrow, the tagline as h1 and the sentence", () => {
+  it("renders the tagline as h1 and the sentence, with no eyebrow (issue #4)", () => {
     const html = markup();
-    expect(html).toContain("The wax seal, resurrected.");
+    expect(html).not.toContain("The wax seal, resurrected.");
+    expect(html).not.toContain('data-block="eyebrow"');
     expect(html).toMatch(/<h1[^>]*><span[^>]*data-hero-first=""[^>]*>Memory drifts with\u00a0time\.<\/span> A sealed <span[^>]*>letter\u00a0doesn&#x27;t\.<\/span><\/h1>/);
     expect(html).toContain("Seal what you believe now");
   });
@@ -61,7 +62,7 @@ describe("LandingHero call to action", () => {
 describe("LandingHero blocks and reserved ghost box", () => {
   it("carries data-block on every content block", () => {
     const html = markup();
-    for (const block of ["eyebrow", "headline", "sentence", "actions", "seal"]) {
+    for (const block of ["headline", "sentence", "actions", "seal"]) {
       expect(html).toContain(`data-block="${block}"`);
     }
   });

@@ -6,8 +6,7 @@
  * --bg, and the one Accent button is --on-accent on --accent.
  */
 
-/* Stacked column. Source order is the phone order (OD12 c): eyebrow,
-   headline, sentence, then the seal box (the calls to action take order 1 on
+/* Stacked column. Source order is the phone order (OD12 c): headline, sentence, then the seal box (the calls to action take order 1 on
    phones, so they follow the seal box there). */
 .hero {
   display: flex;
@@ -16,14 +15,6 @@
   max-width: 40rem;
   padding: 1.5rem 1.25rem 2rem;
   color: var(--text);
-}
-
-.eyebrow {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 /* Phone headline: the design's phone clamp, balanced, at most 3 lines. The
