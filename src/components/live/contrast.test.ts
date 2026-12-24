@@ -19,7 +19,11 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 // src/components/live -> src
 const srcRoot = resolve(here, "..", "..");
-const globalsCss = readFileSync(resolve(srcRoot, "app", "globals.css"), "utf8");
+// The new look's [data-look="22"] block (spec 22) is a different look; skip it.
+const globalsCss = readFileSync(
+  resolve(srcRoot, "app", "globals.css"),
+  "utf8",
+).replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "");
 const tokensCss = readFileSync(
   resolve(srcRoot, "components", "ceremony", "scene", "tokens.css"),
   "utf8",

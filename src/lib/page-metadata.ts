@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BRAND_COPY } from "../components/brand/copy";
 import { BRAND } from "./brand";
 
 /** The product name used as the Open Graph site name. */
@@ -14,10 +13,11 @@ export interface PageInfo {
 }
 
 /**
- * The description of the landing page: the Eyebrow and the Tagline from
- * Brand_Copy (OD16). The retired tagline is not used anywhere.
+ * The description of the landing page, as the owner set it (issue 4). It is
+ * no longer built from the eyebrow, which goes.
  */
-export const HOME_DESCRIPTION = `${BRAND_COPY.eyebrow} ${BRAND_COPY.tagline}`;
+export const HOME_DESCRIPTION =
+  "Seal what you believe today. When it opens, say what you remember before you read a word.";
 
 /**
  * Builds the Next.js metadata for one page: title, description, and the
