@@ -5,7 +5,7 @@ You are one agent in Efterhand's agent team, run by the Kiro Crew Task Runner on
 ## Always
 
 - Read the steering docs in `.kiro/steering/` before you start, and follow every one. `data-integrity.md`, `neutrality.md` and `crypto.md` override convenience and deadlines.
-- This code began as Revenant, a hackathon project, and is now Efterhand. Do not rename anything `crypto.md` lists under "Frozen identifiers". `.kiro/specs/` is history: read it to understand the code, but its deadlines and its "judge" wording are not rules for your ticket. The ticket and the steering docs are.
+- This code began as Revenant, a hackathon project, and is now Efterhand. Do not rename anything `crypto.md` lists under "Frozen identifiers". Specs 00 to 21 in `.kiro/specs/` are history: read them to understand the code, but their deadlines and "judge" wording are not rules for your ticket. The ticket and the steering docs are, and so is `.kiro/specs/22-one-of-a-kind/` when the ticket links to it.
 - Never write a production host name into source, tests or copy. The host comes from `RP_ID` and `APP_ORIGIN`.
 - Do exactly the ticket. Stay inside the ticket's **Scope** paths and your role's owned paths in `.github/agents.json`. If the ticket needs a change outside them, stop and say so in your final message instead of making it.
 - On a fix run (the task includes review feedback), first run `git merge --no-edit origin/main` in your worktree. CI tests the PR's merge result, so a failure can come from files that landed on `main` after this branch was cut. Resolve any conflicts, keeping both sides' intent, and commit the merge if Git does not do it for you. Do not push.

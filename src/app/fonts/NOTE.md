@@ -12,6 +12,8 @@ which keeps the dependency footprint small.
 | `EBGaramond-Variable.woff2` | EB Garamond (variable, `wght`) | Serif display face for headings, the wordmark and letter text | SIL Open Font License 1.1 (`EBGaramond-OFL.txt`) | 2017 The EB Garamond Project Authors |
 | `Inter-Variable.woff2` | Inter (variable, `opsz`, `wght`) | Clean, readable sans for UI chrome and data/numbers | SIL Open Font License 1.1 (`Inter-OFL.txt`) | 2020 The Inter Project Authors |
 
+`Geist-Variable.woff2` (Geist, variable `wght`, SIL Open Font License 1.1 in `Geist-OFL.txt`, 2023 Vercel in collaboration with basement.studio) is the only face of the spec 22 look. It is the unmodified file from the `geist` npm package, version 1.10.0. The other two go when the last page has moved.
+
 ## Licensing
 
 Both fonts are licensed under the SIL Open Font License, Version 1.1, which

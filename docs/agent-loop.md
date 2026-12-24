@@ -4,13 +4,15 @@ Efterhand is built by role agents run by [Kiro Crew](https://kiro.dev/docs/crew.
 
 ## Where the work comes from
 
-The refactor from Revenant to Efterhand is tracked in issue 3. Its tickets were written by hand as issues in the shape of `.github/ISSUE_TEMPLATE/agent-task.md`, not generated from a spec: this repository has no `spec-author` role and no spec-sync workflow. The 22 folders under `.kiro/specs/` are the record of how Revenant was built, and every task in them is ticked.
+The refactor from Revenant to Efterhand is tracked in issue 3. Its tickets were written by hand as issues in the shape of `.github/ISSUE_TEMPLATE/agent-task.md`, not generated from a spec: this repository has no `spec-author` role and no spec-sync workflow. Folders 00 to 21 under `.kiro/specs/` are the record of how Revenant was built, and every task in them is ticked.
+
+`.kiro/specs/22-one-of-a-kind/` is the current spec, for the long-term look and flow. Its `tasks.md` lists the issues, which were also written by hand. They all depend on the issue for the pull request that added the spec, so the loop starts on them when it merges.
 
 ## Pieces
 
 | Piece | Where | Job |
 |---|---|---|
-| Specs | `.kiro/specs/NN-name/` | Requirements, design and tasks of the Revenant build. History. |
+| Specs | `.kiro/specs/NN-name/` | Requirements, design and tasks. 00 to 21 are history, 22 is current. |
 | Role agents | `.kiro/agents/*.json`, prompts in `.kiro/agents/prompts/` | `platform-dev`, `frontend-dev`, `data-dev`, `crypto-dev`, `qa`. Generated from `.github/agents.json` and the prompts by oompah's `tools/project.py agents`. |
 | Ownership | `.github/agents.json` | Which paths each role may change, the shell commands roles may run, and extra owner-only paths. Used by agents, CI and the dispatcher. |
 | Check script | `scripts/check.sh` | One command for "is this OK?". Used by agents, Task Runner and CI. |

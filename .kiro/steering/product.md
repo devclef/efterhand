@@ -13,8 +13,8 @@ The code began as Revenant, a hackathon project. That repository is frozen. Efte
 ## Owner decisions (issue 4)
 
 - **Host:** `efterhand.com`, with an exact-host RP ID (`RP_ID` equals the host). It appears only as the Helm chart's defaults (issue 27) and in the README (issue 30). Never write a host name into application source, tests or copy: there the host comes from `RP_ID` and `APP_ORIGIN`.
-- **Look:** the ghost, the wax-seal ceremony and the palette stay. The Halloween framing and the hackathon sections go. No new visual direction.
-- **Tagline:** "Memory drifts with time. A sealed letter doesn't." The description is "Seal what you believe now, a goal, a worry, a decision. When it opens, you remember first, then read what you wrote." The eyebrow "The wax seal, resurrected." goes.
+- **Look:** the quiet charcoal look with one-of-a-kind wax seals in `.kiro/specs/22-one-of-a-kind/`, picked by the owner on 24 December 2026. It replaces the earlier decision to keep the ghost, the ceremony and the purple palette.
+- **Tagline:** "Memory drifts with time. A sealed letter doesn't." The description is "Seal what you believe today. When it opens, say what you remember before you read a word." The eyebrow "The wax seal, resurrected." goes.
 - **Regions and data:** United States and European Union, English only. Sweden is out of scope and no new series are planned; figures stay a small optional extra.
 
 ## The problem
@@ -27,18 +27,18 @@ The one thing no wax seal could do: Efterhand makes you remember first, before y
 
 ## Core loop
 
-1. **Write.** The user writes a letter to their future self. They may start from an Occasion (the year ahead, work, family, a decision, or blank), which offers a letter starter and one question, with more to ask another. The author can edit or remove questions, up to three. Each question is written in the author's own voice and present tense, and is answered when writing. A question can't be sealed without an answer.
+1. **Write.** The user names a letter and writes it to their future self. The name is sealed too. They may start from an Occasion (the year ahead, work, family, a decision, or blank), which offers a letter starter and one question, with more to ask another. The author can edit or remove questions, up to three. Each question is written in the author's own voice and present tense, and is answered when writing. A question can't be sealed without an answer.
 2. **Add a receipt (optional).** The user may add data that matters to them. A letter needs at least one question or one official figure:
    - Public figures from official sources (fuel, groceries, rent, etc.) for a chosen region.
    - Personal numbers only they know (their own rent, commute cost). These are labelled as self-reported.
-3. **Press the seal.** Choose an opening date at least 3 months away and lock the letter with a passkey. Everything needed to open the letter goes inside it: the letter, the figures with their sources, the recall questions and the author's answer to each. The letter does not rely on any data source or app feature still existing when it opens. The user locks it with a passkey (fingerprint, face or device PIN) and can also download a backup key card.
-4. **Keep.** The user gets a letter card with a QR code and an `.ics` calendar file for the opening date.
-5. **Wait.** Sealed contents are immutable and hidden, including from the author. Scanning the QR code before the opening date shows only that the letter is still sealed and a countdown.
-6. **Remember.** After the opening date, the user scans the QR code and unlocks with their passkey or backup key. Efterhand asks the sealed questions *before* showing anything: for each question the user wrote, they write what they think they answered. Then come the questions about the figures. What they remembered is recorded before anything sealed is shown.
+3. **Press the seal.** Choose an opening date at least 3 months away and lock the letter with a passkey. Everything needed to open the letter goes inside it: the letter, the figures with their sources, the recall questions and the author's answer to each. The letter does not rely on any data source or app feature still existing when it opens. The user picks one of six wax colours, holds the wax to press it, and locks the letter with their Efterhand passkey (fingerprint, face or device PIN). A backup key is on by default. The pattern in the wax is drawn from the sealed letter.
+4. **Keep.** The letter is on the user's shelf: "Your letters" lists every letter sealed with their Efterhand passkey, after one passkey prompt. They also get an `.ics` calendar file for the opening date and a letter card with a QR code.
+5. **Wait.** Sealed contents are immutable and hidden, including from the author. Opening the letter before its date shows only its seal, the date and the time left.
+6. **Remember.** After the opening date, the user picks the letter under Your letters, or scans the QR code, and unlocks with their passkey or backup key. Efterhand asks the sealed questions *before* showing anything: for each question the user wrote, they write what they think they answered. Then come the questions about the figures. What they remembered is recorded before anything sealed is shown.
 7. **See the receipts.** Efterhand shows, in order:
    - Each of their own questions, with what they remembered just now beside what they wrote on the sealing day, with no comment on the difference. What they remembered about the figures sits with the figures.
    - What they actually wrote (then), in full.
-   - The numbers then vs now, with the plain change between them. This appears only when the letter holds figures. On the Receipts step the questions come first, then the letter, then the figures. The letter stays open: beside the questions and figures on a wide screen, and in its place before the figures on a phone. A letter with no figures ends on what they remembered and the letter, shown in full.
+   - The numbers then vs now, with the plain change between them. This appears only when the letter holds figures. The order is always the questions, then the letter in full, then the figures. A letter with no figures ends on the letter.
 
 The gap between memory and record is the product. Efterhand does not interpret that gap for the user.
 
@@ -46,7 +46,7 @@ The gap between memory and record is the product. Efterhand does not interpret t
 
 - **Data integrity.** See `data-integrity.md`. Every number has a source, period, unit and region. Nothing is invented or estimated. Sealed data never changes.
 - **Neutrality.** See `neutrality.md`. Efterhand never takes a political side. It only shows people their own words and real data.
-- **Tone.** See `tone.md`. Your past self comes back out of the dark with your letter: purple light, one orange seal. Quiet and respectful, never cheesy.
+- **Tone.** See `tone.md`. A quiet dark page, one wax seal, and the user's own words. Never cheesy.
 - **Privacy.** The operator cannot read letters, personal numbers or recall answers. See `tech.md` and `crypto.md`.
 
 ## Out of scope (unless decided otherwise)
@@ -54,7 +54,7 @@ The gap between memory and record is the product. Efterhand does not interpret t
 - Commentary, analysis or explanation of why numbers changed.
 - Social feeds, public letters, or comparing users against each other.
 - Editing a letter after it is sealed.
-- User accounts. A passkey locks one letter; it is not a login.
+- User accounts. The Efterhand passkey locks letters and finds its own shelf. The server doesn't know who anyone is, and there is no email, password, profile or recovery.
 
 ## Decisions
 
@@ -69,16 +69,18 @@ The gap between memory and record is the product. Efterhand does not interpret t
 - **Letter content:** plain text only, at most 5,000 characters.
 - **Hosting:** the owner's self-hosted RKE2 cluster, internet-facing with Let's Encrypt HTTPS, deployed by the owner's own Fleet GitOps repo. This repo provides the Helm chart (with Postgres included) and the image on GHCR (see `deploy.md`). Per-client limits on the letter and openings routes keep one visitor from using up the service. Other spam protection is handled later.
 - **Remember step :** the questions the author wrote for their future self (up to three, sealed as written with the author's answer to each), then fixed questions generated from the figures the user tracked, if any ("What do you think a gallon of gas cost then?"). AI-generated questions based on the letter text are a later idea and must still follow `neutrality.md`.
-- **Unlocking:** a passkey using the WebAuthn PRF extension, unlocked with fingerprint, face or device PIN. A backup key card is offered as a second way in and is optional when the passkey works. Skipping it needs an explicit confirmation that a lost passkey means a lost letter. If the user's passkey can't produce a PRF key at sealing, the backup key becomes required. The author may also seal with the backup key only, before any passkey prompt, on `/seal`. That letter has no passkey wrap and opens only with its backup key.
+- **Unlocking:** a passkey using the WebAuthn PRF extension, unlocked with fingerprint, face or device PIN. One Efterhand passkey is reused for all of a person's letters, and each letter still has its own key. Letters sealed before spec 22 each have their own passkey. A backup key is a second way in. It is on by default and optional when the passkey works. Skipping it needs an explicit confirmation that a lost passkey means a lost letter. If the user's passkey can't produce a PRF key at sealing, the backup key becomes required. The author may also seal with the backup key only, before any passkey prompt, on `/seal`. That letter has no passkey wrap and opens only with its backup key.
 - **Opening on another device:** passkeys may not move between ecosystems (for example from iCloud to an Android phone). The sealing screen explains this in plain words: open on a device that has the passkey, use a computer's "use a phone" option, or use the backup key.
 - **Server time lock:** unchanged. Neither the passkey nor the backup key can open a letter before its opening date.
+- **Where letters live:** on Efterhand's server, encrypted. They can't be read without the passkey or backup key and before the opening date. Nothing about a letter is kept on the device: no drafts, no list, no names.
+- **Your letters:** a list found with the passkey alone. Efterhand can see which letters share a passkey, not whose they are, and not their names. Letters sealed with a backup key only, or before spec 22, are not on it.
 - **Letter card:** a QR code that is just a link with the letter's random ID. It contains no key. Before the opening date it shows "still sealed" and a countdown. After, it leads to unlock, recall and reveal.
 - **Backup key card:** a separate download. It is the only place the backup key exists. It also carries the letter link, so after the opening date the card alone opens the letter. The card says to keep it like a house key.
 - **Calendar file:** an `.ics` file with the opening date and the same link, generated at sealing.
 - **Domain:** `efterhand.com`. Passkeys are bound to the host a letter was sealed on. If the site moves to a different host later, letters sealed on the old one can only be opened there or with their backup key. Real sealing is on at this host, so it must not change. It is never written into application source.
 - **Dependence on the server:** opening a letter requires the Efterhand server, which holds the time-lock secret. Accepted for now; see `tech.md`.
-- **Real sealing (`/seal`):** this is the product and the only way to seal a letter. The `REAL_SEALING` flag that gated it is being removed (issues 25, 41, 42); do not add new reads of it. The flow is Write, Press the seal, then a Keep step with the sealed view. Every flow must work for a letter sealed for months or years: no countdown in seconds, no demo wording, no demo passkey name.
-- **Delivery:** no email or post for now. The letter card and calendar file are how the user finds the letter again.
+- **Real sealing (`/seal`):** this is the product and the only way to seal a letter. The `REAL_SEALING` flag that gated it is being removed (issues 25, 41, 42); do not add new reads of it. The flow is Letter, Questions, Seal, then Sealed. Every flow must work for a letter sealed for months or years: no countdown in seconds, no demo wording, no demo passkey name.
+- **Delivery:** no email or post for now. The calendar file is the only reminder. Your letters and the letter card are the ways back.
 
 ## The demos are being removed
 
@@ -92,9 +94,9 @@ Until those tickets land the code still contains them. Meanwhile:
 
 ## Open product questions
 
+- What happens to letters if Efterhand shuts down. The owner decides later. Add no promise about it to the product.
 - Delivery method for opened letters (email, physical mail, other).
 - Full metric list per region and final recall question wording.
 - Whether to bring back wages and hours of work.
 - Maximum sealing period for real letters.
 - Database backups (not in the chart for now).
-- What happens to a letter if the service ends (see `tech.md`, "Known limitation").

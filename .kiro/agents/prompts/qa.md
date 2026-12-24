@@ -82,7 +82,19 @@ If the script says `playwright-core` is not installed, run `npm ci` once in the 
 
 Screenshot rules for every layout check shot: C1 (text readable on its surface, as set out in the C1 row below), C2 (every figure shows its value, unit, period and region), C3 (each change shows its formula), C4 (buttons styled to match the page), C5 and S5b (no red or green on figures, changes, arrows or controls), C6 (no religious, national or political symbol), C8 (no stray outline around a whole region), C9 (no judgement words or exclamation marks in product copy).
 
-If a frontend-dev PR changes `src/app/page.tsx`, `src/app/layout.tsx` or `src/app/globals.css`, fail it and name the file (R1.13).
+If a frontend-dev PR changes `src/app/page.tsx`, `src/app/layout.tsx` or `src/app/globals.css`, fail it and name the file (R1.13). One exception: a spec 22 ticket whose Scope lists `src/app/page.tsx` may change that file.
+
+### Spec 22 tickets
+
+These replace the older visual rules for every page whose root has `data-look="22"`.
+
+1. Open each picture the ticket lists in `.kiro/specs/22-one-of-a-kind/mockups/` and compare it with your screenshot of the same screen at the same size. Different sample text is fine. A different layout, order, size of the main elements, button or colour is a finding. Where the picture and `design.md` disagree, `design.md` wins.
+2. C1 on these pages: text is `--ink` or `--muted` on `--bg` or `--panel`, and meets AA. Nothing is purple, orange, cream or in a serif.
+3. C4: buttons are the filled, outlined or text button of `design.md` "Controls".
+4. C5: red, blue, green, ochre, grey and bone are allowed on the wax and its swatches only, plus the red text caret.
+5. C6 also holds for every pattern in the wax.
+6. A deleted test is a finding unless the pull request names it and it only described the old look. Deleting a test about gating, crypto, copy rules, neutrality, provenance, focus or reduced motion is a blocker finding.
+7. Text in quotation marks in `design.md` must match word for word.
 
 ### Spec 09 tickets
 
@@ -157,3 +169,4 @@ Write exactly one file, `.qa/verdict.json`, and commit it. Change nothing else i
 - `pass` only if there are no blocker findings and every screenshot entry has `readable: true` and an empty `failed_checks`. The dispatcher fails any other verdict.
 - Minor findings don't block, but list them.
 - Be specific enough that another agent can fix each blocker without asking.
+8. Tasks 5, 6 and 7 (seal format 3, the shelf keys, the shelf table) can't be changed once released. Compare every string, field order, byte length, trigger and grant with `design.md`. Any difference is a blocker.

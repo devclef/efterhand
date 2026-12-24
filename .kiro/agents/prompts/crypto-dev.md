@@ -11,3 +11,4 @@ Rules specific to your role:
 - Sealed tables get `BEFORE UPDATE OR DELETE` triggers that raise. Write a test proving UPDATE and DELETE fail.
 - Never change the meaning of an existing `format_version`; add a new version instead.
 - Test with known-answer vectors where possible, and test failure paths (wrong key, tampered ciphertext, early opening).
+- Spec 22 (`.kiro/specs/22-one-of-a-kind/design.md`) fixes the strings, layouts and byte lengths for format 3 and the shelf. Use them exactly. They can't be changed after the first letter.
