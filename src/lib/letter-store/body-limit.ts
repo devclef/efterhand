@@ -22,6 +22,9 @@ export const SEAL_BODY_MAX_BYTES = 100_000;
 /** Largest accepted openings request body, in bytes. */
 export const OPENINGS_BODY_MAX_BYTES = 100_000;
 
+/** Largest accepted shelf lookup request body, in bytes (1 KiB, spec 22). */
+export const SHELF_BODY_MAX_BYTES = 1_024;
+
 /** The outcome of reading a body under a byte cap. */
 export type CappedBody =
   | { readonly ok: true; readonly text: string }

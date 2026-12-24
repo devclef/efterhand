@@ -35,6 +35,8 @@ const scannedFiles = [
   "app/api/openings/route.ts",
   "app/api/letters/prepare/route.ts",
   "app/api/letters/seal/route.ts",
+  "app/api/letters/shelf/route.ts",
+  "lib/letter-store/shelf-list.ts",
   "lib/letter-store/clock.ts",
   "lib/letter-store/http.ts",
   "lib/letter-store/rate-limit.ts",
