@@ -48,5 +48,6 @@
 /* The button runs the width of the column, as in the mockup. */
 .actions {
   display: grid;
-  padding-bottom: 24px;
+  /* Clear of a phone's home bar when the page runs edge to edge. */
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
