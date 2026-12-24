@@ -1,0 +1,53 @@
+/* The bar is the last thing in the flow of the page, so at the end of the page
+   it comes after the content instead of over it. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 12px;
+  /* The space below, and the phone's safe area, go while the keyboard is there. */
+  padding-bottom: max(
+    16px,
+    calc(36px + env(safe-area-inset-bottom, 0px) - var(--page-keyboard, 0px))
+  );
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.step[aria-current="step"] {
+  color: var(--ink);
+}
+
+/* The second value keeps screen readers from reading the slash. */
+.step:not(:last-child)::after {
+  margin-inline: 11px;
+  color: var(--muted);
+  content: "/";
+  content: "/" / "";
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  min-width: 0;
+}

@@ -1,10 +1,10 @@
 // Unit tests for GET /api/letters/[id] with `findLetter` fully mocked.
 //
 // These tests pin the design Routes table for the letter status endpoint:
-//   - Sealed (now < opensAt): 200 with EXACTLY {status,opensAt}, revealing
-//     nothing about the contents (R6.1).
+//   - Sealed (now < opensAt): 200 with EXACTLY {status,opensAt,wax,envelopeHash},
+//     revealing nothing about the contents (R6.1, spec 22).
 //   - Openable (now >= opensAt): 200 with EXACTLY
-//     {status,opensAt,envelope,envelopeHash} (R6.2).
+//     {status,opensAt,wax,envelope,envelopeHash} (R6.2, spec 22).
 //   - No response carries a `demo` field.
 //   - `opensAt` is the millisecond-precision UTC ISO string.
 //   - Malformed and unknown IDs return the byte-identical 404 body and headers
@@ -50,6 +50,11 @@ const MALFORMED_IDS = [
   "AAECAwQFBgcICQoLDA0ODB", // 22 chars but final char not in [AQgw]
 ];
 
+// The exact key sets of the two answers. The shelf hash, the name and the
+// token are never among them.
+const SEALED_KEYS = ["envelopeHash", "opensAt", "status", "wax"];
+const OPENABLE_KEYS = ["envelope", "envelopeHash", "opensAt", "status", "wax"];
+
 /** Build a route context whose `params` is the Next 15 Promise. */
 function ctx(id: string): { params: Promise<{ id: string }> } {
   return { params: Promise.resolve({ id }) };
@@ -62,6 +67,7 @@ function sealedRow(overrides: Partial<LetterRow> = {}): LetterRow {
     envelope: JSON.stringify({ formatVersion: 1, ciphertext: "abc" }),
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2027-02-01T00:00:00.000Z"),
+    wax: "red",
     serverSecret: Buffer.alloc(32, 7),
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
     ...overrides,
@@ -87,7 +93,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/letters/[id] — sealed letter", () => {
-  it("returns 200 with EXACTLY {status,opensAt} before the opening date", async () => {
+  it("returns 200 with EXACTLY {status,opensAt,wax,envelopeHash} before the opening date", async () => {
     findLetterSpy.mockResolvedValueOnce(sealedRow());
 
     const res = await GET(new Request("http://x/l"), ctx(VALID_ID));
@@ -97,9 +103,41 @@ describe("GET /api/letters/[id] — sealed letter", () => {
     expect(body).toEqual({
       status: "sealed",
       opensAt: "2027-02-01T00:00:00.000Z",
+      wax: "red",
+      envelopeHash: "a".repeat(64),
     });
-    // No envelope or hash leaks before the opening date.
-    expect(Object.keys(body).sort()).toEqual(["opensAt", "status"]);
+    // No envelope, name, shelf hash or token leaks before the opening date.
+    expect(Object.keys(body).sort()).toEqual(SEALED_KEYS);
+  });
+
+  it("a format 1/2 letter (column default red) answers with wax red", async () => {
+    const envelope = { formatVersion: 2, ciphertext: "abc" };
+    findLetterSpy.mockResolvedValueOnce(
+      sealedRow({ envelope: JSON.stringify(envelope), wax: "red" }),
+    );
+    const body = (await bodyOf(
+      await GET(new Request("http://x/l"), ctx(VALID_ID)),
+    )) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(SEALED_KEYS);
+    expect(body.wax).toBe("red");
+  });
+
+  it("a format 3 letter answers with its own wax colour and envelope hash", async () => {
+    findLetterSpy.mockResolvedValueOnce(
+      sealedRow({
+        envelope: JSON.stringify({ formatVersion: 3, wax: "ochre" }),
+        envelopeHash: "e".repeat(64),
+        wax: "ochre",
+      }),
+    );
+    const body = (await bodyOf(
+      await GET(new Request("http://x/l"), ctx(VALID_ID)),
+    )) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(SEALED_KEYS);
+    expect(body.wax).toBe("ochre");
+    expect(body.envelopeHash).toBe("e".repeat(64));
+    // The envelope text never appears in the sealed answer.
+    expect(JSON.stringify(body)).not.toContain("formatVersion");
   });
 
   it("carries no demo field", async () => {
@@ -117,7 +155,7 @@ describe("GET /api/letters/[id] — sealed letter", () => {
 });
 
 describe("GET /api/letters/[id] — openable letter", () => {
-  it("returns 200 with EXACTLY {status,opensAt,envelope,envelopeHash}", async () => {
+  it("returns 200 with EXACTLY {status,opensAt,wax,envelope,envelopeHash}", async () => {
     const envelope = { formatVersion: 1, ciphertext: "abc" };
     findLetterSpy.mockResolvedValueOnce(
       openableRow({
@@ -133,15 +171,33 @@ describe("GET /api/letters/[id] — openable letter", () => {
     expect(body).toEqual({
       status: "openable",
       opensAt: "2024-11-05T00:00:00.000Z",
+      wax: "red",
       envelope,
       envelopeHash: "b".repeat(64),
     });
-    expect(Object.keys(body).sort()).toEqual([
-      "envelope",
-      "envelopeHash",
-      "opensAt",
-      "status",
-    ]);
+    expect(Object.keys(body).sort()).toEqual(OPENABLE_KEYS);
+  });
+
+  it("a format 1/2 letter answers with wax red after the opening date", async () => {
+    findLetterSpy.mockResolvedValueOnce(
+      openableRow({ envelope: JSON.stringify({ formatVersion: 1 }), wax: "red" }),
+    );
+    const body = (await bodyOf(
+      await GET(new Request("http://x/l"), ctx(VALID_ID)),
+    )) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(OPENABLE_KEYS);
+    expect(body.wax).toBe("red");
+  });
+
+  it("a format 3 letter answers with its own wax colour after the opening date", async () => {
+    findLetterSpy.mockResolvedValueOnce(
+      openableRow({ envelope: JSON.stringify({ formatVersion: 3 }), wax: "blue" }),
+    );
+    const body = (await bodyOf(
+      await GET(new Request("http://x/l"), ctx(VALID_ID)),
+    )) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(OPENABLE_KEYS);
+    expect(body.wax).toBe("blue");
   });
 
   it("parses the stored canonical JSON envelope back to its values", async () => {
@@ -323,9 +379,7 @@ describe("Property 16 — the server clock decides GET /api/letters/[id]", () =>
           );
           expect(body).not.toHaveProperty("demo");
           expect(Object.keys(body).sort()).toEqual(
-            open
-              ? ["envelope", "envelopeHash", "opensAt", "status"]
-              : ["opensAt", "status"],
+            open ? OPENABLE_KEYS : SEALED_KEYS,
           );
           return true;
         },

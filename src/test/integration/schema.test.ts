@@ -330,10 +330,11 @@ describeDb("sealed-letter schema (integration)", () => {
     await expect(
       sql`DELETE FROM letters WHERE id = ${id}`,
     ).rejects.toThrow(/sealed records are immutable/);
-    // `openings` references `letters`, so truncating `letters` alone is
-    // refused by the FK check before the trigger runs. Truncate both together
-    // so the FK check passes and the BEFORE TRUNCATE trigger is what raises.
-    await expect(sql`TRUNCATE letters, openings`).rejects.toThrow(
+    // `openings` and `letter_shelf` reference `letters`, so truncating
+    // `letters` alone is refused by the FK check before the trigger runs.
+    // CASCADE takes in every referencing table, so the FK check passes and a
+    // BEFORE TRUNCATE trigger is what raises.
+    await expect(sql`TRUNCATE letters CASCADE`).rejects.toThrow(
       /sealed records are immutable/,
     );
   });

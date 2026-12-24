@@ -4,9 +4,13 @@
 // The call-order tests call each function without `await` and check the port
 // was already called once, which is the first-async-step rule.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
-import type { AuthenticatorPort } from "./authenticator-port";
+import type {
+  AuthenticatorPort,
+  PortCreateOptions,
+  PortGetOptions,
+} from "./authenticator-port";
 import {
   CHALLENGE_BYTES,
   CREDENTIAL_ID_MAX_BYTES,
@@ -18,7 +22,16 @@ import {
   assertPasskey,
   confirmPasskey,
   createPasskey,
+  getSealingPasskey,
+  openShelf,
 } from "./passkey";
+import {
+  SHELF_SALT,
+  decryptShelfName,
+  deriveShelfNameKey,
+  deriveShelfToken,
+  encryptShelfName,
+} from "./shelf";
 import { createFakeAuthenticator } from "./testing/fake-authenticator";
 import { BRAND } from "../brand";
 import type { FakeAuthenticator } from "./testing/fake-authenticator";
@@ -36,6 +49,7 @@ function portReturningOtherCredential(fake: FakeAuthenticator): AuthenticatorPor
       return {
         credentialId: result.credentialId.map((b) => b ^ 0x01),
         prfResult: result.prfResult,
+        secondPrfOutput: result.secondPrfOutput,
       };
     },
   };
@@ -153,6 +167,7 @@ describe("createPasskey", () => {
       create: async () => ({
         credentialId: new Uint8Array(0),
         prfResult: null,
+        secondPrfOutput: null,
       }),
       get: async () => {
         throw new Error("not used");
@@ -170,6 +185,7 @@ describe("createPasskey", () => {
       create: async () => ({
         credentialId: new Uint8Array(CREDENTIAL_ID_MAX_BYTES + 1),
         prfResult: null,
+        secondPrfOutput: null,
       }),
       get: async () => {
         throw new Error("not used");
@@ -507,4 +523,386 @@ describe("Property 9: the PRF check maps port behaviour to the result", () => {
       }
     }
   }
+});
+
+// --- Spec 22: the shelf salt, the returning writer and Your letters ----------
+
+const WRITER_NAME = BRAND.passkey.lettersUserName("24 Dec 2026");
+
+/** A fake with a different PRF key stands for a different passkey. */
+function otherPasskey(config: Parameters<typeof createFakeAuthenticator>[0] = {}) {
+  return createFakeAuthenticator({
+    prfKey: Uint8Array.from({ length: 32 }, (_, i) => (i * 13 + 5) & 0xff),
+    ...config,
+  });
+}
+
+/** The shelf output a fake gives: the same HMAC it uses for the first salt. */
+async function fakeShelfPrf(fake: FakeAuthenticator): Promise<Uint8Array> {
+  const result = await fake.get({
+    rpId: RP_ID,
+    challenge: new Uint8Array(CHALLENGE_BYTES),
+    userVerification: "required",
+    prfSalt: SHELF_SALT.slice(),
+    timeoutMs: PASSKEY_TIMEOUT_MS,
+  });
+  if (result.prfResult === null) throw new Error("setup");
+  return result.prfResult;
+}
+
+
+describe("createPasskey and confirmPasskey ask for the shelf salt", () => {
+  it("create sends SHELF_SALT as the second salt and returns its output", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: WRITER_NAME });
+    const options = fake.calls[0].options as PortCreateOptions;
+    expect(options.secondSalt).toEqual(SHELF_SALT);
+    expect(options.secondSalt).not.toBe(SHELF_SALT);
+    expect(options.userName).toBe("Efterhand letters · made 24 Dec 2026");
+    if (!created.ok) throw new Error("create failed");
+    expect(created.createdShelfPrf).toEqual(await fakeShelfPrf(fake));
+  });
+
+  it("confirm sends the letter salt first, SHELF_SALT second, and returns shelfPrf", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: WRITER_NAME });
+    if (!created.ok) throw new Error("setup");
+    const confirmed = await confirmPasskey(fake, {
+      rpId: RP_ID,
+      credentialId: created.credentialId,
+      prfSalt: created.prfSalt,
+      createdPrf: created.createdPrf,
+      createdShelfPrf: created.createdShelfPrf,
+    });
+    const options = fake.calls[1].options as PortGetOptions;
+    expect(options.prfSalt).toEqual(created.prfSalt);
+    expect(options.secondSalt).toEqual(SHELF_SALT);
+    expect(options.allowCredentialIds).toEqual([created.credentialId]);
+    if (!confirmed.ok) throw new Error("confirm failed");
+    expect(confirmed.shelfPrf?.length).toBe(PRF_OUTPUT_BYTES);
+    expect(confirmed.shelfPrf).toEqual(await fakeShelfPrf(fake));
+    // The letter's own output is unchanged by the second salt.
+    expect(confirmed.prfOutput).toEqual(created.createdPrf);
+    expect(confirmed.prfOutput).not.toEqual(confirmed.shelfPrf);
+  });
+
+  it("a missing second output gives shelfPrf null and still succeeds", async () => {
+    const fake = createFakeAuthenticator({ secondPrf: "none" });
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: WRITER_NAME });
+    if (!created.ok) throw new Error("setup");
+    expect(created.createdShelfPrf).toBeNull();
+    const confirmed = await confirmPasskey(fake, {
+      rpId: RP_ID,
+      credentialId: created.credentialId,
+      prfSalt: created.prfSalt,
+      createdPrf: created.createdPrf,
+      createdShelfPrf: created.createdShelfPrf,
+    });
+    expect(confirmed).toMatchObject({ ok: true, shelfPrf: null });
+    if (!confirmed.ok) return;
+    expect(confirmed.prfOutput.length).toBe(PRF_OUTPUT_BYTES);
+  });
+
+  it("a short second output gives shelfPrf null and still succeeds", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: WRITER_NAME });
+    if (!created.ok) throw new Error("setup");
+    const shortSecond: AuthenticatorPort = {
+      isAvailable: () => true,
+      create: (o) => fake.create(o),
+      get: async (o) => {
+        const r = await fake.get(o);
+        return { ...r, secondPrfOutput: r.secondPrfOutput?.slice(0, 31) ?? null };
+      },
+    };
+    const confirmed = await confirmPasskey(shortSecond, {
+      rpId: RP_ID,
+      credentialId: created.credentialId,
+      prfSalt: created.prfSalt,
+      createdPrf: created.createdPrf,
+    });
+    expect(confirmed).toMatchObject({ ok: true, shelfPrf: null });
+  });
+
+  it("a created shelf output that differs from get gives shelfPrf null, not a failure", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: WRITER_NAME });
+    if (!created.ok) throw new Error("setup");
+    const differing = new Uint8Array(PRF_OUTPUT_BYTES).fill(9);
+    const confirmed = await confirmPasskey(fake, {
+      rpId: RP_ID,
+      credentialId: created.credentialId,
+      prfSalt: created.prfSalt,
+      createdPrf: created.createdPrf,
+      createdShelfPrf: differing,
+    });
+    expect(confirmed).toMatchObject({ ok: true, shelfPrf: null });
+  });
+
+  it("keeps the old call shape: confirm without createdShelfPrf still works", async () => {
+    const fake = createFakeAuthenticator();
+    const created = await createPasskey(fake, { rpId: RP_ID, userName: LETTER_NAME });
+    if (!created.ok) throw new Error("setup");
+    const confirmed = await confirmPasskey(fake, {
+      rpId: RP_ID,
+      credentialId: created.credentialId,
+      prfSalt: created.prfSalt,
+      createdPrf: created.createdPrf,
+    });
+    expect(confirmed.ok).toBe(true);
+  });
+});
+
+describe("getSealingPasskey (the returning writer)", () => {
+  it("calls port.get synchronously, before any await", async () => {
+    const fake = createFakeAuthenticator();
+    const pending = getSealingPasskey(fake, { rpId: RP_ID });
+    expect(fake.calls.length).toBe(1);
+    expect(fake.calls[0].method).toBe("get");
+    await pending;
+  });
+
+  it("makes exactly one prompt with no allowCredentials and both salts", async () => {
+    const fake = createFakeAuthenticator();
+    const result = await getSealingPasskey(fake, { rpId: RP_ID });
+    expect(fake.calls.length).toBe(1);
+    const options = fake.calls[0].options as PortGetOptions;
+    expect("allowCredentialIds" in options).toBe(false);
+    expect(options.rpId).toBe(RP_ID);
+    expect(options.userVerification).toBe("required");
+    expect(options.challenge.length).toBe(CHALLENGE_BYTES);
+    expect(options.prfSalt.length).toBe(PRF_SALT_BYTES);
+    expect(options.secondSalt).toEqual(SHELF_SALT);
+    if (!result.ok) throw new Error("returning path failed");
+    expect(result.prfSalt).toEqual(options.prfSalt);
+    expect(result.prfSalt).not.toEqual(SHELF_SALT);
+  });
+
+  it("returns the credential ID, the letter's PRF output and the shelf output", async () => {
+    const fake = createFakeAuthenticator();
+    const result = await getSealingPasskey(fake, { rpId: RP_ID });
+    if (!result.ok) throw new Error("returning path failed");
+    expect(result.credentialId.length).toBeGreaterThan(0);
+    expect(result.prfOutput.length).toBe(PRF_OUTPUT_BYTES);
+    expect(result.shelfPrf).toEqual(await fakeShelfPrf(fake));
+
+    // The letter's output matches what opening that letter asks for later.
+    const opened = await assertPasskey(fake, {
+      rpId: RP_ID,
+      credentialId: result.credentialId,
+      prfSalt: result.prfSalt,
+      pageHostname: RP_ID,
+    });
+    expect(opened).toEqual({ ok: true, prfOutput: result.prfOutput });
+  });
+
+  it("gives every letter its own salt and its own PRF output", async () => {
+    const fake = createFakeAuthenticator();
+    const a = await getSealingPasskey(fake, { rpId: RP_ID });
+    const b = await getSealingPasskey(fake, { rpId: RP_ID });
+    if (!a.ok || !b.ok) throw new Error("setup");
+    expect(a.prfSalt).not.toEqual(b.prfSalt);
+    expect(a.prfOutput).not.toEqual(b.prfOutput);
+    expect(a.shelfPrf).toEqual(b.shelfPrf);
+  });
+
+  it("a missing second output gives shelfPrf null and still succeeds", async () => {
+    const fake = createFakeAuthenticator({ secondPrf: "none" });
+    const result = await getSealingPasskey(fake, { rpId: RP_ID });
+    expect(result).toMatchObject({ ok: true, shelfPrf: null });
+  });
+
+  it("reports no_prf without a 32-byte letter output", async () => {
+    for (const getPrf of ["none", "short"] as const) {
+      const fake = createFakeAuthenticator({ getPrf });
+      const result = await getSealingPasskey(fake, { rpId: RP_ID });
+      expect(result).toEqual({ ok: false, reason: "no_prf" });
+    }
+  });
+
+  it("reports unsupported, cancelled and failed", async () => {
+    const off = createFakeAuthenticator({ available: false });
+    expect(await getSealingPasskey(off, { rpId: RP_ID })).toEqual({
+      ok: false,
+      reason: "unsupported",
+    });
+    expect(off.calls.length).toBe(0);
+    const cancel = createFakeAuthenticator({ failure: "cancel_get" });
+    expect(await getSealingPasskey(cancel, { rpId: RP_ID })).toEqual({
+      ok: false,
+      reason: "cancelled",
+    });
+    const error = createFakeAuthenticator({ failure: "error_get" });
+    expect(await getSealingPasskey(error, { rpId: RP_ID })).toEqual({
+      ok: false,
+      reason: "failed",
+    });
+    const emptyId: AuthenticatorPort = {
+      isAvailable: () => true,
+      create: async () => {
+        throw new Error("not used");
+      },
+      get: async () => ({
+        credentialId: new Uint8Array(0),
+        prfResult: new Uint8Array(32).fill(1),
+        secondPrfOutput: null,
+      }),
+    };
+    expect(await getSealingPasskey(emptyId, { rpId: RP_ID })).toEqual({
+      ok: false,
+      reason: "failed",
+    });
+  });
+});
+
+describe("openShelf (Your letters)", () => {
+  it("calls port.get synchronously, before any await", async () => {
+    const fake = createFakeAuthenticator();
+    const pending = openShelf(fake, { rpId: RP_ID });
+    expect(fake.calls.length).toBe(1);
+    expect(fake.calls[0].method).toBe("get");
+    await pending;
+  });
+
+  it("makes one prompt with SHELF_SALT as first, no second salt, no allowCredentials", async () => {
+    const fake = createFakeAuthenticator();
+    await openShelf(fake, { rpId: RP_ID });
+    expect(fake.calls.length).toBe(1);
+    const options = fake.calls[0].options as PortGetOptions;
+    expect(options.prfSalt).toEqual(SHELF_SALT);
+    expect(options.prfSalt).not.toBe(SHELF_SALT);
+    expect("secondSalt" in options).toBe(false);
+    expect("allowCredentialIds" in options).toBe(false);
+    expect(options.userVerification).toBe("required");
+  });
+
+  it("returns the token and name key that shelf.ts derives from the shelf output", async () => {
+    const fake = createFakeAuthenticator();
+    const result = await openShelf(fake, { rpId: RP_ID });
+    if (!result.ok) throw new Error("openShelf failed");
+    const shelfPrf = await fakeShelfPrf(fake);
+    expect(result.shelfToken).toEqual(await deriveShelfToken(shelfPrf));
+    expect(result.shelfToken.length).toBe(32);
+
+    // The name key is non-extractable: a name sealed with shelf.ts's key opens with it.
+    const expectedKey = await deriveShelfNameKey(shelfPrf);
+    const sealed = await encryptShelfName(expectedKey, "letter-1", "The year ahead");
+    expect(await decryptShelfName(result.shelfNameKey, "letter-1", sealed)).toBe(
+      "The year ahead",
+    );
+    expect(result.shelfNameKey.extractable).toBe(false);
+  });
+
+  it("finds the same shelf that sealing wrote", async () => {
+    const fake = createFakeAuthenticator();
+    const sealing = await getSealingPasskey(fake, { rpId: RP_ID });
+    if (!sealing.ok || sealing.shelfPrf === null) throw new Error("setup");
+    const shelf = await openShelf(fake, { rpId: RP_ID });
+    if (!shelf.ok) throw new Error("openShelf failed");
+    expect(shelf.shelfToken).toEqual(await deriveShelfToken(sealing.shelfPrf));
+  });
+
+  it("zeroes the raw shelf PRF bytes after deriving", async () => {
+    const fake = createFakeAuthenticator();
+    let raw: Uint8Array | null = null;
+    const watching: AuthenticatorPort = {
+      isAvailable: () => true,
+      create: (o) => fake.create(o),
+      get: async (o) => {
+        const r = await fake.get(o);
+        raw = r.prfResult;
+        return r;
+      },
+    };
+    const result = await openShelf(watching, { rpId: RP_ID });
+    expect(result.ok).toBe(true);
+    expect(raw).not.toBeNull();
+    expect(Array.from(raw as unknown as Uint8Array).every((b) => b === 0)).toBe(true);
+  });
+
+  it("a different passkey gives another token", async () => {
+    const mine = await openShelf(createFakeAuthenticator(), { rpId: RP_ID });
+    const theirs = await openShelf(otherPasskey(), { rpId: RP_ID });
+    if (!mine.ok || !theirs.ok) throw new Error("setup");
+    expect(mine.shelfToken).not.toEqual(theirs.shelfToken);
+    const sealed = await encryptShelfName(mine.shelfNameKey, "letter-1", "Work");
+    await expect(
+      decryptShelfName(theirs.shelfNameKey, "letter-1", sealed),
+    ).rejects.toMatchObject({ kind: "tampered" });
+  });
+
+  it("reports no_prf, unsupported, cancelled and failed", async () => {
+    for (const getPrf of ["none", "short"] as const) {
+      expect(
+        await openShelf(createFakeAuthenticator({ getPrf }), { rpId: RP_ID }),
+      ).toEqual({ ok: false, reason: "no_prf" });
+    }
+    const off = createFakeAuthenticator({ available: false });
+    expect(await openShelf(off, { rpId: RP_ID })).toEqual({
+      ok: false,
+      reason: "unsupported",
+    });
+    expect(off.calls.length).toBe(0);
+    expect(
+      await openShelf(createFakeAuthenticator({ failure: "cancel_get" }), { rpId: RP_ID }),
+    ).toEqual({ ok: false, reason: "cancelled" });
+    expect(
+      await openShelf(createFakeAuthenticator({ failure: "error_get" }), { rpId: RP_ID }),
+    ).toEqual({ ok: false, reason: "failed" });
+  });
+});
+
+describe("the new paths leak no PRF output or token", () => {
+  function hex(bytes: Uint8Array): string {
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  it("failure results and console output carry no secret bytes", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    try {
+      const fake = createFakeAuthenticator();
+      const shelfPrf = await fakeShelfPrf(fake);
+      const token = await deriveShelfToken(shelfPrf);
+      const secrets = [hex(shelfPrf), hex(token)];
+
+      const results: unknown[] = [];
+      for (const config of [
+        { getPrf: "none" as const },
+        { getPrf: "short" as const },
+        { failure: "cancel_get" as const },
+        { failure: "error_get" as const },
+        { available: false },
+      ]) {
+        const f = createFakeAuthenticator(config);
+        results.push(await getSealingPasskey(f, { rpId: RP_ID }));
+        f.configure(config);
+        results.push(await openShelf(f, { rpId: RP_ID }));
+      }
+      const mismatch = createFakeAuthenticator({ createPrf: "results" });
+      const created = await createPasskey(mismatch, { rpId: RP_ID, userName: WRITER_NAME });
+      if (!created.ok) throw new Error("setup");
+      mismatch.configure({ getPrf: "mismatch" });
+      results.push(
+        await confirmPasskey(mismatch, {
+          rpId: RP_ID,
+          credentialId: created.credentialId,
+          prfSalt: created.prfSalt,
+          createdPrf: created.createdPrf,
+          createdShelfPrf: created.createdShelfPrf,
+        }),
+      );
+
+      for (const r of results) {
+        expect(r).toMatchObject({ ok: false });
+        expect(Object.keys(r as object).sort()).toEqual(["ok", "reason"]);
+        const text = JSON.stringify(r);
+        for (const s of secrets) expect(text).not.toContain(s);
+      }
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
 });

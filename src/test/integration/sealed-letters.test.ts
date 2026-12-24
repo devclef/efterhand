@@ -311,21 +311,48 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     await storeLetter(sealed);
 
     // (a) The letter route returns 200 but reveals ONLY the sealed status, the
-    // opening instant — never the envelope or its hash, so a
-    // scan before `opens_at` learns nothing about the contents.
+    // opening instant, the wax colour and the envelope hash (spec 22,
+    // "GET /api/letters/[id]"). The hash is of the encrypted envelope and is
+    // already on the letter card; neither says anything about the contents.
+    // This format 1 letter was stored without a wax colour, so the column
+    // default 'red' is what the route returns.
     const letterRes = await getLetter(
       new Request(`https://revenant.test/api/letters/${sealed.letterId}`),
       { params: Promise.resolve({ id: sealed.letterId }) },
     );
     expect(letterRes.status).toBe(200);
     const letterBody = (await letterRes.json()) as Record<string, unknown>;
+    expect(Object.keys(letterBody).sort()).toEqual([
+      "envelopeHash",
+      "opensAt",
+      "status",
+      "wax",
+    ]);
     expect(letterBody).toEqual({
       status: "sealed",
       opensAt: "2099-01-01T00:00:00.000Z",
+      wax: "red",
+      envelopeHash: sealed.sealResult.envelopeHash,
     });
-    // Belt-and-braces: the sealed body carries no envelope material at all.
-    expect(letterBody).not.toHaveProperty("envelope");
-    expect(letterBody).not.toHaveProperty("envelopeHash");
+    // Belt-and-braces: the sealed body carries no ciphertext, server secret or
+    // payload field, and no text of the encrypted envelope.
+    for (const key of [
+      "envelope",
+      "payloadCiphertext",
+      "payloadNonce",
+      "wrappedDeks",
+      "serverSecret",
+      "payload",
+    ]) {
+      expect(letterBody).not.toHaveProperty(key);
+    }
+    const letterText = JSON.stringify(letterBody);
+    expect(letterText).not.toContain(
+      sealed.sealResult.envelope.payloadCiphertext,
+    );
+    expect(letterText).not.toContain(
+      encodeBase64url(sealed.serverSecret),
+    );
 
     // (b) The secret route refuses to release the time-lock secret before the
     // opening instant: 403, and its body carries only the opening instant —

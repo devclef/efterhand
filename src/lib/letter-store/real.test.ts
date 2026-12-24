@@ -29,6 +29,13 @@ import {
   markedDriverError,
   markedWrappedDriverError,
 } from "@/lib/letter-store/failure-log.test-data";
+import {
+  SHELF_NAME_CIPHERTEXT,
+  SHELF_NAME_NONCE,
+  SHELF_TOKEN,
+  sealedEnvelope,
+} from "@/lib/letter-store/shelf.test-data";
+import { shelfHash } from "@/lib/letter-store/shelf";
 
 import {
   SEALED_AT_TOLERANCE_MINUTES,
@@ -102,6 +109,15 @@ interface LetterFakeRow {
   sealedAt: Date;
   opensAt: Date;
   serverSecret: Buffer;
+  /** Absent on seeded rows; set by the fake insert. */
+  wax?: string;
+}
+
+interface ShelfFakeRow {
+  letterId: string;
+  shelfHash: Buffer;
+  nameNonce: Buffer;
+  nameCiphertext: Buffer;
 }
 
 interface FakeOptions {
@@ -111,6 +127,8 @@ interface FakeOptions {
   uniqueViolationOnInsert?: boolean;
   /** Make the insert fail with a driver error that carries a secret-looking value. */
   driverErrorOnInsert?: boolean;
+  /** Make the letter_shelf insert fail with a driver error. */
+  driverErrorOnShelfInsert?: boolean;
 }
 
 const dialect = new PgDialect();
@@ -129,6 +147,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
   let state = {
     drafts: (seed.drafts ?? []).map((d) => ({ ...d })),
     letters: (seed.letters ?? []).map((l) => ({ ...l })),
+    shelf: [] as ShelfFakeRow[],
   };
   const statements: string[] = [];
   const sweeps: string[] = [];
@@ -180,6 +199,22 @@ function makeFakeDb(seed: FakeOptions = {}) {
       state = { ...state, drafts: state.drafts.filter((d) => d.id !== id) };
       return [];
     }
+    if (text.startsWith('INSERT INTO "letter_shelf"')) {
+      if (seed.driverErrorOnShelfInsert) {
+        throw withCode(markedDriverError(), "23514");
+      }
+      const [letterId, hash, nameNonce, nameCiphertext] = params as [
+        string,
+        Buffer,
+        Buffer,
+        Buffer,
+      ];
+      state = {
+        ...state,
+        shelf: [...state.shelf, { letterId, shelfHash: hash, nameNonce, nameCiphertext }],
+      };
+      return [];
+    }
     if (text.startsWith('INSERT INTO "letters"')) {
       if (seed.driverErrorOnInsert) {
         throw new Error("driver detail: postgres://user:secret@host");
@@ -187,8 +222,8 @@ function makeFakeDb(seed: FakeOptions = {}) {
       if (seed.uniqueViolationOnInsert) {
         throw Object.assign(new Error("duplicate key"), { code: "23505" });
       }
-      const [id, envelope, envelopeHashValue, sealedAt, opensAt, serverSecret] =
-        params as [string, string, string, string, string, Buffer];
+      const [id, envelope, envelopeHashValue, sealedAt, opensAt, serverSecret, wax] =
+        params as [string, string, string, string, string, Buffer, string];
       if (state.letters.some((l) => l.id === id)) {
         throw Object.assign(new Error("duplicate key"), { code: "23505" });
       }
@@ -203,6 +238,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
             sealedAt: new Date(sealedAt),
             opensAt: new Date(opensAt),
             serverSecret,
+            wax,
           },
         ],
       };
@@ -253,6 +289,7 @@ function makeFakeDb(seed: FakeOptions = {}) {
     db,
     drafts: () => state.drafts,
     letters: () => state.letters,
+    shelf: () => state.shelf,
     statements: () => statements,
     lockCalls: () => lockCalls,
     clockReads: () => clockReads,
@@ -575,6 +612,95 @@ describe("storeRealLetter", () => {
 
     expect(error).not.toBeInstanceOf(LetterStoreError);
     expectCodeOnly(error, code, "The letter could not be stored.");
+  });
+
+  describe("wax and shelf", () => {
+    /** A synthetic envelope of the given format, sealed at the clock. */
+    function envelopeOf(
+      formatVersion: 1 | 2 | 3,
+      factors: "backup" | "passkey" | "both",
+      wax?: string,
+    ) {
+      return sealedEnvelope({
+        letterId: ID,
+        sealedAt: CLOCK.toISOString(),
+        opensAt: EARLIEST.toISOString(),
+        formatVersion,
+        factors,
+        wax,
+      });
+    }
+
+    const SHELF = {
+      token: SHELF_TOKEN,
+      nameNonce: SHELF_NAME_NONCE,
+      nameCiphertext: SHELF_NAME_CIPHERTEXT,
+    };
+
+    it("stores the header wax of a format 3 letter", async () => {
+      await storeRealLetter(await submit(envelopeOf(3, "backup", "ochre")));
+      expect(fake.letters()[0].wax).toBe("ochre");
+      expect(fake.shelf()).toHaveLength(0);
+    });
+
+    it.each([1, 2] as const)("stores red for a format %i letter", async (v) => {
+      await storeRealLetter(await submit(envelopeOf(v, "both")));
+      expect(fake.letters()[0].wax).toBe("red");
+    });
+
+    it("stores the shelf row with the token's SHA-256, never the token", async () => {
+      const envelope = envelopeOf(3, "both", "green");
+      await storeRealLetter({ ...(await submit(envelope)), shelf: SHELF });
+
+      expect(fake.letters()).toHaveLength(1);
+      expect(fake.drafts()).toHaveLength(0);
+      expect(fake.shelf()).toEqual([
+        {
+          letterId: ID,
+          shelfHash: shelfHash(SHELF_TOKEN),
+          nameNonce: Buffer.from(SHELF_NAME_NONCE),
+          nameCiphertext: Buffer.from(SHELF_NAME_CIPHERTEXT),
+        },
+      ]);
+      expect(fake.shelf()[0].shelfHash.equals(Buffer.from(SHELF_TOKEN))).toBe(false);
+      const order = fake
+        .statements()
+        .filter((st) => st.startsWith("INSERT"))
+        .map((st) => st.split("(")[0].trim());
+      expect(order).toEqual(['INSERT INTO "letters"', 'INSERT INTO "letter_shelf"']);
+    });
+
+    it("stores neither the letter nor the shelf row when the shelf insert fails", async () => {
+      useFake({ drafts: [draftAged(ID, 1_000)], driverErrorOnShelfInsert: true });
+      const envelope = envelopeOf(3, "passkey");
+
+      const error = await errorFrom(
+        storeRealLetter({ ...(await submit(envelope)), shelf: SHELF }),
+      );
+
+      expect(error).not.toBeInstanceOf(LetterStoreError);
+      expectCodeOnly(error, "23514", "The letter could not be stored.");
+      expect(fake.letters()).toHaveLength(0);
+      expect(fake.shelf()).toHaveLength(0);
+      expect(fake.drafts()).toHaveLength(1);
+    });
+
+    it.each([
+      ["format 3 with the backup key only", 3, "backup"],
+      ["format 2", 2, "both"],
+      ["format 1", 1, "passkey"],
+    ] as const)(
+      "refuses a shelf on %s before any database access",
+      async (_label, v, factors) => {
+        const error = await errorFrom(
+          storeRealLetter({ ...(await submit(envelopeOf(v, factors))), shelf: SHELF }),
+        );
+        expect(error).toBeInstanceOf(LetterStoreError);
+        expect((error as LetterStoreError).check).toBe("shelf");
+        expect(fake.statements()).toHaveLength(0);
+        expect(fake.drafts()).toHaveLength(1);
+      },
+    );
   });
 
   it("never writes to a demo table", async () => {

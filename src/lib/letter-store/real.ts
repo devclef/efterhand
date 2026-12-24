@@ -7,12 +7,18 @@
 // against the database clock, and its header `sealedAt` must be close to that
 // clock and not later than `opensAt`.
 //
+// A format 3 letter stores its header `wax` in `letters.wax`; formats 1 and 2
+// store `red`. A letter sealed with the Efterhand passkey may also carry a shelf
+// entry. Its `letter_shelf` row (SHA-256 of the shelf token, never the token,
+// plus the encrypted name) is inserted in the same transaction as the letter,
+// so both are stored or neither is.
+//
 // `findRealDraft` and `findRealLetter` are the read side. They touch only the
 // `letter_drafts` and `letters` tables.
 //
 // Import boundary: this module imports `@/lib/db/client`, `@/lib/db/schema/letters`,
-// `@/lib/seal-format` and the letter-store `errors`, `drafts` and
-// `draft-rules` modules. It never
+// `@/lib/seal-format` and the letter-store `errors`, `drafts`, `draft-rules`
+// and `shelf` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
 // No `console.*`: driver errors are replaced with value-free errors that keep
 // only the SQLSTATE (`StoreFailure`). A failed
@@ -28,7 +34,7 @@ if (typeof window !== "undefined") {
 
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { letterDrafts, letters } from "@/lib/db/schema/letters";
+import { letterDrafts, letterShelf, letters } from "@/lib/db/schema/letters";
 import {
   canonicalize,
   envelopeHash,
@@ -37,6 +43,11 @@ import {
 } from "@/lib/seal-format";
 import { sweepExpiredDrafts } from "@/lib/letter-store/drafts";
 import { draftIsFresh } from "@/lib/letter-store/draft-rules";
+import {
+  shelfAllowed,
+  shelfHash,
+  type ShelfEntry,
+} from "@/lib/letter-store/shelf";
 import {
   LetterStoreError,
   StoreFailure,
@@ -55,6 +66,11 @@ export interface StoreRealLetterArgs {
   envelope: unknown;
   /** The SHA-256 of the canonical envelope, as submitted alongside it. */
   envelopeHash: string;
+  /**
+   * The optional shelf entry, decoded. Allowed only on a format 3 envelope with
+   * a passkey wrap. The token is hashed here and never stored or logged.
+   */
+  shelf?: ShelfEntry;
 }
 
 /** What a stored real letter reports back. `sealedAt` is the server's clock. */
@@ -97,8 +113,9 @@ export interface RealLetterRow {
  *   5. The ID must be absent from `letters`, else
  *      `duplicate_id`.
  *   6. `meetsRealLock(opens_at, now)` must hold, else `opens_at_too_early`.
- *   7. Insert into `letters` with `sealed_at = now` and the draft's
- *      `server_secret`, then delete the draft.
+ *   7. Insert into `letters` with `sealed_at = now`, the draft's
+ *      `server_secret` and the wax colour, then the shelf row when there is
+ *      one, then delete the draft.
  *
  * There is no global lock. The row lock in step 4 is the per-letter lock: two
  * seals of the same letter queue on it, and the second finds no draft. Seals
@@ -113,7 +130,7 @@ export interface RealLetterRow {
 export async function storeRealLetter(
   args: StoreRealLetterArgs,
 ): Promise<StoreRealLetterResult> {
-  const { envelope, envelopeHash: submittedHash } = args;
+  const { envelope, envelopeHash: submittedHash, shelf } = args;
 
   const parsed = parseEnvelope(envelope);
   if (!parsed.ok) {
@@ -125,6 +142,20 @@ export async function storeRealLetter(
   if (submittedHash !== realHash) {
     throw new LetterStoreError("hash_mismatch");
   }
+
+  if (shelf !== undefined && !shelfAllowed(header)) {
+    throw new LetterStoreError("shelf");
+  }
+  // Formats 1 and 2 have no wax in the header; they read as red.
+  const wax = header.formatVersion === 3 ? header.wax : "red";
+  const shelfRow =
+    shelf === undefined
+      ? undefined
+      : {
+          hash: shelfHash(shelf.token),
+          nameNonce: Buffer.from(shelf.nameNonce),
+          nameCiphertext: Buffer.from(shelf.nameCiphertext),
+        };
 
   const id = header.letterId;
   const opensAt = new Date(header.opensAt);
@@ -179,10 +210,20 @@ export async function storeRealLetter(
       sealedAt = now;
       await tx.execute(sql`
         INSERT INTO ${letters}
-          (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
+          (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, wax)
         VALUES
-          (${id}, ${canonicalEnvelope}, ${realHash}, ${now.toISOString()}, ${opensAt.toISOString()}, ${draft.server_secret})
+          (${id}, ${canonicalEnvelope}, ${realHash}, ${now.toISOString()}, ${opensAt.toISOString()}, ${draft.server_secret}, ${wax})
       `);
+
+      // Same transaction: a failing shelf insert rolls the letter back too.
+      if (shelfRow !== undefined) {
+        await tx.execute(sql`
+          INSERT INTO ${letterShelf}
+            (letter_id, shelf_hash, name_nonce, name_ciphertext)
+          VALUES
+            (${id}, ${shelfRow.hash}, ${shelfRow.nameNonce}, ${shelfRow.nameCiphertext})
+        `);
+      }
 
       await tx.execute(sql`
         DELETE FROM ${letterDrafts} WHERE ${letterDrafts.id} = ${id}

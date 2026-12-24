@@ -23,6 +23,7 @@ if (typeof window !== "undefined") {
  *   - `draft_not_found`: no fresh draft exists for the letter ID.
  *   - `busy`: a cap is reached (for example the draft cap in `createDraft`).
  *   - `opens_at_too_early`: `opens_at` is less than three calendar months after the server clock (`storeRealLetter`).
+ *   - `shelf`: a shelf entry came with an envelope that may not have one (below format 3, or no passkey wrap).
  */
 export type LetterStoreCheck =
   | "envelope"
@@ -31,7 +32,8 @@ export type LetterStoreCheck =
   | "duplicate_id"
   | "draft_not_found"
   | "busy"
-  | "opens_at_too_early";
+  | "opens_at_too_early"
+  | "shelf";
 
 /**
  * A fixed message per check. These strings never include any submitted value
@@ -46,6 +48,7 @@ const MESSAGES: Record<LetterStoreCheck, string> = {
   busy: "The service is busy. Try again in a moment.",
   opens_at_too_early:
     "The opening date must be at least three calendar months after sealing.",
+  shelf: "This letter cannot have a shelf entry.",
 };
 
 /**

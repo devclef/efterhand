@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { INFO_KEK_BACKUP, INFO_KEK_PASSKEY, INFO_OPENING } from "./kdf";
+import { INFO_SHELF_NAME, INFO_SHELF_TOKEN, SHELF_SALT_LABEL } from "./shelf";
 
 const CRYPTO_DIR = __dirname;
 
@@ -16,6 +17,10 @@ const FROZEN: ReadonlyArray<[name: string, actual: string, expected: string]> =
     ["INFO_KEK_BACKUP", INFO_KEK_BACKUP, "revenant-kek-backup-v1"],
     ["INFO_OPENING", INFO_OPENING, "revenant-opening-v1"],
     ["INFO_KEK_PASSKEY", INFO_KEK_PASSKEY, "revenant-kek-passkey-v1"],
+    // Spec 22: change one and people can no longer find their letters.
+    ["SHELF_SALT_LABEL", SHELF_SALT_LABEL, "efterhand-shelf-salt-v1"],
+    ["INFO_SHELF_TOKEN", INFO_SHELF_TOKEN, "efterhand-shelf-token-v1"],
+    ["INFO_SHELF_NAME", INFO_SHELF_NAME, "efterhand-shelf-name-v1"],
   ];
 
 const utf8 = new TextEncoder();
@@ -64,7 +69,7 @@ describe("frozen HKDF info labels", () => {
     }
     expect(
       hits,
-      "Only the three frozen HKDF labels may carry the old name:\n" +
+      "Only the frozen labels may carry the old name:\n" +
         hits.join("\n"),
     ).toEqual([]);
   });
