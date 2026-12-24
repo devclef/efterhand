@@ -79,11 +79,19 @@ export function WaxView({
   size,
   alt,
   shadow = true,
-}: { view: View } & Pick<WaxProps, "size" | "alt" | "shadow">) {
+  part = false,
+}: {
+  view: View;
+  /** One half of broken wax. The whole has the `data-wax`, so it counts once. */
+  part?: boolean;
+} & Pick<WaxProps, "size" | "alt" | "shadow">) {
   const entering = motion && ENTERING[motion];
   const leaving = motion && LEAVING[motion];
   return (
-    <span className={classes(styles.wax, shadow && styles.shadow)} data-wax={current.shows}>
+    <span
+      className={classes(styles.wax, shadow && styles.shadow)}
+      data-wax={part ? undefined : current.shows}
+    >
       {/* A plain <img>: the file is already the right size and must show without JavaScript. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -123,9 +131,10 @@ export function WaxView({
   );
 }
 
-export function Wax({ hash: givenHash, wax: givenWax, state: givenState, size, alt, shadow }: WaxProps) {
-  const request = toRequest({ hash: givenHash, wax: givenWax, state: givenState, size });
-  const { hash, wax, state } = request;
+/** The picture to show: the ready-made one first, then the drawn one. */
+export function useWaxView(props: Pick<WaxProps, "hash" | "wax" | "state" | "size">): View {
+  const request = toRequest(props);
+  const { hash, wax, state, size } = request;
   const [view, setView] = useState(() => firstView(request));
 
   useEffect(() => {
@@ -139,5 +148,10 @@ export function Wax({ hash: givenHash, wax: givenWax, state: givenState, size, a
     });
   }, [hash, wax, state, size]);
 
-  return <WaxView view={viewFor(view, request)} size={size} alt={alt} shadow={shadow} />;
+  return viewFor(view, request);
+}
+
+export function Wax({ hash, wax, state, size, alt, shadow }: WaxProps) {
+  const view = useWaxView({ hash, wax, state, size });
+  return <WaxView view={view} size={size} alt={alt} shadow={shadow} />;
 }

@@ -1,6 +1,6 @@
 // The renderer must not be part of a page's first load (design.md, "Rules for
-// the port"). This follows every static import from Wax.tsx and checks that
-// render.ts is not among them.
+// the port"). This follows every static import from Wax.tsx and BrokenWax.tsx
+// and checks that render.ts is not among them.
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC = join(process.cwd(), "src");
 const WAX = join(SRC, "components/wax/Wax.tsx");
+const BROKEN_WAX = join(SRC, "components/wax/BrokenWax.tsx");
 const RENDER = join(SRC, "components/wax/render.ts");
 
 /** The modules a file loads at once, and those it loads with `import()`. */
@@ -96,6 +97,20 @@ describe("Wax.tsx and the renderer", () => {
   it("loads render.ts with import()", () => {
     const { dynamic } = importsOf(WAX, readFileSync(WAX, "utf8"));
     expect(dynamic.map((target) => resolveImport(WAX, target, fromDisk))).toEqual([RENDER]);
+  });
+});
+
+describe("BrokenWax.tsx and the renderer", () => {
+  it("does not load render.ts with the page", () => {
+    const files = loadedWith(BROKEN_WAX);
+    // It gets its picture through Wax.tsx, so that has to be followed too.
+    expect(files).toContain(WAX);
+    expect(files).toContain(join(SRC, "components/wax/crack.ts"));
+    expect([...files].map((file) => relative(SRC, file))).not.toContain(relative(SRC, RENDER));
+  });
+
+  it("does not load render.ts on its own", () => {
+    expect(importsOf(BROKEN_WAX, readFileSync(BROKEN_WAX, "utf8")).dynamic).toEqual([]);
   });
 });
 
