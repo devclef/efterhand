@@ -8,9 +8,9 @@ import { REPO_ROOT, readSourceFiles } from "./source-scan";
 
 /**
  * Tagline source (spec 09, F2.4, design.md "F. Framing"). The Tagline is
- * defined once, in Brand_Copy (`src/components/brand/copy.ts`). The landing
- * page and the site metadata import it from there and define no copy of their
- * own.
+ * defined once, in Brand_Copy (`src/components/brand/copy.ts`). Home
+ * imports it from there, and neither Home nor the site metadata defines a copy
+ * of its own.
  */
 
 const TAGLINE = "Memory drifts with time. A sealed letter doesn't.";
@@ -44,12 +44,16 @@ describe("F2.4 tagline source", () => {
     expect(text).not.toContain(TAGLINE);
   });
 
-  it("the landing page defines no Tagline and renders the hero that imports it from Brand_Copy", () => {
+  it("Home defines no Tagline and renders the screen whose copy imports it from Brand_Copy", () => {
     const page = readRepoFile("src/app/page.tsx");
     expect(page).not.toContain(TAGLINE);
-    expect(page).toMatch(/<LandingHero\b/);
+    expect(page).toMatch(/<HomeScreen\b/);
 
-    const hero = readRepoFile("src/components/landing/LandingHero.tsx");
-    expect(hero).toMatch(BRAND_COPY_IMPORT);
+    const screen = readRepoFile("src/components/home/HomeScreen.tsx");
+    expect(screen).toMatch(/import\s*\{\s*HOME_COPY\s*\}\s*from\s*["']\.\/copy["']/);
+
+    const copy = readRepoFile("src/components/home/copy.ts");
+    expect(copy).toMatch(BRAND_COPY_IMPORT);
+    expect(copy).toMatch(/\bBRAND_COPY\.tagline\b/);
   });
 });

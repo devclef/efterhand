@@ -1,8 +1,9 @@
 // Feature: 09-demo-polish (B3.2), changed by issue #31
 //
-// Render tests for the one below-the-fold section, the ritual cards, and its
-// copy. The hackathon sections (What we resurrected, Why I built it and the
-// Coven strip) are gone: their files, copy keys and styles must not come back.
+// Render tests for the ritual cards and their copy. Home no longer shows them;
+// the files stay until the old look is deleted (spec 22, task 25). The
+// hackathon sections (What we resurrected, Why I built it and the Coven strip)
+// are gone: their files, copy keys and styles must not come back.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
