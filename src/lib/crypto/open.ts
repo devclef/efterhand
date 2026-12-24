@@ -46,6 +46,7 @@ import {
   parsePayload,
   type EnvelopeV1,
   type EnvelopeV2,
+  type EnvelopeV3,
 } from "../seal-format";
 import { concatBytes, toArrayBufferView, zero } from "./bytes";
 import { deriveBackupKek, deriveOpeningKey, derivePasskeyKek } from "./kdf";
@@ -102,9 +103,12 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** The single wrap of the given factor in a v1 envelope, if present. */
+/**
+ * The single wrap of the given factor, if present. Formats 1, 2 and 3 share the
+ * wrap shape and the key labels (crypto.md "Key hierarchy").
+ */
 function wrapFor(
-  envelope: EnvelopeV1 | EnvelopeV2,
+  envelope: EnvelopeV1 | EnvelopeV2 | EnvelopeV3,
   factor: "backup" | "passkey",
 ): EnvelopeV1["wrappedDeks"][number] | undefined {
   return envelope.wrappedDeks.find((w) => w.factor === factor);
@@ -156,6 +160,8 @@ async function openChecked(input: OpenInput): Promise<OpenResult> {
     }
     return fail({ kind: "invalid_input", field: "envelope" });
   }
+  // Formats 1, 2 and 3 all open the same way below. Format 3's `wax` is in the
+  // header, so the hash check and the payload AAD both cover it.
   const envelope = parsedEnvelope.value;
 
   // Step 3: recompute the hash and compare in CONSTANT TIME. On mismatch,
@@ -248,6 +254,11 @@ async function openChecked(input: OpenInput): Promise<OpenResult> {
         return fail({ kind: "unsupported_format", formatVersion });
       }
       return fail({ kind: "invalid_payload", field: parsedPayload.field });
+    }
+    // A format 3 payload belongs only in a format 3 header, and the other way
+    // round. Formats 1 and 2 keep their old behaviour unchanged.
+    if ((parsedPayload.value.format_version === 3) !== (envelope.formatVersion === 3)) {
+      return fail({ kind: "invalid_payload", field: "format_version" });
     }
 
     // Step 7: derive the opening-records key from the DEK and return it with

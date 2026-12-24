@@ -56,7 +56,7 @@ export type {
 } from "./errors";
 
 // Input/result shapes for seal, open and opening records.
-export type { SealInput, SealResult, PasskeyFactor } from "./seal";
+export type { SealInput, SealResult, PasskeyFactor, SealFormat3 } from "./seal";
 export { SealError } from "./seal";
 export type { OpenInput } from "./open";
 export type { OpeningRecord } from "./opening-records";

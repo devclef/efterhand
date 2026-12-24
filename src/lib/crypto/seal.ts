@@ -34,10 +34,14 @@ import {
   encodeBase64url,
   envelopeHash as computeEnvelopeHash,
   parsePayload,
+  WAX_COLOURS,
   type EnvelopeV1,
   type EnvelopeV2,
+  type EnvelopeV3,
   type PayloadV1,
   type PayloadV2,
+  type PayloadV3,
+  type WaxColour,
 } from "../seal-format";
 import { isRpId } from "../seal-format/v1/header";
 import { concatBytes, sameBytes, toArrayBufferView, zero } from "./bytes";
@@ -96,13 +100,32 @@ export interface PasskeyFactor {
   rpId: string;
 }
 
+/**
+ * The explicit choice to seal in format 3 (spec 22 "Seal format 3"). `wax` goes
+ * in the header, so the payload's AES-GCM tag and the envelope hash cover it.
+ * `name` goes in the encrypted payload, never in the header.
+ */
+export interface SealFormat3 {
+  /** The wax colour the writer picked, one of `WAX_COLOURS`. */
+  wax: WaxColour;
+  /** The letter's name, 1-60 code points, trimmed, no control characters. */
+  name: string;
+}
+
 /** Inputs to `sealLetter`. At least one of `backupKey` and `passkey` is required. */
 export interface SealInput {
   /**
-   * The plaintext payload, format version 1 or 2. Validated with `parsePayload`,
-   * which selects the schema by `format_version`. The header gets the same version.
+   * The plaintext payload. Without `format3` it is format version 1 or 2 and
+   * the header gets the same version. With `format3` it is the format 2 body:
+   * the sealer sets `format_version` to 3 and adds `name`. Either way it is
+   * validated with `parsePayload`, which selects the schema by `format_version`.
    */
   payload: unknown;
+  /**
+   * Seal in format 3. Absent means today's behaviour (format 1 or 2, from the
+   * payload), and a payload that says format 3 on its own is refused.
+   */
+  format3?: SealFormat3;
   /** The letter's 16 random ID bytes. */
   letterId: Uint8Array;
   /** The per-letter 32-byte time-lock secret (released by the server). */
@@ -119,14 +142,15 @@ export interface SealInput {
 
 /** The sealed envelope plus its SHA-256 hash. */
 export interface SealResult {
-  envelope: EnvelopeV1 | EnvelopeV2;
+  envelope: EnvelopeV1 | EnvelopeV2 | EnvelopeV3;
   envelopeHash: string;
 }
 
 /** A header before its ciphertext is added, in either format version. */
 type HeaderWithoutCiphertext =
   | Omit<EnvelopeV1, "payloadCiphertext">
-  | Omit<EnvelopeV2, "payloadCiphertext">;
+  | Omit<EnvelopeV2, "payloadCiphertext">
+  | Omit<EnvelopeV3, "payloadCiphertext">;
 
 /** A fresh random nonce of the AES-GCM nonce length. */
 function randomNonce(): Uint8Array<ArrayBuffer> {
@@ -254,14 +278,31 @@ async function sealChecked(input: SealInput): Promise<SealResult> {
     throw new SealError("passkey");
   }
 
-  // Validate the payload against the schema for its own format_version (1 or 2).
-  // A bad payload, or an unknown version, is an invalid envelope input; surface
-  // it before any derivation too.
-  const parsed = parsePayload(input.payload);
+  // Format 3 only when asked for explicitly. The wax must be one of the six
+  // colours; it is checked here because the header is built, not parsed.
+  const format3 = input.format3;
+  if (format3 !== undefined && !(WAX_COLOURS as readonly string[]).includes(format3.wax)) {
+    throw new SealError("envelope");
+  }
+
+  // Validate the payload against the schema for its format_version. With
+  // `format3` the payload becomes version 3 with the sealed name; the v3 schema
+  // checks the name. A bad payload, or an unknown version, is an invalid
+  // envelope input; surface it before any derivation too.
+  const candidate =
+    format3 !== undefined
+      ? { ...(input.payload as object), format_version: 3, name: format3.name }
+      : input.payload;
+  const parsed = parsePayload(candidate);
   if (!parsed.ok) {
     throw new SealError("envelope");
   }
-  const payload: PayloadV1 | PayloadV2 = parsed.value;
+  // A version 3 payload is sealed only through `format3`, and `format3` only
+  // ever seals version 3.
+  if ((parsed.value.format_version === 3) !== (format3 !== undefined)) {
+    throw new SealError("envelope");
+  }
+  const payload: PayloadV1 | PayloadV2 | PayloadV3 = parsed.value;
 
   // `written_as_of`, if present, must not be later than the UTC calendar date
   // of `sealedAt`. Both are `YYYY-MM-DD` (sealedAt sliced), so a plain string
@@ -317,12 +358,14 @@ async function sealChecked(input: SealInput): Promise<SealResult> {
           }
         : {}),
     };
-    // The header version follows the payload version. Both headers have the same
-    // fields; only formatVersion differs.
+    // The header version follows the payload version. Headers 1 and 2 have the
+    // same fields; header 3 adds `wax`.
     const headerWithoutCiphertext_: HeaderWithoutCiphertext =
-      payload.format_version === 2
-        ? { ...headerFields, formatVersion: 2 }
-        : { ...headerFields, formatVersion: 1 };
+      format3 !== undefined
+        ? { ...headerFields, formatVersion: 3, wax: format3.wax }
+        : payload.format_version === 2
+          ? { ...headerFields, formatVersion: 2 }
+          : { ...headerFields, formatVersion: 1 };
 
     // Step 5: encrypt the canonical payload with the DEK. AAD is the canonical
     // header without the ciphertext, so every header field (wraps included) is
@@ -344,7 +387,7 @@ async function sealChecked(input: SealInput): Promise<SealResult> {
     const payloadCiphertext = encodeBase64url(new Uint8Array(ciphertextBuf));
 
     // Step 6: assemble the full envelope, compute its hash, return.
-    const envelope: EnvelopeV1 | EnvelopeV2 = {
+    const envelope: EnvelopeV1 | EnvelopeV2 | EnvelopeV3 = {
       ...headerWithoutCiphertext_,
       payloadCiphertext,
     };

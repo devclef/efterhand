@@ -438,7 +438,7 @@ describe("sealLetter accepts format version 1 and 2 payloads", () => {
 
     await expect(
       sealLetter({
-        payload: { ...payloadWithText("version 3"), format_version: 3 },
+        payload: { ...payloadWithText("version 4"), format_version: 4 },
         letterId: freshLetterId(),
         serverSecret: freshServerSecret(),
         backupKey: generateBackupKey(),
