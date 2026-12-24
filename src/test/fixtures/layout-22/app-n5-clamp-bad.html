@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture app-n5-clamp-bad</title>
+<link rel="stylesheet" href="/app-shell.css">
+<style>
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.wax { width: 96px; height: 96px; margin-bottom: 12px; border-radius: 50%; background: var(--field-line); }
+/* Two lines are allowed, and the height has room for one and a half. */
+.short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; height: 38px; }
+.plain { height: 51px; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="page" data-look="22" data-screen="letters">
+<main class="main">
+<h1>Your letters</h1>
+<button class="primary" data-primary>Write a letter</button>
+<ul class="shelf">
+<li><div class="wax"></div><p class="short">The autumn I packed two suitcases, took the night train north and hoped that the work would be worth it</p></li>
+<li><div class="wax"></div><p class="plain">What I believed about the house by the lake before any of us had spent a whole winter living in it together</p></li>
+</ul>
+</main>
+</div>
+</body>
+</html>

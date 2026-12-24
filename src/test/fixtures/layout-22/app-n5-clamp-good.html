@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture app-n5-clamp-good</title>
+<link rel="stylesheet" href="/app-shell.css">
+<style>
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.wax { width: 96px; height: 96px; margin-bottom: 12px; border-radius: 50%; background: var(--field-line); }
+.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.name a { color: inherit; }
+.date { color: var(--muted); }
+.open { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+</style>
+</head>
+<body>
+<!-- No letters shelf is merged yet, so this follows "Your letters" in design.md: wax, name and date,
+     two columns on a phone and four at 900 px, and a long name cut to two lines. The second name is
+     split over inline elements, and the third is a link. -->
+<div class="page" data-look="22" data-screen="letters">
+<main class="main">
+<h1>Your letters</h1>
+<button class="primary" data-primary>Write a letter</button>
+<ul class="shelf">
+<li><div class="wax"></div><p class="name">The autumn I packed two suitcases, took the night train north and hoped that the work would be worth it</p><p class="date">Ready to open</p><a class="open" href="/l/a">Remember, then open</a></li>
+<li><div class="wax"></div><p class="name">What <b>I believed</b> about <i>the house by the lake</i> before <b>any of us</b> had <i>spent a whole winter</i> living in it together</p><a class="open" href="/l/b">Remember, then open</a><p class="date">Ready to open</p></li>
+<li><div class="wax"></div><p class="name"><a href="/l/c">Everything I was sure of on the evening before the choir sang its last concert in the old church</a></p><p class="date">Opens in the spring</p></li>
+<li><div class="wax"></div><p class="name">The garden</p><p class="date">Opens in the summer</p></li>
+</ul>
+</main>
+</div>
+</body>
+</html>

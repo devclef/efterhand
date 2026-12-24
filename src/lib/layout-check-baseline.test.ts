@@ -88,7 +88,7 @@ describe("parseStages and parseSizeList", () => {
 
 describe("stage groups after the demos (issue #39)", () => {
   it("has the opening group beside landing, seal and letter-page, and no demo, persona or live group", () => {
-    expect(ALL_STAGE_GROUPS).toEqual(["landing", "seal", "opening", "letter-page"]);
+    expect(ALL_STAGE_GROUPS).toEqual(["landing", "seal", "opening", "letter-page", "letters", "how"]);
     expect(STAGE_GROUPS.opening).toMatch(/still-sealed/);
     for (const g of ["demo", "persona", "live"]) expect(ALL_STAGE_GROUPS).not.toContain(g);
     expect(RETIRED_STAGE_GROUPS).toEqual(["demo", "persona", "live"]);
@@ -234,7 +234,7 @@ describe("baselineGaps", () => {
 
   it("names walk sizes, stage groups and filtered sizes the baseline did not cover", () => {
     expect(baselineGaps(full, { sizes: ["1024x768"], onlySizes: null, stages: null })).toEqual(["walk sizes 1024x768"]);
-    expect(baselineGaps({ ...full, stages: ["seal"] }, { sizes: [], onlySizes: null, stages: ALL_STAGE_GROUPS })).toEqual(["stage groups landing,opening,letter-page"]);
+    expect(baselineGaps({ ...full, stages: ["seal"] }, { sizes: [], onlySizes: null, stages: ALL_STAGE_GROUPS })).toEqual(["stage groups landing,opening,letter-page,letters,how"]);
     expect(baselineGaps({ ...full, onlySizes: ["390x844"] }, { sizes: [], onlySizes: null, stages: null })).toHaveLength(1);
   });
 });

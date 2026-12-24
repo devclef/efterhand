@@ -291,7 +291,10 @@
 //                       qa database, and run the opening walks on them. Without it the
 //                       opening rows are notes.
 //   --sizes <WxH,...>   Viewports. Default 1366x800,1280x800,360x640,390x844,2560x1440
-//                       (the spec 09 Evidence_Sizes).
+//                       (the spec 09 Evidence_Sizes). Without --sizes or --all-sizes, the walk
+//                       also reads each data-look="22" page and stage at 1440x900, for S22-N1
+//                       to S22-N8 only (walkSizesFor). An old page gets the default sizes
+//                       alone, and a given size list is used as it is.
 //   --all-sizes         The seven spec 07 sizes plus 1366x800 and 390x844. Used for the polish pass.
 //   --require <ID,...>  Spec 09 and spec 10 check IDs whose failures are BLOCKERs. An unknown ID prints a note.
 //   --shots <dir>       Screenshots go to <dir>/<WxH>/<stage>.png.
@@ -364,8 +367,12 @@
 // Speed and scope (owner change, see docs/agent-loop.md "Layout check"):
 //   --jobs N           sections run N at a time in one browser (default 4; --jobs 1 is
 //                      the old one-after-another order). Output keeps the section order.
-//   --stages a,b       only the sections of these stage groups (layout-scope.mjs STAGE_GROUPS).
-//   --only-sizes a,b   every section, the walk included, only at these sizes.
+//   --stages a,b       only the sections of these stage groups (layout-scope.mjs STAGE_GROUPS):
+//                      landing, seal, opening, letter-page, letters (/letters, /open), how
+//                      (/how-it-is-sealed). A letters or how page not on the build yet (404,
+//                      or no data-screen root) gives one note and no BLOCKER.
+//   --only-sizes a,b   every section, the walk included, only at these sizes. The added
+//                      1440x900 reading needs 1440x900 here and one default walk size.
 //   --quiet            prints only BLOCKER lines, "could not run" notes and the summary.
 //                      The full output always goes to <shots>/layout-check.log.
 //   --save-blockers f  writes the run's BLOCKER and polish rows to f (JSON).
@@ -384,9 +391,12 @@ import {
   baselineGaps,
   blockersFile,
   matchBaseline,
+  NEW_PAGES,
+  notBuiltNote,
   parseSizeList,
   parseStages,
   personaOfStage,
+  PRE_22_STAGE_GROUPS,
   readBlockersFile,
   resultOf,
   sectionRuns,
@@ -421,6 +431,154 @@ import {
   uqFailures,
   wh1Failures,
 } from "./layout-rules-17.mjs";
+import { checkS22, readIsLook22, S22_LEVEL, S22_RULE_IDS, S22_SIZES } from "./layout-rules-22.mjs";
+import { pickScreenDriver, readScreen, runScreenSteps, screenSteps, walkScreens } from "./layout-screens-22.mjs";
+
+// The look switch (GitHub issue #118; spec 22 design.md, "Moving over without breaking main").
+// lookGate(page, ctx) reads the page root with isLook22 before a stage's rules run (shot() and
+// checkEveryPage() call it). On a data-look="22" page it runs S22-N1 to S22-N8 once per stage
+// at S22_SIZES (S22-N1 also at 320 px), and every old look rule below is skipped for that
+// stage, with exactly one note per rule. A page without the attribute runs every rule as
+// before, with the same IDs and output: nothing below changes it. No old rule is removed.
+// A walk with no --sizes also runs S22-N1 to S22-N8 at 1440x900 there (checkAddedLookSizes).
+// The rules are grouped by the old look they measure.
+export const OLD_LOOK_RULES = Object.freeze({
+  ghost: ["G1", "G2", "GT1", "GZ1", "GC1", "GO1", "LG1", "HC1", "SG1", "AL1", "TG2", "F4"],
+  soil: ["F1", "F2", "NB1", "FT1", "B2.1"],
+  "orange accent": ["P1", "W13.1", "W13.5", "S20.g"],
+  "serif and paper": ["FONT1", "W4", "W6.1", "W5.2"],
+  Scene: ["ET1", "LC1", "LS1", "U8", "ST1", "SI1"],
+  Top_Bar: ["B1.2", "TB1", "W8"],
+  // The rules below hold no ghost or soil, but they read hooks only the old pages have
+  // ([data-cta], [data-block], [data-live-step], [data-seal-step], [data-wax-seal],
+  // [data-warning-text], [data-recall-counter], [data-letter-stage]). A new screen has none of
+  // them, so they would report a missing hook as a failure. S22-N1 to S22-N8 cover those screens.
+  "landing layout": ["CTA1", "H1.6", "LF1", "LF2", "H2.7", "HW1", "R5.4"],
+  "Write desk": ["W", "T1", "S", "S1", "S2", "W2"],
+  "Seal and Keep": ["SF1", "TT1", "UQ1", "WH1", "R14.3"],
+  "Remember and reveal": ["T1.6", "T2.1", "T2.5", "B1.5", "R1.2", "R2.2", "R3", "R6.1"],
+});
+const OLD_LOOK_GROUP = new Map(Object.entries(OLD_LOOK_RULES).flatMap(([group, ids]) => ids.map((id) => [id, group])));
+export const OLD_LOOK_RULE_IDS = [...OLD_LOOK_GROUP.keys()];
+
+/** The note printed once per skipped old look rule on a data-look="22" page. */
+export function lookSkipNote(id) {
+  return `${id} skipped: data-look="22" is set, so the old ${OLD_LOOK_GROUP.get(id)} rule does not apply; S22-N1 to S22-N8 run instead`;
+}
+
+// True when ctx's current stage was read as data-look="22" by lookGate. A new stage
+// (rep.stage) or a top-level walk (runSize) clears it, so an old page never inherits it.
+function look22Now(ctx) {
+  return !!ctx?.look22?.on && ctx.look22.stage === (ctx.stage ?? null);
+}
+
+/** True when the old look rule `id` is skipped on ctx's current stage. */
+export function oldLookSkipped(ctx, id) {
+  return OLD_LOOK_GROUP.has(id) && look22Now(ctx);
+}
+
+// The old look rule `id` is skipped on this stage: prints its one note (through emit, the
+// report's own row writer) the first time and returns true. Any other rule returns false.
+export function skipOldLook(ctx, id, emit) {
+  if (!oldLookSkipped(ctx, id)) return false;
+  if (!ctx.look22.skipped.has(id)) {
+    ctx.look22.skipped.add(id);
+    emit(id, lookSkipNote(id));
+  }
+  return true;
+}
+
+/** Runs S22-N1 to S22-N8 at the page's current size: one BLOCKER row per failure, else one PASS row per rule. */
+async function reportS22(page, ctx, size) {
+  const failures = await checkS22(page);
+  const own = ctx.size;
+  // The rows name the size that was measured. Nothing is awaited while ctx.size is changed.
+  ctx.size = size;
+  for (const id of S22_RULE_IDS) {
+    const mine = failures.filter((f) => f.id === id);
+    if (mine.length === 0) ctx.rep.add("ok", id, "pass", "look-22");
+    for (const f of mine) ctx.rep.add(f.level ?? S22_LEVEL, id, f.message, "look-22");
+  }
+  ctx.size = own;
+}
+
+/**
+ * The sizes one walk page is read at. A run with no --sizes (and no --all-sizes) adds
+ * LOOK22_ADDED_SIZE for a data-look="22" page, unless it is listed already or --only-sizes
+ * leaves it out. An old page and a given size list keep `sizes` as they are. Pure.
+ */
+export function walkSizesFor({ sizes, sizesGiven = false, onlySizes = null, look22 = false }) {
+  if (sizesGiven || !look22 || sizes.length === 0 || sizes.includes(LOOK22_ADDED_SIZE)) return sizes;
+  if (onlySizes && !onlySizes.includes(LOOK22_ADDED_SIZE)) return sizes;
+  return [...sizes, LOOK22_ADDED_SIZE];
+}
+
+/**
+ * The walk size whose pages also get the added reading, so each page gets it once. The phone
+ * walk is the one default size that visits every stage, the seal screens up to Sealed included.
+ */
+export function addedLookHost(sizes) {
+  return sizes.includes("390x844") ? "390x844" : (sizes[0] ?? null);
+}
+
+// The S22 rules at the added size, on the page the walk has open: the window is resized, read and
+// put back, so screens only the walk can reach are covered. ctx.walkRun is set by runSize alone.
+async function checkAddedLookSizes(page, ctx, look22) {
+  const run = ctx.walkRun;
+  if (!run || ctx.size !== addedLookHost(run.sizes)) return;
+  const added = walkSizesFor({ ...run, look22 }).filter((s) => !run.sizes.includes(s));
+  if (added.length === 0) return;
+  const own = page.viewportSize();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  try {
+    for (const size of added) {
+      const [width, height] = size.split("x").map(Number);
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      await reportS22(page, ctx, size);
+    }
+  } finally {
+    await page.setViewportSize(own);
+    await settle(page);
+    await page.evaluate((y) => window.scrollTo(0, y), scrollY);
+  }
+}
+
+/**
+ * Reads the page root with isLook22 and records it on ctx for the current stage. On a
+ * data-look="22" page at S22_SIZES it runs S22-N1 to S22-N8 once for the stage: one BLOCKER
+ * row per failure, else one PASS row per rule. A walk with no --sizes adds the same rows at
+ * LOOK22_ADDED_SIZE. Returns true on a data-look="22" page.
+ */
+export async function lookGate(page, ctx) {
+  const stage = ctx.stage ?? null;
+  if (ctx.look22?.stage === stage && ctx.look22.read) return ctx.look22.on;
+  // A page that cannot be read keeps the old rules, exactly as before the switch.
+  const on = await readIsLook22(page).catch(() => false);
+  ctx.look22 = { stage, on, read: true, skipped: ctx.look22?.stage === stage ? ctx.look22.skipped : new Set() };
+  if (on && S22_SIZES.includes(ctx.size)) await reportS22(page, ctx, ctx.size);
+  await checkAddedLookSizes(page, ctx, on);
+  return on;
+}
+
+// One new screen of a walk (layout-screens-22.mjs) gets its own stage, `<home> / <screen>`,
+// and lookGate on it, so each screen prints its S22 rows and the old look rules skip there.
+// Only a data-look="22" screen reaches this: an old page never changes its stage name.
+export async function lookScreen(page, ctx, home, screen) {
+  if (!ctx?.rep) return false;
+  const stage = `${home ?? "-"} / ${screen}`;
+  if (ctx.stage !== stage) ctx.rep.stage(stage);
+  return lookGate(page, ctx);
+}
+
+// A section that reads several pages in one stage (TB1, B2.1) leaves the data-look="22" pages
+// out of its readings. This prints the rule's one skip note for them, the first time only.
+export function noteLookSkip(ctx, id, path) {
+  ctx.lookSkipNoted ??= new Set();
+  if (ctx.lookSkipNoted.has(id)) return;
+  ctx.lookSkipNoted.add(id);
+  ctx.rep.add("note", id, `${lookSkipNote(id)} (first on ${path})`);
+}
 
 // SF1 and TT1 (GitHub issue #587) run on Press the seal at these sizes. Each failure is a BLOCKER.
 export const SF1_TT1_SIZES = ["1440x900", "390x844", "360x640"];
@@ -435,6 +593,9 @@ const GO1_BREAK_SIZES = ["1440x900", "390x844"];
 const LC1_SIZES = ["1440x900"];
 
 const DEFAULT_SIZES = ["1366x800", "1280x800", "360x640", "390x844", "2560x1440"];
+// The S22 rules run at S22_SIZES, but the default walk has no 1440x900. walkSizesFor adds it for a
+// data-look="22" page. It is not in DEFAULT_SIZES, so old pages keep their sizes and rows.
+export const LOOK22_ADDED_SIZE = "1440x900";
 const ALL_SIZES = ["360x640", "390x844", "1024x768", "1280x720", "1280x800", "1366x800", "1440x900", "1920x1080", "2560x1440"];
 // Spec 09 (design.md "Owner patches", q). Only these IDs are accepted by --require.
 const SPEC09_CHECKS = ["BO1", "BC1", "RS1", "GZ1", "FV1", "CTA1", "DX1", "HW1", "ST1", "RC1", "PH1", "PH2", "PH3", "PH4", "PH5", "PH6", "PH7", "FONT1", "FONT2"];
@@ -1630,7 +1791,7 @@ async function settle(page, maxMs = 5000) {
 export const DEFAULT_JOBS = 4;
 
 export function parseArgs(argv) {
-  const opts = { url: null, sizes: DEFAULT_SIZES, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null, seedLetters: false };
+  const opts = { url: null, sizes: DEFAULT_SIZES, sizesGiven: false, shots: "layout-check-shots", chromium: null, require: [], stages: null, onlySizes: null, quiet: false, jobs: DEFAULT_JOBS, baseline: null, saveBlockers: null, seedLetters: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const take = () => {
@@ -1638,6 +1799,7 @@ export function parseArgs(argv) {
       if (value === undefined) throw new Error(`${arg} needs a value`);
       return value;
     };
+    if (arg === "--sizes" || arg === "--all-sizes") opts.sizesGiven = true;
     if (arg === "--url") opts.url = take();
     else if (arg === "--sizes") opts.sizes = take().split(",").map((s) => s.trim()).filter(Boolean);
     else if (arg === "--all-sizes") opts.sizes = ALL_SIZES;
@@ -1686,6 +1848,18 @@ export function makeReport(emit = (line) => console.log(line.text)) {
   const rows = [];
   const counts = { blocker: 0, polish: 0, note: 0 };
   let ctx = null;
+  function write(level, check, detail, name) {
+    if (level in counts) counts[level] += 1;
+    const stage = ctx?.stage ?? null;
+    const row = { level, size: ctx?.size, stage, persona: ctx?.persona ?? personaOfStage(stage), check, name, detail };
+    if (level === "blocker") items.push(row);
+    if (level === "blocker" || level === "polish") rows.push(row);
+    emit({
+      kind: level,
+      couldNotRun: level === "note" && /could not run/.test(String(detail)),
+      text: `  ${LEVEL_LABEL[level].padEnd(7)} ${check.padEnd(5)} ${name.padEnd(14)} ${ctx?.size ?? "-"} ${stage ?? "-"} ${detail}`,
+    });
+  }
   return {
     items,
     rows,
@@ -1703,17 +1877,11 @@ export function makeReport(emit = (line) => console.log(line.text)) {
     },
     // One line per result: <level> <id> <name> <WxH> <stage> <detail>. `name` is
     // the spec 08 check name, or "-" for the older checks.
+    // An old look rule's row on a data-look="22" stage is replaced by its one skip note
+    // (skipOldLook). On any other page this returns false and the row is written as before.
     add(level, check, detail, name = "-") {
-      if (level in counts) counts[level] += 1;
-      const stage = ctx?.stage ?? null;
-      const row = { level, size: ctx?.size, stage, persona: ctx?.persona ?? personaOfStage(stage), check, name, detail };
-      if (level === "blocker") items.push(row);
-      if (level === "blocker" || level === "polish") rows.push(row);
-      emit({
-        kind: level,
-        couldNotRun: level === "note" && /could not run/.test(String(detail)),
-        text: `  ${LEVEL_LABEL[level].padEnd(7)} ${check.padEnd(5)} ${name.padEnd(14)} ${ctx?.size ?? "-"} ${stage ?? "-"} ${detail}`,
-      });
+      if (skipOldLook(ctx, check, (id, note) => write("note", id, note, "-"))) return;
+      write(level, check, detail, name);
     },
   };
 }
@@ -1761,6 +1929,8 @@ async function waitForStage(page, name, timeout = WAIT_MS) {
 }
 
 async function shot(page, ctx, stage, { keepScroll = false } = {}) {
+  // The look is read before the stage's rules: on a data-look="22" page the S22 rules run here.
+  await lookGate(page, ctx);
   const dir = join(ctx.shotsDir, ctx.size);
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${stage}.png`);
@@ -1953,8 +2123,10 @@ export async function checkPressContrast(context, ctx) {
     // The same walk the Wait rules use: letter, answers, then the fold button. Without Press the
     // seal on screen CT1 read the Write step and passed, as it did on main, so not reaching it is
     // a blocker for every rule this page owns at this size.
+    // On new screens the walk names a stage per screen and stops on the Seal stage, where CT1,
+    // CW1 and S22-N1 to S22-N8 measure and SF1 and TT1 print their skip notes.
     try {
-      await s16LiveToSeal(page, ctx.base, { figure: false });
+      await s16LiveToSeal(page, ctx.base, { figure: false, ctx });
     } catch (error) {
       const where = await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
       const why = `${String(error?.message ?? error).split("\n")[0]} (data-live-step=${where ?? "none"})`;
@@ -2004,7 +2176,7 @@ export const KEEP_UQ1_SEALS = 2;
 // The card column says how the Backup_Key_Card is opened after that reading:
 //   none  backup card skipped, or sealed with the backup key only (no offer pressed)
 //   offer backup card chosen, then [data-live-backup-offer] pressed
-const WAIT_PATHS = [
+export const WAIT_PATHS = [
   { label: "the virtual passkey walk", passkey: true, card: "none", drive: driveWaitPasskey },
   { label: "the virtual passkey walk with the backup card", passkey: true, card: "offer", drive: driveWaitVirtualCard },
   { label: "the backup key only walk", passkey: false, card: "none", drive: driveWaitBackupOnly },
@@ -2015,7 +2187,43 @@ async function pressPasskeySeal(page) {
   await page.getByRole("button", { name: "Press the seal", exact: true }).click({ timeout: WAIT_MS });
   await page.locator('[data-press-mode="setting"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
   await page.locator('[data-press-mode="setting"]').click({ timeout: WAIT_MS });
-  await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator(OLD_OR_NEW_SEALED).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+}
+
+// The old sealed step, or the new Sealed screen, so a flow whose Sealed screen is already new
+// still finishes the old seal drivers.
+const OLD_OR_NEW_SEALED = '[data-live-step="sealed"], [data-look="22"][data-screen="sealed"], [data-look="22"] [data-screen="sealed"]';
+
+// The choices a seal path makes on the new screens (layout-screens-22.mjs).
+// existingPasskey is always false: every WAIT_PATHS walk starts a fresh browser context with a
+// new virtual authenticator, which holds no Efterhand passkey yet, so "I already have an
+// Efterhand passkey" ([data-existing-passkey], one prompt) has nothing to find. A path that
+// seals twice in one context, the second time with that button, waits for spec 22 task 12
+// (the shelf and the reused passkey) to land on /seal.
+export function sealWalkChoices(path) {
+  return {
+    passkey: path.passkey,
+    backup: !path.passkey || path.card === "offer",
+    backupCard: path.card === "offer",
+    existingPasskey: false,
+    letter: S16_LETTER,
+  };
+}
+
+// Press the seal to Keep (Sealed): new screens are driven by data-screen; an old page runs the
+// path's old driver unchanged. A new Seal followed by an old sealed step ends at once.
+// With `ctx`, each new screen (Seal, Confirm, Backup key only) gets its stage `<home> / <screen>`
+// and lookGate, and so does Sealed, where the walk stops: the Keep rows that follow land there.
+async function driveSealScreens(page, path, { ctx = null, home = null } = {}) {
+  const r = await walkScreens(page, sealWalkChoices(path), {
+    until: ["sealed"],
+    old: async (p) => {
+      if (await p.locator('[data-live-step="sealed"]').first().isVisible().catch(() => false)) return;
+      await path.drive(p);
+    },
+    onScreen: (screen) => lookScreen(page, ctx, home, screen),
+  });
+  if (r.ended === "sealed") await lookScreen(page, ctx, home, "sealed");
 }
 
 // Presses [data-live-backup-offer] on the Wait step, so the Backup_Key_Card is in view.
@@ -2048,7 +2256,7 @@ async function driveWaitBackupOnly(page) {
   await fallback.waitFor({ state: "visible", timeout: S16_STEP_MS });
   await fallback.locator('input[type="checkbox"]').first().check({ timeout: WAIT_MS });
   await fallback.getByRole("button", { name: "Seal with this key", exact: true }).click({ timeout: WAIT_MS });
-  await page.locator('[data-live-step="sealed"]').waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator(OLD_OR_NEW_SEALED).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
 }
 
 // WH1 (GitHub issue #712): reads the Wait step's heading structure and focus after arrival. Sends no
@@ -2115,29 +2323,37 @@ async function waitForWaitHeading(page) {
   ).catch(() => {});
 }
 
-async function walkWaitPath(browser, ctx, path) {
+export async function walkWaitPath(browser, ctx, path) {
   const header = `UQ1, CT1 and SF1 on the Keep step at ${ctx.size}`;
   ctx.rep.log(path.passkey && path.label === WAIT_PATHS[0].label ? header : `${header} through ${path.label}`);
+  // A path before this one may have ended on a new screen's stage. Each path starts unread.
+  if (ctx.stage !== SEAL_STAGES.keep) ctx.rep.stage(SEAL_STAGES.keep);
   const context = await browser.newContext({ viewport: { width: ctx.w, height: ctx.h }, reducedMotion: "reduce" });
   try {
     const page = await newPage(context);
     try {
-      if (path.passkey) {
-        const cdp = await context.newCDPSession(page);
-        await cdp.send("WebAuthn.enable");
-        await cdp.send("WebAuthn.addVirtualAuthenticator", {
-          options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true },
-        });
-      }
+      // Every path gets a virtual authenticator. The backup key only path's has no PRF: on the
+      // new Seal screen it holds the wax, the prompt fails fast with "This device cannot lock a
+      // letter with a passkey", and Nothing was sealed goes on to Backup key only. Its old driver
+      // never prompts, so the authenticator changes nothing there.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: path.passkey, automaticPresenceSimulation: true },
+      });
       // A walk that does not reach Keep fails all its rules. As a guard() note it hid the
       // D2 regression: the gate's server had no RP_ID, the sealing page showed its unavailable
       // state, and CT1, UQ1 and SF1 on the sealed step never measured anything.
+      // On new screens each one is its own stage under `home` (lookScreen); the Keep rows below
+      // then land on the Sealed screen's stage. An old page keeps SEAL_STAGES.keep as before.
+      const home = path === WAIT_PATHS[0] ? SEAL_STAGES.keep : `${SEAL_STAGES.keep} (${path.label})`;
       try {
         await asOwnSealClient(page);
-        await s16LiveToSeal(page, ctx.base, { figure: false });
-        await path.drive(page);
+        await s16LiveToSeal(page, ctx.base, { figure: false, ctx, home });
+        await driveSealScreens(page, path, { ctx, home });
       } catch (error) {
-        const where = await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
+        const screen = (await readScreen(page)).screen;
+        const where = screen ? `data-screen ${screen}` : await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
         // Playwright's call log says why an action failed (for example "intercepts pointer events"
         // or "not visible"). Keep those lines, not only the first line of the error.
         const lines = String(error?.message ?? error).split("\n").map((l) => l.trim());
@@ -2167,7 +2383,10 @@ async function walkWaitPath(browser, ctx, path) {
       for (const f of wh) ctx.rep.add("blocker", "WH1", f.message, f.check);
       if (wh.length === 0) ctx.rep.add("ok", "WH1", `one h1 holds focus and no h2 sits above the step on the Keep step at ${ctx.size}`);
 
-      if (path.card === "offer") await openBackupCard(page);
+      // The new Sealed screen opens the card in place and ticks name="key-saved"; the old
+      // step presses its backup offer.
+      if (pickScreenDriver(await readScreen(page)).kind === "new") await runScreenSteps(page, screenSteps("sealed", sealWalkChoices(path)));
+      else if (path.card === "offer") await openBackupCard(page);
       await sleep(300);
 
       // A letter sealed on /seal is real, so its Keep step shows no Demo label. The seal count is
@@ -3105,6 +3324,7 @@ async function answerAll(page, answers, onQuestion = async () => {}) {
 }
 // The spec 09 checks every page and Stage gets.
 async function checkEveryPage(page, ctx, route, { fonts = false } = {}) {
+  await lookGate(page, ctx);
   await guard(ctx, "BO1", () => checkButtonOverflow(page, ctx));
   await guard(ctx, "BC1", () => checkControlInCard(page, ctx));
   if (fonts) await guard(ctx, "FONT1", () => checkFonts(page, ctx, route));
@@ -3140,7 +3360,10 @@ async function tabTo(page, loc) {
 
 // Runs one check. A thrown error here is a check that could not run, which is
 // reported as a note so the walk carries on.
-async function guard(ctx, label, fn) {
+// On a data-look="22" stage an old look rule does not run: it prints its one skip note.
+export async function guard(ctx, label, fn) {
+  // rep.add turns this row into the rule's skip note the first time, and drops it after that.
+  if (oldLookSkipped(ctx, label)) return ctx.rep.add("note", label, lookSkipNote(label));
   try {
     await fn();
   } catch (error) {
@@ -3177,7 +3400,7 @@ async function newPage(context) {
 }
 
 // Landing: `/` in the scene, then the Emergence, sealed and error stages from the button.
-async function landing(context, ctx) {
+export async function landing(context, ctx) {
   ctx.rep.stage("scene");
   const page = await newPage(context);
   let hasStart = false;
@@ -3187,7 +3410,10 @@ async function landing(context, ctx) {
     const stage = await stageOf(page);
     const start = await landingStart(page);
     hasStart = start !== null;
-    if (stage !== "scene") {
+    // The new Home has no data-ceremony="scene". Its look is read here, after the load: on a
+    // data-look="22" page the rules below run, and guard() skips the old look ones with a note.
+    const look22 = await lookGate(page, ctx);
+    if (stage !== "scene" && !look22) {
       ctx.rep.add("note", "scene", `the landing is not a scene on this build (data-ceremony is ${stage ?? "missing"}); skipped`);
     } else {
       await shot(page, ctx, "scene");
@@ -3288,9 +3514,35 @@ export async function qaLetter(ctx, fixture, write = sealQaLetters) {
 // Opens a QA letter on /l/<id>, unlocks it with its backup key and waits for the
 // recall Stage. `atUnlock` runs on the unlock step, before the key is given.
 // Returns null, or the reason the letter did not reach recall.
+// On the new screens (data-look="22") it fills name="backup-key" on Unlock and stops on
+// Remember; an old page runs the old unlock below.
 async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
   const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
   if (!res || res.status() !== 200) return `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"}`;
+  if (pickScreenDriver(await readScreen(page)).kind === "old") return oldUnlockToRecall(page, letter, atUnlock);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  let oldReason = null;
+  try {
+    const r = await walkScreens(page, { backupKey: letter.backupKey }, {
+      until: ["remember"],
+      onScreen: async (screen) => {
+        if (screen === "unlock") await atUnlock();
+      },
+      old: async (p) => {
+        oldReason = await oldUnlockToRecall(p, letter, atUnlock);
+      },
+    });
+    if (r.ended === "old") return oldReason;
+    if (r.ended !== "remember") return `the unlock walk ended on data-screen "${r.ended}", not remember`;
+    return null;
+  } catch (error) {
+    return `the unlock walk stopped: ${String(error.message ?? error).split("\n")[0]}`;
+  }
+}
+
+// The old unlock, unchanged: #unlock-backup-key, "Unlock with this key", then the recall stage
+// (or, in a flow whose Remember is already new, the new Remember screen).
+async function oldUnlockToRecall(page, letter, atUnlock) {
   const field = page.locator("#unlock-backup-key").first();
   try {
     await field.waitFor({ state: "visible", timeout: FIRST_STAGE_WAIT_MS });
@@ -3300,8 +3552,26 @@ async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
   await atUnlock();
   await field.fill(letter.backupKey);
   await page.getByRole("button", { name: UNLOCK_WITH_KEY, exact: true }).first().click({ timeout: WAIT_MS });
-  if (!(await waitForStage(page, "recall", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
+  if (!(await waitForStageOrScreen(page, "recall", "remember", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
   return null;
+}
+
+// Waits until data-ceremony is `stage`, or the new data-screen is `screen`. True when reached.
+async function waitForStageOrScreen(page, stage, screen, timeout = WAIT_MS) {
+  try {
+    await page.waitForFunction(
+      ([st, sc]) => {
+        if (document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") === st) return true;
+        const root = document.querySelector('[data-look="22"]');
+        return !!root && (root.getAttribute("data-screen") ?? root.querySelector("[data-screen]")?.getAttribute("data-screen")) === sc;
+      },
+      [stage, screen],
+      { timeout },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // The still-sealed letter: only the opening date and the countdown, no unlock step.
@@ -3322,15 +3592,28 @@ async function stillSealed(context, ctx) {
       ctx.rep.add("blocker", "walk", `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"} for a still-sealed letter`);
       return;
     }
-    // A page that is still loading or shows an error has no unlock step either.
-    if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
-      ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
-      return;
+    if (pickScreenDriver(await readScreen(page)).kind !== "old") {
+      // The new Still sealed screen: "Still sealed" shows and no name="backup-key" field.
+      await sleep(1500);
+      try {
+        const r = await walkScreens(page, {}, { until: ["unlock", "remember", "reveal"], old: async () => { throw new Error("the page left the new look"); } });
+        if (r.ended !== "waiting") throw new Error(`data-screen is "${r.trail.at(-1)}", want waiting`);
+      } catch (error) {
+        ctx.rep.add("blocker", "walk", `a still-sealed letter does not show Still sealed alone: ${String(error.message ?? error).split("\n")[0]}`);
+        return;
+      }
+      ctx.rep.add("ok", "walk", "the still-sealed letter shows Still sealed and no unlock step");
+    } else {
+      // A page that is still loading or shows an error has no unlock step either.
+      if (!(await waitForStage(page, "sealed", FIRST_STAGE_WAIT_MS))) {
+        ctx.rep.add("blocker", "walk", `a still-sealed letter does not reach the sealed stage (data-ceremony is ${await stageOf(page)})`);
+        return;
+      }
+      await sleep(1500);
+      const unlock = await page.locator("#unlock-backup-key").count();
+      if (unlock > 0) ctx.rep.add("blocker", "walk", "a still-sealed letter shows the backup key field before its opening date");
+      else ctx.rep.add("ok", "walk", "the still-sealed letter shows no unlock step");
     }
-    await sleep(1500);
-    const unlock = await page.locator("#unlock-backup-key").count();
-    if (unlock > 0) ctx.rep.add("blocker", "walk", "a still-sealed letter shows the backup key field before its opening date");
-    else ctx.rep.add("ok", "walk", "the still-sealed letter shows no unlock step");
     await shot(page, ctx, "still sealed");
     await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
     await guard(ctx, "F2", () => checkSoil(page, ctx));
@@ -3390,6 +3673,10 @@ async function openingWalk(page, ctx, p, letter, via) {
   });
   if (notOpened) {
     ctx.rep.add("blocker", "walk", `${notOpened}; the flow cannot be finished`);
+    return;
+  }
+  if (pickScreenDriver(await readScreen(page)).kind === "new") {
+    await newRememberToReveal(page, ctx, p, S);
     return;
   }
   // The unlock step comes before recall, so there is no pick-up press.
@@ -3600,6 +3887,41 @@ async function openingWalk(page, ctx, p, letter, via) {
   }
 }
 
+// The new Remember and Reveal screens: one name="remember" answer per question, then the
+// Reveal shows "You remembered" and "You wrote". Each screen is shot and measured on arrival.
+// A Remember followed by an old ceremony stage is a flow problem, so it stops the walk.
+async function newRememberToReveal(page, ctx, p, S) {
+  ctx.rep.stage(S("recall"));
+  ctx.rep.add("ok", "walk", "Remember reached after the backup key unlock");
+  const route = OPENING_ROUTE;
+  let questions = 0;
+  const r = await walkScreens(page, { remember: p.answers() }, {
+    old: async () => {
+      throw new Error(`the page left the new look after Remember (data-ceremony is ${await stageOf(page)})`);
+    },
+    onScreen: async (screen) => {
+      await sleep(500);
+      if (screen === "remember") {
+        questions += 1;
+        if (questions > 1) ctx.rep.stage(S(`recall ${questions}`));
+        await shot(page, ctx, questions > 1 ? S(`recall ${questions}`) : S("recall"));
+      } else if (screen === "reveal") {
+        ctx.rep.stage(S("close"));
+        await shot(page, ctx, S("close"));
+      }
+      await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await guard(ctx, "CT1", () => checkCt1(page, ctx));
+      await checkEveryPage(page, ctx, route, { fonts: true });
+    },
+  });
+  if (r.ended !== "reveal") {
+    ctx.rep.add("blocker", "walk", `the opening walk ended on data-screen "${r.ended}", not reveal`);
+    return;
+  }
+  ctx.rep.add("ok", "walk", `the reveal shows what was remembered and what was written, after ${questions} Remember screens`);
+}
+
 // N1 again through "Show everything" from the marks Stage (R2.3). Runs only on
 // builds that have [data-figures-heading]; otherwise the first walk's note stands.
 async function showAll(context, ctx) {
@@ -3695,6 +4017,35 @@ async function otherPages(context, ctx) {
       }
       await checkEveryPage(page, ctx, path, { fonts: true });
       if (path === SEAL_PATH) ctx.rep.add("note", "seal", `not reached on this page: ${SEAL_UNREACHED} (the UQ1 walks seal and measure Keep)`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+// The spec 22 pages of the letters and how groups (layout-scope.mjs NEW_PAGES). A page
+// that answers 404 or has no data-screen root is not on this build yet: one note, no
+// BLOCKER. Otherwise the every-page rules run on it, and lookGate runs S22-N1 to S22-N8.
+async function newPages(context, ctx) {
+  for (const { group, stage, path } of NEW_PAGES) {
+    if (!sectionRuns({ group }, ctx.scope)) continue;
+    ctx.rep.stage(stage);
+    ctx.look22 = null;
+    const page = await newPage(context);
+    try {
+      const res = await page.goto(`${ctx.base}${path}`, { waitUntil: "load" });
+      await sleep(800);
+      const screen = await page.evaluate(() => document.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null);
+      const note = notBuiltNote({ path, status: res?.status() ?? null, screen });
+      if (note) {
+        ctx.rep.add("note", stage, note);
+        continue;
+      }
+      await shot(page, ctx, stage);
+      await guard(ctx, "X1", () => checkScrollWidth(page, ctx));
+      await guard(ctx, "FT1", () => checkFooter(page, ctx));
+      await guard(ctx, "NT1", () => checkNeutrality(page, ctx));
+      await checkEveryPage(page, ctx, path, { fonts: true });
     } finally {
       await page.close();
     }
@@ -3966,6 +4317,12 @@ export async function checkPressEnvelope(context, ctx) {
     const res = await page.goto(`${ctx.base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
       report(ctx, result("P1", "press-envelope", "missing", `/seal answered HTTP ${res?.status() ?? "none"}; Press_Envelope not measured`));
+      return;
+    }
+    // The new Letter screen: S22-N1 to S22-N8 run on it, and W, W8, T1 and P1 (old desk, Top_Bar
+    // and orange press rules) each print their one skip note. checkPressContrast walks on to Seal.
+    if (await lookGate(page, ctx)) {
+      for (const id of ["W", "W8", "T1", "P1"]) await guard(ctx, id, async () => {});
       return;
     }
     if (await present(page.locator("textarea"))) await page.locator("textarea").first().fill(P1_LIVE_TEXT).catch(() => {});
@@ -5264,6 +5621,8 @@ async function checkDeskRows(browser, base, size, rep, required) {
       }
       await page.evaluate(() => document.fonts.ready);
       await sleep(500);
+      // On the new Letter screen every desk rule below is an old look rule: each prints its note.
+      await lookGate(page, ctx);
       await guard(ctx, "S1", () => checkStepTrack(page, ctx, "write"));
       await guard(ctx, "W", () => checkWriteDesk(page, ctx));
       await guard(ctx, "W2", () => checkWriteRows(page, ctx));
@@ -6096,6 +6455,9 @@ async function checkOpeningRows(browser, base, p, size, rep, required) {
       return;
     }
     await sleep(1500);
+    // The new Remember has no [data-recall-counter] or Top_Bar: T1.6, T2.1, T2.5, B1.5 and the
+    // reveal rows print their skip notes there, and S22-N1 to S22-N8 run instead.
+    await lookGate(page, ctx);
     await guard(ctx, "GC1", () => checkRecallRows15(page, ctx));
     if (w === 390) {
       const t = await page.evaluate(T_READ);
@@ -6178,6 +6540,12 @@ async function checkTopBarSteps(browser, base, size, rep, required) {
     if (!res || res.status() !== 200) return;
     await page.evaluate(() => document.fonts.ready);
     await sleep(500);
+    // The new Letter screen has no Top_Bar: B1.2 prints its one skip note and S22 runs instead.
+    if (await lookGate(page, ctx)) {
+      rep.add("note", "B1.2", lookSkipNote("B1.2"));
+      await page.close();
+      return;
+    }
     const steps = [{ label: "write", ...(await page.evaluate(B_READ)) }];
     await need(page.locator("#live-letter"), "#live-letter on /seal; the B1.2 Top_Bar rows are not measured");
     await page.fill("#live-letter", DESK_LETTER);
@@ -6246,6 +6614,11 @@ async function checkSoilStrips(browser, base, rep, required, scope = {}) {
             rep.add("note", "B2.1", `${path} answered HTTP ${res?.status() ?? "none"}; not measured`);
             continue;
           }
+        }
+        // The pages share one stage, so a data-look="22" page is left out with one skip note.
+        if (await readIsLook22(page).catch(() => false)) {
+          noteLookSkip(ctx, "B2.1", path);
+          continue;
         }
         await page.evaluate(() => document.fonts.ready);
         await sleep(600);
@@ -6322,7 +6695,18 @@ const TB1_READ = () => {
 };
 
 async function readTb1(page, route, state, size) {
-  return { route, state, size, ...(await page.evaluate(TB1_READ)) };
+  return { route, state, size, look22: await readIsLook22(page).catch(() => false), ...(await page.evaluate(TB1_READ)) };
+}
+
+// TB1 compares the Top_Bar across pages read in one stage, so a data-look="22" page (which has
+// no Top_Bar) is left out of the readings, with one skip note for all of them. Pure for tests.
+export function tb1OldReadings(readings, ctx) {
+  const out = [];
+  for (const { look22, ...reading } of readings) {
+    if (look22) noteLookSkip(ctx, "TB1", reading.state ? `${reading.route} ${reading.state}` : reading.route);
+    else out.push(reading);
+  }
+  return out;
 }
 
 async function tb1StaticReadings(context, base, size, rep) {
@@ -6381,20 +6765,22 @@ async function tb1LetterReadings(context, ctx, size) {
   return out;
 }
 
-async function checkTb1(browser, base, size, rep, required) {
+export async function checkTb1(browser, base, size, rep, required) {
   const [w, h] = parseSize(size);
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   const ctx = { size, w, h, base, rep, stage: "tb1", required, memo: {}, ghostHook: false };
   rep.setContext(ctx);
   try {
-    const readings = await tb1StaticReadings(context, base, size, rep);
+    let readings = await tb1StaticReadings(context, base, size, rep);
     try {
       readings.push(...(await tb1LetterReadings(context, ctx, size)));
     } catch (error) {
       rep.add("note", "TB1", `no QA letter at ${size}, so /l/<id> is not measured: ${String(error.message ?? error).split("\n")[0]}`, "topbar-layout");
     }
+    readings = tb1OldReadings(readings, ctx);
     const failures = tb1Failures(readings);
-    if (failures.length === 0) {
+    // When every page read was new, there is nothing left to pass.
+    if (failures.length === 0 && (readings.length > 0 || !ctx.lookSkipNoted?.size)) {
       rep.add("ok", "TB1", `${readings.length} readings at ${size}: one Top_Bar, Wordmark and Controls_Group agree within 1 px`, "topbar-layout");
     }
     for (const failure of failures) rep.add("blocker", "TB1", failure.message, failure.check);
@@ -6522,6 +6908,8 @@ async function s16Hero(context, ctx, base) {
     await page.goto(`${base}/`, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await sleep(800);
+    // On the new Home ([data-block="headline"] is gone) R5.4 prints its skip note.
+    await lookGate(page, ctx);
     const r = await page.evaluate(HERO_LINES_READ);
     report(ctx, r
       ? verdictRow("R5.4", "hero-lines", heroLineFailures({ w: ctx.w, firstSentenceLines: r.firstSentenceLines, lines: r.lines }), `lines=${JSON.stringify(r.lines)} calm=${ctx.calm ? "on" : "off"} viewport=${ctx.size}`, ctx.w === 1440 ? "the first sentence on one line box (5.4)" : "no headline line holds one word (5.5)")
@@ -6533,8 +6921,32 @@ async function s16Hero(context, ctx, base) {
 
 // Write step to Press the seal on /seal: letter, every question answered, optionally one
 // public price ticked, then the fold. Returns once the Seal step is shown and its scroll is done.
-async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
+// On the new screens (data-look="22") it fills Letter and Questions by their name= hooks and
+// stops on Seal; it adds no figure there. Any old screen runs the old desk driver below.
+// With `ctx`, each new screen on the way (Letter, Questions) gets its own stage under the
+// caller's stage and lookGate, and so does the Seal screen where the walk stops: the rows the
+// caller adds next are measured on that Seal stage.
+async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER, ctx = null, home = ctx?.stage ?? null }) {
   await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
+  if (pickScreenDriver(await readScreen(page)).kind !== "old") {
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.evaluate(() => document.fonts.ready);
+    const r = await walkScreens(page, { letter }, {
+      until: ["seal"],
+      old: (p) => s16OldDeskToSeal(p, { figure, letter }),
+      onScreen: (screen) => lookScreen(page, ctx, home, screen),
+    });
+    await sleep(1200);
+    if (r.ended === "seal") await lookScreen(page, ctx, home, "seal");
+    return;
+  }
+  await s16OldDeskToSeal(page, { figure, letter });
+}
+
+// The old Write desk to Press the seal, unchanged. It returns at once when the old seal step
+// is already shown (a flow whose new screens led to it).
+async function s16OldDeskToSeal(page, { figure, letter }) {
+  if (await page.locator("[data-seal-step]").first().isVisible().catch(() => false)) return;
   // The Write step is in the server HTML. A page without any seal step (no RP_ID, or a server
   // without REAL_SEALING=on, which shows the not-found page) has nothing to wait for.
   await need(page.locator("[data-live-step]"), `[data-live-step] on ${SEAL_PATH}`);
@@ -6551,7 +6963,7 @@ async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
     await page.locator("[data-figure-row]").first().click();
   }
   await page.locator("[data-fold-button]").first().click();
-  await page.locator("[data-seal-step]").first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+  await page.locator('[data-seal-step], [data-look="22"][data-screen="seal"], [data-look="22"] [data-screen="seal"]').first().waitFor({ state: "visible", timeout: S16_STEP_MS });
   await sleep(1200);
 }
 
@@ -6873,7 +7285,7 @@ async function s20SplitRun(browser, base, rep, required) {
     }
   }
 }
-async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
+export async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
   const runs = (group) => sectionRuns({ group }, scope);
   const [w, h] = parseSize(size);
   rep.log(`\n==== ${size} (spec 16 rows of 17.3) ====`);
@@ -6885,11 +7297,13 @@ async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
     try {
       if (runs("landing")) await guard(ctx, "R5.4", () => s16Hero(context, ctx, base));
       // R14.3 on Press the seal of /seal, with Calm off and on.
+      // The stage is named before guard(), so a new Home read by R5.4 above never skips R14.3.
+      if (runs("seal")) ctx.rep.stage(`seal calm=${calm ? "on" : "off"}`);
       if (runs("seal")) await guard(ctx, "R14.3", async () => {
-        ctx.rep.stage(`seal calm=${calm ? "on" : "off"}`);
         const page = await newPage(context);
         try {
-          await s16LiveToSeal(page, base, { figure: false });
+          // On the new Seal screen R14.3 ([data-warning-text]) prints its skip note.
+          await s16LiveToSeal(page, base, { figure: false, ctx });
           s16Warning(ctx, await page.evaluate(WARNING_READ));
         } finally {
           await page.close();
@@ -6934,25 +7348,31 @@ async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
 }
 
 // The walk at one size. Each part runs only when its stage group is in --stages.
-async function runSize(browser, base, size, opts, rep) {
+export async function runSize(browser, base, size, opts, rep) {
   const [w, h] = size.split("x").map(Number);
   const context = await browser.newContext({ viewport: { width: w, height: h } });
   const scope = { stages: opts.stages };
-  const ctx = { size, w, h, base, shotsDir: opts.shots, rep, intactCentre: null, stage: null, hasFiguresHeading: false, required: opts.required, memo: {}, ghostHook: false, scope };
+  const ctx = { size, w, h, base, shotsDir: opts.shots, rep, intactCentre: null, stage: null, hasFiguresHeading: false, required: opts.required, memo: {}, ghostHook: false, scope, walkRun: { sizes: opts.sizes, sizesGiven: opts.sizesGiven, onlySizes: opts.onlySizes } };
   const runs = (group) => sectionRuns({ group }, scope);
+  // Each walk starts on a page not yet read, so the last stage's data-look never carries over.
+  const top = (label, fn) => {
+    ctx.look22 = null;
+    return guard(ctx, label, fn);
+  };
   rep.setContext(ctx);
   rep.log(`\n==== ${size} ====`);
   try {
-    if (runs("landing")) await guard(ctx, "walk", () => landing(context, ctx));
+    if (runs("landing")) await top("walk", () => landing(context, ctx));
     if (runs("opening")) {
-      await guard(ctx, "walk", () => stillSealed(context, ctx));
-      for (const p of OPENING_WALKS) await guard(ctx, "walk", () => opening(context, ctx, p, p.via));
-      await guard(ctx, "walk", () => showAll(context, ctx));
+      await top("walk", () => stillSealed(context, ctx));
+      for (const p of OPENING_WALKS) await top("walk", () => opening(context, ctx, p, p.via));
+      await top("walk", () => showAll(context, ctx));
     }
-    if (runs("seal")) await guard(ctx, "P1", () => checkPressEnvelope(context, ctx));
-    if (runs("seal")) await guard(ctx, "CT1", () => checkPressContrast(context, ctx));
-    if (runs("seal")) await guard(ctx, "UQ1", () => checkWaitRules(browser, ctx));
-    await guard(ctx, "walk", () => otherPages(context, ctx));
+    if (runs("seal")) await top("P1", () => checkPressEnvelope(context, ctx));
+    if (runs("seal")) await top("CT1", () => checkPressContrast(context, ctx));
+    if (runs("seal")) await top("UQ1", () => checkWaitRules(browser, ctx));
+    await top("walk", () => otherPages(context, ctx));
+    await top("walk", () => newPages(context, ctx));
   } finally {
     await context.close();
   }
@@ -6971,7 +7391,7 @@ export function planSections(opts) {
   for (const size of opts.sizes) all.push({ kind: "walk", name: `walk ${size}`, label: "walk", size, groups: ALL_STAGE_GROUPS });
   for (const size of DESK_SIZES) all.push({ kind: "desk", name: `desk rows ${size}`, label: "desk", size, groups: ["seal"] });
   for (const size of TOP_BAR_STEP_SIZES) all.push({ kind: "topbar", name: `Top_Bar steps ${size}`, label: "B1.2", size, groups: ["seal"] });
-  for (const size of TB1_SIZES) all.push({ kind: "tb1", name: `TB1 ${size}`, label: "TB1", size, groups: ALL_STAGE_GROUPS });
+  for (const size of TB1_SIZES) all.push({ kind: "tb1", name: `TB1 ${size}`, label: "TB1", size, groups: PRE_22_STAGE_GROUPS });
   for (const size of OPENING_ROW_SIZES) {
     for (const p of OPENING_ROW_WALKS) all.push({ kind: "openingRows", name: `${p.key} rows ${size}`, label: "opening", size, opening: p, groups: ["opening"] });
   }

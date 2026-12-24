@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-look="22" data-screen="letter">
+<head>
+<meta charset="utf-8">
+<title>Fixture seal flow</title>
+<link rel="stylesheet" href="/base.css">
+<style>
+  .wax {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin: 24px 0 8px;
+    border: 1px solid #74787f;
+    border-radius: 50%;
+    background: #17181a;
+    color: #f1f1ef;
+    font: 500 16px "Geist", sans-serif;
+  }
+  .wax[data-wax="sealed"] {
+    border-width: 3px;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+  // A stand-in for /seal on the new look, with only the design.md hooks: Letter, Questions,
+  // Seal (hold [data-press]), Confirm and Sealed. Each screen sets data-screen on the root.
+  const root = document.documentElement;
+  const app = document.getElementById("app");
+  const screens = {
+    letter: `
+      <h1>Name this letter</h1>
+      <label for="letter-name">Name this letter</label>
+      <input type="text" id="letter-name" name="letter-name">
+      <label for="letter">Your letter</label>
+      <textarea id="letter" name="letter"></textarea>
+      <button class="primary" data-primary data-next="questions">Next</button>`,
+    questions: `
+      <h1>What should you try to remember?</h1>
+      <label for="question-1">Question</label>
+      <input type="text" id="question-1" name="question-1">
+      <label for="answer-1">Your answer today</label>
+      <textarea id="answer-1" name="answer-1"></textarea>
+      <button class="primary" data-primary data-next="seal">Next</button>`,
+    seal: `
+      <h1>Opens in 1 year</h1>
+      <label class="tick"><input type="checkbox" name="backup" checked> Save a backup key too.</label>
+      <button class="wax" data-press data-wax="blank">Hold to seal</button>
+      <p id="press-status" aria-live="polite">Hold to seal</p>`,
+    confirm: `
+      <h1>Passkey made. Now confirm it.</h1>
+      <p>Your device asks once more.</p>
+      <button class="primary" data-primary data-next="sealed">Confirm your passkey</button>`,
+    sealed: `
+      <h1>Sealed until 24 December 2027</h1>
+      <div class="wax" data-wax="sealed" aria-hidden="true"></div>
+      <label class="tick"><input type="checkbox" name="key-saved"> I have saved the backup key.</label>
+      <button class="primary" data-primary>Add the date to my calendar</button>`,
+  };
+  function show(name) {
+    root.setAttribute("data-screen", name);
+    app.innerHTML = screens[name];
+    const h1 = app.querySelector("h1");
+    h1.tabIndex = -1;
+    h1.focus();
+  }
+  let heldAt = 0;
+  app.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("[data-press]")) heldAt = Date.now();
+  });
+  app.addEventListener("pointerup", (e) => {
+    const press = e.target.closest("[data-press]");
+    if (!press || !heldAt || Date.now() - heldAt < 900) return;
+    heldAt = 0;
+    press.setAttribute("data-wax", "sealed");
+    press.textContent = "Sealed";
+    document.getElementById("press-status").textContent = "This seal is yours alone";
+    const next = document.createElement("button");
+    next.className = "primary";
+    next.setAttribute("data-primary", "");
+    next.setAttribute("data-next", "confirm");
+    next.textContent = "Continue";
+    app.appendChild(next);
+  });
+  app.addEventListener("click", (e) => {
+    const next = e.target.closest("[data-next]");
+    if (next) show(next.getAttribute("data-next"));
+  });
+  show("letter");
+</script>
+</body>
+</html>

@@ -14,8 +14,34 @@ export const STAGE_GROUPS = {
   seal: "the sealing flow: Write, Press the seal, the Top_Bar steps, the desk rows and the sealed letter's receipts",
   opening: "the opening flow on /l/<id> with QA letters: the still-sealed countdown, unlock with the backup key, Remember, the break and the receipts, with figures and without",
   "letter-page": "/l/<id>: the letter page an unknown id renders",
+  letters: "spec 22 Your letters on /letters and Open a letter on /open",
+  how: "spec 22 /how-it-is-sealed, rebuilt",
 };
 export const ALL_STAGE_GROUPS = Object.keys(STAGE_GROUPS);
+
+// The groups the check had before spec 22. Sections that only read these pages
+// (the TB1 rows) name them, so --stages letters,how does not run them.
+export const PRE_22_STAGE_GROUPS = ["landing", "seal", "opening", "letter-page"];
+
+// The spec 22 pages of the letters and how groups, in the order the walk visits them.
+// Each is measured only once it is on the build (see notBuiltNote).
+export const NEW_PAGES = [
+  { group: "letters", stage: "letters", path: "/letters" },
+  { group: "letters", stage: "open", path: "/open" },
+  { group: "how", stage: "how", path: "/how-it-is-sealed" },
+];
+
+// The one note for a spec 22 page that is not on this build yet: it answered 404
+// or its root has no data-screen. Null when the page is there and is measured.
+// Pure, so tests check that a missing page is a note and never a BLOCKER.
+/**
+ * @param {{ path: string, status: number | null, screen: string | null }} page
+ */
+export function notBuiltNote({ path, status, screen }) {
+  if (status === 404) return `${path} answered HTTP 404: not on this build yet; not measured`;
+  if (!screen) return `${path} has no [data-screen] root: not on this build yet; not measured`;
+  return null;
+}
 
 // Groups an older run could name. They are gone with the demos (issue #39), so
 // --stages names the groups that replace them instead of a plain "unknown".

@@ -35,3 +35,6 @@ layout-check-shots/
 
 # Walk and QA screenshots (live-walk replay output)
 qa-shots/
+
+# Machine-specific agent settings
+.claude/

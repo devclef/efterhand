@@ -9,6 +9,7 @@ import {
   sealWalkClient,
   sealWalkOpensOn,
   SOIL_PAGES,
+  WAIT_PATHS,
 } from "../../tools/qa/layout-check.mjs";
 import { uqFailures } from "../../tools/qa/layout-rules-17.mjs";
 import { STAGE_GROUPS } from "../../tools/qa/layout-scope.mjs";
@@ -62,10 +63,13 @@ describe("the seal walks target /seal", () => {
     });
   }
 
-  it("seals Keep with a virtual authenticator that supports PRF", () => {
+  it("seals Keep with a virtual authenticator that supports PRF on the passkey paths", () => {
     const fn = body("walkWaitPath");
     expect(fn).toContain("WebAuthn.addVirtualAuthenticator");
-    expect(fn).toContain("hasPrf: true");
+    // PRF follows the path: on for the passkey paths, off for the backup key only path (#118),
+    // so its prompt fails fast on the new Seal screen.
+    expect(fn).toContain("hasPrf: path.passkey");
+    expect(WAIT_PATHS.filter((p: { passkey: boolean }) => p.passkey).length).toBeGreaterThan(0);
     expect(fn).toContain("asOwnSealClient(page)");
     expect(fn).toContain("s16LiveToSeal(page, ctx.base");
   });

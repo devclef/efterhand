@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-look="22" data-screen="letter">
+<head>
+<meta charset="utf-8">
+<title>Fixture seal flow, backup key only</title>
+<link rel="stylesheet" href="/base.css">
+<style>
+  .wax {
+    display: block;
+    width: 160px;
+    height: 160px;
+    margin: 24px 0 8px;
+    border: 1px solid #74787f;
+    border-radius: 50%;
+    background: #17181a;
+    color: #f1f1ef;
+    font: 500 16px "Geist", sans-serif;
+  }
+  .wax[data-wax="sealed"] {
+    border-width: 3px;
+  }
+  .plain {
+    min-height: 44px;
+    background: none;
+    border: 1px solid #74787f;
+    color: #f1f1ef;
+    font: 500 16px "Geist", sans-serif;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+  // A stand-in for /seal on the new look, with only the design.md hooks. Holding [data-press]
+  // asks navigator.credentials.create for a passkey with PRF. When the device gives no PRF
+  // result, Nothing was sealed says "This device cannot lock a letter with a passkey", and
+  // "Seal with a backup key" leads to Backup key only, then Sealed. There is no
+  // [data-backup-only-start] on this page.
+  const root = document.documentElement;
+  const app = document.getElementById("app");
+  const screens = {
+    letter: `
+      <h1>Name this letter</h1>
+      <label for="letter-name">Name this letter</label>
+      <input type="text" id="letter-name" name="letter-name">
+      <label for="letter">Your letter</label>
+      <textarea id="letter" name="letter"></textarea>
+      <button class="primary" data-primary data-next="questions">Next</button>`,
+    questions: `
+      <h1>What should you try to remember?</h1>
+      <label for="question-1">Question</label>
+      <input type="text" id="question-1" name="question-1">
+      <label for="answer-1">Your answer today</label>
+      <textarea id="answer-1" name="answer-1"></textarea>
+      <button class="primary" data-primary data-next="seal">Next</button>`,
+    seal: `
+      <h1>Opens in 1 year</h1>
+      <label class="tick"><input type="checkbox" name="backup" checked> Save a backup key too.</label>
+      <button class="wax" data-press data-wax="blank">Hold to seal</button>
+      <p id="press-status" aria-live="polite">Hold to seal</p>`,
+    failed: `
+      <h1>Nothing was sealed</h1>
+      <div class="wax" data-wax="blank" aria-hidden="true"></div>
+      <p>This device cannot lock a letter with a passkey. A backup key works just as well.</p>
+      <button class="primary" data-primary data-next="backup-only">Seal with a backup key</button>
+      <button class="plain" data-next="seal">Try again</button>`,
+    "backup-only": `
+      <h1>Your backup key</h1>
+      <p>This key is the only way to open this letter. Efterhand cannot recover it.</p>
+      <label class="tick"><input type="checkbox" name="no-backup-understood"> I have saved this key. I understand a lost key means a lost letter.</label>
+      <button class="primary" data-primary data-next="sealed" disabled>Seal with this key</button>`,
+    sealed: `
+      <h1>Sealed until 24 December 2027</h1>
+      <div class="wax" data-wax="sealed" aria-hidden="true"></div>
+      <label class="tick"><input type="checkbox" name="key-saved"> I have saved the backup key.</label>
+      <button class="primary" data-primary>Add the date to my calendar</button>`,
+  };
+  function show(name) {
+    root.setAttribute("data-screen", name);
+    app.innerHTML = screens[name];
+    const h1 = app.querySelector("h1");
+    h1.tabIndex = -1;
+    h1.focus();
+  }
+  async function askPasskey() {
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          rp: { name: "Fixture" },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "fixture", displayName: "fixture" },
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+          authenticatorSelection: { residentKey: "required", userVerification: "required" },
+          extensions: { prf: { eval: { first: new Uint8Array(32) } } },
+          timeout: 20000,
+        },
+      });
+      const prf = cred?.getClientExtensionResults?.().prf;
+      return prf?.enabled === true || prf?.results?.first !== undefined;
+    } catch {
+      return false;
+    }
+  }
+  let heldAt = 0;
+  app.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("[data-press]")) heldAt = Date.now();
+  });
+  app.addEventListener("pointerup", async (e) => {
+    const press = e.target.closest("[data-press]");
+    if (!press || !heldAt || Date.now() - heldAt < 900) return;
+    heldAt = 0;
+    press.setAttribute("data-wax", "pressed");
+    document.getElementById("press-status").textContent = "Waiting for your device";
+    const ok = await askPasskey();
+    // This fixture only knows the no-PRF path; a device with PRF would go to Confirm.
+    if (!ok) show("failed");
+  });
+  app.addEventListener("change", (e) => {
+    if (e.target.name === "no-backup-understood") app.querySelector("[data-primary]").disabled = !e.target.checked;
+  });
+  app.addEventListener("click", (e) => {
+    const next = e.target.closest("[data-next]");
+    if (next && !next.disabled) show(next.getAttribute("data-next"));
+  });
+  show("letter");
+</script>
+</body>
+</html>
