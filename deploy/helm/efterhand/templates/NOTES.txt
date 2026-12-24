@@ -17,8 +17,8 @@ Before it can open a single letter, two things must be in place.
                            migrations use
        POSTGRES_PASSWORD   the password for the bundled Postgres
 
-   Source API keys (for example BLS_API_KEY and EIA_API_KEY) are added to the
-   same Secret as the daily fetch job needs them.
+   Each pod reads only the key it needs (secretKeyRef). Other keys in the
+   Secret are never mounted.
 
    Check the Secret is present:
 

@@ -3,6 +3,8 @@ Web application Service.
 
 ClusterIP only: the app is never exposed directly, it is reached through the
 Ingress. The Service forwards to the web container's named `http` port (3000).
+The selector includes app.kubernetes.io/component: web, so fetch Job pods,
+which share the name and instance labels, never receive traffic.
 */}}
 apiVersion: v1
 kind: Service
@@ -18,4 +20,4 @@ spec:
       targetPort: http
       protocol: TCP
   selector:
-    {{- include "efterhand.selectorLabels" . | nindent 4 }}
+    {{- include "efterhand.serviceSelectorLabels" . | nindent 4 }}

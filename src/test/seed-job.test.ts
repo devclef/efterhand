@@ -80,8 +80,9 @@ describe.skipIf(!HELM_AVAILABLE)(
       expect(seed).toMatch(/^ {2}activeDeadlineSeconds: \d+$/m);
     });
 
-    it("keeps the Job after it finishes, so its logs stay available", () => {
-      expect(seed).not.toMatch(/ttlSecondsAfterFinished/);
+    it("keeps the finished Job, and its logs, for one day by default", () => {
+      expect(seed).toMatch(/^ {2}ttlSecondsAfterFinished: 86400$/m);
+      expect(seed.match(/ttlSecondsAfterFinished/g)).toHaveLength(1);
     });
 
     it("keeps the web Deployment and the fetch CronJob", () => {

@@ -1,4 +1,5 @@
 {{- if .Values.postgres.enabled -}}
+{{- include "efterhand.postgres.validateRetention" . }}
 {{/*
 Bundled PostgreSQL StatefulSet. Sealed letters live here.
 
@@ -6,33 +7,48 @@ Single replica, hardcoded: this is a single-primary Postgres with one data
 volume. NEVER scale it — more than one replica would mount/compete for the same
 data and corrupt it. High availability is out of scope for the MVP.
 
-The volumeClaimTemplate carries `helm.sh/resource-policy: keep` so the data PVC
-(and its bound PV) survives a `helm uninstall`. Letters are immutable and
-irreplaceable; the volume must never be reclaimed by a chart removal.
+Data protection: a StatefulSet's volume claims are not owned by Helm, so a
+`helm.sh/resource-policy` annotation on the claim template does nothing.
+`persistentVolumeClaimRetentionPolicy` (Retain by default) keeps the claim
+when the StatefulSet or the release is deleted, or the set is scaled down.
+Nothing here protects the data from a deleted namespace, or from a storage
+class whose reclaimPolicy is Delete once the claim itself is deleted.
+
+The pod template and the volume claim template carry only the stable labels
+(no chart or app version). The claim template is immutable, so a label there
+that changes with each release would make every upgrade fail.
 
 Not exposed via Ingress — reached only through the headless ClusterIP Service.
-The securityContext runs Postgres as its own non-root uid/gid (999 in the
-official image) with fsGroup so the mounted volume is writable. It deliberately
-does NOT reuse the web container's readOnlyRootFilesystem context, which would
-stop Postgres from writing its data directory and socket.
+Postgres runs as uid/gid 999, the uid existing data volumes are owned by
+(Postgres refuses a data directory owned by another user). fsGroup makes the
+mounted volume writable. It deliberately does NOT reuse the web container's
+readOnlyRootFilesystem context, which would stop Postgres from writing its
+data directory and socket.
 */}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: {{ .Values.postgres.service.name }}
   labels:
-    {{- include "efterhand.postgres.labels" . | nindent 4 }}
+    {{- include "efterhand.postgres.stableLabels" . | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
   serviceName: {{ .Values.postgres.service.name }}
   replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: {{ .Values.postgres.persistentVolumeClaimRetentionPolicy.whenDeleted }}
+    whenScaled: {{ .Values.postgres.persistentVolumeClaimRetentionPolicy.whenScaled }}
   selector:
     matchLabels:
       {{- include "efterhand.postgres.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "efterhand.postgres.labels" . | nindent 8 }}
+        {{- include "efterhand.postgres.stableLabels" . | nindent 8 }}
     spec:
+      # Postgres never calls the Kubernetes API, so no token is mounted.
+      serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
@@ -40,13 +56,25 @@ spec:
         fsGroup: 999
       containers:
         - name: postgres
-          image: {{ .Values.postgres.image | quote }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: {{ include "efterhand.postgres.image" . | quote }}
+          imagePullPolicy: {{ include "efterhand.postgres.imagePullPolicy" . }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - name: postgres
               containerPort: 5432
               protocol: TCP
           env:
+            # Only the password key, never the whole Secret: Postgres has no
+            # use for DATABASE_URL or any source API key.
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -79,11 +107,7 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "efterhand.postgres.labels" . | nindent 10 }}
-        annotations:
-          # Keep the PVC (and its PV) on `helm uninstall`. Letters are immutable
-          # and irreplaceable — never let a chart removal reclaim this volume.
-          helm.sh/resource-policy: keep
+          {{- include "efterhand.postgres.stableLabels" . | nindent 10 }}
       spec:
         accessModes:
           - ReadWriteOnce

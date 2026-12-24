@@ -22,8 +22,9 @@ you create out of band before installing. It must hold at least:
 | `DATABASE_URL` | PostgreSQL connection string the app and migrations use. |
 | `POSTGRES_PASSWORD` | Password for the bundled PostgreSQL. |
 
-Source API keys (for example `BLS_API_KEY`, `EIA_API_KEY`) are added to the same
-Secret as the daily fetch job needs them.
+No pod gets the whole Secret. The web container, the migrate init container
+and the fetch Jobs read only `DATABASE_URL` through `secretKeyRef`; Postgres
+reads only `POSTGRES_PASSWORD`. Any other key in the Secret is never mounted.
 
 **Create this Secret before you install the chart.** The chart does not create
 it. If the Secret named by `existingSecret` is missing, the web pod will not
@@ -31,15 +32,59 @@ start. See [Install](#install) for the `kubectl create secret` command.
 
 ## Health
 
+- Startup probe: `GET /api/health`, every `startupProbe.periodSeconds` (5) for
+  up to `startupProbe.failureThreshold` (30) tries, so 150 seconds by default.
+  Liveness and readiness start only after it passes.
 - Liveness probe: `GET /api/health`
 - Readiness probe: `GET /api/health/ready`
+
+## Pod security
+
+The web pod and the fetch Jobs:
+
+- run as the chart's ServiceAccount (`serviceAccount.create`) with no API token
+  mounted (`automountServiceAccountToken: false`). No Role is bound to it.
+- run non-root with the `RuntimeDefault` seccomp profile, no privilege
+  escalation, all capabilities dropped and a read-only root filesystem. `/tmp`
+  is a writable `emptyDir`.
+
+The Postgres pod also runs as that ServiceAccount with no API token mounted.
+
+The web pod carries a `checksum/config` annotation, the SHA-256 of the rendered
+ConfigMap, so a change to the ConfigMap restarts it.
+
+The web pod has `app.kubernetes.io/component: web`. The fetch CronJob pods have
+`fetch-figures` and the seed Job pod has `fetch-figures-seed`. The web Service
+selects `component: web`, so it never sends traffic to a Job pod.
 
 ## PostgreSQL
 
 When `postgres.enabled` is `true` (the default), the chart deploys a bundled
-PostgreSQL as a single-replica StatefulSet. Its PersistentVolumeClaim carries
-`helm.sh/resource-policy: keep`, so the volume — and the sealed letters on it —
-survives a `helm uninstall`. Postgres is reached only in-cluster through the
+PostgreSQL as a single-replica StatefulSet. Sealed letters live on its data
+volume claim, `data-<postgres.service.name>-0`.
+
+What keeps the data, and what does not:
+
+- **Kept:** deleting the StatefulSet, `helm uninstall`, deleting a Fleet
+  bundle, or scaling the StatefulSet down. Helm does not own the claim, and the
+  StatefulSet's `persistentVolumeClaimRetentionPolicy` (`Retain` for both
+  `whenDeleted` and `whenScaled` by default) keeps it. A later install with the
+  same release and `postgres.service.name` reuses the claim and its data.
+- **Lost:** deleting the namespace deletes the claim with it. Deleting the
+  claim, by hand or through the namespace, also deletes the volume when its
+  storage class has `reclaimPolicy: Delete`, which is the default for most
+  classes. Setting a retention policy field to `Delete` deletes the claim with
+  the StatefulSet.
+
+To protect against those, use a storage class with `reclaimPolicy: Retain` (or
+patch the bound PersistentVolume to `Retain`) and keep backups. The chart has no
+backup job.
+
+The Postgres container gets only `POSTGRES_PASSWORD` from the existing Secret,
+through `secretKeyRef`. It runs as uid and gid 999 with no privilege
+escalation, all capabilities dropped and the `RuntimeDefault` seccomp profile.
+
+Postgres is reached only in-cluster through the
 `postgres.service.name` Service and is never exposed via the Ingress. Set
 `postgres.enabled: false` to use an external database instead; the app then
 reads `DATABASE_URL` from the Secret as usual.
@@ -53,7 +98,7 @@ kubectl create secret generic efterhand \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.9.0 \
+helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.11.0 \
   --set host=efterhand.com \
   --set rpId=efterhand.com \
   --set appOrigin=https://efterhand.com
@@ -87,21 +132,33 @@ helm template t deploy/helm/efterhand
 | `ingress.enabled` | `true` | Create an Ingress for the web Service. |
 | `ingress.className` | `""` | IngressController class name. Empty uses the cluster's default class. |
 | `ingress.clusterIssuer` | `letsencrypt-prod` | cert-manager ClusterIssuer that issues the TLS certificate for `host`. |
+| `ingress.annotations` | `{}` | Extra Ingress annotations, merged with the cert-manager issuer annotation (a key set here wins). Never add auth or SSO annotations. |
 | `existingSecret` | `efterhand` | Name of an existing Secret holding all sensitive values (see [Secrets](#secrets)). The chart never renders secret values. |
 | `postgres.enabled` | `true` | Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here. |
-| `postgres.image` | `postgres:17-alpine` | Postgres image, pinned to a major version. Also provides `pg_isready` for the wait-for-postgres init container. |
+| `postgres.image.repository` | `postgres` | Postgres image repository. Also used by the wait-for-postgres init container for `pg_isready`. A plain string `postgres.image` (the pre-0.10.0 form) is still accepted as the whole reference. |
+| `postgres.image.tag` | `17-alpine` | Postgres image tag, pinned to a major version. |
+| `postgres.image.pullPolicy` | `IfNotPresent` | Pull policy for the Postgres image and the wait-for-postgres init container. Separate from `image.pullPolicy`. |
+| `postgres.persistentVolumeClaimRetentionPolicy.whenDeleted` | `Retain` | `Retain` keeps the data claim when the StatefulSet is deleted (including by `helm uninstall`); `Delete` removes it. Any other value fails the render. |
+| `postgres.persistentVolumeClaimRetentionPolicy.whenScaled` | `Retain` | `Retain` keeps the data claim when the StatefulSet is scaled down; `Delete` removes it. Any other value fails the render. |
 | `postgres.service.name` | `postgres` | In-cluster Service name the app connects through. Never exposed via Ingress. |
 | `postgres.service.port` | `5432` | Postgres Service port. |
 | `postgres.storage.size` | `5Gi` | PersistentVolumeClaim size for Postgres data. |
 | `postgres.storage.className` | `""` | StorageClass for the PVC. Empty uses the cluster default. |
-| `podAnnotations` | `{}` | Annotations on the web pod only. Not set on the Deployment, the Postgres StatefulSet, the fetch CronJob or the seed Job. |
-| `podSecurityContext` | `runAsNonRoot: true`, `runAsUser/Group/fsGroup: 1001` | Pod-level security context. Runs the whole pod as a non-root user. |
-| `securityContext` | non-root, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, all capabilities dropped | Container-level security context for the web app. |
+| `podAnnotations` | `{}` | Annotations on the web pod only. Not set on the Deployment, the Postgres StatefulSet, the fetch CronJob or the seed Job. The chart always adds `checksum/config` there. |
+| `podSecurityContext` | `runAsNonRoot: true`, `runAsUser/Group/fsGroup: 1001`, `seccompProfile.type: RuntimeDefault` | Pod-level security context for the web pod and the fetch Jobs. |
+| `securityContext` | non-root, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, all capabilities dropped | Container-level security context for the web app and the fetch Jobs. `/tmp` is an `emptyDir`. |
+| `serviceAccount.create` | `true` | Create a ServiceAccount for the web pod and the fetch Jobs. Its token is never mounted. |
+| `serviceAccount.name` | `""` | ServiceAccount name. Empty uses the full name when `create` is true, or `default` when it is false. |
+| `startupProbe.periodSeconds` | `5` | Seconds between startup checks on `GET /api/health`. |
+| `startupProbe.timeoutSeconds` | `5` | Seconds a single startup check may take. |
+| `startupProbe.failureThreshold` | `30` | Failed startup checks allowed before the container is restarted. |
+| `trustedProxyHops` | `""` | Proxies in front of the app that append to `X-Forwarded-For` and are trusted. Written to `TRUSTED_PROXY_HOPS` only when set; empty means the app's default of `1`. Must be a non-negative whole number. |
 | `resources` | `{}` | CPU/memory requests and limits for the web container. Set per environment. |
 | `nodeSelector` | `{}` | Node selector for scheduling the web pod. |
 | `tolerations` | `[]` | Tolerations for the web pod. |
 | `affinity` | `{}` | Affinity rules for the web pod. |
 | `figures.source` | `db` | Where `GET /api/figures` reads figures from: `db` (figures stored by the fetch job) or `file` (the figure history bundled in the image). Written to `FIGURES_SOURCE` in the ConfigMap. Any other value fails the render. |
+| `figures.contact` | `""` | Contact (email or URL) the daily fetch names in its User-Agent. Written to `FIGURES_CONTACT` only when set. |
 | `fetchFigures.enabled` | `true` | Render the daily figure fetch CronJob (`scripts/fetch-figures.mjs`). Uses the same image, security context and `DATABASE_URL` Secret key as the web pod. |
 | `fetchFigures.schedule` | `"17 6 * * *"` | Cron schedule for the fetch, in `fetchFigures.timeZone`. |
 | `fetchFigures.timeZone` | `"Etc/UTC"` | IANA time zone the schedule is evaluated in. |
@@ -111,6 +168,7 @@ helm template t deploy/helm/efterhand
 | `fetchFigures.failedJobsHistoryLimit` | `3` | Failed CronJob runs kept. Minimum `1`. |
 | `fetchFigures.seedOnDeploy` | `true` | Run the figure fetch once as a Job on every install and upgrade (see [Seed run](#seed-run)). Set to `false` to skip it. |
 | `fetchFigures.seedWaitForSchemaSeconds` | `600` | Seconds the seed Job waits for the database schema before it gives up. |
+| `fetchFigures.seedTtlSecondsAfterFinished` | `86400` | Seconds after a seed Job finishes before Kubernetes deletes it and its logs. Empty keeps finished seed Jobs. |
 
 ## Daily figure fetch
 
@@ -149,7 +207,8 @@ This gives the site figures before the first scheduled run at 06:17.
 The seed Job waits up to `fetchFigures.seedWaitForSchemaSeconds` (default `600`)
 for the database schema, which the web pod's migrate init container creates. If
 the schema is still missing after that, the Job fails. The scheduled CronJob
-still runs daily.
+still runs daily. A finished seed Job, with its log, is deleted
+`fetchFigures.seedTtlSecondsAfterFinished` seconds later (default one day).
 
 To read the seed log, replace `<ns>` with your namespace and `<revision>` with
 the release revision (for example from `helm history efterhand -n <ns>`):
@@ -176,6 +235,34 @@ demo tables. Nothing runs after it that needs those tables, so the init
 container succeeds once that migration has applied. That migration refuses to
 run, and changes nothing, while any `openings` row still references a demo
 letter; the init container then fails and the old pod keeps serving.
+
+### Upgrading to 0.10.0
+
+Chart 0.10.0 removes `helm.sh/chart` and `app.kubernetes.io/version` from the
+Postgres volume claim template. A StatefulSet's claim template is immutable, so
+this one upgrade fails unless you first delete the StatefulSet without deleting
+its pod or volume:
+
+```bash
+kubectl -n <ns> delete statefulset postgres --cascade=orphan
+```
+
+The upgrade then creates the StatefulSet again and it adopts the running pod
+and the claim `data-postgres-0` with its data. Later upgrades need no such step,
+because the claim template no longer changes between versions.
+
+If your values set `postgres.image` to a string, it keeps working. To set a pull
+policy, change it to `postgres.image.repository`, `.tag` and `.pullPolicy`.
+
+### Upgrading to 0.11.0
+
+The web Service now selects `app.kubernetes.io/component: web`. Pods from an
+older chart lack that label, so the Service sends no traffic until the new web
+pod is ready, usually a few seconds. No manual step is needed.
+
+The web container no longer gets every key of the existing Secret, only
+`DATABASE_URL`. If you added a key to the Secret that the app reads, set it
+another way. Today the app reads no other secret.
 
 ### Upgrading from a revenant release
 
@@ -234,3 +321,5 @@ matches the app version in `package.json`.
 | Version | Change |
 |---|---|
 | `0.9.0` | Chart renamed from `revenant` to `efterhand` and moved to `deploy/helm/efterhand`. Defaults for `host`, `rpId`, `appOrigin` and `existingSecret` point at `efterhand`. The render fails when `host` and `rpId` differ. `nameOverride` and `fullnameOverride` are documented. |
+| `0.10.0` | Postgres pod and volume claim templates use stable labels with no chart or version label. The useless `helm.sh/resource-policy: keep` annotation is gone; `postgres.persistentVolumeClaimRetentionPolicy` (default `Retain`) keeps the claim. The Postgres container has its own security context and `postgres.image.pullPolicy`; `postgres.image` is split into `repository`, `tag` and `pullPolicy`. See [Upgrading to 0.10.0](#upgrading-to-0100). |
+| `0.11.0` | Web pod, fetch Jobs and Postgres run as a ServiceAccount with no token mounted. Web pod and fetch Jobs use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |

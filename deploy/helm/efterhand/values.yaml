@@ -55,22 +55,46 @@ ingress:
   className: ""
   # -- cert-manager ClusterIssuer that issues the TLS certificate for `host`.
   clusterIssuer: letsencrypt-prod
+  # -- Extra annotations on the Ingress, merged with the cert-manager issuer
+  # annotation (a key set here wins). Empty adds nothing. Never add auth or SSO
+  # annotations: letter links and the sealing page must stay public.
+  annotations: {}
 
 # -- Name of an existing Kubernetes Secret holding all sensitive values. The
 # chart NEVER renders secret values; create this Secret out of band. Required
 # keys:
 #   DATABASE_URL      — postgres connection string the app and migrations use
 #   POSTGRES_PASSWORD — password for the bundled Postgres
-# Source API keys (e.g. BLS_API_KEY, EIA_API_KEY) are added to this Secret as
-# the fetch job needs them.
+# The web pod, the migrate init container and the fetch Jobs read only
+# DATABASE_URL from it (secretKeyRef); Postgres reads only POSTGRES_PASSWORD.
+# No pod gets the whole Secret.
 existingSecret: efterhand
 
 postgres:
   # -- Deploy the bundled PostgreSQL StatefulSet. Sealed letters live here.
   enabled: true
-  # -- Postgres image, pinned to a major version. Also provides `pg_isready`
-  # for the wait-for-postgres init container.
-  image: postgres:17-alpine
+  # Postgres image, pinned to a major version. Also used by the
+  # wait-for-postgres init container for `pg_isready`. A plain string here
+  # (the pre-0.10.0 form, e.g. `image: postgres:17-alpine`) is still accepted
+  # as the whole reference, with pullPolicy IfNotPresent.
+  image:
+    # -- Postgres image repository.
+    repository: postgres
+    # -- Postgres image tag, pinned to a major version.
+    tag: 17-alpine
+    # -- Pull policy for the Postgres image, separate from `image.pullPolicy`
+    # so the app's moving `dev` tag never forces Postgres to Always.
+    pullPolicy: IfNotPresent
+  # What happens to the data volume claim when the StatefulSet is deleted
+  # (which `helm uninstall` and deleting a Fleet bundle do) or scaled down.
+  # Retain keeps the claim and the sealed letters on it. Only Retain or Delete
+  # is accepted. Neither protects the data from a deleted namespace, or from a
+  # storage class with reclaimPolicy Delete once the claim itself is deleted.
+  persistentVolumeClaimRetentionPolicy:
+    # -- Keep (Retain) or delete (Delete) the claim when the StatefulSet is deleted.
+    whenDeleted: Retain
+    # -- Keep (Retain) or delete (Delete) the claim when the StatefulSet is scaled down.
+    whenScaled: Retain
   service:
     # -- In-cluster Service name the app connects through. Never exposed via
     # Ingress.
@@ -90,6 +114,17 @@ figures:
   # image. Written to the FIGURES_SOURCE variable in the ConfigMap. Only `db`
   # or `file` are accepted.
   source: db
+  # -- Contact (an email address or URL) the daily fetch names in its
+  # User-Agent, as "Efterhand figures fetch (+<contact>)". Written to
+  # FIGURES_CONTACT in the ConfigMap only when set. Empty sends no contact.
+  contact: ""
+
+# -- How many proxies in front of the app append to X-Forwarded-For and are
+# trusted; the per-client request limits key on the entry this many places from
+# the right. Written to TRUSTED_PROXY_HOPS in the ConfigMap only when set. Empty
+# leaves it unset, which the app reads as 1 (the one ingress). 0 trusts no
+# proxy, so every request shares one limit. Must be a non-negative whole number.
+trustedProxyHops: ""
 
 fetchFigures:
   # -- Render the daily figure fetch CronJob (scripts/fetch-figures.mjs).
@@ -116,21 +151,50 @@ fetchFigures:
   # migrate init container of the web pod) before it gives up. A seed run that
   # times out fails the Job; the scheduled CronJob still runs daily.
   seedWaitForSchemaSeconds: 600
+  # -- Seconds after a seed Job finishes (passed or failed) before Kubernetes
+  # deletes it and its pod, and with them its logs. Default 86400 (one day).
+  # Empty (null or "") keeps finished seed Jobs until deleted by hand.
+  seedTtlSecondsAfterFinished: 86400
+
+serviceAccount:
+  # -- Create a ServiceAccount for the web pod and the fetch Jobs. Its token is
+  # never mounted (automountServiceAccountToken: false on the account and on
+  # every pod), because the app never calls the Kubernetes API.
+  create: true
+  # -- ServiceAccount name. Empty uses the full name when `create` is true, or
+  # the namespace's `default` account when it is false.
+  name: ""
+
+# Startup probe for the web container on GET /api/health. Liveness and
+# readiness wait until it passes, so a slow first start is not restarted. The
+# container gets periodSeconds x failureThreshold seconds (150 by default).
+startupProbe:
+  # -- Seconds between startup checks.
+  periodSeconds: 5
+  # -- Seconds a single startup check may take.
+  timeoutSeconds: 5
+  # -- Failed checks allowed before the container is restarted.
+  failureThreshold: 30
 
 # -- Annotations set on the web pod only (the Deployment's pod template).
 # They are not added to the Deployment itself, the Postgres StatefulSet, the
-# fetch CronJob or the seed Job. Empty renders no annotations key.
+# fetch CronJob or the seed Job. The chart always sets checksum/config there
+# (the hash of the rendered ConfigMap), so a config change restarts the pod.
 podAnnotations: {}
 
-# -- Pod-level security context. Runs the whole pod as a non-root user.
+# -- Pod-level security context for the web pod and the fetch Jobs. Runs the
+# whole pod as a non-root user with the RuntimeDefault seccomp profile.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 1001
   runAsGroup: 1001
   fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
 
 # -- Container-level security context for the web app. Non-root, no privilege
-# escalation, all capabilities dropped, read-only root filesystem.
+# escalation, all capabilities dropped, read-only root filesystem. /tmp is a
+# writable emptyDir on the web pod and the fetch Jobs.
 securityContext:
   runAsNonRoot: true
   runAsUser: 1001

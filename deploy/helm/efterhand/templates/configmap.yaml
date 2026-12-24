@@ -22,3 +22,13 @@ data:
   APP_ORIGIN: {{ .Values.appOrigin | quote }}
   # Where GET /api/figures reads figures: `db` or `file`. See values.yaml figures.source.
   FIGURES_SOURCE: {{ .Values.figures.source | quote }}
+  {{- $hops := .Values.trustedProxyHops }}
+  {{- if and (not (kindIs "invalid" $hops)) (ne (toString $hops) "") }}
+  # Proxies in front of the app that append to X-Forwarded-For and are trusted.
+  # Unset means the app's default of 1. See values.yaml trustedProxyHops.
+  TRUSTED_PROXY_HOPS: {{ include "efterhand.wholeNumber" (dict "name" "trustedProxyHops" "value" $hops) | quote }}
+  {{- end }}
+  {{- with .Values.figures.contact }}
+  # Contact (email or URL) the figure fetch names in its User-Agent.
+  FIGURES_CONTACT: {{ . | quote }}
+  {{- end }}
