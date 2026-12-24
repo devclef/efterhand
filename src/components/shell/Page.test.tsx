@@ -176,6 +176,6 @@ describe("Page box", () => {
   });
 
   it("keeps the bottom bar in the window on the page colour", () => {
-    expect(rule(".bar")).toMatch(/position: sticky;\s*bottom: 0;\s*background: var\(--bg\);/);
+    expect(rule(".bar")).toMatch(/position: sticky;\s*bottom: var\(--page-keyboard, 0px\);\s*background: var\(--bg\);/);
   });
 });

@@ -71,9 +71,10 @@
   max-width: calc(var(--page-column) + 2 * var(--page-pad));
 }
 
+/* BottomBar sets the inset while a phone's keyboard lies over the page. */
 .bar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--page-keyboard, 0px);
   background: var(--bg);
 }
 
