@@ -8,9 +8,9 @@ describe("cards index", () => {
     expect(cards.DEFAULT_QUIET_ZONE).toBe(4);
   });
 
-  it("exports the letter-card SVG builder and its XML escaper", () => {
-    expect(typeof cards.letterCardSvg).toBe("function");
-    expect(typeof cards.escapeXml).toBe("function");
+  it("leaves out the card pictures, so a page without a card does not load them", () => {
+    expect(cards).not.toHaveProperty("saveCardImage");
+    expect(cards).not.toHaveProperty("letterCardSvg");
   });
 
   it("renders an encoded letter link end to end", () => {

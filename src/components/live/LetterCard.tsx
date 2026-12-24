@@ -2,31 +2,31 @@
 
 import { useId, useMemo } from "react";
 
-import paper from "@/components/ui/paper.module.css";
-import { WaxSeal } from "@/components/ui/WaxSeal";
-import { encodeQr, qrPath, letterCardSvg } from "@/lib/cards";
+import { browserTimeZone, formatLongDate } from "@/components/ui/letter-date";
+import type { WaxColour } from "@/components/wax/params";
+import { Wax } from "@/components/wax/Wax";
+import { WRITE_COPY } from "@/components/write/copy";
+import { encodeQr, qrPath } from "@/lib/cards";
+import { cardImageFileName } from "@/lib/cards/card-image";
+import card from "@/lib/cards/card.module.css";
+import { useSaveImage } from "@/lib/cards/use-save-image";
 import { formatFingerprint } from "@/lib/seal-format";
 
 import { LIVE_COPY } from "./copy";
-import { formatLocalDateTime } from "./format";
-import { downloadTextFile, letterCardFileName, letterLinkText } from "./keepsake-files";
-import styles from "./live.module.css";
+import { letterLinkText } from "./keepsake-files";
+import live from "./live.module.css";
+
+/** The wax on the card, in CSS pixels. */
+const WAX_SIZE = 88;
 
 /**
- * The letter card (spec 06, task 11; R20.1, R20.2, design Part D; spec 08 R14.4,
- * R14.7). An in-page printable section with a QR code of the letter link, the
- * opening time, the link as text and the sealing Fingerprint under the link.
- * The QR holds only `{origin}/l/{letterId}`: no key and no letter content.
+ * The letter card (spec 22, design.md "Cards"): the letter's wax, its opening
+ * date, a QR code of the letter link, the link as text and the Fingerprint.
+ * Cards get lost, so it shows no key and no letter name, and the QR code holds
+ * only `{origin}/l/{letterId}`.
  *
- * The Fingerprint is the same 16 groups of 4 hex characters the Reveal shows
- * (R14.4, Property 16), from the one `formatFingerprint` module. It is shown so
- * the reader can compare the card against the opening Fingerprint by eye.
- *
- * The print button and the "Save the card as an image" button are hidden in
- * print through `.noPrint`; the card itself prints as a keepsake.
- * "Save the card as an image" builds a standalone SVG of the card (QR, opening
- * date, link and Fingerprint) in the browser, with no raster library, and saves
- * it as a file (R14.1, R14.2, R14.7).
+ * The buttons are hidden in print through `.noPrint`. "Save as an image" paints
+ * the card in the browser and saves it as a PNG file.
  */
 
 export interface LetterCardProps {
@@ -37,6 +37,8 @@ export interface LetterCardProps {
   opensAt: string;
   /** The sealing Fingerprint: 64 lowercase hex characters, from the seal response. */
   envelopeHash: string;
+  /** The letter's wax. Letters sealed before wax colours existed have none and show red. */
+  wax?: WaxColour | null;
 }
 
 export function LetterCard({
@@ -44,33 +46,38 @@ export function LetterCard({
   appOrigin,
   opensAt,
   envelopeHash,
+  wax,
 }: LetterCardProps) {
   const headingId = useId();
   const linkText = letterLinkText(appOrigin, letterId);
   const qr = useMemo(() => qrPath(encodeQr(linkText, "M")), [linkText]);
-  const opensText = formatLocalDateTime(opensAt);
+  const opensText = WRITE_COPY.cardOpens.replace(
+    "{date}",
+    formatLongDate(new Date(opensAt), browserTimeZone()),
+  );
   // A sealed letter always carries a verified 64-char hex hash, so this is
-  // defensive: a malformed hash shows no Fingerprint rather than a broken one.
+  // defensive: a malformed hash shows pressed wax and no Fingerprint.
   const fingerprint = formatFingerprint(envelopeHash);
 
-  function onSaveImage(): void {
-    if (fingerprint === null) return;
-    const svg = letterCardSvg({
-      qr,
+  const image = useSaveImage(
+    {
       title: LIVE_COPY.letterCardTitle,
-      opensLabel: LIVE_COPY.letterCardOpens.replace("{time}", opensText),
+      opens: opensText,
+      qr,
+      hint: WRITE_COPY.cardHint,
       link: linkText,
-      fingerprintLabel: LIVE_COPY.letterCardFingerprint,
-      fingerprint,
-      // The same seal the page draws, from the same hash (U4.3).
-      seal: { hash: envelopeHash },
-    });
-    downloadTextFile(svg, letterCardFileName(letterId), "image/svg+xml;charset=utf-8");
-  }
+      fingerprint:
+        fingerprint !== null
+          ? { label: LIVE_COPY.letterCardFingerprint, text: fingerprint }
+          : undefined,
+      wax: { hash: envelopeHash, colour: wax },
+    },
+    cardImageFileName("letter-card", letterId),
+  );
 
   return (
     <section
-      className={`${paper.paper} ${styles.card}`}
+      className={`${card.card} ${card.page}`}
       aria-labelledby={headingId}
       data-live-letter-card
       data-surface="paper"
@@ -78,12 +85,24 @@ export function LetterCard({
       data-paper=""
       data-wax-seal=""
     >
-      {/* The seal is drawn from the same hash as the Fingerprint below (U4.1, U5.4). */}
-      <WaxSeal hash={envelopeHash} size={72} className={styles.cardSeal} />
-      <h2 id={headingId} className={styles.cardTitle}>
-        {LIVE_COPY.letterCardTitle}
-      </h2>
-      <div className={styles.cardQr} aria-hidden="true" data-live-card-qr>
+      <div className={card.head}>
+        <h2 id={headingId} className={card.title}>
+          {LIVE_COPY.letterCardTitle}
+        </h2>
+        {/* With the section this makes the two marks the layout check counts (UQ1). */}
+        <div className={card.wax} data-wax-seal="">
+          <Wax
+            hash={envelopeHash}
+            wax={wax}
+            state="sealed"
+            size={WAX_SIZE}
+            alt=""
+            shadow={false}
+          />
+        </div>
+      </div>
+      <p className={card.date}>{opensText}</p>
+      <div className={card.qr} aria-hidden="true" data-live-card-qr>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox={`0 0 ${qr.side} ${qr.side}`}
@@ -93,25 +112,22 @@ export function LetterCard({
           <path fill="#000" d={qr.d} />
         </svg>
       </div>
-      <p className={styles.cardOpens}>
-        {LIVE_COPY.letterCardOpens.replace("{time}", opensText)}
-      </p>
-      <p className={styles.cardOpens}>{LIVE_COPY.letterCardHint}</p>
-      <p className={styles.cardLink} data-live-card-link>
+      <p className={card.muted}>{WRITE_COPY.cardHint}</p>
+      <p className={card.link} data-live-card-link>
         {linkText}
       </p>
       {fingerprint !== null ? (
         <>
-          <p className={styles.cardFingerprintLabel}>{LIVE_COPY.letterCardFingerprint}</p>
-          <p className={styles.cardFingerprint} translate="no" data-live-card-fingerprint>
+          <p className={`${card.label} ${card.muted}`}>{LIVE_COPY.letterCardFingerprint}</p>
+          <p className={card.fingerprint} translate="no" data-live-card-fingerprint>
             {fingerprint}
           </p>
         </>
       ) : null}
-      <div className={styles.noPrint}>
+      <div className={`${card.actions} ${live.noPrint}`}>
         <button
           type="button"
-          className={styles.secondary}
+          className={card.button}
           onClick={() => window.print()}
           data-live-print
         >
@@ -120,14 +136,17 @@ export function LetterCard({
         {fingerprint !== null ? (
           <button
             type="button"
-            className={styles.secondary}
-            onClick={onSaveImage}
+            className={card.button}
+            onClick={(event) => void image.save(event.currentTarget.closest("section"))}
             data-live-save-image
           >
-            {LIVE_COPY.saveCardImage}
+            {WRITE_COPY.saveImage}
           </button>
         ) : null}
       </div>
+      <p className={`${card.status} ${live.noPrint}`} role="status" data-live-save-status>
+        {image.failed ? WRITE_COPY.saveImageFailed : ""}
+      </p>
     </section>
   );
 }

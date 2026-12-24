@@ -24,6 +24,9 @@ describe("WRITE_COPY", () => {
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",
       keepWriting: "Keep writing",
+      backupCardKeep:
+        "Keep it like a house key. Anyone who holds this card can open the letter. Efterhand cannot replace it.",
+      saveImage: "Save as an image",
     });
   });
 
