@@ -33,6 +33,7 @@ export interface LetterRouteSteps {
   "letters.seal": "limit" | "config" | "body" | "validate" | "seal" | "respond";
   "letters.status": "validate" | "read" | "respond";
   "letters.secret": "validate" | "read" | "respond";
+  "letters.shelf": "limit" | "body" | "validate" | "read" | "respond";
   openings: "limit" | "body" | "read" | "insert" | "respond";
 }
 
