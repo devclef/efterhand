@@ -96,6 +96,17 @@ function podSpec(doc: string): string {
   return blockAfter(blockAfter(doc, /^\s+template:$/), /^\s+spec:$/);
 }
 
+// One container of a pod spec, found by name under `initContainers:` or
+// `containers:`, so each container's env can be checked on its own.
+function container(
+  doc: string,
+  list: "initContainers" | "containers",
+  name: string,
+): string {
+  const items = blockAfter(podSpec(doc), new RegExp(`^\\s+${list}:$`));
+  return blockAfter(items, new RegExp(`^\\s+- name: ${name}$`));
+}
+
 function serviceSelector(manifest: string): Record<string, string> {
   // The web Service is named after the release; the other one is Postgres.
   const web = byKind(manifest, "Service").filter(
@@ -148,15 +159,33 @@ describe.skipIf(!HELM_AVAILABLE)(`chart hardening renders${SKIP_NOTE}`, () => {
   });
 
   it("web and Job containers get only DATABASE_URL from the Secret", () => {
-    for (const kind of ["Deployment", "CronJob", "Job"]) {
+    for (const kind of ["CronJob", "Job"]) {
       const doc = one(manifest, kind);
-      const keys = secretKeys(doc);
-      expect(keys.length, kind).toBeGreaterThan(0);
-      expect(new Set(keys), kind).toEqual(new Set(["DATABASE_URL"]));
+      expect(secretKeys(doc), kind).toEqual(["DATABASE_URL"]);
       expect(doc, kind).not.toMatch(/secretRef:/);
     }
-    // The migrate init container and the web container each read it.
-    expect(secretKeys(one(manifest, "Deployment"))).toHaveLength(2);
+    const deployment = one(manifest, "Deployment");
+    expect(deployment).not.toMatch(/secretRef:/);
+    expect(secretKeys(container(deployment, "containers", "web"))).toEqual([
+      "DATABASE_URL",
+    ]);
+  });
+
+  it("only the migrate init container gets MIGRATE_DATABASE_URL, and it is optional", () => {
+    const deployment = one(manifest, "Deployment");
+    const migrate = container(deployment, "initContainers", "migrate");
+    const keys = secretKeys(migrate);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys)).toEqual(
+      new Set(["MIGRATE_DATABASE_URL", "DATABASE_URL"]),
+    );
+    // A Secret with only DATABASE_URL still starts the pod.
+    expect(migrate).toMatch(
+      /secretKeyRef:\n\s+name: .*\n\s+key: MIGRATE_DATABASE_URL\n\s+optional: true$/m,
+    );
+    // No other container in the pod reads a Secret key: the web and
+    // migrate containers account for every reference.
+    expect(secretKeys(deployment)).toHaveLength(3);
   });
 
   it("Postgres gets only POSTGRES_PASSWORD from the Secret", () => {

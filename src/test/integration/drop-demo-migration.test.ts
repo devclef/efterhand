@@ -169,6 +169,10 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
     return rows.map((r) => r.tgname);
   }
 
+  // Every migration in the folder, so a later migration does not break
+  // these tests.
+  const journalMigrationCount = readJournal(MIGRATIONS).entries.length;
+
   async function appliedMigrations(sql: Sql): Promise<number> {
     const [{ count }] = await sql<{ count: number }[]>`
       SELECT COUNT(*)::int AS count FROM drizzle.__drizzle_migrations
@@ -211,7 +215,7 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
       expect(await demoTriggers(sql)).not.toEqual([]);
 
       await migrateWith(sql, MIGRATIONS);
-      expect(await appliedMigrations(sql)).toBe(5);
+      expect(await appliedMigrations(sql)).toBe(journalMigrationCount);
 
       expect(await tableExists(sql, "demo_letters")).toBe(false);
       expect(await tableExists(sql, "demo_letter_drafts")).toBe(false);
@@ -258,7 +262,7 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
 
       await migrateWith(sql, MIGRATIONS);
 
-      expect(await appliedMigrations(sql)).toBe(5);
+      expect(await appliedMigrations(sql)).toBe(journalMigrationCount);
       expect(await tableExists(sql, "demo_letters")).toBe(false);
       expect(await tableExists(sql, "demo_letter_drafts")).toBe(false);
       expect((await openingsColumns(sql)).has("demo_letter_id")).toBe(false);

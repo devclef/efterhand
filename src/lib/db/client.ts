@@ -6,8 +6,11 @@ import type { Sql } from "postgres";
 /**
  * Server-only Drizzle client.
  *
- * The connection string comes from `DATABASE_URL`. No schema or tables are
- * defined here yet; this module only establishes the client. Never log the
+ * The connection string comes from `DATABASE_URL` only. That is the runtime
+ * role (a member of `efterhand_runtime`, see `drizzle/0005_runtime_role.sql`),
+ * which cannot change sealed rows. `MIGRATE_DATABASE_URL`, the owner role, is
+ * read only by `scripts/migrate.mjs` and never here. No schema or tables are
+ * defined here; this module only establishes the client. Never log the
  * connection string: the error below intentionally omits its value.
  *
  * This module must never be imported by browser code. The guard below throws if

@@ -13,9 +13,12 @@ Before it can open a single letter, two things must be in place.
    {{ .Release.Namespace }}. Create that Secret before you install, with at
    least these keys:
 
-       DATABASE_URL        the Postgres connection string the app and
-                           migrations use
-       POSTGRES_PASSWORD   the password for the bundled Postgres
+       DATABASE_URL          the runtime role's Postgres connection string,
+                             read by the web container and the fetch Jobs
+                             (and by migrations when the next key is unset)
+       MIGRATE_DATABASE_URL  optional: the owner role's connection string,
+                             read only by the migrate init container
+       POSTGRES_PASSWORD     the password for the bundled Postgres
 
    Each pod reads only the key it needs (secretKeyRef). Other keys in the
    Secret are never mounted.

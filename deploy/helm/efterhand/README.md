@@ -19,12 +19,23 @@ you create out of band before installing. It must hold at least:
 
 | Key | Meaning |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string the app and migrations use. |
+| `DATABASE_URL` | Runtime role's PostgreSQL connection string: a login role that is a member of `efterhand_runtime`. |
+| `MIGRATE_DATABASE_URL` | Optional. Owner role's connection string, used only to run migrations. When unset, migrations use `DATABASE_URL`. |
 | `POSTGRES_PASSWORD` | Password for the bundled PostgreSQL. |
 
-No pod gets the whole Secret. The web container, the migrate init container
-and the fetch Jobs read only `DATABASE_URL` through `secretKeyRef`; Postgres
-reads only `POSTGRES_PASSWORD`. Any other key in the Secret is never mounted.
+No pod gets the whole Secret. Each workload reads only these keys, through
+`secretKeyRef`:
+
+| Workload | Keys |
+|---|---|
+| `migrate` init container | `MIGRATE_DATABASE_URL` (optional), `DATABASE_URL` |
+| `web` container | `DATABASE_URL` |
+| Fetch CronJob and seed Job | `DATABASE_URL` |
+| Postgres | `POSTGRES_PASSWORD` |
+
+Any other key in the Secret is never mounted. The runtime role can read and add
+rows and delete drafts, but owns nothing, so it cannot change sealed rows or
+their triggers. See [Upgrading to 0.12.0](#upgrading-to-0120) to set it up.
 
 **Create this Secret before you install the chart.** The chart does not create
 it. If the Secret named by `existingSecret` is missing, the web pod will not
@@ -98,7 +109,7 @@ kubectl create secret generic efterhand \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.11.0 \
+helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.12.0 \
   --set host=efterhand.com \
   --set rpId=efterhand.com \
   --set appOrigin=https://efterhand.com
@@ -186,7 +197,8 @@ the latest official figures to the database, which `GET /api/figures` reads when
   mean a failed run is not retried inside the Job; the next scheduled run tries
   again. Failed runs stay visible in Kubernetes (`failedJobsHistoryLimit`, default
   `3`, minimum `1`).
-- **Database access:** the job reads `DATABASE_URL` from the existing Secret. It
+- **Database access:** the job reads `DATABASE_URL` (the runtime role) from the
+  existing Secret, never `MIGRATE_DATABASE_URL`. It
   has no HTTP endpoint and needs no other secret.
 
 **Source API keys:** none are needed today. If a source ever requires one (for
@@ -264,6 +276,47 @@ The web container no longer gets every key of the existing Secret, only
 `DATABASE_URL`. If you added a key to the Secret that the app reads, set it
 another way. Today the app reads no other secret.
 
+### Upgrading to 0.12.0
+
+Migration `0005_runtime_role.sql` creates the `NOLOGIN` group role
+`efterhand_runtime`. It may read and add rows and delete drafts, and owns no
+table or trigger. The migrate init container now also reads the optional key
+`MIGRATE_DATABASE_URL` (the owner role). The web container and the fetch Jobs
+still read only `DATABASE_URL`, which should now point at a login role that is
+a member of `efterhand_runtime`. With only `DATABASE_URL` set, everything runs
+as one role, as before.
+
+**Fresh install:**
+
+1. Create the login role for the app, for example as the owner role:
+   `CREATE ROLE efterhand_app LOGIN PASSWORD '...';`
+2. Install with `DATABASE_URL` set to the owner role, so the first migration
+   runs and creates `efterhand_runtime`.
+3. As the owner role: `GRANT efterhand_runtime TO efterhand_app;`
+4. Set both keys in the Secret: `MIGRATE_DATABASE_URL` to the owner URL and
+   `DATABASE_URL` to the `efterhand_app` URL. Restart the web pod with
+   `kubectl -n <ns> rollout restart deployment/<fullname>`.
+
+**Upgrade of an existing single-role database:**
+
+1. Deploy 0.12.0 with the Secret unchanged. Migration 0005 creates
+   `efterhand_runtime`, and the app keeps working on the old owner URL.
+2. As the owner role, create the login role with a password and grant it the
+   group role:
+
+   ```sql
+   CREATE ROLE efterhand_app LOGIN PASSWORD '...';
+   GRANT efterhand_runtime TO efterhand_app;
+   ```
+
+3. Add `MIGRATE_DATABASE_URL` to the Secret with the old owner URL.
+4. Switch `DATABASE_URL` in the Secret to the `efterhand_app` URL.
+5. Restart: `kubectl -n <ns> rollout restart deployment/<fullname>`. The fetch
+   Jobs pick up the new URL on their next run.
+
+**Rollback:** point `DATABASE_URL` back to the owner URL and restart the web
+pod. The group role and its grants can stay; they change nothing for the owner.
+
 ### Upgrading from a revenant release
 
 Chart 0.9.0 renames the chart from `revenant` to `efterhand`. The full name of
@@ -323,3 +376,4 @@ matches the app version in `package.json`.
 | `0.9.0` | Chart renamed from `revenant` to `efterhand` and moved to `deploy/helm/efterhand`. Defaults for `host`, `rpId`, `appOrigin` and `existingSecret` point at `efterhand`. The render fails when `host` and `rpId` differ. `nameOverride` and `fullnameOverride` are documented. |
 | `0.10.0` | Postgres pod and volume claim templates use stable labels with no chart or version label. The useless `helm.sh/resource-policy: keep` annotation is gone; `postgres.persistentVolumeClaimRetentionPolicy` (default `Retain`) keeps the claim. The Postgres container has its own security context and `postgres.image.pullPolicy`; `postgres.image` is split into `repository`, `tag` and `pullPolicy`. See [Upgrading to 0.10.0](#upgrading-to-0100). |
 | `0.11.0` | Web pod, fetch Jobs and Postgres run as a ServiceAccount with no token mounted. Web pod and fetch Jobs use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |
+| `0.12.0` | The migrate init container also reads the optional Secret key `MIGRATE_DATABASE_URL` (owner role). `DATABASE_URL`, read by the web container and the fetch Jobs, is now documented as the runtime role, a member of `efterhand_runtime`. See [Upgrading to 0.12.0](#upgrading-to-0120). |
