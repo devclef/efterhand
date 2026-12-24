@@ -149,7 +149,10 @@ const SURFACE: Record<string, Surface> = {
 function readTokens(): Map<string, string[]> {
   const map = new Map<string, string[]>();
   for (const file of TOKEN_FILES) {
-    const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
+    const css = readFileSync(file, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "");
     for (const match of css.matchAll(
       /(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})\b/g,
     )) {

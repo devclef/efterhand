@@ -28,6 +28,17 @@ const inter = localFont({
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
 
+// The new look's one typeface (spec 22). Not preloaded: only pages with
+// data-look="22" use it until the old look is deleted.
+const geist = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  variable: "--font-geist",
+  weight: "100 900",
+  display: "swap",
+  preload: false,
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+});
+
 const FALLBACK_ORIGIN = "http://localhost:3000";
 
 /**
@@ -76,7 +87,10 @@ export default async function RootLayout({
   await headers();
 
   return (
-    <html lang="en" className={`${ebGaramond.variable} ${inter.variable}`}>
+    <html
+      lang="en"
+      className={`${ebGaramond.variable} ${inter.variable} ${geist.variable}`}
+    >
       <body>
         {children}
         {/* Layout-owned wrapper: keeps the footer in normal flow, below the page

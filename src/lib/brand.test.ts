@@ -18,6 +18,12 @@ describe("BRAND", () => {
     expect(BRAND.passkey.userName("12 May 2027")).toBe("Efterhand letter · opens 12 May 2027");
   });
 
+  it("builds the shared letters passkey user name from the day it was made", () => {
+    expect(BRAND.passkey.lettersUserName("12 May 2027")).toBe(
+      "Efterhand letters · made 12 May 2027",
+    );
+  });
+
   it("is frozen, including the passkey block", () => {
     expect(Object.isFrozen(BRAND)).toBe(true);
     expect(Object.isFrozen(BRAND.passkey)).toBe(true);
