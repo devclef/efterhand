@@ -2,15 +2,27 @@
 // S22-N1 to S22-N8 plus one note per skipped old look rule; a page without the attribute gets
 // every rule as before, with the same IDs, output and gate blockers.
 //
-// The page is a stand-in: it answers each in-page function the check passes to evaluate(),
-// so no browser is needed.
+// The first part uses a stand-in page: it answers each in-page function the check passes to
+// evaluate(), so no browser is needed. The last part runs the real sections (landing, checkTb1,
+// checkPressContrast, walkWaitPath, checkSpec16Rows) in headless Chromium on the local fixture
+// pages in src/test/fixtures/layout-look-switch/, which carry only the design.md hooks.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+
+import { chromium, type Browser, type BrowserContext } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  checkPressContrast,
+  checkSpec16Rows,
+  checkTb1,
   guard,
+  landing,
+  tb1OldReadings,
+  WAIT_PATHS,
+  walkWaitPath,
   lookGate,
   lookSkipNote,
   makeReport,
@@ -31,7 +43,7 @@ type Row = { level: string; size: string; stage: string | null; persona: string;
 const BASELINE_PATH = resolve(__dirname, "../../tools/qa/layout-gate-baseline.json");
 
 /** Old rules the walk reaches through guard(), plus rules that are not look rules. */
-const OTHER_RULES = ["X1", "BO1", "BC1", "PH", "CT1", "CW1", "FR1", "NT1", "H1.6", "UQ1"];
+const OTHER_RULES = ["X1", "BO1", "BC1", "PH", "CT1", "CW1", "FR1", "NT1", "FG1", "RF1"];
 const EVERY_RULE = [...OLD_LOOK_RULE_IDS, ...OTHER_RULES];
 
 /** A stand-in page. `look` is what isLook22 reads; s22 is what S22_READ finds. */
@@ -137,9 +149,13 @@ describe('a data-look="22" page', () => {
     expect(new Set(rep.items.map((r: Row) => r.check))).toEqual(new Set(OTHER_RULES));
   });
 
-  it("names the ghost, soil, orange accent, serif, Scene and Top_Bar rules as old look rules", () => {
-    expect(Object.keys(OLD_LOOK_RULES)).toEqual(["ghost", "soil", "orange accent", "serif and paper", "Scene", "Top_Bar"]);
+  it("names the ghost, soil, orange accent, serif, Scene, Top_Bar and old hook rules as old look rules", () => {
+    expect(Object.keys(OLD_LOOK_RULES)).toEqual(["ghost", "soil", "orange accent", "serif and paper", "Scene", "Top_Bar", "landing layout", "Write desk", "Seal and Keep", "Remember and reveal"]);
     for (const id of ["G1", "GZ1", "GO1", "LG1", "F2", "NB1", "P1", "FONT1", "TB1", "B1.2"]) expect(OLD_LOOK_RULE_IDS).toContain(id);
+    // Rules with no ghost or soil that read only old hooks (#118 review): skipped on new pages too.
+    for (const id of ["SF1", "TT1", "UQ1", "WH1", "R14.3", "T1.6", "T2.1", "CTA1", "H1.6", "R5.4", "W", "S1"]) expect(OLD_LOOK_RULE_IDS).toContain(id);
+    // Rules that hold for both looks keep running on a new page.
+    for (const id of ["CT1", "CW1", "X1", "NT1", "FR1", "BO1", "BC1"]) expect(OLD_LOOK_RULE_IDS).not.toContain(id);
     for (const id of S22_RULE_IDS) expect(OLD_LOOK_RULE_IDS).not.toContain(id);
   });
 
@@ -222,5 +238,192 @@ describe("the layout gate blockers for pages with no data-look", () => {
     const marked = matchBaseline(after, rows);
     expect(marked.fresh).toBe(0);
     expect(marked.onMain).toBe(rows.length);
+  });
+});
+
+// --- The real sections on local fixture pages --------------------------------------------------
+// The pages are served from a fake origin through context.route, with /base.css and /fonts/ from
+// the spec 22 rule fixtures. Without a Chromium binary ($CHROMIUM_PATH, else /usr/bin/chromium)
+// these tests are skipped; that is decided once, here, before any test runs.
+
+const REPO = resolve(__dirname, "../..");
+const FIXTURES = join(REPO, "src/test/fixtures/layout-look-switch");
+const ORIGIN = "http://look-switch.fixture.test";
+const CHROMIUM = process.env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : null);
+const HAS_CHROMIUM = CHROMIUM !== null && existsSync(CHROMIUM);
+const BROWSER_HOOK_TIMEOUT_MS = 120_000;
+const SECTION_TIMEOUT_MS = 180_000;
+const SIZE = "390x844";
+
+const NEW_ROUTES: Record<string, string> = { "/": "home.html", "/seal": "seal.html", "/how-it-is-sealed": "how.html" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
+
+function fileFor(pathname: string, routes: Record<string, string>): string | null {
+  if (pathname === "/base.css") return join(REPO, "src/test/fixtures/layout-22/base.css");
+  if (pathname.startsWith("/fonts/") && !pathname.includes("..")) return join(REPO, "src/app/fonts", pathname.slice("/fonts/".length));
+  return routes[pathname] ? join(FIXTURES, routes[pathname]) : null;
+}
+
+async function serve(context: BrowserContext, routes: Record<string, string>) {
+  await context.route(`${ORIGIN}/**`, async (route) => {
+    const file = fileFor(new URL(route.request().url()).pathname, routes);
+    if (!file || !existsSync(file)) return route.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html><title>Not found</title><h1>Not found</h1>" });
+    return route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
+  });
+}
+
+type Seen = { kind: string; id: string; stage: string | null; text: string };
+
+/** The printed lines as rows, each with the stage header printed above it. */
+function seen(lines: Line[]): Seen[] {
+  let stage: string | null = null;
+  const out: Seen[] = [];
+  for (const l of lines) {
+    if (l.kind === "stage") {
+      stage = l.text.replace(/^\s*\[[^\]]*\]\s*/, "");
+      continue;
+    }
+    if (l.kind === "log") continue;
+    out.push({ kind: l.kind, id: l.text.trim().split(/\s+/)[1], stage, text: l.text });
+  }
+  return out;
+}
+
+const skipNotes = (rows: Seen[], id: string) => rows.filter((r) => r.kind === "note" && r.id === id && r.text.includes(lookSkipNote(id)));
+const s22At = (rows: Seen[], stage: string) => S22_RULE_IDS.filter((id) => rows.some((r) => r.id === id && r.stage === stage));
+
+describe.skipIf(!HAS_CHROMIUM)("the real sections on fixture pages", { timeout: SECTION_TIMEOUT_MS }, () => {
+  let browser: Browser;
+  let shotsDir: string;
+
+  beforeAll(async () => {
+    browser = await chromium.launch({ executablePath: CHROMIUM ?? undefined, headless: true });
+    shotsDir = mkdtempSync(join(tmpdir(), "look-switch-shots-"));
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await browser?.close();
+    if (shotsDir) rmSync(shotsDir, { recursive: true, force: true });
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  /** A browser whose every new context serves `routes`, as the sections create their own. */
+  const serving = (routes = NEW_ROUTES) => ({
+    newContext: async (options?: Parameters<Browser["newContext"]>[0]) => {
+      const context = await browser.newContext(options);
+      await serve(context, routes);
+      return context;
+    },
+  });
+
+  function sectionCtx() {
+    const lines: Line[] = [];
+    const rep = makeReport((line: Line) => lines.push(line));
+    const [w, h] = SIZE.split("x").map(Number);
+    const ctx: Record<string, unknown> = { size: SIZE, w, h, base: ORIGIN, rep, stage: null, required: new Set(), memo: {}, ghostHook: false, shotsDir };
+    rep.setContext(ctx);
+    return { lines, rep, ctx };
+  }
+
+  async function withContext<T>(routes: Record<string, string>, fn: (context: BrowserContext) => Promise<T>) {
+    const context = await serving(routes).newContext({ viewport: { width: 390, height: 844 } });
+    try {
+      return await fn(context);
+    } finally {
+      await context.close();
+    }
+  }
+
+  it("landing: the new Home gets its shot, the S22 rows and one note per old rule", async () => {
+    const { lines, ctx } = sectionCtx();
+    await withContext(NEW_ROUTES, (context) => landing(context, ctx));
+    const rows = seen(lines);
+    expect(s22At(rows, "scene")).toEqual(S22_RULE_IDS);
+    expect(rows.some((r) => r.id === "shot" && r.stage === "scene")).toBe(true);
+    for (const id of ["LG1", "F2", "NB1", "FT1", "LS1", "HC1", "CTA1", "H1.6", "LF1", "LF2", "H2.7", "HW1", "FONT1"]) {
+      expect(skipNotes(rows, id), id).toHaveLength(1);
+      expect(rows.filter((r) => r.id === id && r.kind !== "note"), id).toEqual([]);
+    }
+    // Rules that hold for both looks still measure the new Home.
+    for (const id of ["X1", "NT1", "CT1"]) expect(rows.some((r) => r.id === id && r.kind !== "note"), id).toBe(true);
+    expect(rows.some((r) => /not a scene/.test(r.text))).toBe(false);
+  });
+
+  it("landing: a page without data-look keeps the old note and gets no S22 row", async () => {
+    const { lines, ctx } = sectionCtx();
+    await withContext({ "/": "old-home.html" }, (context) => landing(context, ctx));
+    const rows = seen(lines);
+    expect(rows.some((r) => r.kind === "note" && r.id === "scene" && /not a scene/.test(r.text))).toBe(true);
+    expect(rows.some((r) => r.id.startsWith("S22-"))).toBe(false);
+    expect(rows.some((r) => r.text.includes('data-look="22" is set'))).toBe(false);
+  });
+
+  it("checkPressContrast: S22 rows on Letter, Questions and Seal; SF1 and TT1 skip once", async () => {
+    const { lines, ctx } = sectionCtx();
+    await withContext(NEW_ROUTES, (context) => checkPressContrast(context, ctx));
+    const rows = seen(lines);
+    for (const screen of ["letter", "questions", "seal"]) expect(s22At(rows, `seal/contrast / ${screen}`), screen).toEqual(S22_RULE_IDS);
+    for (const id of ["SF1", "TT1"]) {
+      expect(skipNotes(rows, id), id).toHaveLength(1);
+      expect(rows.filter((r) => r.id === id && r.kind !== "note"), id).toEqual([]);
+    }
+    expect(rows.some((r) => r.id === "CT1" && r.kind === "ok" && r.stage === "seal/contrast / seal")).toBe(true);
+  });
+
+  it("walkWaitPath: S22 rows on every seal screen up to Sealed; UQ1, SF1 and WH1 skip once", async () => {
+    const { lines, rep, ctx } = sectionCtx();
+    rep.stage("seal/keep");
+    await walkWaitPath(serving(), ctx, WAIT_PATHS[0]);
+    const rows = seen(lines);
+    for (const screen of ["letter", "questions", "seal", "confirm", "sealed"]) expect(s22At(rows, `seal/keep / ${screen}`), screen).toEqual(S22_RULE_IDS);
+    for (const id of ["UQ1", "SF1", "WH1"]) {
+      expect(skipNotes(rows, id), id).toHaveLength(1);
+      expect(rows.filter((r) => r.id === id && r.kind !== "note"), id).toEqual([]);
+    }
+    expect(rows.some((r) => r.id === "CT1" && r.kind === "ok" && r.stage === "seal/keep / sealed")).toBe(true);
+    expect(rows.some((r) => /was not reached/.test(r.text))).toBe(false);
+  });
+
+  it("checkTb1: the new pages are left out with one TB1 note; the old page is still read", async () => {
+    const lines: Line[] = [];
+    const rep = makeReport((line: Line) => lines.push(line));
+    await checkTb1(serving(), ORIGIN, SIZE, rep, new Set());
+    const rows = seen(lines);
+    const notes = rows.filter((r) => r.kind === "note" && r.id === "TB1" && r.text.includes(lookSkipNote("TB1")));
+    expect(notes).toHaveLength(1);
+    expect(rows.some((r) => r.id === "TB1" && r.kind === "ok" && /1 readings/.test(r.text))).toBe(true);
+    expect(rows.filter((r) => r.kind === "blocker")).toEqual([]);
+  });
+
+  it("checkSpec16Rows: R5.4 and R14.3 skip once per stage; the Seal stage gets S22 rows", async () => {
+    const lines: Line[] = [];
+    const rep = makeReport((line: Line) => lines.push(line));
+    await checkSpec16Rows(serving(), ORIGIN, SIZE, rep, new Set(), { stages: ["landing", "seal"] });
+    const rows = seen(lines);
+    for (const calm of ["off", "on"]) {
+      expect(skipNotes(rows, "R5.4").filter((r) => r.stage === `hero calm=${calm}`), calm).toHaveLength(1);
+      expect(skipNotes(rows, "R14.3").filter((r) => r.stage === `seal calm=${calm} / seal`), calm).toHaveLength(1);
+      expect(s22At(rows, `seal calm=${calm} / seal`), calm).toEqual(S22_RULE_IDS);
+    }
+    for (const id of ["R5.4", "R14.3"]) expect(rows.filter((r) => r.id === id && r.kind !== "note"), id).toEqual([]);
+  });
+});
+
+describe("tb1OldReadings", () => {
+  it("drops the data-look pages with one note and keeps the old readings unchanged", () => {
+    const { lines, ctx } = setup("390x844", "tb1");
+    const old = { route: "/how-it-is-sealed", state: null, size: "390x844", topbar: null };
+    const kept = tb1OldReadings(
+      [
+        { look22: true, route: "/", state: null },
+        { look22: false, ...old },
+        { look22: true, route: "/seal", state: "write" },
+      ],
+      ctx,
+    );
+    expect(kept).toEqual([old]);
+    const notes = lines.filter((l) => l.kind === "note");
+    expect(notes).toHaveLength(1);
+    expect(notes[0].text).toContain(lookSkipNote("TB1"));
+    expect(notes[0].text).toContain("(first on /)");
   });
 });

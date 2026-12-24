@@ -444,6 +444,14 @@ export const OLD_LOOK_RULES = Object.freeze({
   "serif and paper": ["FONT1", "W4", "W6.1", "W5.2"],
   Scene: ["ET1", "LC1", "LS1", "U8", "ST1", "SI1"],
   Top_Bar: ["B1.2", "TB1", "W8"],
+  // The rules below hold no ghost or soil, but they read hooks only the old pages have
+  // ([data-cta], [data-block], [data-live-step], [data-seal-step], [data-wax-seal],
+  // [data-warning-text], [data-recall-counter], [data-letter-stage]). A new screen has none of
+  // them, so they would report a missing hook as a failure. S22-N1 to S22-N8 cover those screens.
+  "landing layout": ["CTA1", "H1.6", "LF1", "LF2", "H2.7", "HW1", "R5.4"],
+  "Write desk": ["W", "T1", "S", "S1", "S2", "W2"],
+  "Seal and Keep": ["SF1", "TT1", "UQ1", "WH1", "R14.3"],
+  "Remember and reveal": ["T1.6", "T2.1", "T2.5", "B1.5", "R1.2", "R2.2", "R3", "R6.1"],
 });
 const OLD_LOOK_GROUP = new Map(Object.entries(OLD_LOOK_RULES).flatMap(([group, ids]) => ids.map((id) => [id, group])));
 export const OLD_LOOK_RULE_IDS = [...OLD_LOOK_GROUP.keys()];
@@ -494,6 +502,25 @@ export async function lookGate(page, ctx) {
     for (const f of mine) ctx.rep.add(f.level ?? S22_LEVEL, id, f.message, "look-22");
   }
   return on;
+}
+
+// One new screen of a walk (layout-screens-22.mjs) gets its own stage, `<home> / <screen>`,
+// and lookGate on it, so each screen prints its S22 rows and the old look rules skip there.
+// Only a data-look="22" screen reaches this: an old page never changes its stage name.
+export async function lookScreen(page, ctx, home, screen) {
+  if (!ctx?.rep) return false;
+  const stage = `${home ?? "-"} / ${screen}`;
+  if (ctx.stage !== stage) ctx.rep.stage(stage);
+  return lookGate(page, ctx);
+}
+
+// A section that reads several pages in one stage (TB1, B2.1) leaves the data-look="22" pages
+// out of its readings. This prints the rule's one skip note for them, the first time only.
+export function noteLookSkip(ctx, id, path) {
+  ctx.lookSkipNoted ??= new Set();
+  if (ctx.lookSkipNoted.has(id)) return;
+  ctx.lookSkipNoted.add(id);
+  ctx.rep.add("note", id, `${lookSkipNote(id)} (first on ${path})`);
 }
 
 // SF1 and TT1 (GitHub issue #587) run on Press the seal at these sizes. Each failure is a BLOCKER.
@@ -2035,8 +2062,10 @@ export async function checkPressContrast(context, ctx) {
     // The same walk the Wait rules use: letter, answers, then the fold button. Without Press the
     // seal on screen CT1 read the Write step and passed, as it did on main, so not reaching it is
     // a blocker for every rule this page owns at this size.
+    // On new screens the walk names a stage per screen and stops on the Seal stage, where CT1,
+    // CW1 and S22-N1 to S22-N8 measure and SF1 and TT1 print their skip notes.
     try {
-      await s16LiveToSeal(page, ctx.base, { figure: false });
+      await s16LiveToSeal(page, ctx.base, { figure: false, ctx });
     } catch (error) {
       const where = await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
       const why = `${String(error?.message ?? error).split("\n")[0]} (data-live-step=${where ?? "none"})`;
@@ -2086,7 +2115,7 @@ export const KEEP_UQ1_SEALS = 2;
 // The card column says how the Backup_Key_Card is opened after that reading:
 //   none  backup card skipped, or sealed with the backup key only (no offer pressed)
 //   offer backup card chosen, then [data-live-backup-offer] pressed
-const WAIT_PATHS = [
+export const WAIT_PATHS = [
   { label: "the virtual passkey walk", passkey: true, card: "none", drive: driveWaitPasskey },
   { label: "the virtual passkey walk with the backup card", passkey: true, card: "offer", drive: driveWaitVirtualCard },
   { label: "the backup key only walk", passkey: false, card: "none", drive: driveWaitBackupOnly },
@@ -2105,6 +2134,11 @@ async function pressPasskeySeal(page) {
 const OLD_OR_NEW_SEALED = '[data-live-step="sealed"], [data-look="22"][data-screen="sealed"], [data-look="22"] [data-screen="sealed"]';
 
 // The choices a seal path makes on the new screens (layout-screens-22.mjs).
+// existingPasskey is always false: every WAIT_PATHS walk starts a fresh browser context with a
+// new virtual authenticator, which holds no Efterhand passkey yet, so "I already have an
+// Efterhand passkey" ([data-existing-passkey], one prompt) has nothing to find. A path that
+// seals twice in one context, the second time with that button, waits for spec 22 task 12
+// (the shelf and the reused passkey) to land on /seal.
 export function sealWalkChoices(path) {
   return {
     passkey: path.passkey,
@@ -2117,14 +2151,18 @@ export function sealWalkChoices(path) {
 
 // Press the seal to Keep (Sealed): new screens are driven by data-screen; an old page runs the
 // path's old driver unchanged. A new Seal followed by an old sealed step ends at once.
-async function driveSealScreens(page, path) {
-  await walkScreens(page, sealWalkChoices(path), {
+// With `ctx`, each new screen (Seal, Confirm, Backup key only) gets its stage `<home> / <screen>`
+// and lookGate, and so does Sealed, where the walk stops: the Keep rows that follow land there.
+async function driveSealScreens(page, path, { ctx = null, home = null } = {}) {
+  const r = await walkScreens(page, sealWalkChoices(path), {
     until: ["sealed"],
     old: async (p) => {
       if (await p.locator('[data-live-step="sealed"]').first().isVisible().catch(() => false)) return;
       await path.drive(p);
     },
+    onScreen: (screen) => lookScreen(page, ctx, home, screen),
   });
+  if (r.ended === "sealed") await lookScreen(page, ctx, home, "sealed");
 }
 
 // Presses [data-live-backup-offer] on the Wait step, so the Backup_Key_Card is in view.
@@ -2224,9 +2262,11 @@ async function waitForWaitHeading(page) {
   ).catch(() => {});
 }
 
-async function walkWaitPath(browser, ctx, path) {
+export async function walkWaitPath(browser, ctx, path) {
   const header = `UQ1, CT1 and SF1 on the Keep step at ${ctx.size}`;
   ctx.rep.log(path.passkey && path.label === WAIT_PATHS[0].label ? header : `${header} through ${path.label}`);
+  // A path before this one may have ended on a new screen's stage. Each path starts unread.
+  if (ctx.stage !== SEAL_STAGES.keep) ctx.rep.stage(SEAL_STAGES.keep);
   const context = await browser.newContext({ viewport: { width: ctx.w, height: ctx.h }, reducedMotion: "reduce" });
   try {
     const page = await newPage(context);
@@ -2241,10 +2281,13 @@ async function walkWaitPath(browser, ctx, path) {
       // A walk that does not reach Keep fails all its rules. As a guard() note it hid the
       // D2 regression: the gate's server had no RP_ID, the sealing page showed its unavailable
       // state, and CT1, UQ1 and SF1 on the sealed step never measured anything.
+      // On new screens each one is its own stage under `home` (lookScreen); the Keep rows below
+      // then land on the Sealed screen's stage. An old page keeps SEAL_STAGES.keep as before.
+      const home = path === WAIT_PATHS[0] ? SEAL_STAGES.keep : `${SEAL_STAGES.keep} (${path.label})`;
       try {
         await asOwnSealClient(page);
-        await s16LiveToSeal(page, ctx.base, { figure: false });
-        await driveSealScreens(page, path);
+        await s16LiveToSeal(page, ctx.base, { figure: false, ctx, home });
+        await driveSealScreens(page, path, { ctx, home });
       } catch (error) {
         const screen = (await readScreen(page)).screen;
         const where = screen ? `data-screen ${screen}` : await page.locator("[data-live-step]").first().getAttribute("data-live-step", { timeout: 1000 }).catch(() => null);
@@ -3294,7 +3337,7 @@ async function newPage(context) {
 }
 
 // Landing: `/` in the scene, then the Emergence, sealed and error stages from the button.
-async function landing(context, ctx) {
+export async function landing(context, ctx) {
   ctx.rep.stage("scene");
   const page = await newPage(context);
   let hasStart = false;
@@ -3304,7 +3347,10 @@ async function landing(context, ctx) {
     const stage = await stageOf(page);
     const start = await landingStart(page);
     hasStart = start !== null;
-    if (stage !== "scene") {
+    // The new Home has no data-ceremony="scene". Its look is read here, after the load: on a
+    // data-look="22" page the rules below run, and guard() skips the old look ones with a note.
+    const look22 = await lookGate(page, ctx);
+    if (stage !== "scene" && !look22) {
       ctx.rep.add("note", "scene", `the landing is not a scene on this build (data-ceremony is ${stage ?? "missing"}); skipped`);
     } else {
       await shot(page, ctx, "scene");
@@ -4208,6 +4254,12 @@ export async function checkPressEnvelope(context, ctx) {
     const res = await page.goto(`${ctx.base}${SEAL_PATH}`, { waitUntil: "load" });
     if (!res || res.status() !== 200) {
       report(ctx, result("P1", "press-envelope", "missing", `/seal answered HTTP ${res?.status() ?? "none"}; Press_Envelope not measured`));
+      return;
+    }
+    // The new Letter screen: S22-N1 to S22-N8 run on it, and W, W8, T1 and P1 (old desk, Top_Bar
+    // and orange press rules) each print their one skip note. checkPressContrast walks on to Seal.
+    if (await lookGate(page, ctx)) {
+      for (const id of ["W", "W8", "T1", "P1"]) await guard(ctx, id, async () => {});
       return;
     }
     if (await present(page.locator("textarea"))) await page.locator("textarea").first().fill(P1_LIVE_TEXT).catch(() => {});
@@ -5506,6 +5558,8 @@ async function checkDeskRows(browser, base, size, rep, required) {
       }
       await page.evaluate(() => document.fonts.ready);
       await sleep(500);
+      // On the new Letter screen every desk rule below is an old look rule: each prints its note.
+      await lookGate(page, ctx);
       await guard(ctx, "S1", () => checkStepTrack(page, ctx, "write"));
       await guard(ctx, "W", () => checkWriteDesk(page, ctx));
       await guard(ctx, "W2", () => checkWriteRows(page, ctx));
@@ -6338,6 +6392,9 @@ async function checkOpeningRows(browser, base, p, size, rep, required) {
       return;
     }
     await sleep(1500);
+    // The new Remember has no [data-recall-counter] or Top_Bar: T1.6, T2.1, T2.5, B1.5 and the
+    // reveal rows print their skip notes there, and S22-N1 to S22-N8 run instead.
+    await lookGate(page, ctx);
     await guard(ctx, "GC1", () => checkRecallRows15(page, ctx));
     if (w === 390) {
       const t = await page.evaluate(T_READ);
@@ -6420,6 +6477,12 @@ async function checkTopBarSteps(browser, base, size, rep, required) {
     if (!res || res.status() !== 200) return;
     await page.evaluate(() => document.fonts.ready);
     await sleep(500);
+    // The new Letter screen has no Top_Bar: B1.2 prints its one skip note and S22 runs instead.
+    if (await lookGate(page, ctx)) {
+      rep.add("note", "B1.2", lookSkipNote("B1.2"));
+      await page.close();
+      return;
+    }
     const steps = [{ label: "write", ...(await page.evaluate(B_READ)) }];
     await need(page.locator("#live-letter"), "#live-letter on /seal; the B1.2 Top_Bar rows are not measured");
     await page.fill("#live-letter", DESK_LETTER);
@@ -6488,6 +6551,11 @@ async function checkSoilStrips(browser, base, rep, required, scope = {}) {
             rep.add("note", "B2.1", `${path} answered HTTP ${res?.status() ?? "none"}; not measured`);
             continue;
           }
+        }
+        // The pages share one stage, so a data-look="22" page is left out with one skip note.
+        if (await readIsLook22(page).catch(() => false)) {
+          noteLookSkip(ctx, "B2.1", path);
+          continue;
         }
         await page.evaluate(() => document.fonts.ready);
         await sleep(600);
@@ -6564,7 +6632,18 @@ const TB1_READ = () => {
 };
 
 async function readTb1(page, route, state, size) {
-  return { route, state, size, ...(await page.evaluate(TB1_READ)) };
+  return { route, state, size, look22: await readIsLook22(page).catch(() => false), ...(await page.evaluate(TB1_READ)) };
+}
+
+// TB1 compares the Top_Bar across pages read in one stage, so a data-look="22" page (which has
+// no Top_Bar) is left out of the readings, with one skip note for all of them. Pure for tests.
+export function tb1OldReadings(readings, ctx) {
+  const out = [];
+  for (const { look22, ...reading } of readings) {
+    if (look22) noteLookSkip(ctx, "TB1", reading.state ? `${reading.route} ${reading.state}` : reading.route);
+    else out.push(reading);
+  }
+  return out;
 }
 
 async function tb1StaticReadings(context, base, size, rep) {
@@ -6623,20 +6702,22 @@ async function tb1LetterReadings(context, ctx, size) {
   return out;
 }
 
-async function checkTb1(browser, base, size, rep, required) {
+export async function checkTb1(browser, base, size, rep, required) {
   const [w, h] = parseSize(size);
   const context = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   const ctx = { size, w, h, base, rep, stage: "tb1", required, memo: {}, ghostHook: false };
   rep.setContext(ctx);
   try {
-    const readings = await tb1StaticReadings(context, base, size, rep);
+    let readings = await tb1StaticReadings(context, base, size, rep);
     try {
       readings.push(...(await tb1LetterReadings(context, ctx, size)));
     } catch (error) {
       rep.add("note", "TB1", `no QA letter at ${size}, so /l/<id> is not measured: ${String(error.message ?? error).split("\n")[0]}`, "topbar-layout");
     }
+    readings = tb1OldReadings(readings, ctx);
     const failures = tb1Failures(readings);
-    if (failures.length === 0) {
+    // When every page read was new, there is nothing left to pass.
+    if (failures.length === 0 && (readings.length > 0 || !ctx.lookSkipNoted?.size)) {
       rep.add("ok", "TB1", `${readings.length} readings at ${size}: one Top_Bar, Wordmark and Controls_Group agree within 1 px`, "topbar-layout");
     }
     for (const failure of failures) rep.add("blocker", "TB1", failure.message, failure.check);
@@ -6764,6 +6845,8 @@ async function s16Hero(context, ctx, base) {
     await page.goto(`${base}/`, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await sleep(800);
+    // On the new Home ([data-block="headline"] is gone) R5.4 prints its skip note.
+    await lookGate(page, ctx);
     const r = await page.evaluate(HERO_LINES_READ);
     report(ctx, r
       ? verdictRow("R5.4", "hero-lines", heroLineFailures({ w: ctx.w, firstSentenceLines: r.firstSentenceLines, lines: r.lines }), `lines=${JSON.stringify(r.lines)} calm=${ctx.calm ? "on" : "off"} viewport=${ctx.size}`, ctx.w === 1440 ? "the first sentence on one line box (5.4)" : "no headline line holds one word (5.5)")
@@ -6777,13 +6860,21 @@ async function s16Hero(context, ctx, base) {
 // public price ticked, then the fold. Returns once the Seal step is shown and its scroll is done.
 // On the new screens (data-look="22") it fills Letter and Questions by their name= hooks and
 // stops on Seal; it adds no figure there. Any old screen runs the old desk driver below.
-async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER }) {
+// With `ctx`, each new screen on the way (Letter, Questions) gets its own stage under the
+// caller's stage and lookGate, and so does the Seal screen where the walk stops: the rows the
+// caller adds next are measured on that Seal stage.
+async function s16LiveToSeal(page, base, { figure, letter = S16_LETTER, ctx = null, home = ctx?.stage ?? null }) {
   await page.goto(`${base}${SEAL_PATH}`, { waitUntil: "load" });
   if (pickScreenDriver(await readScreen(page)).kind !== "old") {
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.evaluate(() => document.fonts.ready);
-    await walkScreens(page, { letter }, { until: ["seal"], old: (p) => s16OldDeskToSeal(p, { figure, letter }) });
+    const r = await walkScreens(page, { letter }, {
+      until: ["seal"],
+      old: (p) => s16OldDeskToSeal(p, { figure, letter }),
+      onScreen: (screen) => lookScreen(page, ctx, home, screen),
+    });
     await sleep(1200);
+    if (r.ended === "seal") await lookScreen(page, ctx, home, "seal");
     return;
   }
   await s16OldDeskToSeal(page, { figure, letter });
@@ -7131,7 +7222,7 @@ async function s20SplitRun(browser, base, rep, required) {
     }
   }
 }
-async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
+export async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
   const runs = (group) => sectionRuns({ group }, scope);
   const [w, h] = parseSize(size);
   rep.log(`\n==== ${size} (spec 16 rows of 17.3) ====`);
@@ -7143,11 +7234,13 @@ async function checkSpec16Rows(browser, base, size, rep, required, scope = {}) {
     try {
       if (runs("landing")) await guard(ctx, "R5.4", () => s16Hero(context, ctx, base));
       // R14.3 on Press the seal of /seal, with Calm off and on.
+      // The stage is named before guard(), so a new Home read by R5.4 above never skips R14.3.
+      if (runs("seal")) ctx.rep.stage(`seal calm=${calm ? "on" : "off"}`);
       if (runs("seal")) await guard(ctx, "R14.3", async () => {
-        ctx.rep.stage(`seal calm=${calm ? "on" : "off"}`);
         const page = await newPage(context);
         try {
-          await s16LiveToSeal(page, base, { figure: false });
+          // On the new Seal screen R14.3 ([data-warning-text]) prints its skip note.
+          await s16LiveToSeal(page, base, { figure: false, ctx });
           s16Warning(ctx, await page.evaluate(WARNING_READ));
         } finally {
           await page.close();

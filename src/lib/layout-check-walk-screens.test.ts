@@ -206,7 +206,7 @@ describe("the seal walk keeps the virtual authenticator", () => {
     expect(add).toBeGreaterThan(-1);
     expect(fn).toContain('protocol: "ctap2"');
     expect(fn).toContain("hasPrf: true");
-    expect(fn.indexOf("driveSealScreens(page, path)")).toBeGreaterThan(add);
+    expect(fn.indexOf("driveSealScreens(page, path,")).toBeGreaterThan(add);
   });
 
   it("never turns on Simulated_Mode", () => {
