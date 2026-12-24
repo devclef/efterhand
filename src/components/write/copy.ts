@@ -36,4 +36,9 @@ export const WRITE_COPY = {
   cardOpens: "Opens {date}",
   cardHint:
     "Scan the code on or after that date. This card holds no key, so it is safe to keep anywhere.",
+
+  /** The backup key card, when it knows the opening date, and its last words. */
+  backupCardOpens: "Opens the letter on its own after {date}",
+  backupCardKeep:
+    "Keep it like a house key. Anyone who holds this card can open the letter. Efterhand cannot replace it.",
 } as const;

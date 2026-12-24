@@ -77,8 +77,33 @@
   height: auto;
 }
 
+/* The backup key's code holds more squares, so it is wider to keep them as big. */
+.card .qrKey {
+  width: 204px;
+  max-width: calc(100% + 18px);
+  margin-left: -18px;
+}
+
 .muted {
   color: #55585e;
+}
+
+/* The key in groups of four: three groups, then the rest on the next line. */
+.key {
+  margin: 8px 0 16px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.group {
+  white-space: nowrap;
+}
+
+.group:nth-child(3)::after {
+  content: "\a";
+  white-space: pre;
 }
 
 .card .link {
@@ -177,5 +202,12 @@
     width: 50mm;
     max-width: none;
     margin-left: -4mm;
+  }
+
+  /* The same for the backup key's code: over 1 mm a square for up to 57 squares. */
+  .card .qrKey {
+    width: 60mm;
+    max-width: none;
+    margin-left: -5mm;
   }
 }
