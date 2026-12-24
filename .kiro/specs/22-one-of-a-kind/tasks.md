@@ -2,38 +2,39 @@
 
 Each task is one GitHub issue and one pull request by one role. The issue holds the scope and the acceptance criteria. This page is the map.
 
-Every task also depends on #116, the pull request that adds this spec. The dispatcher takes the lowest-numbered issue whose dependencies are closed.
+Every task also depends on #116, which closes when this spec merges. After that no task needs a person. The dispatcher takes the lowest-numbered issue whose dependencies are closed.
 
-| Task | Issue | What | Role | Depends on tasks | Approval |
-|---|---|---|---|---|---|
-| 1 | #117 | Add the new look's font and tokens beside the old ones | platform-dev |  | loop |
-| 2 | #118 | Teach the layout check the new look | platform-dev |  | loop |
-| 3 | #119 | Draw each letter's wax seal from its hash | frontend-dev |  | loop |
-| 4 | #120 | Build the shared pieces of the new look | frontend-dev | 1 | loop |
-| 5 | #121 | Add seal format 3 with a letter name and a wax colour | crypto-dev |  | person |
-| 6 | #122 | Let one passkey seal many letters and find its shelf | crypto-dev | 1 | person |
-| 7 | #123 | Store the wax colour and the shelf entry with a sealed letter | crypto-dev | 5 | person |
-| 8 | #124 | List a shelf's letters for its token | crypto-dev | 7 | loop |
-| 9 | #125 | Build the new home page | frontend-dev | 2, 3, 4 | loop |
-| 10 | #126 | Build the Letter screen | frontend-dev | 4 | loop |
-| 11 | #127 | Build Questions and Numbers and put the new writing steps on /seal | frontend-dev | 2, 10 | loop |
-| 12 | #128 | Seal with a name, a wax colour and a passkey the writer already has | frontend-dev | 6, 7, 11 | loop |
-| 13 | #129 | Build the Seal and Confirm screens | frontend-dev | 3, 12 | loop |
-| 14 | #130 | Build the "Nothing was sealed" and backup key screens | frontend-dev | 13 | loop |
-| 15 | #131 | Redraw the letter card and the backup key card | frontend-dev | 3, 4 | loop |
-| 16 | #132 | Build the Sealed screen | frontend-dev | 13, 15 | loop |
-| 17 | #133 | Build Your letters | frontend-dev | 2, 3, 4, 6, 8 | loop |
-| 18 | #134 | Build Open a letter | frontend-dev | 2, 4 | loop |
-| 19 | #135 | Move Still sealed and Unlock to the new look | frontend-dev | 2, 3, 4, 7 | loop |
-| 20 | #136 | Move Remember to the new look | frontend-dev | 19 | loop |
-| 21 | #137 | Build the Reveal: remembered, written, and the letter | frontend-dev | 20 | loop |
-| 22 | #138 | Move the figures in the Reveal to the new look | frontend-dev | 21 | loop |
-| 23 | #139 | Rebuild How it is sealed | frontend-dev | 2, 3, 4, 8, 12 | loop |
-| 24 | #140 | Move the error pages, icons and sharing picture to the new look | frontend-dev | 2, 3, 4 | loop |
-| 25 | #141 | Delete the old look's components | frontend-dev | 9 to 24 | loop |
-| 26 | #142 | Delete the old look's checks, tokens and fonts | platform-dev | 25 | loop |
-| 27 | #143 | Accept only format 3 for new letters | crypto-dev | 25 | loop |
-| 28 | #144 | Walk the whole product and report | platform-dev | 26, 27 | loop |
+| Task | Issue | What | Role | Depends on tasks |
+|---|---|---|---|---|
+| 1 | #117 | Add the new look's font and tokens beside the old ones | platform-dev |  |
+| 2 | #118 | Teach the layout check the new look | platform-dev |  |
+| 3 | #119 | Draw each letter's wax seal from its hash | frontend-dev |  |
+| 4 | #120 | Build the shared pieces of the new look | frontend-dev | 1 |
+| 5 | #121 | Add seal format 3 with a letter name and a wax colour | crypto-dev |  |
+| 6 | #122 | Let one passkey seal many letters and find its shelf | crypto-dev | 1 |
+| 7 | #123 | Store the wax colour and the shelf entry with a sealed letter | crypto-dev | 5 |
+| 8 | #124 | List a shelf's letters for its token | crypto-dev | 7 |
+| 9 | #125 | Build the new home page | frontend-dev | 2, 3, 4 |
+| 10 | #126 | Build the Letter screen | frontend-dev | 4 |
+| 11 | #127 | Build Questions and Numbers and put the new writing steps on /seal | frontend-dev | 2, 10 |
+| 12 | #128 | Seal with a name, a wax colour and a passkey the writer already has | frontend-dev | 6, 7, 11 |
+| 13 | #129 | Build the Seal and Confirm screens | frontend-dev | 3, 12 |
+| 14 | #130 | Build the "Nothing was sealed" and backup key screens | frontend-dev | 13 |
+| 15 | #131 | Redraw the letter card and the backup key card | frontend-dev | 3, 4 |
+| 16 | #132 | Build the Sealed screen | frontend-dev | 13, 15 |
+| 17 | #133 | Build Your letters | frontend-dev | 2, 3, 4, 6, 8 |
+| 18 | #134 | Build Open a letter | frontend-dev | 2, 4 |
+| 19 | #135 | Move Still sealed and Unlock to the new look | frontend-dev | 2, 3, 4, 7 |
+| 20 | #136 | Move Remember to the new look | frontend-dev | 19 |
+| 21 | #137 | Build the Reveal: remembered, written, and the letter | frontend-dev | 20 |
+| 22 | #138 | Move the figures in the Reveal to the new look | frontend-dev | 21 |
+| 23 | #139 | Rebuild How it is sealed | frontend-dev | 2, 3, 4, 8, 12 |
+| 24 | #140 | Move the error pages, icons and sharing picture to the new look | frontend-dev | 2, 3, 4 |
+| 25 | #141 | Delete the old look's components | frontend-dev | 9 to 24 |
+| 26 | #142 | Delete the old look's checks, tokens and fonts | platform-dev | 25 |
+| 27 | #143 | Accept only format 3 for new letters | crypto-dev | 25 |
+| 28 | #144 | Walk the whole product and report | platform-dev | 26, 27, 29 |
+| 29 | #145 | Delete the old font files | frontend-dev | 26 |
 
 ```mermaid
 flowchart LR
@@ -66,13 +67,13 @@ flowchart LR
   t23 --> t25
   t24 --> t25
   t9 --> t25
-  t25 --> t26["26 Delete old checks"] --> t28["28 Walk and report"]
+  t25 --> t26["26 Delete old checks"] --> t29["29 Delete old fonts"] --> t28["28 Walk and report"]
   t25 --> t27["27 Format 3 only"] --> t28
 ```
 
-## Why three tasks wait for a person
+## Tasks 5, 6 and 7 are permanent
 
-Tasks 5, 6 and 7 write things that can never be changed after the first letter uses them: a sealed format, the strings that derive keys, and append-only tables. Their pull requests carry `approval:human`. Everything after task 11 on the sealing side waits for them.
+They write things that can never be changed after the first letter uses them: a sealed format, the strings that derive keys, and append-only tables. The loop reviews and merges them like any other task. The reviewer compares every string, field order, byte length, trigger and grant with `design.md`, and any difference is a blocker. They become permanent in production only with a `v*` release, so a mistake found before task 28 can still be fixed.
 
 ## Releasing
 

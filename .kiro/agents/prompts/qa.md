@@ -169,3 +169,4 @@ Write exactly one file, `.qa/verdict.json`, and commit it. Change nothing else i
 - `pass` only if there are no blocker findings and every screenshot entry has `readable: true` and an empty `failed_checks`. The dispatcher fails any other verdict.
 - Minor findings don't block, but list them.
 - Be specific enough that another agent can fix each blocker without asking.
+8. Tasks 5, 6 and 7 (seal format 3, the shelf keys, the shelf table) can't be changed once released. Compare every string, field order, byte length, trigger and grant with `design.md`. Any difference is a blocker.
