@@ -133,6 +133,85 @@ describe("toShelfLetter", () => {
   });
 });
 
+// A row as postgres-js returns it for the shelf select: `timestamptz` as Date
+// (milliseconds kept from the stored `clock_timestamp()`), `bytea` as Buffer
+// (the schema's custom type), `text` as string. Field order follows the select.
+const DRIVER_ROW = {
+  letterId: "AAECAwQFBgcICQoLDA0ODw",
+  sealedAt: new Date("2026-12-24T17:41:07.358Z"),
+  opensAt: new Date("2027-03-25T00:00:00.000Z"),
+  wax: "red",
+  envelopeHash: "0f".repeat(32),
+  nameNonce: Buffer.from(new Uint8Array(12).map((_, i) => i)),
+  nameCiphertext: Buffer.from(new Uint8Array(272).map((_, i) => i & 0xff)),
+};
+
+const SHELF_KEYS = [
+  "letterId",
+  "sealedAt",
+  "opensAt",
+  "wax",
+  "envelopeHash",
+  "nameNonce",
+  "nameCiphertext",
+];
+
+describe("toShelfLetter on a driver-shaped row", () => {
+  it("returns exactly the seven shelf keys, in order", () => {
+    expect(Object.keys(toShelfLetter(DRIVER_ROW))).toEqual(SHELF_KEYS);
+  });
+
+  it("reports the stored times as the seal response does", () => {
+    const letter = toShelfLetter(DRIVER_ROW);
+    // The seal route answers with `stored.sealedAt.toISOString()`; the shelf
+    // must give the same string for the same stored instant, milliseconds kept.
+    expect(letter.sealedAt).toBe("2026-12-24T17:41:07.358Z");
+    expect(letter.sealedAt).toBe(DRIVER_ROW.sealedAt.toISOString());
+    expect(letter.opensAt).toBe("2027-03-25T00:00:00.000Z");
+    expect(new Date(letter.sealedAt).getTime()).toBe(
+      DRIVER_ROW.sealedAt.getTime(),
+    );
+  });
+
+  it("encodes Buffer columns as unpadded base64url and keeps strings as stored", () => {
+    const letter = toShelfLetter(DRIVER_ROW);
+    expect(letter).toEqual({
+      letterId: "AAECAwQFBgcICQoLDA0ODw",
+      sealedAt: "2026-12-24T17:41:07.358Z",
+      opensAt: "2027-03-25T00:00:00.000Z",
+      wax: "red",
+      envelopeHash: "0f".repeat(32),
+      nameNonce: "AAECAwQFBgcICQoL",
+      nameCiphertext: DRIVER_ROW.nameCiphertext.toString("base64url"),
+    });
+    expect(letter.nameCiphertext).toMatch(/^[A-Za-z0-9_-]{363}$/);
+    expect(JSON.parse(JSON.stringify(letter))).toEqual(letter);
+  });
+});
+
+describe("listShelfLetters row order", () => {
+  it("keeps the query's order for tied sealing times", async () => {
+    const tied = new Date("2026-12-24T17:41:07.358Z");
+    const rows = [
+      { ...DRIVER_ROW, letterId: "zzzzzzzzzzzzzzzzzzzzzw", sealedAt: tied },
+      { ...DRIVER_ROW, letterId: "AAAAAAAAAAAAAAAAAAAAAA", sealedAt: tied },
+    ];
+    const chain: Record<string, unknown> = {};
+    for (const step of ["from", "innerJoin", "where", "orderBy", "limit"]) {
+      chain[step] = () => chain;
+    }
+    chain.then = (resolve: (value: unknown) => void) => resolve(rows);
+    const db = drizzle.mock();
+    Object.defineProperty(db, "select", { value: () => chain });
+    const listed = await listShelfLetters(db, SHELF_TOKEN);
+    expect(listed.map((l) => l.letterId)).toEqual([
+      "zzzzzzzzzzzzzzzzzzzzzw",
+      "AAAAAAAAAAAAAAAAAAAAAA",
+    ]);
+    expect(listed.map((l) => Object.keys(l))).toEqual([SHELF_KEYS, SHELF_KEYS]);
+  });
+});
+
 describe("shelfLettersQuery", () => {
   const db = drizzle.mock();
   const hash = shelfHash(SHELF_TOKEN);
