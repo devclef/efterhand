@@ -1,0 +1,83 @@
+/* The wax seal: a ready-made picture with the drawn one on top of it. */
+
+.wax {
+  position: relative;
+  display: inline-block;
+  /* Keeps the blending below inside the wax. */
+  isolation: isolate;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+/* On charcoal. It follows the outline of the wax, not the box. */
+.shadow {
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.35));
+}
+
+.ready {
+  display: block;
+}
+
+/* Hidden from the eye only: its alt text is still read out. */
+.covered {
+  opacity: 0;
+}
+
+/* Two layers that fade in and out together add up to solid wax all the way. */
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: plus-lighter;
+  pointer-events: none;
+}
+
+.layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The end state is set here, so without the animation each change is a cut. */
+.pressOut,
+.sealOut {
+  opacity: 0;
+}
+
+.pressIn {
+  animation: wax-in 120ms linear;
+}
+
+.pressOut {
+  animation: wax-out 120ms linear;
+}
+
+.sealIn {
+  animation: wax-in 700ms linear;
+}
+
+.sealOut {
+  animation: wax-out 700ms linear;
+}
+
+@keyframes wax-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wax-out {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressIn,
+  .pressOut,
+  .sealIn,
+  .sealOut {
+    animation: none;
+  }
+}

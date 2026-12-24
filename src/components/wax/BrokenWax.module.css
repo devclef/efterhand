@@ -1,0 +1,44 @@
+/* The broken wax: two halves of one picture that part once. */
+
+/*
+ * The shadow is set on this element, outside the clips, so they cannot cut it
+ * off. It follows the outline of both halves and neither shades the other.
+ */
+.broken {
+  display: inline-grid;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.half {
+  grid-area: 1 / 1;
+}
+
+.clip {
+  display: grid;
+}
+
+/* The end state is set here, so the halves stay apart after the animation and
+   are apart from the start without it. */
+.left {
+  transform: translateX(-22px) rotate(-5deg);
+  animation: wax-part 600ms ease-out 1;
+}
+
+.right {
+  transform: translateX(22px) rotate(5deg);
+  animation: wax-part 600ms ease-out 1;
+}
+
+@keyframes wax-part {
+  from {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .left,
+  .right {
+    animation: none;
+  }
+}
