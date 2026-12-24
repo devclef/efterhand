@@ -19,7 +19,7 @@ export const UI_COPY = {
   },
 
   notFound: {
-    /** The not-found heading. Spec 15 prototype wording (docs/design/15-flow). */
+    /** The not-found heading. Spec 15 prototype wording. */
     heading: "No letter here",
     body: "This link does not match a letter. Check the link and try again.",
   },

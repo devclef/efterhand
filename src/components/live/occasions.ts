@@ -1,9 +1,9 @@
 /**
  * Occasions for the Write step (spec 11-any-letter, L2): a letter starter and
  * one default Author_Question per Occasion, so an author is not facing a blank
- * page. The rest are suggestions the author may add. The wording is the README
- * table "Question wording (Occasions)" (docs/design/15-flow/README.md), in the
- * author's own voice and present tense (spec 15, R8.1 to R8.3).
+ * page. The rest are suggestions the author may add. The wording is the spec 15
+ * table "Question wording (Occasions)", in the author's own voice and present
+ * tense (spec 15, R8.1 to R8.3).
  *
  * An Occasion is memory only. It is never sent, never stored, never put in the
  * sealed payload and never written to cookies, storage or the URL (L2.5).
