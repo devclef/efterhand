@@ -45,9 +45,6 @@ export const SKIP_DIRS = [
   "dist",
   ".git",
   ".kiro/specs",
-  // The design mockups folder, being deleted under #49. Joined so the path
-  // itself does not appear in src/.
-  ["docs", "design"].join("/"),
 ];
 
 /**

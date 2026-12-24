@@ -63,11 +63,16 @@ ingress:
 # -- Name of an existing Kubernetes Secret holding all sensitive values. The
 # chart NEVER renders secret values; create this Secret out of band. Required
 # keys:
-#   DATABASE_URL      — postgres connection string the app and migrations use
-#   POSTGRES_PASSWORD — password for the bundled Postgres
-# The web pod, the migrate init container and the fetch Jobs read only
-# DATABASE_URL from it (secretKeyRef); Postgres reads only POSTGRES_PASSWORD.
-# No pod gets the whole Secret.
+#   DATABASE_URL         — runtime role's connection string (a login role that
+#                          is a member of efterhand_runtime). Read by the web
+#                          container and the fetch Jobs, and by the migrate
+#                          init container when MIGRATE_DATABASE_URL is unset.
+#   POSTGRES_PASSWORD    — password for the bundled Postgres
+# Optional key:
+#   MIGRATE_DATABASE_URL — owner role's connection string. Read only by the
+#                          migrate init container (secretKeyRef, optional).
+# No pod gets the whole Secret; each reads only the keys above through
+# secretKeyRef. Postgres reads only POSTGRES_PASSWORD.
 existingSecret: efterhand
 
 postgres:
