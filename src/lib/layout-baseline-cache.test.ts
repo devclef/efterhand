@@ -72,7 +72,7 @@ describe("isExcluded", () => {
   });
 
   it("keeps everything the build reads, and anything in doubt", () => {
-    for (const p of ["src/app/page.tsx", "package-lock.json", "content/personas/personas.json", "drizzle/0001.sql", "scripts/fetch-figures.ts", "tools/qa/layout-check.mjs", "docs/design/15-flow/prep.ts", "next.config.ts", "README.md", "Dockerfile", ".dockerignore"]) {
+    for (const p of ["src/app/page.tsx", "package-lock.json", "content/personas/personas.json", "drizzle/0001.sql", "scripts/fetch-figures.ts", "tools/qa/layout-check.mjs", "docs/examples/prep.ts", "next.config.ts", "README.md", "Dockerfile", ".dockerignore"]) {
       expect(isExcluded(p), p).toBe(false);
     }
   });

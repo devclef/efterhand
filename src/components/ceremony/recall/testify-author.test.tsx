@@ -1,7 +1,6 @@
 // Author questions and persona
 // recollections on the Testify step. Covers the prototype screens testify-text,
-// testify-number and testify-last (docs/design/15-flow/README.md, entries 23 to
-// 25).
+// testify-number and testify-last (spec 15 prototype entries 23 to 25).
 //
 // The pager is rendered to static markup (no DOM in the node test environment).
 // React escapes the apostrophe in "I don't remember" as &#x27;, so the expected
