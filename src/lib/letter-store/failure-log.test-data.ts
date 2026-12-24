@@ -6,6 +6,7 @@
 // Imported only by `*.test.ts` files.
 
 import { expect, vi, type MockInstance } from "vitest";
+import type { LetterRoute, LetterRouteStep } from "@/lib/letter-store/failure-log";
 
 /** Marked values a request or a driver error may carry. None may be logged. */
 export const MARKS = {
@@ -98,25 +99,23 @@ export function consoleLines(spies: MockInstance[]): string[] {
 }
 
 /**
- * Checks that exactly one line was logged, that it names the route and step
- * (and the SQLSTATE when given), and that it holds none of the marks.
+ * Checks that exactly one line was logged and that it is exactly
+ * `letter_route_failure route=<route> step=<step>`, followed by
+ * ` sqlstate=<code>` when a code is expected. Nothing else may be on the line,
+ * so it holds none of the marks either.
  */
-export function expectOneFailureLine(
+export function expectOneFailureLine<R extends LetterRoute>(
   spies: MockInstance[],
-  route: string,
-  step: string,
+  route: R,
+  step: LetterRouteStep<R>,
   sqlstate?: string,
 ): void {
   const lines = consoleLines(spies);
   expect(lines).toHaveLength(1);
-  const line = lines[0]!;
-  expect(line).toContain(`route=${route}`);
-  expect(line).toContain(`step=${step}`);
-  if (sqlstate !== undefined) {
-    expect(line).toContain(`sqlstate=${sqlstate}`);
-  }
+  const codePart = sqlstate === undefined ? "" : ` sqlstate=${sqlstate}`;
+  expect(lines[0]).toBe(`letter_route_failure route=${route} step=${step}${codePart}`);
   for (const mark of Object.values(MARKS)) {
-    expect(line).not.toContain(mark);
+    expect(lines[0]).not.toContain(mark);
   }
 }
 

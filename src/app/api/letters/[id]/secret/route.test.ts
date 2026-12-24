@@ -376,7 +376,7 @@ describe("GET /api/letters/[id]/secret: failure line", () => {
     expectOneFailureLine(spies, "letters.secret", "read", "23505");
   });
 
-  it("a failure building the answer (500) logs one respond line with no marks", async () => {
+  it("a failure building the answer (500) logs one respond line with its SQLSTATE and no marks", async () => {
     findLetterSpy.mockResolvedValueOnce(Object.defineProperty(openableRow({ id: MARKS.letterId }), "serverSecret", {
       get() {
         throw markedDriverError();
@@ -384,7 +384,7 @@ describe("GET /api/letters/[id]/secret: failure line", () => {
     }) as LetterRow);
     const spies = spyOnConsole();
     expect((await GET(markedRequest(), ctx(MARKS.letterId))).status).toBe(500);
-    expectOneFailureLine(spies, "letters.secret", "respond");
+    expectOneFailureLine(spies, "letters.secret", "respond", "23505");
   });
 
   it("4xx refusals (malformed ID, unknown ID) log nothing", async () => {

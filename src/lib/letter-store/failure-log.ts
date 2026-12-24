@@ -30,10 +30,10 @@ import { sqlstateOf } from "@/lib/letter-store/errors";
 /** The steps each route can fail at. Closed per route. */
 export interface LetterRouteSteps {
   "letters.prepare": "limit" | "config" | "insert" | "respond";
-  "letters.seal": "limit" | "config" | "validate" | "read" | "seal" | "respond";
+  "letters.seal": "limit" | "config" | "body" | "validate" | "seal" | "respond";
   "letters.status": "validate" | "read" | "respond";
   "letters.secret": "validate" | "read" | "respond";
-  openings: "limit" | "validate" | "read" | "insert" | "respond";
+  openings: "limit" | "body" | "read" | "insert" | "respond";
 }
 
 /** The routes that log a failure line. */

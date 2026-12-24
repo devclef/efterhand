@@ -451,7 +451,11 @@ describe("POST /api/letters/seal: Client_Limit", () => {
 describe("POST /api/letters/seal: failure line", () => {
   /** A seal request with a mark in the body, the headers and the forwarded address. */
   async function markedSeal(opensAtMs = EARLIEST_MS): Promise<Request> {
-    const body = await validBody(realEnvelope(opensAtMs), { note: MARKS.body });
+    const envelope = realEnvelope(opensAtMs, { letterId: MARKS.letterId });
+    const body = await validBody(envelope, {
+      letterId: MARKS.letterId,
+      note: MARKS.body,
+    });
     return new Request(URL_UNDER_TEST, {
       method: "POST",
       headers: markedHeaders({ "content-type": "application/json" }),
@@ -470,7 +474,7 @@ describe("POST /api/letters/seal: failure line", () => {
     expectOneFailureLine(spies, "letters.seal", "config");
   });
 
-  it("a body stream that fails (500) logs one read line with the SQLSTATE and no marks", async () => {
+  it("a body stream that fails (500) logs one body line with the SQLSTATE and no marks", async () => {
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
         controller.error(markedDriverError());
@@ -484,7 +488,7 @@ describe("POST /api/letters/seal: failure line", () => {
     } as RequestInit);
     const spies = spyOnConsole();
     expect((await POST(request)).status).toBe(500);
-    expectOneFailureLine(spies, "letters.seal", "read", "23505");
+    expectOneFailureLine(spies, "letters.seal", "body", "23505");
   });
 
   it("a driver failure in the store (500) logs one seal line with the SQLSTATE and no marks", async () => {

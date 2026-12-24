@@ -514,10 +514,99 @@ describe("failure line — one value-free line on 500, silence on 4xx", () => {
     expectOneFailureLine(spies, "openings", "read", "23505");
   });
 
+  it("a body stream that fails logs step=body with the SQLSTATE", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(markedDriverError());
+      },
+    });
+    const request = new Request("http://x/api/openings", {
+      method: "POST",
+      headers: markedHeaders({ "Content-Type": "application/json" }),
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    const spies = spyOnConsole();
+    const res = await POST(request);
+    expect(res.status).toBe(500);
+    expect(await bodyOf(res)).toEqual({ error: "internal" });
+    expectOneFailureLine(spies, "openings", "body", "23505");
+    expect(findLetterSpy).not.toHaveBeenCalled();
+  });
+
+  it("a failure building the answer logs step=respond with no code", async () => {
+    const spies = spyOnConsole();
+    findLetterSpy.mockResolvedValueOnce(openableRow({ id: MARKS.letterId }));
+    insertOpeningSpy.mockResolvedValueOnce(
+      insertResult({ openedAt: new Date(Number.NaN) }),
+    );
+    const res = await POST(
+      postJson(validBody({ letterId: MARKS.letterId }), markedHeaders()),
+    );
+    expect(res.status).toBe(500);
+    expect(await bodyOf(res)).toEqual({ error: "internal" });
+    expectOneFailureLine(spies, "openings", "respond");
+  });
+
   it("a 400 logs nothing", async () => {
     const spies = spyOnConsole();
     const res = await POST(postJson("not json", markedHeaders()));
     expect(res.status).toBe(400);
+    expectNoLines(spies);
+  });
+
+  it("a 403 (not yet openable) logs nothing", async () => {
+    const spies = spyOnConsole();
+    findLetterSpy.mockResolvedValueOnce(sealedRow({ id: MARKS.letterId }));
+    const res = await POST(
+      postJson(validBody({ letterId: MARKS.letterId }), markedHeaders()),
+    );
+    expect(res.status).toBe(403);
+    expectNoLines(spies);
+  });
+
+  it("a 404 (unknown or malformed letter) logs nothing", async () => {
+    const spies = spyOnConsole();
+    findLetterSpy.mockResolvedValueOnce(null);
+    const unknown = await POST(
+      postJson(validBody({ letterId: MARKS.letterId }), markedHeaders()),
+    );
+    expect(unknown.status).toBe(404);
+    const malformed = await POST(
+      postJson(validBody({ letterId: MARKS.body }), markedHeaders()),
+    );
+    expect(malformed.status).toBe(404);
+    expectNoLines(spies);
+  });
+
+  it("a 413 (declared, streamed or ciphertext too large) logs nothing", async () => {
+    const spies = spyOnConsole();
+    const declared = await POST(
+      postJson("not json", markedHeaders({ "Content-Length": "100001" })),
+    );
+    expect(declared.status).toBe(413);
+    const streamed = await POST(
+      postJson(`${MARKS.body}${"x".repeat(100_001)}`, markedHeaders()),
+    );
+    expect(streamed.status).toBe(413);
+    const over = encodeBase64url(new Uint8Array(65_537).fill(1));
+    const ciphertext = await POST(
+      postJson(validBody({ ciphertext: over }), markedHeaders()),
+    );
+    expect(ciphertext.status).toBe(413);
+    expectNoLines(spies);
+  });
+
+  it("a 429 (client limit) logs nothing", async () => {
+    findLetterSpy.mockResolvedValue(null);
+    for (let i = 0; i < 30; i++) {
+      await POST(postJson(validBody(), markedHeaders()));
+    }
+    const spies = spyOnConsole();
+    const res = await POST(
+      postJson(validBody({ letterId: MARKS.letterId }), markedHeaders()),
+    );
+    expect(res.status).toBe(429);
     expectNoLines(spies);
   });
 });

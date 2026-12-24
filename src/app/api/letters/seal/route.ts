@@ -109,7 +109,7 @@ export async function POST(request: Request): Promise<Response> {
 
     // (1) Size in bytes: the declared length is a fast path, the streamed byte
     // count is the authoritative check.
-    step = "read";
+    step = "body";
     if (declaresTooLarge(request, SEAL_BODY_MAX_BYTES)) {
       return json(413, TOO_LARGE);
     }

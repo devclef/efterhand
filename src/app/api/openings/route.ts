@@ -113,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!openingsLimiter.take(OPENINGS_CLIENT_BUCKET, key, now)) {
       return limited();
     }
-    step = "validate";
+    step = "body";
 
     // (1) Size in bytes: reject before parsing anything larger than the bound.
     // A sealed recall record is small; the cap rejects abuse before any JSON
