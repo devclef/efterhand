@@ -336,9 +336,10 @@ describeDb("migration 0004 drops the demo tables (integration)", () => {
       await expect(sql`DELETE FROM letters WHERE id = ${letterId}`).rejects.toThrow(
         refused,
       );
-      // `openings` references `letters`, so truncate both so the trigger, not
-      // the foreign key check, is what refuses.
-      await expect(sql`TRUNCATE letters, openings`).rejects.toThrow(refused);
+      // `openings` and `letter_shelf` reference `letters`. CASCADE takes in
+      // every referencing table, so the trigger, not the foreign key check,
+      // is what refuses.
+      await expect(sql`TRUNCATE letters CASCADE`).rejects.toThrow(refused);
 
       await expect(
         sql`UPDATE openings SET nonce = ${Buffer.alloc(12, 8)} WHERE id = ${openingId}`,

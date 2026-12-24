@@ -311,8 +311,11 @@ describeDb("migration 0006 adds wax and letter_shelf (integration)", () => {
         runtime.unsafe(`ALTER TABLE "letter_shelf" DISABLE TRIGGER ALL`),
       ).rejects.toThrow(/permission denied|must be owner/);
 
+      // privilege_type is the information_schema domain character_data. An
+      // array of a domain reaches the driver as a '{INSERT,SELECT}' string, so
+      // the cast to text[] makes it a real array.
       const [{ privileges }] = await sql<{ privileges: string[] }[]>`
-        SELECT array_agg(privilege_type ORDER BY privilege_type) AS privileges
+        SELECT array_agg(privilege_type::text ORDER BY privilege_type)::text[] AS privileges
         FROM information_schema.role_table_grants
         WHERE grantee = 'efterhand_runtime' AND table_name = 'letter_shelf'
       `;
