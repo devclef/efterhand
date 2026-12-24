@@ -1,0 +1,83 @@
+/*
+ * Every width here is the width of the content. The side padding is added
+ * outside it: a 420 px column is 420 px of text and controls, and 1184 px
+ * fills a 1280 px window with its 48 px on each side, as in home.png.
+ */
+
+.page {
+  --page-pad: 24px;
+  --page-column: 420px;
+  --page-frame: 1184px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Lets a picture run to the screen edge (the outer waxes on Home) without a
+     sideways scroll. Unlike hidden, clip keeps the bottom bar sticky. */
+  overflow-x: clip;
+  overflow-wrap: break-word;
+  color: var(--ink);
+  background: var(--bg);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* At 600 px, 4vw is 24 px, so the padding does not jump. */
+@media (min-width: 600px) {
+  .page {
+    --page-pad: clamp(20px, 4vw, 48px);
+  }
+}
+
+.phone {
+  --page-column: 420px;
+  --page-frame: 420px;
+}
+
+.writing {
+  --page-column: 900px;
+}
+
+.reading {
+  --page-column: 720px;
+}
+
+.reveal,
+.home {
+  --page-column: 1184px;
+}
+
+.frame,
+.main {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
+.frame {
+  max-width: calc(var(--page-frame) + 2 * var(--page-pad));
+}
+
+/* min-height undoes the old look's viewport floor on `main` (globals.css):
+   here the page fills the window and main takes what is left. */
+.main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-width: calc(var(--page-column) + 2 * var(--page-pad));
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+}
+
+/* The old look sets headings in Inter. */
+.page :where(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+}
