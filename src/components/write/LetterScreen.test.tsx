@@ -181,6 +181,10 @@ describe("LetterScreen styles", () => {
     expect(css).not.toMatch(/transition|animation|nowrap/);
   });
 
+  it("shows that a name longer than its line goes on", () => {
+    expect(rule(".name")).toContain("text-overflow: ellipsis;");
+  });
+
   it("keeps the caret clear of the bottom bar, and closed prompts hidden", () => {
     expect(css).toMatch(/:root:has\(\.letter\) \{\s*scroll-padding-bottom: \d+px;/);
     expect(rule(".prompts[hidden]")).toContain("display: none;");

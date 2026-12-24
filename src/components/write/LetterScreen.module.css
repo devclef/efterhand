@@ -38,6 +38,8 @@
 
 .name {
   min-height: 54px;
+  /* A long name on a phone ends in dots until it is typed in again. */
+  text-overflow: ellipsis;
   color: var(--muted);
   font-size: 34px;
   font-weight: 500;
