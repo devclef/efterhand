@@ -1,21 +1,26 @@
 #!/usr/bin/env node
-// Run pending Drizzle migrations against the database named by DATABASE_URL.
+// Run pending Drizzle migrations.
+//
+// Migrations run as the owner role, which owns the tables and triggers. The
+// connection string comes from MIGRATE_DATABASE_URL, falling back to
+// DATABASE_URL when it is unset. The app itself connects with DATABASE_URL as
+// a member of the efterhand_runtime role (see drizzle/0005_runtime_role.sql).
 //
 // Idempotent: drizzle-orm records applied migrations in its journal table, so a
-// second run with no new migrations is a no-op. There are no tables yet, so on a
-// fresh database this only creates the migrations bookkeeping table.
+// second run with no new migrations is a no-op.
 //
-// DATABASE_URL (and any other secret) is never printed. On failure the process
-// exits non-zero with a message that excludes the connection string.
+// No connection string (or any other secret) is ever printed. On failure the
+// process exits non-zero with a message that excludes the connection string.
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl =
+  process.env.MIGRATE_DATABASE_URL || process.env.DATABASE_URL;
 if (!databaseUrl) {
   console.error(
-    "DATABASE_URL is not set. Define it in the environment before running migrations.",
+    "Neither MIGRATE_DATABASE_URL nor DATABASE_URL is set. Define one in the environment before running migrations.",
   );
   process.exit(1);
 }
@@ -29,8 +34,8 @@ try {
   await migrate(db, { migrationsFolder: "./drizzle" });
   console.log("Migrations applied. Database is up to date.");
 } catch (error) {
-  // Report the failure without echoing DATABASE_URL. Error messages from the
-  // driver do not embed the connection string, but we surface only the message.
+  // Report the failure without echoing the connection string. Error messages
+  // from the driver do not embed it, but we surface only the message.
   const message = error instanceof Error ? error.message : String(error);
   console.error(`Migration failed: ${message}`);
   process.exitCode = 1;
