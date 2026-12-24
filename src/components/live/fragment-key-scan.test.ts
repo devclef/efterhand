@@ -23,6 +23,8 @@ const KEY_PATH_FILES = [
   "components/live/unlock.ts",
   "components/reveal/OpeningFlow.tsx",
   "lib/cards/fragment.ts",
+  "lib/cards/card-image.ts",
+  "lib/cards/use-save-image.ts",
 ];
 
 const API_FILES = ["components/live/api.ts", "components/reveal/api.ts"];

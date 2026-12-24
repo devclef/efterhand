@@ -31,4 +31,18 @@ export const WRITE_COPY = {
   leaveTitle: "Leave without sealing?",
   leaveBody: "What you wrote is not saved anywhere.",
   keepWriting: "Keep writing",
+
+  /** The letter card. Its other words are still in the live copy. */
+  cardOpens: "Opens {date}",
+  cardHint:
+    "Scan the code on or after that date. This card holds no key, so it is safe to keep anywhere.",
+
+  /** The backup key card, when it knows the opening date, and its last words. */
+  backupCardOpens: "Opens the letter on its own after {date}",
+  backupCardKeep:
+    "Keep it like a house key. Anyone who holds this card can open the letter. Efterhand cannot replace it.",
+
+  /** On both cards. */
+  saveImage: "Save as an image",
+  saveImageFailed: "The image was not saved. Try again, or print the card.",
 } as const;

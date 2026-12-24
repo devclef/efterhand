@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatFingerprint } from "@/lib/seal-format";
 
+import { WRITE_COPY } from "@/components/write/copy";
+
 import { LIVE_COPY } from "./copy";
 import { buildKeepsakeIcs } from "./keepsake-files";
 import styles from "./live.module.css";
@@ -70,9 +72,9 @@ describe("SealedKeepsakes", () => {
     expect(fpAt).toBeGreaterThan(linkAt);
   });
 
-  it("offers Save the card as an image inside the print-hidden group", () => {
+  it("offers Save as an image inside the print-hidden group", () => {
     const out = keepsakesHtml();
-    expect(out).toContain(LIVE_COPY.saveCardImage);
+    expect(out).toContain(WRITE_COPY.saveImage);
     const at = out.indexOf("data-live-save-image");
     expect(out.lastIndexOf(styles.noPrint, at)).toBeGreaterThan(-1);
   });

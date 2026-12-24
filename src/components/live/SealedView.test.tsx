@@ -237,7 +237,8 @@ describe("SealedView — Copy feedback", () => {
       const line = html.match(/<p[^>]*data-live-copy-status[^>]*>([^<]*)<\/p>/);
       expect(line?.[0]).toContain('role="status"');
       expect(line?.[1]).toBe("");
-      expect(html.match(/role="status"/g)).toHaveLength(2);
+      // The time left, this one, and the one of the letter card's image.
+      expect(html.match(/role="status"/g)).toHaveLength(3);
     }
   });
 
