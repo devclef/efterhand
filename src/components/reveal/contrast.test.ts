@@ -80,7 +80,8 @@ function contrastRatio(a: string, b: string): number {
 
 describe("reveal colour tokens meet WCAG 2.2 AA on both paper surfaces", () => {
   // Each token is defined in one of the two files; a token found in neither throws.
-  const css = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensPath, "utf8")}`;
+  // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
+  const css = `${readFileSync(globalsCssPath, "utf8").replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "")}\n${readFileSync(sceneTokensPath, "utf8")}`;
 
   const text = Object.fromEntries(
     TEXT_TOKENS.map((t) => [t, readHexToken(css, t)]),

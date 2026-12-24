@@ -76,7 +76,8 @@ describe("reveal text token pairs meet WCAG 2.2 AA", () => {
   const revealCss = readFileSync(revealCssPath, "utf8");
   // The paper tokens: --paper-deep and --ink-soft in globals.css, --ink and
   // --paper in scene/tokens.css. Each is defined in one of the two files.
-  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensPath, "utf8")}`;
+  // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
+  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8").replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "")}\n${readFileSync(sceneTokensPath, "utf8")}`;
 
   // Spec 07 R14: the figures sit on the dark desk and use the scene tokens
   // (scene/tokens.css). They are checked against --bg below, not the paper.
