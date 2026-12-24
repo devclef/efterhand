@@ -1,10 +1,8 @@
 import type { CSSProperties } from "react";
 
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
-import { CovenStrip } from "@/components/landing/CovenStrip";
 import { LandingGhost } from "@/components/landing/LandingGhost";
 import { LandingHero } from "@/components/landing/LandingHero";
-import { ResurrectionSection } from "@/components/landing/ResurrectionSection";
 import { RitualSection } from "@/components/landing/RitualSection";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -40,8 +38,8 @@ const HERO_STYLE: CSSProperties = {
  * with the light and the Landing_Ghost. The Landing_Ghost is the page's one
  * ghost: it rises from the Soil light on the right at 900 px and wider and scrolls away with the hero. Below 900 px it is
  * hidden by CSS (landing.module.css), so the server HTML is the same at every
- * width. How and GitHub are linked once, in the site footer from the root
- * layout.
+ * width. Below the hero sits one section, the ritual. How a letter is sealed
+ * is linked once, in the site footer from the root layout.
  */
 export default function Home() {
   return (
@@ -52,13 +50,7 @@ export default function Home() {
 
       <SceneShell
         variant="landing"
-        below={
-          <>
-            <RitualSection />
-            <ResurrectionSection />
-            <CovenStrip />
-          </>
-        }
+        below={<RitualSection />}
       >
         <LandingBackdrop>
           <LandingGhost />

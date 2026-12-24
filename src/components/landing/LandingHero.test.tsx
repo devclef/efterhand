@@ -12,9 +12,9 @@ function markup(): string {
   return renderToStaticMarkup(<LandingHero />);
 }
 
-/** The class attribute values of every element that carries the Accent class. */
-function accentCount(html: string): number {
-  return (html.match(/class="[^"]*accent[^"]*"/g) ?? []).length;
+/** The number of elements that carry the shared primary button class. */
+function primaryCount(html: string): number {
+  return (html.match(/class="[^"]*primary[^"]*"/g) ?? []).length;
 }
 
 describe("LandingHero text", () => {
@@ -35,11 +35,13 @@ describe("LandingHero text", () => {
 });
 
 describe("LandingHero call to action", () => {
-  it("renders exactly one Accent button, to /seal", () => {
+  it("renders exactly one shared primary button, a link to /seal", () => {
     const html = markup();
-    expect(accentCount(html)).toBe(1);
+    expect(primaryCount(html)).toBe(1);
+    expect(html).not.toMatch(/class="[^"]*accent[^"]*"/);
     const link = html.match(/<a ([^>]*data-cta="primary"[^>]*)>([^<]*)<\/a>/);
     expect(link?.[1]).toContain('href="/seal"');
+    expect(link?.[1]).toMatch(/class="[^"]*primary[^"]*cta[^"]*"/);
     expect(link?.[2]).toBe(LANDING_COPY.primaryCta);
   });
 

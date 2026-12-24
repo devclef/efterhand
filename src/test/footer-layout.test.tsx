@@ -10,7 +10,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { FOOTER_SOURCE_URL } from "@/components/ui/Footer";
 import { UI_COPY } from "@/components/ui/copy";
 
 vi.mock("next/font/local", () => ({
@@ -22,8 +21,6 @@ vi.mock("next/headers", () => ({
 
 import RootLayout from "@/app/layout";
 import Home from "@/app/page";
-
-const GITHUB_URL = "https://github.com/devclef/Revenant";
 
 /** Markup of the root layout around the landing page. */
 async function layoutMarkup(): Promise<string> {
@@ -111,12 +108,12 @@ describe("footer placement in the root layout", () => {
     );
   });
 
-  it("carries the How link and the GitHub source link", async () => {
+  it("carries the How link as its only link, with no repository link", async () => {
     const html = await layoutMarkup();
     const footer = /<footer[\s>].*<\/footer>/s.exec(html)?.[0] ?? "";
     expect(anchorText(footer, "/how-it-is-sealed")).toBe(UI_COPY.footer.how);
-    expect(anchorText(footer, GITHUB_URL)).toBe(UI_COPY.footer.source);
-    expect(FOOTER_SOURCE_URL).toBe(GITHUB_URL);
+    expect(footer.match(/<a /g)).toHaveLength(1);
+    expect(footer).not.toContain("github.com");
   });
 });
 

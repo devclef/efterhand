@@ -4,8 +4,9 @@
 // Tagline as the page's h1, the Hero_Sentence and the call to action. It
 // makes no request and uses no storage.
 //
-// The call to action is the only Accent button. It links to /seal and is always
-// shown.
+// The call to action is the only Accent button: the shared primary button
+// (ui/buttons.module.css), as a link to /seal. It is always shown. The landing
+// module only sets its size in the hero.
 //
 // The hero envelope (HeroEnvelope) comes after the call to action, in the
 // same place the Landing_Ghost box was reserved, so the server HTML holds its
@@ -19,6 +20,8 @@ import {
   splitFirstSentence,
   splitTagline,
 } from "@/components/ceremony/scene/SceneHeadline";
+
+import buttons from "@/components/ui/buttons.module.css";
 
 import { HeroEnvelope } from "./HeroEnvelope";
 import { LANDING_COPY } from "./copy";
@@ -46,7 +49,7 @@ export function LandingHero() {
       <div className={styles.actions} data-block="actions">
         <Link
           href="/seal"
-          className={`${styles.cta} ${styles.accent}`}
+          className={`${buttons.primary} ${styles.cta}`}
           data-cta="primary"
         >
           {LANDING_COPY.primaryCta}

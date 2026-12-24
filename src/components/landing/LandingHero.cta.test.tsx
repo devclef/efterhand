@@ -23,7 +23,8 @@ describe("LandingHero always shows its one call to action", () => {
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toContain('data-cta="primary"');
     expect(html).toContain('href="/seal"');
-    expect(html.match(/class="[^"]*accent/g)).toHaveLength(1);
+    expect(html.match(/class="[^"]*primary/g)).toHaveLength(1);
+    expect(html).not.toMatch(/class="[^"]*accent/);
     expect(html).not.toContain('data-cta="secondary"');
     expect(html).not.toContain("/demo");
   });

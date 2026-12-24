@@ -34,9 +34,6 @@ export const UI_COPY = {
   footer: {
     /** The link to the How_Page. */
     how: "How a letter is sealed",
-
-    /** The link to the source code on GitHub. */
-    source: "Source code on GitHub",
   },
 
   /**

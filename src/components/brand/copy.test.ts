@@ -40,6 +40,13 @@ describe("BRAND_COPY", () => {
     ]);
   });
 
+  it("names no demo, rehearsal or seconds-long lock in any ritual step (issue #31)", () => {
+    for (const step of BRAND_COPY.ritualSteps) {
+      const text = `${step.name} ${step.line}`;
+      expect(text).not.toMatch(/demo|rehears|seconds?\b|\b30\b/i);
+    }
+  });
+
   it("does not offer Seal the figures as a step name", () => {
     expect(BRAND_COPY.ritualSteps.map((step) => step.name)).not.toContain(
       "Seal the figures",
