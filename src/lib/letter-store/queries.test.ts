@@ -47,6 +47,11 @@ vi.mock("@/lib/db/client", () => ({
 // `typeof window` guard is a no-op under the `node` test environment.
 import { findLetter, insertOpening } from "./queries";
 import { getDb } from "@/lib/db/client";
+import {
+  expectCodeOnly,
+  markedDriverError,
+  markedWrappedDriverError,
+} from "./failure-log.test-data";
 
 /**
  * Collect the literal SQL chunks of a drizzle `SQL` object. Drizzle keeps
@@ -190,6 +195,15 @@ describe("findLetter", () => {
       findLetter("AAECAwQFBgcICQoLDA0ODw"),
     ).rejects.toThrow("The letter could not be read.");
   });
+
+  it.each([
+    ["plain", () => markedDriverError(), "23505"],
+    ["wrapped in a cause", () => markedWrappedDriverError("57014"), "57014"],
+  ])("keeps only the SQLSTATE of a %s driver error", async (_label, make, code) => {
+    executeSpy.mockRejectedValueOnce(make());
+    const error = await findLetter("AAECAwQFBgcICQoLDA0ODw").catch((e: unknown) => e);
+    expectCodeOnly(error, code, "The letter could not be read.");
+  });
 });
 
 describe("insertOpening", () => {
@@ -284,5 +298,18 @@ describe("insertOpening", () => {
         nonce: Buffer.alloc(12, 3),
       }),
     ).rejects.toThrow("The opening could not be recorded.");
+  });
+
+  it.each([
+    ["plain", () => markedDriverError(), "23505"],
+    ["wrapped in a cause", () => markedWrappedDriverError("23503"), "23503"],
+  ])("keeps only the SQLSTATE of a %s driver error", async (_label, make, code) => {
+    returningSpy.mockRejectedValueOnce(make());
+    const error = await insertOpening({
+      letterId: "AAECAwQFBgcICQoLDA0ODw",
+      ciphertext: Buffer.alloc(16, 9),
+      nonce: Buffer.alloc(12, 3),
+    }).catch((e: unknown) => e);
+    expectCodeOnly(error, code, "The opening could not be recorded.");
   });
 });

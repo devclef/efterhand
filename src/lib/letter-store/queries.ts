@@ -8,16 +8,17 @@
 // `insertOpening` appends one encrypted recall-answer record to the append-only
 // `openings` table, writing `letter_id` (R7.4).
 //
-// Import boundary: this module imports only `@/lib/db/client` and
-// `@/lib/db/schema/letters`. It never imports `@/lib/crypto`; it holds no key
+// Import boundary: this module imports only `@/lib/db/client`,
+// `@/lib/db/schema/letters` and the letter-store `errors` module. It never imports `@/lib/crypto`; it holds no key
 // material and performs no cryptography, only storage. The `crypto.md`
 // import-boundary test enforces this.
 //
 // No `console.*` anywhere: routes and `letter-store` must not log
 // request-derived data (R8.1, R8.6). A failed route logs one fixed line
 // through `failure-log.ts`, never values. postgres-js errors (whose `detail` can
-// echo a stored value) are caught and replaced with a value-free error, never
-// chained via `cause`, so no driver detail leaks.
+// echo a stored value) are caught and replaced with a `StoreFailure` that keeps
+// only the driver's SQLSTATE, never chained via `cause`, so no driver detail
+// leaks.
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `clock.ts` and `http.ts`.
@@ -30,6 +31,7 @@ if (typeof window !== "undefined") {
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { letters, openings } from "@/lib/db/schema/letters";
+import { StoreFailure } from "@/lib/letter-store/errors";
 
 /**
  * A sealed-letter row as the routes need it, plus the database clock read in the
@@ -81,11 +83,12 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
       FROM ${letters}
       WHERE ${letters.id} = ${id}
     `);
-  } catch {
+  } catch (error) {
     // Any postgres-js error (connection, timeout, a constraint) can carry a
     // stored value in `detail`, so it is dropped and replaced with a value-free
-    // error, never chained via `cause`. The route turns this into a 500.
-    throw new Error("The letter could not be read.");
+    // error that keeps only its SQLSTATE, never chained via `cause`. The route
+    // turns this into a 500.
+    throw new StoreFailure("The letter could not be read.", error);
   }
 
   const row = rows[0];
@@ -148,10 +151,11 @@ export async function insertOpening(
         nonce,
       })
       .returning({ id: openings.id, openedAt: openings.openedAt });
-  } catch {
+  } catch (error) {
     // postgres-js errors can echo a stored value in `detail`; drop and replace
-    // with a value-free error, never chained. The route turns this into a 500.
-    throw new Error("The opening could not be recorded.");
+    // with a value-free error that keeps only its SQLSTATE, never chained. The
+    // route turns this into a 500.
+    throw new StoreFailure("The opening could not be recorded.", error);
   }
 
   const row = rows[0];

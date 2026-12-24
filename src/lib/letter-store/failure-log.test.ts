@@ -60,6 +60,8 @@ describe("letterFailureLine", () => {
     ["a number", 23505],
     ["the mark", MARK],
     ["a node code", "ECONNREFUSED"],
+    ["a five-letter node code", "EPIPE"],
+    ["another five-letter node code", "EPERM"],
     ["a trailing newline", "23505\n"],
   ])("leaves out an invalid code: %s", (_label, code) => {
     expect(letterFailureLine("letters.prepare", "insert", { code })).toBe(
@@ -83,6 +85,45 @@ describe("letterFailureLine", () => {
   it("never holds anything from an error with an invalid code", () => {
     const line = letterFailureLine("letters.seal", "seal", markedError(MARK));
     expect(line).toBe("letter_route_failure route=letters.seal step=seal");
+  });
+
+  it("leaves out the code when reading `code` throws", () => {
+    const err = Object.defineProperty(new Error("x", { cause: { code: "23505" } }), "code", {
+      get() {
+        throw new Error(MARK);
+      },
+    });
+    expect(letterFailureLine("openings", "insert", err)).toBe(
+      "letter_route_failure route=openings step=insert",
+    );
+  });
+
+  it("leaves out the code when reading `cause` throws", () => {
+    const err = Object.defineProperty(new Error("x"), "cause", {
+      get() {
+        throw new Error(MARK);
+      },
+    });
+    expect(letterFailureLine("letters.seal", "seal", err)).toBe(
+      "letter_route_failure route=letters.seal step=seal",
+    );
+  });
+
+  it("leaves out the code when a proxy throws on every read", () => {
+    const err = new Proxy(
+      {},
+      {
+        get() {
+          throw new Error(MARK);
+        },
+        has() {
+          throw new Error(MARK);
+        },
+      },
+    );
+    expect(letterFailureLine("letters.status", "read", err)).toBe(
+      "letter_route_failure route=letters.status step=read",
+    );
   });
 
   it.each([null, undefined, "a string", 42, Symbol("s")])(

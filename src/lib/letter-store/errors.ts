@@ -64,6 +64,74 @@ export class LetterStoreError extends Error {
   }
 }
 
+/** Five digits or upper-case letters: the shape of a Postgres SQLSTATE. */
+const SQLSTATE_SHAPE = /^[0-9A-Z]{5}$/;
+
+/**
+ * True when `value` is a Postgres SQLSTATE: exactly five digits or upper-case
+ * letters, with at least one digit. Every Postgres SQLSTATE holds a digit
+ * (`23505`, `P0001`, `HV00A`); Node error codes of the same length such as
+ * `EPIPE`, `EPERM` or `EBADF` hold none, so they are rejected.
+ */
+export function isSqlstate(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    SQLSTATE_SHAPE.test(value) &&
+    /[0-9]/.test(value)
+  );
+}
+
+/** The `code` property of `value`, read without trusting the object. */
+function readCode(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  return (value as { code?: unknown }).code;
+}
+
+/**
+ * The SQLSTATE of a caught error: its own `code`, else `cause.code` (where a
+ * wrapping layer puts the driver's). Only a valid {@link isSqlstate} code is
+ * returned. Any throw while reading (a getter, a proxy) gives `undefined`. No
+ * other field of the error is read.
+ */
+export function sqlstateOf(error: unknown): string | undefined {
+  try {
+    const own = readCode(error);
+    if (isSqlstate(own)) {
+      return own;
+    }
+    if (typeof error !== "object" || error === null) {
+      return undefined;
+    }
+    const fromCause = readCode((error as { cause?: unknown }).cause);
+    return isSqlstate(fromCause) ? fromCause : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A value-free failure from a letter-store query. The message is one of the
+ * store's fixed strings. `code` is the driver's SQLSTATE when the caught error
+ * had a valid one, else `undefined`. The driver error is never kept: there is
+ * no `cause`, so its `detail`, message and stack cannot travel further.
+ */
+export class StoreFailure extends Error {
+  readonly code: string | undefined;
+
+  /**
+   * @param message A fixed store message. Never pass a value from a request or
+   *   a driver error.
+   * @param caught The caught error. Only its SQLSTATE is read; it is not kept.
+   */
+  constructor(message: string, caught?: unknown) {
+    super(message);
+    this.name = "StoreFailure";
+    this.code = sqlstateOf(caught);
+  }
+}
+
 /**
  * True when a caught error is a Postgres unique/primary-key violation
  * (SQLSTATE 23505). postgres-js surfaces the SQLSTATE on the error's `code`
