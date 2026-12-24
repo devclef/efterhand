@@ -1,5 +1,5 @@
 // Feature: 09-demo-polish, A14 (branded not-found and error pages)
-// Spec 15 task 7 (R6.5): the not-found screen from docs/design/15-flow.
+// Spec 15 task 7 (R6.5): the not-found screen.
 //
 // Rendered by Next.js for any URL that matches no route, with a 404 status.
 // A server component: no state, no data access, no crypto. Every word comes
