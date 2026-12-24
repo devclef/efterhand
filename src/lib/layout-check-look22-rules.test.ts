@@ -34,6 +34,12 @@ const CHROMIUM =
   process.env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : null);
 const HAS_CHROMIUM = CHROMIUM !== null && existsSync(CHROMIUM);
 
+// A cold Chromium start on a CI runner can take far longer than Vitest's 10 s hook default, so the
+// launch and close hooks get their own limit. Each test reuses the one browser and gets its own limit
+// too. vitest.config.ts keeps its defaults.
+const BROWSER_HOOK_TIMEOUT_MS = 120_000;
+const BROWSER_TEST_TIMEOUT_MS = 30_000;
+
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -92,16 +98,16 @@ describe("S22 rule list and isLook22", () => {
   });
 });
 
-describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", () => {
+describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROWSER_TEST_TIMEOUT_MS }, () => {
   let browser: Browser;
 
   beforeAll(async () => {
     browser = await chromium.launch({ executablePath: CHROMIUM ?? undefined, headless: true });
-  });
+  }, BROWSER_HOOK_TIMEOUT_MS);
 
   afterAll(async () => {
     await browser?.close();
-  });
+  }, BROWSER_HOOK_TIMEOUT_MS);
 
   async function open(name: string, size: string): Promise<Page> {
     const [width, height] = size.split("x").map(Number);
