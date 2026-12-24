@@ -75,7 +75,9 @@ describe("Home markup", () => {
     expect(tags("h1")).toHaveLength(1);
     const h1 = /<h1[\s\S]*<\/h1>/.exec(html)?.[0] ?? "";
     expect(text(h1)).toBe(BRAND_COPY.tagline);
-    expect(h1.match(/<span/g)).toHaveLength(2);
+    expect(h1.split(/<br\/?>/).map((line) => text(line).trim())).toEqual(HOME_COPY.headline);
+    // One block: sibling blocks would overlap at this line height.
+    expect(h1).not.toMatch(/<(?:span|div)/);
   });
 
   it("shows the paragraph", () => {
@@ -196,6 +198,8 @@ describe("Home styles", () => {
       "font-weight: 500;",
       "line-height: 1.02;",
       "letter-spacing: -0.035em;",
+      // Balanced, so a phone breaks each sentence as in the picture.
+      "text-wrap: balance;",
     ]) {
       expect(headline).toContain(line);
     }

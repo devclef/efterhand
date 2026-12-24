@@ -56,12 +56,10 @@ export function HomeScreen() {
       </div>
       <div className={styles.words}>
         <h1 className={styles.headline}>
-          {HOME_COPY.headline.map((sentence, index) => (
-            <span key={sentence} className={styles.sentence}>
-              {/* The space keeps the sentences apart when read aloud or copied. */}
-              {index > 0 ? ` ${sentence}` : sentence}
-            </span>
-          ))}
+          {/* One block with a break, so the lines are balanced together. The
+              space keeps the sentences apart when read aloud or copied. */}
+          {HOME_COPY.headline[0]} <br />
+          {HOME_COPY.headline[1]}
         </h1>
         <p className={styles.text}>{HOME_COPY.text}</p>
         <Button variant="filled" href="/seal">
