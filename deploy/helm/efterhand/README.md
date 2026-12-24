@@ -131,11 +131,6 @@ the latest official figures to the database, which `GET /api/figures` reads when
 - **Database access:** the job reads `DATABASE_URL` from the existing Secret. It
   has no HTTP endpoint and needs no other secret.
 
-**Site availability:** the site, the figures API and the Reveal are expected to
-keep running at `revenant.devclef.se` until at least 23:59:59 PT on
-29 January 2027, the end of judging. The chart does not enforce this. The
-figure fetch needs to keep running until then to keep "now" figures current.
-
 **Source API keys:** none are needed today. If a source ever requires one (for
 example `BLS_API_KEY` or `EIA_API_KEY`), add the key to the existing Secret, for
 example `kubectl create secret generic efterhand --from-literal=BLS_API_KEY='...'`
