@@ -318,10 +318,14 @@ describe.skipIf(!SH_AVAILABLE)("backup script run", () => {
     mode: "ok" | "fail" | "empty",
     retention: number,
   ) {
-    const script = SCRIPT.replaceAll("/backups", dirs.backups).replaceAll(
-      "/tmp/",
-      `${root}/`,
+    // Replace the two exact paths in one pass, so a temp folder under /tmp
+    // is not rewritten a second time.
+    const script = SCRIPT.replace(
+      /\/backups|\/tmp\/backup\.err/g,
+      (path) => (path === "/backups" ? dirs.backups : `${root}/backup.err`),
     );
+    expect(script).toContain(`tmp="${dirs.backups}/.efterhand-`);
+    expect(script).toContain(`err=${root}/backup.err`);
     return spawnSync("sh", ["-c", script], {
       encoding: "utf8",
       env: {
