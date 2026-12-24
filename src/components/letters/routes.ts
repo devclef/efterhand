@@ -7,3 +7,6 @@
 export const LETTERS_PAGE_BUILT = false;
 
 export const LETTERS_HREF = "/letters";
+
+/** Open a letter. Built, so Home's header links here when Home lands. */
+export const OPEN_LETTER_HREF = "/open";
