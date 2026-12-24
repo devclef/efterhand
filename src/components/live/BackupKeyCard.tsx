@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 
 import paper from "@/components/ui/paper.module.css";
 import { encodeQr, qrPath } from "@/lib/cards";
+import card from "@/lib/cards/card.module.css";
 
 import { keyGroups } from "./BackupFallback";
 import { LIVE_COPY } from "./copy";
@@ -51,7 +52,7 @@ export function BackupKeyCard({
 
   return (
     <section
-      className={`${paper.paper} ${styles.card}`}
+      className={`${paper.paper} ${styles.card} ${card.page}`}
       aria-labelledby={headingId}
       data-live-backup-card
       data-surface="paper"

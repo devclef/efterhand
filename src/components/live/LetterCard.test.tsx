@@ -1,18 +1,42 @@
-// Static-markup tests for LetterCard (spec 06, task 11; R20.1, R20.2).
-// The card shows a QR of the letter link, the opening time and the link as
-// text, and a print control hidden in print by .noPrint. It holds no key.
+// Static-markup tests for LetterCard and the stylesheet both cards share (spec
+// 22, design.md "Cards"). The card shows the letter's wax, the opening date, a QR
+// of the letter link, the link as text and the Fingerprint. It holds no key and
+// no name. The wax draws itself in the browser only, so its props are recorded.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WaxSeal, normaliseWaxSealIds } from "@/components/ui/WaxSeal";
+import { browserTimeZone, formatLongDate } from "@/components/ui/letter-date";
+import type { WaxProps } from "@/components/wax/Wax";
+import { WRITE_COPY } from "@/components/write/copy";
+import card from "@/lib/cards/card.module.css";
 import { formatFingerprint } from "@/lib/seal-format";
 
+import { BackupKeyCard } from "./BackupKeyCard";
 import { LIVE_COPY } from "./copy";
-import { formatLocalDateTime } from "./format";
-import { LetterCard } from "./LetterCard";
+import { LetterCard, type LetterCardProps } from "./LetterCard";
 import styles from "./live.module.css";
+
+const drawn = vi.hoisted(() => ({ wax: [] as unknown[] }));
+
+vi.mock("@/components/wax/Wax", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/components/wax/Wax")>();
+  return {
+    ...original,
+    Wax: (props: WaxProps) => {
+      drawn.wax.push(props);
+      return original.Wax(props);
+    },
+  };
+});
+
+beforeEach(() => {
+  drawn.wax.length = 0;
+});
 
 const APP_ORIGIN = "https://letters.example";
 const LETTER_ID = "abc123DEF456ghi789jk";
@@ -20,16 +44,21 @@ const OPENS_AT = "2026-11-02T12:00:00.000Z";
 const ENVELOPE_HASH =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-function html(): string {
+function html(more: Partial<LetterCardProps> = {}): string {
   return renderToStaticMarkup(
     createElement(LetterCard, {
       letterId: LETTER_ID,
       appOrigin: APP_ORIGIN,
       opensAt: OPENS_AT,
       envelopeHash: ENVELOPE_HASH,
+      ...more,
     }),
   );
 }
+
+/** The words of the markup, one entry for each element that holds text. */
+const wordsOf = (markup: string): string[] =>
+  markup.split(/<[^>]*>/).filter((text) => text.trim() !== "");
 
 describe("LetterCard", () => {
   it("shows the card heading", () => {
@@ -37,10 +66,10 @@ describe("LetterCard", () => {
     expect(out).toContain(LIVE_COPY.letterCardTitle);
   });
 
-  it("shows the opening time through LIVE_COPY.letterCardOpens", () => {
-    const out = html();
-    expect(out).toContain(LIVE_COPY.letterCardOpens.replace("{time}", formatLocalDateTime(OPENS_AT)));
-    expect(out).not.toContain("{time}");
+  it("shows the opening date in the browser's zone, with no time of day", () => {
+    const date = formatLongDate(new Date(OPENS_AT), browserTimeZone());
+    expect(date).toMatch(/^\d{1,2} November 2026$/);
+    expect(wordsOf(html())).toContain(`Opens ${date}`);
   });
 
   it("shows the link as text, built from APP_ORIGIN and the letter id", () => {
@@ -92,46 +121,156 @@ describe("LetterCard", () => {
     expect(out).not.toContain("<script");
   });
 
-  it("marks the card with data-seal-hash, the hash the seal was drawn from", () => {
-    const out = html();
-    expect(out).toContain(`data-seal-hash="${ENVELOPE_HASH}"`);
+  it("says these things in this order and nothing else, so no key and no name", () => {
+    expect(wordsOf(html())).toEqual([
+      "Letter card",
+      WRITE_COPY.cardOpens.replace("{date}", formatLongDate(new Date(OPENS_AT), browserTimeZone())),
+      "Scan the code on or after that date. This card holds no key, so it is safe to keep anywhere.",
+      `${APP_ORIGIN}/l/${LETTER_ID}`,
+      LIVE_COPY.letterCardFingerprint,
+      formatFingerprint(ENVELOPE_HASH),
+      LIVE_COPY.printCard,
+      LIVE_COPY.saveCardImage,
+    ]);
   });
 
-  it("draws the seal through WaxSeal, hidden from assistive tech", () => {
+  it("puts the wax after the title and the QR code between the date and the hint", () => {
     const out = html();
-    const seal = /<svg[^>]*data-seal-hash="[^"]*"[^>]*>/.exec(out);
-    expect(seal).not.toBeNull();
-    expect(seal?.[0]).toContain('aria-hidden="true"');
+    const places = [
+      LIVE_COPY.letterCardTitle,
+      "data-wax=",
+      "Opens ",
+      "data-live-card-qr",
+      WRITE_COPY.cardHint,
+      "data-live-card-link",
+      "data-live-card-fingerprint",
+      "data-live-print",
+    ].map((text) => out.indexOf(text));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
-  it("draws the same relief as WaxSeal for the same hash (U4.1, U4.2)", () => {
-    const out = html();
-    const card = /<svg[^>]*data-seal-hash="[^"]*"[^>]*>[\s\S]*?<\/svg>/.exec(out)?.[0];
-    expect(card).toBeDefined();
-    const page = renderToStaticMarkup(createElement(WaxSeal, { hash: ENVELOPE_HASH, size: 72 }));
-    // The card adds its own class (cardSeal) to the root; compare the drawn layers and the hash.
-    const layers = (svg: string): string => normaliseWaxSealIds(svg.replace(/^<svg[^>]*>/, ""));
-    expect(layers(card as string)).toBe(layers(page));
-    const hashOf = (svg: string): string | undefined => /data-seal-hash="([^"]*)"/.exec(svg)?.[1];
-    expect(hashOf(card as string)).toBe(hashOf(page));
+  it("marks the card with data-seal-hash, the hash the wax is drawn from", () => {
+    expect(html()).toContain(`data-seal-hash="${ENVELOPE_HASH}"`);
+    expect(drawn.wax).toHaveLength(1);
+    expect(drawn.wax[0]).toMatchObject({ hash: ENVELOPE_HASH, state: "sealed" });
   });
 
-  it("carries the seal marker and the paper surface", () => {
+  it("draws the wax with no shadow and nothing to read out", () => {
     const out = html();
-    expect(out).toContain('data-wax-seal=""');
+    expect(drawn.wax[0]).toMatchObject({ shadow: false, alt: "" });
+    expect(out).toMatch(/<img[^>]* alt=""/);
+  });
+
+  it("draws the wax in the letter's colour", () => {
+    expect(html({ wax: "green" })).toContain('src="/wax/green-pressed.webp"');
+  });
+
+  it.each([undefined, null])("draws red wax when the colour is %s", (wax) => {
+    expect(html({ wax })).toContain('src="/wax/red-pressed.webp"');
+  });
+
+  it("carries two seal marks, one on the card and one around the wax, and the paper surface", () => {
+    const out = html();
+    expect(out.match(/data-wax-seal=""/g)).toHaveLength(2);
+    expect(out).toMatch(/<section[^>]*data-wax-seal=""/);
+    expect(out).toMatch(/<div[^>]*data-wax-seal=""[^>]*><span[^>]*data-wax=/);
     expect(out).toContain('data-surface="paper"');
+    expect(out).toContain('data-paper=""');
   });
 
-  it("draws the Blank_Signet and no data-seal-hash for a malformed hash (U5.1)", () => {
-    const out = renderToStaticMarkup(
-      createElement(LetterCard, {
-        letterId: LETTER_ID,
-        appOrigin: APP_ORIGIN,
-        opensAt: OPENS_AT,
-        envelopeHash: "not-a-hash",
-      }),
-    );
+  it("shows pressed wax, no Fingerprint and no data-seal-hash for a malformed hash", () => {
+    const out = html({ envelopeHash: "not-a-hash" });
+    expect(out).toContain('data-wax="pressed"');
     expect(out).not.toContain("data-seal-hash");
-    expect(out).toContain("<svg");
+    expect(out).not.toContain("data-live-card-fingerprint");
+    expect(out).not.toContain(LIVE_COPY.letterCardFingerprint);
+    expect(out).not.toContain("not-a-hash");
+  });
+});
+
+describe("card.module.css", () => {
+  const css = readFileSync(join(process.cwd(), "src/lib/cards/card.module.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const [screen = "", print = ""] = css.split("@media print");
+
+  /** The declarations of the rule whose whole selector is `selector`. */
+  function rule(sheet: string, selector: string): string {
+    for (const [, name = "", body = ""] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (name.trim().replace(/\s+/g, " ") === selector) return body.replace(/\s+/g, " ");
+    }
+    throw new Error(`no rule for ${selector}`);
+  }
+
+  /** WCAG contrast of a six-digit hex colour on white. */
+  function onWhite(hex: string): number {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+      const c = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  }
+
+  it("is white with readable text of its own", () => {
+    expect(rule(screen, ".card")).toContain("background: #ffffff");
+    const colours = [...screen.matchAll(/[\s;{]color: ([^;]+);/g)].map(([, value = ""]) => value);
+    expect(colours.length).toBeGreaterThan(2);
+    for (const colour of colours) {
+      expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+      expect(onWhite(colour), colour).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("uses Geist in two weights and nothing under 16 px", () => {
+    const values = (property: string) =>
+      [...css.matchAll(new RegExp(`${property}: ([^;]+);`, "g"))].map(([, value = ""]) => value);
+    expect(new Set(values("font-family"))).toEqual(new Set(["var(--font-geist)"]));
+    expect(new Set(values("font-weight"))).toEqual(new Set(["400", "500"]));
+    for (const size of values("font-size")) {
+      expect(size).toMatch(/^\d+px$/);
+      expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  it("gives buttons a focus outline and at least 44 px", () => {
+    expect(rule(screen, ".button:focus-visible")).toContain("outline: 2px solid #17181a");
+    const height = /min-height: (\d+)px/.exec(rule(screen, ".button"))?.[1];
+    expect(Number(height)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("prints black on white", () => {
+    expect(rule(print, ".card, .card *")).toContain("color: #000000");
+    expect(rule(print, "html:has(.page), body:has(.page)")).toContain("background: #ffffff");
+  });
+
+  it("prints the card and nothing around it", () => {
+    expect(rule(print, "body:has(.page) :not(.page, .page *, :has(.page))")).toContain("display: none");
+    const around = rule(print, "body:has(.page), body :has(.page)");
+    expect(around).toContain("min-height: 0");
+    expect(around).toContain("margin: 0");
+    expect(around).toContain("padding: 0");
+  });
+
+  it("counts both cards, so printing one never drops the other", () => {
+    expect(html()).toMatch(new RegExp(`<section class="[^"]*${card.page}`));
+    const backup = createElement(BackupKeyCard, {
+      letterId: LETTER_ID,
+      appOrigin: APP_ORIGIN,
+      keyText: "ABCD-EFGH-JKMN-PQRS-TVWX-YZ",
+    });
+    expect(renderToStaticMarkup(backup)).toMatch(new RegExp(`<section class="[^"]*${card.page}`));
+  });
+
+  it("keeps each card whole and starts the second one on a new page", () => {
+    expect(rule(print, ".page")).toContain("break-inside: avoid");
+    expect(rule(print, ":is(.page, :has(.page)) ~ :is(.page, :has(.page))")).toContain("break-before: page");
+  });
+
+  it("prints the code at a fixed size a phone can scan", () => {
+    const width = /(?:^| )width: (\d+)mm/.exec(rule(print, ".qr"))?.[1];
+    expect(Number(width)).toBeGreaterThanOrEqual(40);
+    expect(rule(print, ".qr")).toContain("max-width: none");
   });
 });

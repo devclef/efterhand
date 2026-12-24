@@ -31,4 +31,9 @@ export const WRITE_COPY = {
   leaveTitle: "Leave without sealing?",
   leaveBody: "What you wrote is not saved anywhere.",
   keepWriting: "Keep writing",
+
+  /** The letter card. Its other words are still in the live copy. */
+  cardOpens: "Opens {date}",
+  cardHint:
+    "Scan the code on or after that date. This card holds no key, so it is safe to keep anywhere.",
 } as const;
