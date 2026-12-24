@@ -90,7 +90,8 @@ function contrastRatio(a: string, b: string): number {
 
 describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
   // Each paper token is defined in one of the two files; one found in neither throws.
-  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8")}\n${readFileSync(sceneTokensCssPath, "utf8")}`;
+  // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
+  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8").replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "")}\n${readFileSync(sceneTokensCssPath, "utf8")}`;
   const ceremonyCss = readFileSync(ceremonyCssPath, "utf8");
 
   const paperText = Object.fromEntries(

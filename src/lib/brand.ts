@@ -18,5 +18,11 @@ export const BRAND = Object.freeze({
      * format the date, so this module does not depend on a date library.
      */
     userName: (opensOn: string): string => `Efterhand letter · opens ${opensOn}`,
+    /**
+     * The user name of the one Efterhand passkey reused for all of a person's
+     * letters. `madeOn` is the date the passkey was made, already formatted,
+     * for example "12 May 2027".
+     */
+    lettersUserName: (madeOn: string): string => `Efterhand letters · made ${madeOn}`,
   }),
 });

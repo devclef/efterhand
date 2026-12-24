@@ -360,3 +360,34 @@ hr {
     font-size: 4.25rem;
   }
 }
+
+/*
+ * The new look (spec 22, "Look > Tokens"). Set on the root element of every
+ * page that has moved. Sits beside the old tokens and rules, which stay as
+ * they are until spec 22 deletes them.
+ */
+[data-look="22"] {
+  --bg: #17181a;
+  --panel: #222427;
+  --ink: #f1f1ef;
+  --on-ink: #17181a;
+  --muted: #a9acb1;
+  --line: #36383c;
+  --field-line: #74787f;
+  --caret: #d8424f;
+  --focus: #f1f1ef;
+  font-family: var(--font-geist);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+/* Overscroll and the area under a short page stay charcoal on a moved page. */
+html:has([data-look="22"]),
+body:has([data-look="22"]) {
+  background: #17181a;
+}
+
+/* A moved page brings its own shell, so the shared layout footer is hidden. */
+body:has([data-look="22"]) .site-footer {
+  display: none;
+}
