@@ -33,6 +33,8 @@ tools/qa/*
 !tools/qa/layout-baseline.mjs
 !tools/qa/journey-check.mjs
 !tools/qa/layout-rules-17.mjs
+!tools/qa/layout-rules-22.mjs
+!tools/qa/layout-screens-22.mjs
 !tools/qa/layout-gate.mjs
 !tools/qa/qa-letters.mjs
 scripts/
