@@ -101,6 +101,7 @@ function openableRow(overrides: Partial<LetterRow> = {}): LetterRow {
     envelope: JSON.stringify({ formatVersion: 1, ciphertext: "abc" }),
     envelopeHash: "a".repeat(64),
     opensAt: new Date("2024-11-05T00:00:00.000Z"),
+    wax: "red",
     serverSecret: Buffer.alloc(32, 7),
     dbNow: new Date("2026-11-15T09:30:00.000Z"),
     ...overrides,

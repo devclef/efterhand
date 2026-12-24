@@ -51,6 +51,12 @@ export interface LetterRow {
   envelopeHash: string;
   /** The opening instant. */
   opensAt: Date;
+  /**
+   * The wax colour (`letters.wax`). Letters sealed before format 3 read `red`,
+   * the column default. The `letters_wax_check` constraint keeps it one of the
+   * six colours, so it is passed through as stored.
+   */
+  wax: string;
   /** The 32-byte per-letter time-lock secret. */
   serverSecret: Buffer;
   /** The database `now()`, read in the same statement as the row. */
@@ -78,6 +84,7 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
         ${letters.envelope}      AS envelope,
         ${letters.envelopeHash}  AS envelope_hash,
         ${letters.opensAt}       AS opens_at,
+        ${letters.wax}           AS wax,
         ${letters.serverSecret}  AS server_secret,
         now()                    AS db_now
       FROM ${letters}
@@ -101,6 +108,7 @@ export async function findLetter(id: string): Promise<LetterRow | null> {
     envelope: String(row.envelope),
     envelopeHash: String(row.envelope_hash),
     opensAt: toDate(row.opens_at),
+    wax: String(row.wax),
     serverSecret: toBuffer(row.server_secret),
     dbNow: toDate(row.db_now),
   };

@@ -1,9 +1,10 @@
 // GET /api/letters/[id] — read a letter's public status.
 //
-// Before its opening date a letter returns only a "sealed" status and the
-// opening instant, so a QR scan before `opens_at` reveals nothing about the
-// contents (R6.1, product "Wait"). At or after the opening date it returns the
-// sealed envelope and its hash, which the browser decrypts and verifies; the
+// Before its opening date a letter returns only a "sealed" status, the
+// opening instant, its wax colour and its envelope hash, so a QR scan before
+// `opens_at` reveals nothing about the contents (R6.1, product "Wait"; spec 22).
+// At or after the opening date it returns the wax and the sealed envelope and
+// its hash, which the browser decrypts and verifies; the
 // server never decrypts and never imports `@/lib/crypto`.
 //
 // The open/sealed decision is made with the pure `isOpenable` against the
@@ -65,10 +66,16 @@ export async function GET(
     const opensAt = row.opensAt.toISOString();
 
     if (!isOpenable(row.opensAt, row.dbNow)) {
-      // Still sealed: reveal only the status and opening instant.
+      // Still sealed: the status, the opening instant, and what the page needs
+      // to draw the seal (spec 22, "GET /api/letters/[id]"). The wax colour and
+      // the hash of the encrypted envelope say nothing about the contents; the
+      // hash is already printed on the letter card. The envelope itself, the
+      // shelf row and the name never appear here.
       return json(200, {
         status: "sealed",
         opensAt,
+        wax: row.wax,
+        envelopeHash: row.envelopeHash,
       });
     }
 
@@ -78,6 +85,7 @@ export async function GET(
     return json(200, {
       status: "openable",
       opensAt,
+      wax: row.wax,
       envelope: JSON.parse(row.envelope),
       envelopeHash: row.envelopeHash,
     });
