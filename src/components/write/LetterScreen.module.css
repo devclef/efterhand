@@ -1,0 +1,117 @@
+/* The browser scrolls the caret into view by itself. This keeps it clear of the
+   bottom bar, which is two rows tall on a phone. */
+:root:has(.letter) {
+  scroll-padding-bottom: 180px;
+}
+
+.heading {
+  position: relative;
+  margin: 48px 0 clamp(8px, 1.25vw, 16px);
+  color: var(--muted);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.name,
+.letter {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  caret-color: var(--caret);
+}
+
+.name {
+  min-height: 54px;
+  color: var(--muted);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+/* Keeps the end of a long letter, and its outline, off the bottom bar. */
+.holder {
+  padding-bottom: 24px;
+}
+
+/* The script sets the height to that of the text, so nothing is hidden here.
+   Three lines at least, so there is room to press. */
+.letter {
+  min-height: calc(3 * 1.48em);
+  overflow: hidden;
+  resize: none;
+  color: var(--ink);
+  font-size: clamp(23px, 2.5vw, 31px);
+  font-weight: 400;
+  line-height: 1.48;
+  letter-spacing: -0.01em;
+}
+
+.name::placeholder,
+.letter::placeholder {
+  color: var(--muted);
+  /* Firefox dims placeholders. */
+  opacity: 1;
+}
+
+.name:focus-visible,
+.letter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Weight and --ink set it apart from the count, not a warning colour. */
+.problem {
+  max-width: none;
+  margin: 16px 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.count {
+  max-width: none;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+}
+
+.prompts[hidden] {
+  display: none;
+}
+
+/* Beside its button, which moves to the left on a phone. */
+@media (min-width: 600px) {
+  .prompts {
+    justify-content: flex-end;
+  }
+}
