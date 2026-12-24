@@ -14,7 +14,8 @@
 // `@/lib/seal-format` and the letter-store `errors`, `drafts` and
 // `draft-rules` modules. It never
 // imports `@/lib/crypto`; it holds no key material and performs no cryptography.
-// No `console.*`: driver errors are replaced with value-free errors.
+// No `console.*`: driver errors are replaced with value-free errors. A failed
+// route logs one fixed line through `failure-log.ts`, never values.
 //
 // This module must never be imported by browser code. The guard below throws if
 // it is bundled into a client component, matching `drafts.ts`.

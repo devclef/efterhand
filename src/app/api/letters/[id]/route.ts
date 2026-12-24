@@ -13,12 +13,17 @@
 // Every response — success and error — carries `Cache-Control: no-store` via
 // `http.ts` (R6.10). Malformed and unknown IDs return the byte-identical
 // `not_found` 404 so the two are indistinguishable (Property 17). The whole
-// handler is wrapped so any unexpected failure becomes a fixed 500 with the
-// error dropped, never logged or chained (R8.6).
+// handler is wrapped so any unexpected failure becomes a fixed 500 and one
+// value-free line through `logLetterFailure` (route, step, SQLSTATE), never a
+// value; the error is never chained (R8.6). 4xx answers log nothing.
 
 import { findLetter } from "@/lib/letter-store/queries";
 import { isOpenable } from "@/lib/letter-store/clock";
 import { json, NOT_FOUND, INTERNAL } from "@/lib/letter-store/http";
+import {
+  logLetterFailure,
+  type LetterRouteStep,
+} from "@/lib/letter-store/failure-log";
 import { isLetterId } from "@/lib/seal-format";
 
 // This route reads the database and must reflect the server clock on every
@@ -38,6 +43,8 @@ export async function GET(
   _request: Request,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
+  // The step the handler is in, so a failure line names where it failed.
+  let step: LetterRouteStep<"letters.status"> = "validate";
   try {
     const { id } = await ctx.params;
 
@@ -47,10 +54,12 @@ export async function GET(
       return json(404, NOT_FOUND);
     }
 
+    step = "read";
     const row = await findLetter(id);
     if (row === null) {
       return json(404, NOT_FOUND);
     }
+    step = "respond";
 
     // `opensAt` is always the millisecond-precision UTC ISO form.
     const opensAt = row.opensAt.toISOString();
@@ -72,10 +81,12 @@ export async function GET(
       envelope: JSON.parse(row.envelope),
       envelopeHash: row.envelopeHash,
     });
-  } catch {
+  } catch (error) {
     // Any failure — a malformed stored envelope, a driver error, anything —
-    // becomes a fixed, value-free 500. The error is dropped, never logged or
-    // chained, so nothing request- or row-derived can leak (R8.6).
+    // becomes a fixed, value-free 500 and one line with only the route, the
+    // step and a SQLSTATE. The error is never chained, so nothing request- or
+    // row-derived can leak (R8.6).
+    logLetterFailure("letters.status", step, error);
     return json(500, INTERNAL);
   }
 }

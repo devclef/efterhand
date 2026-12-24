@@ -25,7 +25,9 @@
 // `sealed_at` comes from the store.
 //
 // Failure bodies are the frozen constants in `http.ts`. None echoes a submitted
-// value. This route imports nothing from `@/lib/crypto` and never logs.
+// value. This route imports nothing from `@/lib/crypto`. A 5xx answer writes one
+// fixed line through `logLetterFailure`: the route, the step and a SQLSTATE,
+// never a value. 4xx answers log nothing.
 
 import { z } from "zod";
 import { readRpId } from "@/lib/letter-store/config";
@@ -57,6 +59,10 @@ import {
   LetterStoreError,
   type LetterStoreCheck,
 } from "@/lib/letter-store/errors";
+import {
+  logLetterFailure,
+  type LetterRouteStep,
+} from "@/lib/letter-store/failure-log";
 import { envelopeHash, meetsRealLock, parseEnvelope } from "@/lib/seal-format";
 
 // This route writes to the database and must reflect the server clock on every
@@ -90,16 +96,20 @@ const STORE_ERROR_RESPONSE: Partial<
  * @returns A JSON response: 201 with the stored header fields on success.
  */
 export async function POST(request: Request): Promise<Response> {
-  // Client_Limit: checked and counted in one synchronous take before the body
-  // is read, so every attempt counts, including ones that fail a check below
-  // or in the store. A request with no proxy address uses the shared key.
-  if (!limiter.take(REAL_SEAL_BUCKET, clientKey(request.headers), Date.now())) {
-    return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
-  }
-
+  // The step the handler is in, so a failure line names where it failed.
+  let step: LetterRouteStep<"letters.seal"> = "limit";
   try {
+    // Client_Limit: checked and counted in one synchronous take before the
+    // body is read, so every attempt counts, including ones that fail a check
+    // below or in the store. A request with no proxy address uses the shared
+    // key.
+    if (!limiter.take(REAL_SEAL_BUCKET, clientKey(request.headers), Date.now())) {
+      return json(429, LIMITED_RESPONSE.body, LIMITED_RESPONSE.headers);
+    }
+
     // (1) Size in bytes: the declared length is a fast path, the streamed byte
     // count is the authoritative check.
+    step = "read";
     if (declaresTooLarge(request, SEAL_BODY_MAX_BYTES)) {
       return json(413, TOO_LARGE);
     }
@@ -110,6 +120,7 @@ export async function POST(request: Request): Promise<Response> {
         : json(400, invalidBody("body"));
     }
     const bodyText = body.text;
+    step = "validate";
 
     // (2) JSON.
     let parsed: unknown;
@@ -133,10 +144,13 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // (5a) The passkey relying-party ID must be configured.
+    step = "config";
     const configuredRpId = readRpId();
     if (configuredRpId === null) {
+      logLetterFailure("letters.seal", step, undefined);
       return json(503, NOT_CONFIGURED);
     }
+    step = "validate";
 
     // (5b) A passkey-wrapped envelope must name this server's RP_ID.
     if (header.value.rpId !== undefined && header.value.rpId !== configuredRpId) {
@@ -160,12 +174,14 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // (9-10) Draft, duplicate and insert checks, then the write.
+    step = "seal";
     const stored = await storeRealLetter({
       envelope,
       envelopeHash: submittedHash,
     });
     // Check (6) proved the recomputed hash equals `submittedHash`, so that is the
     // stored value.
+    step = "respond";
     return json(201, {
       letterId: stored.letterId,
       sealedAt: stored.sealedAt.toISOString(),
@@ -179,7 +195,8 @@ export async function POST(request: Request): Promise<Response> {
         return json(mapped[0], mapped[1]);
       }
     }
-    // Any other failure is dropped and answered with the fixed 500 body.
+    // Any other failure gets the fixed 500 body and one value-free line.
+    logLetterFailure("letters.seal", step, error);
     return json(500, INTERNAL);
   }
 }

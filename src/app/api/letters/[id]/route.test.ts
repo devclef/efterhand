@@ -20,8 +20,16 @@
 // and the `http` helpers are the real modules.
 
 import * as fc from "fast-check";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LetterRow } from "@/lib/letter-store/queries";
+import {
+  MARKS,
+  expectNoLines,
+  expectOneFailureLine,
+  markedDriverError,
+  markedHeaders,
+  spyOnConsole,
+} from "@/lib/letter-store/failure-log.test-data";
 
 const findLetterSpy = vi.fn<(id: string) => Promise<LetterRow | null>>();
 
@@ -354,5 +362,47 @@ describe("Property 17 — 404s are indistinguishable on GET /api/letters/[id]", 
       }),
       { numRuns: 100 },
     );
+  });
+});
+
+describe("GET /api/letters/[id]: failure line", () => {
+  /** A request with a mark in the headers, the forwarded address and the body. */
+  function markedRequest(): Request {
+    return new Request(`http://x/api/letters/${MARKS.letterId}?note=${MARKS.body}`, {
+      headers: markedHeaders(),
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a failure reading the route params (500) logs one validate line with no marks", async () => {
+    const spies = spyOnConsole();
+    const res = await GET(markedRequest(), { params: Promise.reject(markedDriverError()) });
+    expect(res.status).toBe(500);
+    expectOneFailureLine(spies, "letters.status", "validate", "23505");
+  });
+
+  it("a driver failure (500) logs one read line with the SQLSTATE and no marks", async () => {
+    findLetterSpy.mockRejectedValueOnce(markedDriverError());
+    const spies = spyOnConsole();
+    expect((await GET(markedRequest(), ctx(MARKS.letterId))).status).toBe(500);
+    expectOneFailureLine(spies, "letters.status", "read", "23505");
+  });
+
+  it("a failure building the answer (500) logs one respond line with no marks", async () => {
+    findLetterSpy.mockResolvedValueOnce(openableRow({ id: MARKS.letterId, envelope: `{"note":"${MARKS.body}"` }));
+    const spies = spyOnConsole();
+    expect((await GET(markedRequest(), ctx(MARKS.letterId))).status).toBe(500);
+    expectOneFailureLine(spies, "letters.status", "respond");
+  });
+
+  it("4xx refusals (malformed ID, unknown ID) log nothing", async () => {
+    const spies = spyOnConsole();
+    expect((await GET(markedRequest(), ctx(`bad-${MARKS.body}`))).status).toBe(404);
+    findLetterSpy.mockResolvedValueOnce(null);
+    expect((await GET(markedRequest(), ctx(MARKS.letterId))).status).toBe(404);
+    expectNoLines(spies);
   });
 });

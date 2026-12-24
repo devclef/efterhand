@@ -23,6 +23,14 @@ import {
   envelopeHash,
 } from "@/lib/seal-format";
 import { resetLimiterForTests } from "@/lib/letter-store/rate-limit";
+import {
+  MARKS,
+  expectNoLines,
+  expectOneFailureLine,
+  markedDriverError,
+  markedHeaders,
+  spyOnConsole,
+} from "@/lib/letter-store/failure-log.test-data";
 
 const storeRealLetterSpy = vi.fn<
   (args: StoreRealLetterArgs) => Promise<StoreRealLetterResult>
@@ -437,5 +445,81 @@ describe("POST /api/letters/seal: Client_Limit", () => {
     expect(res.headers.get("Retry-After")).toBe("600");
     expect(await res.json()).toEqual({ error: "busy" });
     expect(storeRealLetterSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/letters/seal: failure line", () => {
+  /** A seal request with a mark in the body, the headers and the forwarded address. */
+  async function markedSeal(opensAtMs = EARLIEST_MS): Promise<Request> {
+    const body = await validBody(realEnvelope(opensAtMs), { note: MARKS.body });
+    return new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers: markedHeaders({ "content-type": "application/json" }),
+      body: JSON.stringify(body),
+    });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("RP_ID unset (503) logs one config line with no marks", async () => {
+    delete process.env.RP_ID;
+    const spies = spyOnConsole();
+    expect((await POST(await markedSeal())).status).toBe(503);
+    expectOneFailureLine(spies, "letters.seal", "config");
+  });
+
+  it("a body stream that fails (500) logs one read line with the SQLSTATE and no marks", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.error(markedDriverError());
+      },
+    });
+    const request = new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers: markedHeaders({ "content-type": "application/json" }),
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+    const spies = spyOnConsole();
+    expect((await POST(request)).status).toBe(500);
+    expectOneFailureLine(spies, "letters.seal", "read", "23505");
+  });
+
+  it("a driver failure in the store (500) logs one seal line with the SQLSTATE and no marks", async () => {
+    storeRealLetterSpy.mockRejectedValueOnce(markedDriverError());
+    const spies = spyOnConsole();
+    expect((await POST(await markedSeal())).status).toBe(500);
+    expectOneFailureLine(spies, "letters.seal", "seal", "23505");
+  });
+
+  it("a failure building the answer (500) logs one respond line with no marks", async () => {
+    storeRealLetterSpy.mockResolvedValueOnce({
+      letterId: MARKS.letterId,
+      sealedAt: new Date(Number.NaN),
+      opensAt: new Date(EARLIEST_MS),
+    });
+    const spies = spyOnConsole();
+    expect((await POST(await markedSeal())).status).toBe(500);
+    expectOneFailureLine(spies, "letters.seal", "respond");
+  });
+
+  it("4xx refusals (bad body, unknown draft, too early, rate limit) log nothing", async () => {
+    const spies = spyOnConsole();
+    const badBody = new Request(URL_UNDER_TEST, {
+      method: "POST",
+      headers: markedHeaders({ "content-type": "application/json" }),
+      body: `not json ${MARKS.body}`,
+    });
+    expect((await POST(badBody)).status).toBe(400);
+    storeRealLetterSpy.mockRejectedValueOnce(new LetterStoreError("draft_not_found"));
+    expect((await POST(await markedSeal())).status).toBe(404);
+    expect((await POST(await markedSeal(EARLIEST_MS - 1))).status).toBe(422);
+    for (let i = 0; i < 2; i++) {
+      await POST(await markedSeal());
+    }
+    expect((await POST(await markedSeal())).status).toBe(429);
+    expectNoLines(spies);
   });
 });

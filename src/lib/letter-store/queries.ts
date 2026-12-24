@@ -14,7 +14,8 @@
 // import-boundary test enforces this.
 //
 // No `console.*` anywhere: routes and `letter-store` must not log
-// request-derived data (R8.1, R8.6). postgres-js errors (whose `detail` can
+// request-derived data (R8.1, R8.6). A failed route logs one fixed line
+// through `failure-log.ts`, never values. postgres-js errors (whose `detail` can
 // echo a stored value) are caught and replaced with a value-free error, never
 // chained via `cause`, so no driver detail leaks.
 //
