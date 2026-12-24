@@ -39,9 +39,8 @@ describe("F2.4 tagline source", () => {
     expect(owners).toEqual([BRAND_COPY_FILE]);
   });
 
-  it("page-metadata imports the Tagline from Brand_Copy and defines none", () => {
+  it("page-metadata defines no Tagline (its description is the owner's own sentence, issue 4)", () => {
     const text = readRepoFile("src/lib/page-metadata.ts");
-    expect(text).toMatch(BRAND_COPY_IMPORT);
     expect(text).not.toContain(TAGLINE);
   });
 
