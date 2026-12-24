@@ -1,0 +1,147 @@
+// The backup key only walk on the new Seal screen (GitHub issue #118). The walk holds the wax,
+// the passkey prompt fails fast on a Chrome DevTools virtual authenticator without PRF, and
+// Nothing was sealed ("This device cannot lock a letter with a passkey") goes on through
+// "Seal with a backup key" to Backup key only and Sealed. The fixture page carries only the
+// design.md hooks and calls navigator.credentials.create; it has no [data-backup-only-start].
+//
+// The page is served on a localhost origin through context.route, because WebAuthn needs a
+// secure context. Without a Chromium binary ($CHROMIUM_PATH, else /usr/bin/chromium) the
+// browser tests are skipped; that is decided once, here, before any test runs.
+
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { makeReport, sealWalkChoices, WAIT_PATHS, walkWaitPath } from "../../tools/qa/layout-check.mjs";
+import { SCREEN_CHANGE_MS, screenSteps, waitForScreenChange, walkScreens } from "../../tools/qa/layout-screens-22.mjs";
+
+type Line = { kind: string; text: string };
+type Step = { op: string; sel?: string; name?: unknown };
+
+const REPO = resolve(__dirname, "../..");
+const FIXTURES = join(REPO, "src/test/fixtures/layout-look-switch");
+const ORIGIN = "http://localhost:4799";
+const CHROMIUM = process.env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : null);
+const HAS_CHROMIUM = CHROMIUM !== null && existsSync(CHROMIUM);
+const BROWSER_HOOK_TIMEOUT_MS = 120_000;
+const WALK_TIMEOUT_MS = 180_000;
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
+const BACKUP_ONLY = WAIT_PATHS.find((p: { passkey: boolean }) => p.passkey === false);
+
+describe("the backup key only walk's steps on the new screens", () => {
+  it("is the backup key only path in WAIT_PATHS", () => {
+    expect(BACKUP_ONLY?.label).toBe("the backup key only walk");
+  });
+
+  it("holds the wax on Seal and never looks for [data-backup-only-start]", () => {
+    const steps = screenSteps("seal", sealWalkChoices(BACKUP_ONLY)) as Step[];
+    expect(steps.some((s) => s.sel === "[data-backup-only-start]")).toBe(false);
+    expect(steps.find((s) => s.op === "hold")?.sel).toBe("[data-press]");
+    expect(steps.find((s) => s.sel === '[name="backup"]')?.op).toBe("check");
+  });
+
+  it("takes Seal with a backup key on Nothing was sealed, not Try again", () => {
+    const [step] = screenSteps("failed", sealWalkChoices(BACKUP_ONLY)) as Step[];
+    expect(step.op).toBe("click");
+    const name = step.name as RegExp;
+    expect(name.test("Seal with a backup key")).toBe(true);
+    expect(name.test("Seal with a backup key instead")).toBe(true);
+    expect(name.test("Try again")).toBe(false);
+  });
+});
+
+async function serve(context: BrowserContext) {
+  await context.route(`${ORIGIN}/**`, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    let file: string | null = null;
+    if (pathname === "/seal") file = join(FIXTURES, "seal-backup-only.html");
+    else if (pathname === "/base.css") file = join(REPO, "src/test/fixtures/layout-22/base.css");
+    else if (pathname.startsWith("/fonts/") && !pathname.includes("..")) file = join(REPO, "src/app/fonts", pathname.slice("/fonts/".length));
+    if (!file || !existsSync(file)) return route.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html><title>Not found</title><h1>Not found</h1>" });
+    return route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
+  });
+}
+
+async function addNoPrfAuthenticator(context: BrowserContext, page: Page) {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: false, automaticPresenceSimulation: true },
+  });
+}
+
+describe.skipIf(!HAS_CHROMIUM)("the backup key only walk in a browser", { timeout: WALK_TIMEOUT_MS }, () => {
+  let browser: Browser;
+  let shotsDir: string;
+
+  beforeAll(async () => {
+    browser = await chromium.launch({ executablePath: CHROMIUM ?? undefined, headless: true });
+    shotsDir = mkdtempSync(join(tmpdir(), "backup-only-walk-shots-"));
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await browser?.close();
+    if (shotsDir) rmSync(shotsDir, { recursive: true, force: true });
+  }, BROWSER_HOOK_TIMEOUT_MS);
+
+  it("walkScreens: Seal, Nothing was sealed, Backup key only, Sealed, each change within SCREEN_CHANGE_MS", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    try {
+      await serve(context);
+      const page = await context.newPage();
+      await addNoPrfAuthenticator(context, page);
+      await page.goto(`${ORIGIN}/seal`, { waitUntil: "load" });
+      const before = await walkScreens(page, { letter: "A letter for the walk." }, { until: ["seal"] });
+      expect(before.ended).toBe("seal");
+
+      const waits: number[] = [];
+      const failedText: string[] = [];
+      const start = Date.now();
+      const r = await walkScreens(page, sealWalkChoices(BACKUP_ONLY), {
+        until: ["sealed"],
+        onScreen: async (screen: string) => {
+          if (screen === "failed") failedText.push(await page.locator("main").innerText());
+        },
+        wait: async (p: Page, sign: string) => {
+          const t = Date.now();
+          const next = await waitForScreenChange(p, sign, SCREEN_CHANGE_MS);
+          waits.push(Date.now() - t);
+          return next;
+        },
+      });
+      expect(r.ended).toBe("sealed");
+      const seen = r.trail.filter((s: string, i: number) => s !== r.trail[i - 1]);
+      expect(seen).toEqual(["seal", "failed", "backup-only", "sealed"]);
+      expect(failedText.join(" ")).toContain("This device cannot lock a letter with a passkey");
+      for (const ms of waits) expect(ms).toBeLessThan(SCREEN_CHANGE_MS);
+      expect(Date.now() - start).toBeLessThan(SCREEN_CHANGE_MS);
+    } finally {
+      await context.close();
+    }
+  });
+
+  it("walkWaitPath: the backup key only path reaches Backup key only and Sealed", async () => {
+    const lines: Line[] = [];
+    const rep = makeReport((line: Line) => lines.push(line));
+    const ctx: Record<string, unknown> = { size: "390x844", w: 390, h: 844, base: ORIGIN, rep, stage: null, required: new Set(), memo: {}, ghostHook: false, shotsDir };
+    rep.setContext(ctx);
+    rep.stage("seal/keep");
+    const serving = {
+      newContext: async (options?: Parameters<Browser["newContext"]>[0]) => {
+        const context = await browser.newContext(options);
+        await serve(context);
+        return context;
+      },
+    };
+    const start = Date.now();
+    await walkWaitPath(serving, ctx, BACKUP_ONLY);
+    const stages = lines.filter((l) => l.kind === "stage").map((l) => l.text.replace(/^\s*\[[^\]]*\]\s*/, ""));
+    const home = "seal/keep (the backup key only walk)";
+    for (const screen of ["seal", "failed", "backup-only", "sealed"]) expect(stages, screen).toContain(`${home} / ${screen}`);
+    expect(lines.some((l) => /was not reached/.test(l.text))).toBe(false);
+    expect(Date.now() - start).toBeLessThan(SCREEN_CHANGE_MS * 2);
+  });
+});

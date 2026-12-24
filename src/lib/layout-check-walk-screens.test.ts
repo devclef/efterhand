@@ -201,11 +201,12 @@ describe("SCREEN_READ on the fixture pages", () => {
 describe("the seal walk keeps the virtual authenticator", () => {
   const fn = /async function walkWaitPath\([\s\S]*?\n}\n/.exec(source)![0];
 
-  it("adds a CTAP2 authenticator with PRF before it drives the screens", () => {
+  it("adds a CTAP2 authenticator, with PRF for passkey paths only, before it drives the screens", () => {
     const add = fn.indexOf("WebAuthn.addVirtualAuthenticator");
     expect(add).toBeGreaterThan(-1);
     expect(fn).toContain('protocol: "ctap2"');
-    expect(fn).toContain("hasPrf: true");
+    // PRF for a passkey path; none for the backup key only path, so its prompt fails fast.
+    expect(fn).toContain("hasPrf: path.passkey");
     expect(fn.indexOf("driveSealScreens(page, path,")).toBeGreaterThan(add);
   });
 

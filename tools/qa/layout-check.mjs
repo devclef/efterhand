@@ -2271,13 +2271,15 @@ export async function walkWaitPath(browser, ctx, path) {
   try {
     const page = await newPage(context);
     try {
-      if (path.passkey) {
-        const cdp = await context.newCDPSession(page);
-        await cdp.send("WebAuthn.enable");
-        await cdp.send("WebAuthn.addVirtualAuthenticator", {
-          options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true },
-        });
-      }
+      // Every path gets a virtual authenticator. The backup key only path's has no PRF: on the
+      // new Seal screen it holds the wax, the prompt fails fast with "This device cannot lock a
+      // letter with a passkey", and Nothing was sealed goes on to Backup key only. Its old driver
+      // never prompts, so the authenticator changes nothing there.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("WebAuthn.enable");
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: path.passkey, automaticPresenceSimulation: true },
+      });
       // A walk that does not reach Keep fails all its rules. As a guard() note it hid the
       // D2 regression: the gate's server had no RP_ID, the sealing page showed its unavailable
       // state, and CT1, UQ1 and SF1 on the sealed step never measured anything.

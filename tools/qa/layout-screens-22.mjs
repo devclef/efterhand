@@ -11,6 +11,7 @@
 //                press and hold [data-press]. The device asks for the passkey once or twice
 //                (the second time on confirm). Once the wax is sealed, [data-primary] goes on.
 //   confirm      [data-primary]
+//                A backup-key walk holds the wax too: its passkey prompt has no PRF and fails.
 //   failed       a backup-key walk takes "Seal with a backup key"; any other walk stops there.
 //   backup-only  name="no-backup-understood", then [data-primary]
 //   sealed       "Save my backup key" when the walk opens the card, then name="key-saved"
@@ -20,7 +21,8 @@
 //   reveal       "You remembered" and "You wrote" show
 //
 // Nothing here turns on Simulated_Mode. The passkey prompts are answered by the Chrome DevTools
-// virtual authenticator the seal walk adds (CTAP2 with PRF), as before.
+// virtual authenticator the seal walk adds: CTAP2 with PRF for a passkey walk, and CTAP2 without
+// PRF for a backup-key walk, so its prompt ends at once on Nothing was sealed.
 //
 // Exports:
 //   NEW_SCREENS               every data-screen value this walk drives.
@@ -95,11 +97,10 @@ export function screenSteps(screen, walk = {}) {
       return steps;
     }
     case "seal": {
+      // A backup-key walk (passkey: false) holds the wax too. Its virtual authenticator has no
+      // PRF, so the passkey prompt fails fast with "This device cannot lock a letter with a
+      // passkey" on Nothing was sealed, and that screen goes on to Backup key only.
       const steps = [];
-      if (walk.passkey === false) {
-        // Sealing with the backup key only starts before any passkey prompt.
-        steps.push({ op: "click", sel: "[data-backup-only-start]", ifPresent: true, unless: BUSY_WAX, endIfRan: true });
-      }
       steps.push({ op: "existing", sel: "[data-existing-passkey]", want: walk.existingPasskey === true, ifPresent: true, unless: BUSY_WAX });
       const backup = walk.backup !== false;
       steps.push({ op: backup ? "check" : "uncheck", sel: '[name="backup"]', ifPresent: true, unless: BUSY_WAX });
@@ -112,7 +113,8 @@ export function screenSteps(screen, walk = {}) {
     case "confirm":
       return [primary];
     case "failed":
-      if (walk.passkey === false) return [{ op: "click", role: "button", name: /backup key/i }];
+      // "Seal with a backup key" (cannot lock) or "Seal with a backup key instead" (cancelled).
+      if (walk.passkey === false) return [{ op: "click", role: "button", name: /^Seal with a backup key/i }];
       return [{ op: "fail", why: "the Seal screen showed Nothing was sealed" }];
     case "backup-only":
       return [{ op: "check", sel: '[name="no-backup-understood"]' }, primary];
