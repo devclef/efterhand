@@ -1,0 +1,45 @@
+/* No `display` here: it would show the dialog while it is closed. */
+.dialog {
+  box-sizing: border-box;
+  width: calc(100% - 40px);
+  max-width: 420px;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: var(--bg);
+  opacity: 0.8;
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  max-width: none;
+  margin: 12px 0 24px;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

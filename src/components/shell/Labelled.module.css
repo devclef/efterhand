@@ -1,0 +1,72 @@
+.group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.label,
+.hint {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* Weight and --ink set it apart from the hint, not a warning colour. */
+.error {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.control {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.5;
+  caret-color: var(--caret);
+}
+
+.control::placeholder {
+  color: var(--muted);
+  /* Firefox dims placeholders. */
+  opacity: 1;
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--ink);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.control:disabled {
+  background: var(--panel);
+  color: var(--muted);
+  /* Safari dims disabled fields and paints their text in its own colour. */
+  opacity: 1;
+  -webkit-text-fill-color: var(--muted);
+}

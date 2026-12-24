@@ -1,0 +1,54 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  max-width: 100%;
+  min-height: 54px;
+  margin: 0;
+  padding: 10px 26px;
+  border: 1px solid transparent;
+  border-radius: 27px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration-line: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The transparent border of the filled one shows in forced colours. */
+.filled {
+  color: var(--on-ink);
+  background: var(--ink);
+}
+
+.outlined {
+  border-color: var(--muted);
+  color: var(--ink);
+  background: none;
+}
+
+.button:hover {
+  text-decoration-line: underline;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  color: var(--muted);
+  text-decoration-line: none;
+  cursor: default;
+}
+
+.filled:disabled {
+  background: var(--line);
+}
+
+.outlined:disabled {
+  border-color: var(--line);
+}
