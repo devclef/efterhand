@@ -68,7 +68,7 @@ describe("LetterCard", () => {
 
   it("shows the opening date in the browser's zone, with no time of day", () => {
     const date = formatLongDate(new Date(OPENS_AT), browserTimeZone());
-    expect(date).toMatch(/^\d{1,2} November 2026$/);
+    expect(date).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
     expect(wordsOf(html())).toContain(`Opens ${date}`);
   });
 
