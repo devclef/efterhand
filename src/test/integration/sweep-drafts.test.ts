@@ -19,7 +19,7 @@ import { randomBytes } from "node:crypto";
 
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import postgres from "postgres";
-import type { Sql } from "postgres";
+import type { ReservedSql, Sql } from "postgres";
 
 import { DRAFT_LIFETIME_MS } from "@/lib/letter-store/draft-rules";
 import { encodeBase64url } from "@/lib/seal-format";
@@ -52,6 +52,9 @@ async function within<T>(promise: Promise<T>, ms: number): Promise<T> {
 describeDb("sweep-drafts job (integration)", () => {
   let owner: Sql;
   let runtime: Sql;
+  // The seal's own connection. A lock held on `owner` would block every other
+  // `owner` query, since each client has one connection.
+  let seal: Sql;
   const draftIds: string[] = [];
 
   /** Insert a draft as the owner, `ageMs` old by the database clock. */
@@ -77,7 +80,7 @@ describeDb("sweep-drafts job (integration)", () => {
     return rows.length === 1;
   }
 
-  async function insertLetter(id: string, sql: Sql = owner): Promise<void> {
+  async function insertLetter(id: string, sql: Sql | ReservedSql = owner): Promise<void> {
     await sql`
       INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
       VALUES (${id}, ${"{}"}, ${"a".repeat(64)}, ${new Date("2026-01-01T00:00:00.000Z")}, ${new Date("2026-06-01T00:00:00.000Z")}, ${Buffer.from(randomBytes(32))})
@@ -90,17 +93,46 @@ describeDb("sweep-drafts job (integration)", () => {
     const url = process.env.DATABASE_URL as string;
     owner = postgres(url, { max: 1 });
     runtime = postgres(url, { max: 1 });
+    seal = postgres(url, { max: 1 });
     await runtime`SET ROLE efterhand_runtime`;
   });
 
   afterAll(async () => {
-    // Drafts are not sealed records; remove the ones this file made.
-    if (owner && draftIds.length > 0) {
-      await owner`DELETE FROM letter_drafts WHERE id IN ${owner(draftIds)}`;
+    try {
+      // Drafts are not sealed records; remove the ones this file made.
+      if (owner && draftIds.length > 0) {
+        await owner`DELETE FROM letter_drafts WHERE id IN ${owner(draftIds)}`;
+      }
+    } finally {
+      await seal?.end({ timeout: 5 });
+      await runtime?.end({ timeout: 5 });
+      await owner?.end({ timeout: 5 });
     }
-    await runtime?.end({ timeout: 5 });
-    await owner?.end({ timeout: 5 });
   });
+
+  /**
+   * Lock draft `id` with SELECT ... FOR UPDATE on the seal's connection, as a
+   * seal in progress does, and run `fn` while it is held. The transaction
+   * commits when `fn` returns, and rolls back if anything throws. The lock and
+   * the connection are released in `finally` either way.
+   */
+  async function whileSealHolds<T>(id: string, fn: (tx: ReservedSql) => Promise<T>): Promise<T> {
+    const tx = await seal.reserve();
+    let open = false;
+    try {
+      await tx`BEGIN`;
+      open = true;
+      const locked = await tx`SELECT id FROM letter_drafts WHERE id = ${id} FOR UPDATE`;
+      expect(locked).toHaveLength(1);
+      const result = await fn(tx);
+      await tx`COMMIT`;
+      open = false;
+      return result;
+    } finally {
+      if (open) await tx`ROLLBACK`.catch(() => undefined);
+      tx.release();
+    }
+  }
 
   it("runs as efterhand_runtime", async () => {
     const [row] = await runtime<{ role: string }[]>`SELECT current_user AS role`;
@@ -129,10 +161,7 @@ describeDb("sweep-drafts job (integration)", () => {
     const held = await insertDraft(expiredAge);
     const other = await insertDraft(expiredAge);
 
-    await owner.begin(async (tx) => {
-      const locked = await tx`SELECT id FROM letter_drafts WHERE id = ${held} FOR UPDATE`;
-      expect(locked).toHaveLength(1);
-
+    await whileSealHolds(held, async (tx) => {
       // The sweep runs while the lock is held. It must return, not wait.
       await within(sweepDrafts(runtime), NO_WAIT_MS);
 
@@ -142,7 +171,7 @@ describeDb("sweep-drafts job (integration)", () => {
       expect(await draftExists(other)).toBe(false);
 
       // Complete the seal as the seal route does: add the letter, drop the draft.
-      await insertLetter(held, tx as unknown as Sql);
+      await insertLetter(held, tx);
       await tx`DELETE FROM letter_drafts WHERE id = ${held}`;
     });
 
@@ -154,12 +183,11 @@ describeDb("sweep-drafts job (integration)", () => {
   it("leaves a held draft in place when the lock is released, for the next run", async () => {
     const held = await insertDraft(expiredAge);
 
-    await owner.begin(async (tx) => {
-      await tx`SELECT id FROM letter_drafts WHERE id = ${held} FOR UPDATE`;
+    await whileSealHolds(held, async (tx) => {
       await within(sweepDrafts(runtime), NO_WAIT_MS);
       const stillThere = await tx`SELECT id FROM letter_drafts WHERE id = ${held}`;
       expect(stillThere).toHaveLength(1);
-      // Returning ends the transaction and releases the lock.
+      // Returning commits the transaction and releases the lock.
     });
 
     // Nothing else changed the row while it was held; the next run deletes it.
