@@ -3,8 +3,9 @@ Daily figure fetch CronJob (scripts/fetch-figures.mjs from the app image).
 
 Runs directly against the database: no HTTP endpoint and no shared secret.
 Rendered only when fetchFigures.enabled is true. It uses the same pod and
-container security context as the web pod, and DATABASE_URL comes from the
-existing Secret. This template renders no Secret. Its pods carry
+container security context as the web pod, and DATABASE_URL (the runtime
+role) comes from the existing Secret; it never gets MIGRATE_DATABASE_URL.
+This template renders no Secret. Its pods carry
 app.kubernetes.io/component: fetch-figures, so the web Service never selects
 them.
 

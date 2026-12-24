@@ -11,7 +11,8 @@ A timeout or failed run fails only this Job; the CronJob still runs daily.
 
 Rendered only when fetchFigures.enabled and fetchFigures.seedOnDeploy are true.
 It uses the same pod and container security context, env and ConfigMap as the
-CronJob. DATABASE_URL comes from the existing Secret. No Secret is rendered.
+CronJob. DATABASE_URL (the runtime role) comes from the existing Secret; it
+never gets MIGRATE_DATABASE_URL. No Secret is rendered.
 Its pod carries app.kubernetes.io/component: fetch-figures-seed, so the web
 Service never selects it.
 */}}
