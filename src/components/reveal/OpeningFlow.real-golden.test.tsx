@@ -65,7 +65,18 @@ vi.mock("./figures-api", async (importOriginal) => ({
   },
 }));
 
-import { OpeningFlow } from "./OpeningFlow";
+import { CeremonyRegion } from "./CeremonyFlow";
+import { useOpeningFlow } from "./useOpeningFlow";
+
+/**
+ * The old-look region as OpeningFlow shows it for Remember, the reveal and the
+ * errors. Spec 22 moved Still sealed and Unlock to the new look, and put the
+ * Scene around this region (CeremonyFlow), so the region alone is compared
+ * here, byte for byte as before. The new screens have their own tests.
+ */
+function LetterRegion({ letterId }: { letterId: string }) {
+  return createElement(CeremonyRegion, { flow: useOpeningFlow(letterId), letterId });
+}
 
 const NOW_MS = Date.parse("2026-11-24T14:00:00.000Z");
 const LETTER_ID = "AAECAwQFBgcICQoLDA0ODw";
@@ -167,11 +178,6 @@ const RECORD = {
   ],
 } as unknown as RecallRecordV2;
 const SEALED = { ciphertext: "x", nonce: "y" };
-const KEY = {
-  envelope: {},
-  envelopeHash: HASH,
-  unlock: { passkey: { rpId: "letters.example" }, backup: true },
-};
 const reveal = (opened: Opened, stage: 1 | 2 | 3): FlowState => ({
   tag: "reveal",
   opened,
@@ -180,15 +186,10 @@ const reveal = (opened: Opened, stage: 1 | 2 | 3): FlowState => ({
 });
 
 const REAL: Record<string, FlowState> = {
-  loading: { tag: "loading" },
   recall: { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] },
   "reveal-1": reveal(OPENED, 1),
   "reveal-2": reveal(OPENED, 2),
   "reveal-3": reveal(OPENED, 3),
-  sealed: { tag: "sealed", opensAt: "2027-11-24T00:00:00.000Z" },
-  openable: { tag: "openable", envelope: {}, envelopeHash: HASH },
-  awaiting_key: { tag: "awaiting_key", ...KEY, notice: null },
-  unlocking: { tag: "unlocking", ...KEY },
   submitting: {
     tag: "submitting",
     opened: OPENED,
@@ -228,7 +229,7 @@ function stableIds(html: string): string {
 
 function renderFlow(state: FlowState): string {
   stub.state = state;
-  return renderToStaticMarkup(createElement(OpeningFlow, { letterId: LETTER_ID }));
+  return renderToStaticMarkup(createElement(LetterRegion, { letterId: LETTER_ID }));
 }
 
 const CASES = Object.entries(REAL).map(([name, state]) => ({

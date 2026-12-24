@@ -1,11 +1,10 @@
 import { createElement } from "react";
-import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REVEAL_COPY } from "./copy";
+import { OPEN_COPY } from "@/components/open/copy";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { LIVE_COPY } from "@/components/live/copy";
 import { UI_COPY } from "@/components/ui/copy";
 import type {
@@ -123,7 +122,11 @@ vi.mock("@/components/ceremony/skip", () => ({
 }));
 
 // Imported after the mocks are declared (vi.mock is hoisted, so this is safe).
-import { OpeningFlow } from "./OpeningFlow";
+import { OpeningFlow, loadCeremonyFlow, loadKeyStep } from "./OpeningFlow";
+
+// Remember, the reveal and the errors (CeremonyFlow) and the Unlock screen are
+// loaded on demand. Loading them first lets a static render show them.
+await Promise.all([loadCeremonyFlow(), loadKeyStep()]);
 
 // --- fixtures ----------------------------------------------------------------
 
@@ -254,7 +257,7 @@ const CEREMONY_ROOT_PRESENT = (() => {
     throw new Error("probe render must not fetch");
   }) as typeof fetch;
   try {
-    setState({ tag: "loading" });
+    setState({ tag: "unreachable" });
     const html = renderToStaticMarkup(
       createElement(OpeningFlow, { letterId: "letter-1" }),
     );
@@ -275,35 +278,31 @@ function attr(html: string, name: string): string | null {
 // --- tests -------------------------------------------------------------------
 
 describe("OpeningFlow view selection", () => {
-  it("wraps the view in a labelled focus region named for the letter", () => {
-    const html = render({ tag: "loading" });
+  it("wraps the old-look views in a labelled focus region named for the letter", () => {
+    const html = render({ tag: "unreachable" });
     expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     expect(html).toContain('role="region"');
-    // The focus target is a -1 tab stop in both eras.
     expect(html).toContain('tabindex="-1"');
   });
 
-  it("shows the breaking-the-seal statement while loading", () => {
-    const html = render({ tag: "loading" });
-    expect(html).toContain(REVEAL_COPY.loading);
+  it("draws nothing while loading or fetching the secret (spec 22)", () => {
+    expect(render({ tag: "loading" })).toBe("");
+    expect(render({ tag: "openable", envelope: {}, envelopeHash: "h" })).toBe("");
   });
 
-  it("shows the still-sealed scene for the sealed state (date, no contents)", () => {
+  it("shows the new Still sealed screen for the sealed state (date, no contents)", () => {
     const html = render({
       tag: "sealed",
       opensAt: "2024-11-05T00:00:00.000Z",
     });
-    expect(html).toContain(REVEAL_COPY.sealedTitle);
-    // The opening date, and nothing from inside the letter.
+    expect(html).toContain('data-look="22"');
+    expect(html).toContain('data-screen="waiting"');
+    expect(html).toContain(OPEN_COPY.stillSealed);
+    expect(html).not.toContain("data-ceremony");
+    expect(html).not.toContain("data-topbar");
     for (const needle of SEALED_PAYLOAD_STRINGS) {
       expect(html, `sealed must not leak "${needle}"`).not.toContain(needle);
     }
-  });
-
-  it("shows the checking-the-seal statement for openable", () => {
-    expect(
-      render({ tag: "openable", envelope: {}, envelopeHash: "h" }),
-    ).toContain(REVEAL_COPY.verifying);
   });
 
   it("has no pick-up step: the opening leads straight to the recall question (spec 10 C1)", () => {
@@ -500,10 +499,10 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
   it.skipIf(!CEREMONY_ROOT_PRESENT)(
     "carries data-ceremony (the Stage) alongside the region role",
     () => {
-      const html = render({ tag: "loading" });
+      const html = render({ tag: "unreachable" });
       expect(html).toContain('role="region"');
-      // loading resolves to the emerging Stage (design.md "Stage resolution").
-      expect(attr(html, "data-ceremony")).toBe("emerging");
+      // An error resolves to the error Stage (design.md "Stage resolution").
+      expect(attr(html, "data-ceremony")).toBe("error");
     },
   );
 
@@ -511,7 +510,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     "reports data-ceremony-motion as full on the server / first render (R17.3)",
     () => {
       setMotionMode("full");
-      const html = render({ tag: "loading" });
+      const html = render({ tag: "unreachable" });
       expect(attr(html, "data-ceremony-motion")).toBe("full");
     },
   );
@@ -520,7 +519,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     "reports data-ceremony-motion as calm once motion resolves to calm (R11.2)",
     () => {
       setMotionMode("calm");
-      const html = render({ tag: "loading" });
+      const html = render({ tag: "unreachable" });
       expect(attr(html, "data-ceremony-motion")).toBe("calm");
     },
   );
@@ -562,12 +561,15 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
 
   it("renders no Calm inside the region (the Top_Bar holds it, controls=host)", () => {
     setMotionMode("full");
-    setState({ tag: "loading" });
+    setState({ tag: "unreachable" });
     const html = renderToStaticMarkup(
       createElement(OpeningFlow, { letterId: "letter-1" }),
     );
-    expect(countCalmButtons(html)).toBe(0);
-    expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
+    // The Top_Bar's Calm is the only one; the region after it holds none.
+    const region = html.slice(html.indexOf("</header>"));
+    expect(html).toContain("</header>");
+    expect(countCalmButtons(region)).toBe(0);
+    expect(region).not.toContain(`>${CEREMONY_COPY.skip}<`);
   });
 });
 
@@ -575,26 +577,16 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
 //
 // The letter page holds exactly one Calm, in its Top_Bar.
 
-/** The letter page: the SceneShell Top_Bar wraps the flow, as the route does. */
+/**
+ * The letter page. Remember and the reveal bring their own SceneShell Top_Bar
+ * (CeremonyFlow), so the flow alone is the page's content.
+ */
 function renderLetterPage(state: FlowState): string {
-  setState(state);
-  return renderToStaticMarkup(
-    createElement(
-      SceneShell,
-      {
-        variant: "plain",
-        demo: false,
-        controls: "calm",
-        children: createElement(OpeningFlow, { letterId: "letter-1" }),
-      } as ComponentProps<typeof SceneShell>,
-    ),
-  );
+  return render(state);
 }
 
-/** One row per Stage checked on the letter page. */
+/** One row per old-look Stage checked on the letter page. */
 const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
-  ["loading", { tag: "loading" }],
-  ["sealed", { tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" }],
   ["recall", { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] }],
   ["reveal stage 1", { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 }],
 ];
@@ -604,6 +596,12 @@ describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
     setMotionMode("full");
     const html = renderLetterPage(state);
     expect(countCalmButtons(html), `Calm count at ${_name}`).toBe(1);
+  });
+
+  it("shows no motion control on Still sealed, where nothing moves (spec 22)", () => {
+    setMotionMode("full");
+    const html = renderLetterPage({ tag: "sealed", opensAt: "2024-11-05T00:00:00.000Z" });
+    expect(countCalmButtons(html)).toBe(0);
   });
 });
 

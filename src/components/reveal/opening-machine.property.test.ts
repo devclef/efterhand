@@ -342,7 +342,11 @@ vi.mock("./useOpeningFlow", () => ({
 }));
 
 // Imported after the mock is declared (vi.mock is hoisted).
-import { OpeningFlow } from "./OpeningFlow";
+import { OpeningFlow, loadCeremonyFlow, loadKeyStep } from "./OpeningFlow";
+
+// Unlock and the old-look part (Remember, the reveal, errors) load on demand.
+// Loading them first lets the static render scan every view.
+await Promise.all([loadCeremonyFlow(), loadKeyStep()]);
 
 function render(state: FlowState): string {
   currentState = state;

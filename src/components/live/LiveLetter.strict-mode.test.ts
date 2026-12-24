@@ -54,14 +54,14 @@ const LETTER_ID = "Q1JLWmJqQ3BkMzhWaHh4eA";
 const KEY = "3ABCDEFGHJKMNPQRSTVWXYZ012A";
 const CONSOLE_METHODS = ["log", "info", "warn", "error", "debug", "trace"] as const;
 
-type FlowProps = { letterId: string; initialBackupKey?: string };
+type FlowProps = { letterId: string; appOrigin?: string; initialBackupKey?: string };
 type Element<P> = { type: unknown; props: P };
 
 /** Renders LiveLetter with the current slots. Collects effects, runs none. */
 function renderLetter() {
   harness.index = 0;
   harness.effects = [];
-  return LiveLetter({ letterId: LETTER_ID }) as Element<{ children: Element<FlowProps> }> | null;
+  return LiveLetter({ letterId: LETTER_ID }) as Element<FlowProps> | null;
 }
 
 /** A Strict Mode mount: one render, then the same effects twice. */
@@ -75,7 +75,7 @@ function strictMount() {
 
 /** The props the opening flow gets on the next render. */
 function flowProps(): FlowProps {
-  const flow = renderLetter()?.props.children;
+  const flow = renderLetter();
   expect(flow?.type).toBe(OpeningFlow);
   return flow!.props;
 }
@@ -113,7 +113,7 @@ describe("LiveLetter when its mount effect runs twice", () => {
   it("passes the key from the first run to the opening flow", () => {
     vi.stubGlobal("window", fakeWindow(`#k=${KEY}`));
     strictMount();
-    expect(flowProps()).toEqual({ letterId: LETTER_ID, initialBackupKey: KEY });
+    expect(flowProps()).toEqual({ letterId: LETTER_ID, appOrigin: "", initialBackupKey: KEY });
   });
 
   it("removes the fragment and keeps the path and query", () => {

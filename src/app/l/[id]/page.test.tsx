@@ -5,9 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import { LIVE_COPY } from "@/components/live/copy";
-import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { REVEAL_COPY } from "@/components/reveal/copy";
 import { UI_COPY } from "@/components/ui/copy";
 
@@ -63,67 +61,34 @@ describe("/l/[id] page", () => {
     expect(markup).not.toContain(LIVE_COPY.unlockPasskey);
   });
 
-  it("renders no Ghost and no Soil on the live flow (spec 07 task 2)", () => {
-    // The loading view is the server markup: the Ghost, the
-    // Soil strip and the Soil canvas must all be absent.
+  it("loads no Scene, Top_Bar or ghost for the page itself (spec 22)", async () => {
+    // Still sealed and Unlock have the new look. The Scene comes only with
+    // Remember and the reveal (CeremonyFlow), so the page imports none of it.
+    const source = readFileSync(resolve(here, "page.tsx"), "utf8");
+    expect(source).not.toMatch(/ceremony\/scene/);
+    expect(source).not.toMatch(/SceneShell/);
     const markup = renderToStaticMarkup(
-      createElement(OpeningFlow, {
-        letterId: VALID_ID,
-      }),
+      await LetterPage({ params: Promise.resolve({ id: VALID_ID }) }),
     );
-    expect(markup).toContain('data-ceremony="');
-    expect(markup).not.toContain("data-ghost-box");
-    expect(markup).not.toContain("data-soil-strip");
+    expect(markup).not.toContain("data-topbar");
+    expect(markup).not.toContain("data-ghost");
     expect(markup).not.toContain("<canvas");
-    // The envelope sits inline at the top of the column at 22rem (live only).
-    expect(markup).toContain("min(84vw, 22rem)");
-    expect(markup).not.toContain("Written as of");
-    expect(markup).not.toContain("Prepared later as a demo");
-    expect(markup).not.toContain("Sealed for the demo on");
-  });
-
-  it("puts Motion_Control inside the Top_Bar on the letter page", async () => {
-    const element = await LetterPage({
-      params: Promise.resolve({ id: VALID_ID }),
-    });
-    const markup = renderToStaticMarkup(element);
-    const header = markup.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(header).toContain("data-topbar");
-    expect(header).toMatch(/data-topbar-slot="calm"/);
-    expect(header).toContain(CEREMONY_COPY.calmOn);
-  });
-
-  it("renders no Calm control inside the live region (controls=host)", () => {
-    const markup = renderToStaticMarkup(
-      createElement(OpeningFlow, {
-        letterId: VALID_ID,
-      }),
-    );
-    expect(markup).toContain('data-ceremony="');
-    expect(markup).not.toContain(CEREMONY_COPY.calmOn);
-    expect(markup).not.toContain(CEREMONY_COPY.calmOff);
-  });
-
-  it("shows no Demo chip in the Top_Bar for a real letter's page", async () => {
-    const element = await LetterPage({
-      params: Promise.resolve({ id: VALID_ID }),
-    });
-    const markup = renderToStaticMarkup(element);
-    const header = markup.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
-    expect(header).not.toMatch(/data-topbar-slot="chip"/);
     expect(markup).not.toContain("data-demo-label");
   });
 
-  it("shows exactly one Step_Track named Unlock, Remember and Receipts", () => {
-    const markup = renderToStaticMarkup(
-      createElement(OpeningFlow, {
-        letterId: VALID_ID,
-      }),
-    );
-    expect(markup.match(/data-step-track/g)?.length ?? 0).toBe(1);
-    for (const name of ["Unlock", "Remember", "Receipts"]) {
-      expect(markup).toContain(name);
+  it("passes APP_ORIGIN, without a trailing slash, to the flow for the calendar file", async () => {
+    vi.stubEnv("APP_ORIGIN", " https://letters.test/ ");
+    try {
+      const element = (await LetterPage({
+        params: Promise.resolve({ id: VALID_ID }),
+      })) as { props: { letterId: string; appOrigin: string } };
+      expect(element.props).toEqual({ letterId: VALID_ID, appOrigin: "https://letters.test" });
+    } finally {
+      vi.unstubAllEnvs();
     }
+  });
+
+  it("keeps the Unlock, Remember and Receipts step names for the old-look steps", () => {
     expect(REVEAL_COPY.letterTrackSteps).toEqual(["Unlock", "Remember", "Receipts"]);
   });
 

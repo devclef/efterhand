@@ -62,6 +62,7 @@ import {
   type OpenFailedKind,
 } from "./opening-machine";
 import { getLetter, getSecret, postOpening } from "./api";
+import type { WaxColour } from "@/components/wax/params";
 import {
   noticeForAssertFailure,
   readBackupKeyField,
@@ -95,10 +96,19 @@ type UnlockFactor =
   | { kind: "passkey"; prfOutput: Uint8Array }
   | { kind: "backup"; backupKey: BackupKeyBytes };
 
+/**
+ * What the letter's seal looks like, from the last `GET /api/letters/{id}`:
+ * the wax colour (null for formats 1 and 2, or not read yet) and the envelope
+ * hash its pattern is drawn from. Display only. It never decides anything.
+ */
+export type SealLook = { wax: WaxColour | null; envelopeHash: string | null };
+
 /** What the hook returns: the current state plus the handlers the views call. */
 export type OpeningFlow = {
   /** The current Opening_Flow state; views select a screen by `state.tag`. */
   state: FlowState;
+  /** The letter's wax and envelope hash, for the Still sealed and Unlock screens. */
+  look?: SealLook;
   /** Retry from the start (sealed countdown finished, or an unreachable error). */
   retry: () => void;
   /** The reader edited one recall answer's text. */
@@ -129,6 +139,7 @@ export function useOpeningFlow(
 ): OpeningFlow {
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
   const port = options.port;
+  const [look, setLook] = useState<SealLook>({ wax: null, envelopeHash: null });
 
   // `cryptoReady` turns the key controls on once the barrel has loaded.
   const [cryptoReady, setCryptoReady] = useState(false);
@@ -195,6 +206,9 @@ export function useOpeningFlow(
     }
     void (async () => {
       const result = await getLetter(letterId);
+      if (mounted.current && (result.outcome === "sealed" || result.outcome === "openable")) {
+        setLook({ wax: result.wax, envelopeHash: result.envelopeHash });
+      }
       switch (result.outcome) {
         case "sealed":
           safeDispatch({ type: "LETTER_SEALED", opensAt: result.opensAt });
@@ -465,6 +479,7 @@ export function useOpeningFlow(
 
   return {
     state,
+    look,
     retry,
     editDraft,
     toggleNoAnswer,

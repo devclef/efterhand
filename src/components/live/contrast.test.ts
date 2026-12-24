@@ -155,7 +155,12 @@ describe("passkey and backup key warnings stay plain (R17.6, R17.7)", () => {
 describe("the rendered colours are the tokens the pairs were read from", () => {
   const liveDir = here;
   const sealPage = readFileSync(resolve(liveDir, "SealPage.tsx"), "utf8");
-  const liveLetter = readFileSync(resolve(liveDir, "LiveLetter.tsx"), "utf8");
+  // The Letter_Page's old-look part (Remember and the reveal) lives in
+  // CeremonyFlow since spec 22; Still sealed and Unlock use the new tokens.
+  const liveLetter = readFileSync(
+    resolve(srcRoot, "components", "reveal", "CeremonyFlow.tsx"),
+    "utf8",
+  );
   const envelopeCss = readFileSync(
     resolve(srcRoot, "components", "ceremony", "envelope", "Envelope.module.css"),
     "utf8",

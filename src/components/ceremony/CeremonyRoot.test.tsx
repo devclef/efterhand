@@ -106,7 +106,17 @@ vi.mock("./skip", () => ({
 }));
 
 // Imported after the mocks are declared (vi.mock is hoisted, so this is safe).
-import { OpeningFlow } from "../reveal/OpeningFlow";
+import { CeremonyRegion } from "../reveal/CeremonyFlow";
+import { useOpeningFlow } from "../reveal/useOpeningFlow";
+
+/**
+ * The Ceremony region of the letter page, as OpeningFlow renders it for
+ * Remember, the reveal and the errors (spec 22 moved Still sealed and Unlock
+ * out of it). The flow is the mocked hook's.
+ */
+function LetterRegion({ letterId }: { letterId: string }) {
+  return createElement(CeremonyRegion, { flow: useOpeningFlow(letterId), letterId });
+}
 import { CeremonyRoot, letterPaperScrollTarget, type CeremonyRootProps } from "./CeremonyRoot";
 import { focusTargetFor, emergingStatus, shouldRescueFocus } from "./stages";
 
@@ -185,7 +195,7 @@ function render(
     return renderToStaticMarkup(createElement(CeremonyRoot, props));
   }
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1" }),
+    createElement(LetterRegion, { letterId: "letter-1" }),
   );
 }
 
@@ -255,7 +265,7 @@ const CEREMONY_ROOT_PRESENT = (() => {
   try {
     setFlowState({ tag: "loading" });
     const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1" }),
+      createElement(LetterRegion, { letterId: "letter-1" }),
     );
     return html.includes("data-ceremony");
   } catch {
