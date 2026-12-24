@@ -43,6 +43,13 @@
       "when": 1798075000000,
       "tag": "0005_runtime_role",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798117455531,
+      "tag": "0006_wax_and_shelf",
+      "breakpoints": true
     }
   ]
 }
