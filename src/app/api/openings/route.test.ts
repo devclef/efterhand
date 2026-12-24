@@ -31,7 +31,7 @@
 // helper and the `http` helpers are the real modules.
 
 import * as fc from "fast-check";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   LetterRow,
   InsertOpeningArgs,
@@ -50,6 +50,15 @@ vi.mock("@/lib/letter-store/queries", () => ({
 
 import { POST } from "./route";
 import { resetOpeningsLimitsForTests } from "@/lib/letter-store/rate-limit";
+import {
+  MARKS,
+  consoleLines,
+  expectNoLines,
+  expectOneFailureLine,
+  markedDriverError,
+  markedHeaders,
+  spyOnConsole,
+} from "@/lib/letter-store/failure-log.test-data";
 
 // A canonical 22-char letter ID (16 bytes, base64url, final char in [AQgw]).
 const VALID_ID = "AAECAwQFBgcICQoLDA0ODw";
@@ -469,6 +478,47 @@ describe("500 — unexpected failure", () => {
     findLetterSpy.mockRejectedValueOnce(new Error("secret-detail"));
     const res = await POST(postJson(validBody()));
     expect(await res.text()).not.toContain("secret-detail");
+  });
+});
+
+describe("failure line — one value-free line on 500, silence on 4xx", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a marked Postgres driver error on insert logs only the fixed strings and its SQLSTATE", async () => {
+    const spies = spyOnConsole();
+    findLetterSpy.mockResolvedValueOnce(openableRow({ id: MARKS.letterId }));
+    insertOpeningSpy.mockRejectedValueOnce(markedDriverError());
+    const res = await POST(
+      postJson(
+        validBody({ letterId: MARKS.letterId, extra: MARKS.body }),
+        markedHeaders(),
+      ),
+    );
+    expect(res.status).toBe(500);
+    expect(await bodyOf(res)).toEqual({ error: "internal" });
+    expectOneFailureLine(spies, "openings", "insert", "23505");
+    expect(consoleLines(spies)).toEqual([
+      "letter_route_failure route=openings step=insert sqlstate=23505",
+    ]);
+  });
+
+  it("a marked driver error on the letter read logs step=read", async () => {
+    const spies = spyOnConsole();
+    findLetterSpy.mockRejectedValueOnce(markedDriverError());
+    const res = await POST(
+      postJson(validBody({ letterId: MARKS.letterId }), markedHeaders()),
+    );
+    expect(res.status).toBe(500);
+    expectOneFailureLine(spies, "openings", "read", "23505");
+  });
+
+  it("a 400 logs nothing", async () => {
+    const spies = spyOnConsole();
+    const res = await POST(postJson("not json", markedHeaders()));
+    expect(res.status).toBe(400);
+    expectNoLines(spies);
   });
 });
 

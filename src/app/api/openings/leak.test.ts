@@ -3,10 +3,11 @@
 // R8.6 (tech.md / crypto.md, data-integrity): the server stores only
 // ciphertext and the per-letter time-lock `serverSecret`; it never decrypts,
 // never logs request- or row-derived data, and an unexpected failure becomes a
-// fixed, value-free 500 with the thrown error DROPPED (not logged, not chained
-// into the response). This file proves nothing secret ever escapes — through a
-// response body or through any `console.*` channel — on either a validation
-// failure or a database failure whose own error message carries the secret.
+// fixed, value-free 500 plus exactly one fixed failure line (route, step and a
+// SQLSTATE only); the thrown error is never chained into the response. This
+// file proves nothing secret ever escapes — through a response body or through
+// any `console.*` channel — on either a validation failure or a database
+// failure whose own error message carries the secret.
 //
 // Method: pick a KNOWN `serverSecret`, a KNOWN envelope ciphertext and a KNOWN
 // answer ciphertext. Exercise:
@@ -16,10 +17,11 @@
 //   (b) one database failure (500): `findLetter` throws an Error whose message
 //       literally contains the serverSecret, the envelope ciphertext and the
 //       answer ciphertext — the worst case for a route that chained or logged
-//       the error. The route must surface the fixed 500 with the error dropped.
+//       the error. The route must surface the fixed 500 and log one line.
 // In BOTH cases we spy on every `console.*` method and assert that neither the
 // captured console output nor the response body contains any known secret in
-// base64url, hex or utf-8 form.
+// base64url, hex or utf-8 form, nor the letter ID, a header, the forwarded
+// address, the driver message or the stack. The 400 logs nothing at all.
 //
 // `findLetter`/`insertOpening` are mocked; no database is touched.
 
@@ -80,12 +82,49 @@ const SECRET_NEEDLES: ReadonlyArray<{ label: string; value: string }> = [
 const VALID_ID = "AAECAwQFBgcICQoLDA0ODw";
 const NONCE = encodeBase64url(new Uint8Array(12).fill(9));
 
+// Request and error marks that must not reach the failure line either.
+const HEADER_MARK = "HDR-LEAK-MARK-91af";
+const ADDRESS_MARK = "198.51.100.231";
+const STACK_MARK = "STACK-LEAK-MARK-04c7";
+
 function postJson(body: unknown): Request {
   return new Request("http://x/api/openings", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-mark": HEADER_MARK,
+      "x-forwarded-for": ADDRESS_MARK,
+    },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
+}
+
+/** An error with a secret-bearing message and a marked stack. */
+function leakyError(message: string): Error {
+  const err = new Error(message);
+  err.stack = `Error: ${message}\n    at ${STACK_MARK}`;
+  return err;
+}
+
+/**
+ * Assert exactly one console line was written, that it is the fixed failure
+ * line for the given step, and that it carries no request or error value.
+ */
+function expectOneFailureLine(step: string, leakyMessage: string): void {
+  expect(captured).toHaveLength(1);
+  const line = captured[0]!;
+  expect(line).toBe(`letter_route_failure route=openings step=${step}`);
+  for (const value of [
+    VALID_ID,
+    HEADER_MARK,
+    ADDRESS_MARK,
+    STACK_MARK,
+    leakyMessage,
+    "DB failure",
+    "insert failed",
+  ]) {
+    expect(line.includes(value), `the failure line leaked ${value}`).toBe(false);
+  }
 }
 
 function openableRow(): LetterRow {
@@ -194,11 +233,11 @@ describe("R8.6 — POST /api/openings never leaks secrets (body or console)", ()
     // Worst case: the driver error message literally contains the serverSecret,
     // the envelope ciphertext and the answer ciphertext. A route that chained
     // or logged the error would leak all three. It must drop the error and
-    // surface the fixed 500 instead.
+    // surface the fixed 500 and the fixed failure line instead.
     const leakyMessage =
       `DB failure: secret=${SERVER_SECRET_B64} ` +
       `envelope=${ENVELOPE_CIPHERTEXT_B64} answer=${ANSWER_CIPHERTEXT_B64}`;
-    findLetterSpy.mockRejectedValueOnce(new Error(leakyMessage));
+    findLetterSpy.mockRejectedValueOnce(leakyError(leakyMessage));
 
     const res = await POST(
       postJson({
@@ -208,8 +247,8 @@ describe("R8.6 — POST /api/openings never leaks secrets (body or console)", ()
       }),
     );
 
-    // The DB failure surfaces as the fixed 500 with the error DROPPED — not
-    // chained into the response body.
+    // The DB failure surfaces as the fixed 500, the error not chained into the
+    // response body.
     expect(res.status).toBe(500);
     const body = await res.text();
     expect(JSON.parse(body)).toEqual({ error: "internal" });
@@ -217,18 +256,18 @@ describe("R8.6 — POST /api/openings never leaks secrets (body or console)", ()
 
     expectNoSecret(body, "the 500 response body");
     expectNoSecret(captured.join("\n"), "console output during the 500");
-    // The error must not be logged at all (R8.6): no console channel fired.
-    expect(captured).toEqual([]);
+    // Exactly one fixed line, naming the route and step, and nothing else.
+    expectOneFailureLine("read", leakyMessage);
   });
 
-  it("insertOpening failure (500): a leaky insert error is dropped, not surfaced", async () => {
+  it("insertOpening failure (500): a leaky insert error is not surfaced or logged", async () => {
     // Same guarantee on the write path: the insert throws an error whose
     // message carries the secrets, and the route still returns a clean 500.
     findLetterSpy.mockResolvedValueOnce(openableRow());
     const leakyMessage =
       `insert failed: ${SERVER_SECRET_B64} / ${ENVELOPE_CIPHERTEXT_B64} / ` +
       ANSWER_CIPHERTEXT_B64;
-    insertOpeningSpy.mockRejectedValueOnce(new Error(leakyMessage));
+    insertOpeningSpy.mockRejectedValueOnce(leakyError(leakyMessage));
 
     const res = await POST(
       postJson({
@@ -244,6 +283,6 @@ describe("R8.6 — POST /api/openings never leaks secrets (body or console)", ()
 
     expectNoSecret(body, "the insert-failure 500 body");
     expectNoSecret(captured.join("\n"), "console output during the insert 500");
-    expect(captured).toEqual([]);
+    expectOneFailureLine("insert", leakyMessage);
   });
 });
