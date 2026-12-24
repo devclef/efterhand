@@ -257,7 +257,7 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
   });
 
   describe.each(S22_SIZES)("app-shaped pages at %s", (size) => {
-    it.each(["app-n8-good", "app-n5-hidden-label-good", "app-n5-sticky-good", "app-n5-picture-good", "app-n6-letter-good"])(
+    it.each(["app-n8-good", "app-n5-hidden-label-good", "app-n5-sticky-good", "app-n5-picture-good", "app-n5-clamp-good", "app-n6-letter-good"])(
       "passes every rule on %s",
       async (name) => {
         expect(await failuresOf(`${name}.html`, size)).toEqual([]);
@@ -284,6 +284,60 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
       const messages = (await failuresOf("app-n5-cut-bad.html", size)).map((f) => f.message);
       expect(messages.filter((m) => m.startsWith('p "This sentence runs') && m.includes("cuts its text sideways"))).toHaveLength(1);
       expect(messages.filter((m) => m.startsWith('p "This sentence has') && m.includes("cuts its text at the bottom"))).toHaveLength(1);
+    });
+
+    it("has clamped names of more than two lines, and leaves the page as it was", async () => {
+      const page = await open("app-n5-clamp-good.html", size);
+      const read = () =>
+        page.evaluate(() => {
+          const names = [...document.querySelectorAll<HTMLElement>(".name")].slice(0, 3);
+          const lines = names.map((name) => {
+            const lineHeight = parseFloat(getComputedStyle(name).lineHeight);
+            return { text: Math.round(name.scrollHeight / lineHeight), shown: Math.round(name.clientHeight / lineHeight) };
+          });
+          return { lines, html: document.documentElement.outerHTML };
+        });
+      try {
+        const before = await read();
+        expect(before.lines).toHaveLength(3);
+        for (const { text, shown } of before.lines) {
+          expect(text).toBeGreaterThan(2);
+          expect(shown).toBe(2);
+        }
+        expect(await checkS22Rule(page, "S22-N5")).toEqual([]);
+        expect(await read()).toEqual(before);
+      } finally {
+        await page.close();
+      }
+    });
+
+    it("S22-N5 fails a clamped name cut inside its two lines, and a cut with no clamp", async () => {
+      const messages = (await failuresOf("app-n5-clamp-bad.html", size)).map((f) => f.message);
+      expect(messages).toEqual([
+        expect.stringMatching(/^p "The autumn I packed .* cuts its text at the bottom/),
+        expect.stringMatching(/^p "What I believed about .* cuts its text at the bottom/),
+      ]);
+    });
+
+    // Each change leaves -webkit-line-clamp: 2 on the first name. With flow-root the computed style is
+    // also the same as a working clamp's. A taller box paints the lines after the clamp.
+    it.each([
+      ["a clamp on a flow-root box", { display: "flow-root", height: "51px" }, "at the bottom"],
+      ["a clamp on a box that is not vertical", { "-webkit-box-orient": "horizontal", height: "51px" }, "at the bottom"],
+      ["part of a third line showing in the padding", { "padding-bottom": "12px" }, "at the bottom"],
+      ["an allowed line that runs out sideways", { "white-space": "nowrap" }, "sideways"],
+    ])("S22-N5 fails %s", async (_what, styles, where) => {
+      const page = await open("app-n5-clamp-good.html", size);
+      try {
+        await page.evaluate((all) => {
+          const name = document.querySelector<HTMLElement>(".name")!;
+          for (const [property, value] of Object.entries(all)) name.style.setProperty(property, value as string);
+        }, styles);
+        const messages = ((await checkS22Rule(page, "S22-N5")) as Failure[]).map((f) => f.message);
+        expect(messages.filter((m) => m.startsWith('p "The autumn I packed') && m.includes(`cuts its text ${where}`))).toHaveLength(1);
+      } finally {
+        await page.close();
+      }
     });
 
     it("S22-N6 fails a faint border, and a faint fill with no border, and only those", async () => {

@@ -17,7 +17,11 @@
 //           sideways or at the bottom, and no text line overlaps another block's text or a control
 //           it is not part of. Text in a visually hidden box (a screen reader label) is left out. A
 //           sticky box is compared where it sits in the page's flow, not where it is stuck. What is
-//           inside a fixed box is compared only with the rest of that box.
+//           inside a fixed box is compared only with the rest of that box. A working line clamp
+//           (-webkit-line-clamp on a vertical -webkit-box that hides its overflow) is a planned
+//           cut: the lines after its count that lie wholly below the box are left out of every part
+//           of this rule. The lines inside the count are still checked, and so is a later line that
+//           shows in the box, as one does when the box is taller than its count.
 //   S22-N6  text contrast at least 4.5:1 against the colour behind it; field boundary contrast at
 //           least 3:1. The boundary is the drawn border (width over 0, a style other than none or
 //           hidden, a colour that is not fully transparent): the bottom one, else another drawn
@@ -204,28 +208,86 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
     return { left: r.left, right: r.right, top: r.top + trim, bottom: r.bottom - trim };
   };
 
+  // What read() returns while el has these inline styles. Its own inline style is put back at once.
+  const readWith = (el, styles, read) => {
+    const hadStyle = el.hasAttribute("style");
+    const style = el.style.cssText;
+    try {
+      for (const [name, value] of Object.entries({ transition: "none", ...styles })) el.style.setProperty(name, value, "important");
+      return read();
+    } finally {
+      // Through cssText, because the app's CSP blocks setAttribute("style"). Chromium leaves an
+      // empty attribute behind unless it is read before it is removed.
+      el.style.cssText = style;
+      if (!hadStyle && el.getAttribute("style") !== null) el.removeAttribute("style");
+    }
+  };
+
+  // Line clamps, for S22-N5.
+  // The line count of a working clamp on el, else 0. A clamp works only on a vertical -webkit-box.
+  // Chromium reports the display of a clamped one as flow-root, the same as a real flow-root, where
+  // the clamp does nothing. So display is read with the clamp off.
+  const clampCount = (el) => {
+    const cs = css(el);
+    const count = parseInt(cs.webkitLineClamp, 10);
+    if (!(count > 0) || cs.webkitBoxOrient !== "vertical" || !hides(overflowOf(el).y)) return 0;
+    const display = readWith(el, { "-webkit-line-clamp": "none" }, () => css(el).display);
+    return /^-webkit-(inline-)?box$/.test(display) ? count : 0;
+  };
+  // The rects that make up el's own lines, as Chromium counts them for a clamp: text, line breaks
+  // and boxes that sit in a line. A float, a placed box or a block that lays out its own lines
+  // (overflow other than visible, flex, grid) adds none.
+  const linePieces = (el) =>
+    [...el.childNodes].flatMap((n) => {
+      if (n.nodeType === 3) {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [...range.getClientRects()].map((r) => lineBox(r, el));
+      }
+      if (n.nodeType !== 1) return [];
+      const cs = css(n);
+      if (cs.display === "none" || cs.float !== "none" || cs.position === "absolute" || cs.position === "fixed") return [];
+      if (n.matches("br")) return [...n.getClientRects()].map((r) => lineBox(r, el));
+      if (cs.display.startsWith("inline-") || n.matches("img, svg, canvas, video")) return [box(n)];
+      const sameLines = ["inline", "contents"].includes(cs.display) || (["block", "list-item"].includes(cs.display) && cs.overflowY === "visible");
+      return sameLines ? linePieces(n) : [];
+    });
+  const clampEnds = new Map();
+  // Where the last line a clamp allows ends, or null when el has no working clamp or no more lines
+  // than its count. Pieces share a line when the middle of one is above the bottom of the other, so
+  // a name split over inline elements, or with small or raised text, counts once per line.
+  const clampEnd = (el) => {
+    if (!clampEnds.has(el)) {
+      const count = clampCount(el);
+      const bottoms = [];
+      const pieces = count ? linePieces(el).filter((r) => r.bottom > r.top) : [];
+      for (const r of pieces.sort((a, b) => a.top - b.top)) {
+        const last = bottoms.length - 1;
+        if (last >= 0 && (r.top + r.bottom) / 2 < bottoms[last]) bottoms[last] = Math.max(bottoms[last], r.bottom);
+        else bottoms.push(r.bottom);
+      }
+      clampEnds.set(el, count && bottoms.length > count ? bottoms[count - 1] : null);
+    }
+    return clampEnds.get(el);
+  };
+  // True when a line clamp on el or a box around it hides the whole line r (a lineBox).
+  const clampedAway = (r, el) => {
+    for (let n = el; n; n = containerOf(n)) {
+      const end = clampEnd(n);
+      if (end !== null && (r.top + r.bottom) / 2 > end && r.top >= paddingBox(n).bottom - 1) return true;
+    }
+    return false;
+  };
+
   // Sticky and fixed boxes, for S22-N5. While a sticky box is stuck it lies over content that
   // scrolls clear of it, so it is measured where the flow puts it.
   const stickyShifts = new Map();
   // How far a sticky box is from its place in the flow. As a relative box with no offsets it takes
-  // the same space and sits in that place. Its own inline style is put back at once.
+  // the same space and sits in that place.
   const stickyShift = (el) => {
     if (!stickyShifts.has(el)) {
-      const hadStyle = el.hasAttribute("style");
-      const style = el.style.cssText;
       const stuck = box(el);
-      let flow;
-      try {
-        el.style.setProperty("transition", "none", "important");
-        el.style.setProperty("inset", "auto", "important");
-        el.style.setProperty("position", "relative", "important");
-        flow = box(el);
-      } finally {
-        // Through cssText, because the app's CSP blocks setAttribute("style"). Chromium leaves an
-        // empty attribute behind unless it is read before it is removed.
-        el.style.cssText = style;
-        if (!hadStyle && el.getAttribute("style") !== null) el.removeAttribute("style");
-      }
+      const flow = readWith(el, { inset: "auto", position: "relative" }, () => box(el));
       stickyShifts.set(el, { dx: flow.left - stuck.left, dy: flow.top - stuck.top });
     }
     return stickyShifts.get(el);
@@ -342,13 +404,14 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
 
     if (out["S22-N5"]) {
       const texts = textNodes().filter((n) => !visuallyHidden(n.parentElement));
+      const seenLines = new Map(texts.map((n) => [n, fragmentsOf(n).filter((r) => !clampedAway(lineBox(r, n.parentElement), n.parentElement))]));
 
       // Cut text: follow each line up through the boxes that clip or scroll it. A box that hides
       // its overflow is at fault when the line reaches past its edge. After each box only the part
       // of the line inside it goes on, so an outer box is not blamed for what an inner one hides.
       const cuts = new Map();
       for (const node of texts) {
-        for (const line of fragmentsOf(node)) {
+        for (const line of seenLines.get(node)) {
           let r = lineBox(line, node.parentElement);
           for (let n = node.parentElement; n && n !== document.body && n !== document.documentElement; n = containerOf(n)) {
             const { x, y } = overflowOf(n);
@@ -379,7 +442,7 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
         .map((n) => {
           const el = n.parentElement;
           const place = placeOf(el);
-          return { el, block: blockOf(el), layer: place.layer, rects: fragmentsOf(n).map((r) => moved(r, place)) };
+          return { el, block: blockOf(el), layer: place.layer, rects: seenLines.get(n).map((r) => moved(r, place)) };
         })
         .filter((t) => t.rects.length > 0);
       const seen = new Set();
@@ -399,7 +462,10 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
         .filter((el) => shown(el) && !visuallyHidden(el))
         .map((el) => {
           const place = placeOf(el);
-          return { el, layer: place.layer, rects: [...el.getClientRects()].filter((r) => !tiny(r)).map((r) => moved(r, place)) };
+          // A link inside a clamped name has one rect per line, hidden lines too.
+          const inline = css(el).display === "inline";
+          const rects = [...el.getClientRects()].filter((r) => !tiny(r) && !clampedAway(inline ? lineBox(r, el) : r, el));
+          return { el, layer: place.layer, rects: rects.map((r) => moved(r, place)) };
         });
       for (const t of lines) {
         for (const { el: c, layer, rects } of controls) {
