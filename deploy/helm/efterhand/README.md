@@ -31,6 +31,7 @@ No pod gets the whole Secret. Each workload reads only these keys, through
 | `migrate` init container | `MIGRATE_DATABASE_URL` (optional), `DATABASE_URL` |
 | `web` container | `DATABASE_URL` |
 | Fetch CronJob and seed Job | `DATABASE_URL` |
+| Backup CronJob (off by default) | `backup.databaseUrlSecretKey` (default `MIGRATE_DATABASE_URL`) |
 | Postgres | `POSTGRES_PASSWORD` |
 
 Any other key in the Secret is never mounted. The runtime role can read and add
@@ -88,8 +89,8 @@ What keeps the data, and what does not:
   the StatefulSet.
 
 To protect against those, use a storage class with `reclaimPolicy: Retain` (or
-patch the bound PersistentVolume to `Retain`) and keep backups. The chart has no
-backup job.
+patch the bound PersistentVolume to `Retain`) and keep backups. See
+[Database backup](#database-backup) for the chart's optional backup job.
 
 The Postgres container gets only `POSTGRES_PASSWORD` from the existing Secret,
 through `secretKeyRef`. It runs as uid and gid 999 with no privilege
@@ -109,7 +110,7 @@ kubectl create secret generic efterhand \
   --from-literal=DATABASE_URL='postgres://...' \
   --from-literal=POSTGRES_PASSWORD='...'
 
-helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.12.0 \
+helm install efterhand oci://ghcr.io/devclef/efterhand/charts/efterhand --version 0.13.0 \
   --set host=efterhand.com \
   --set rpId=efterhand.com \
   --set appOrigin=https://efterhand.com
@@ -180,6 +181,15 @@ helm template t deploy/helm/efterhand
 | `fetchFigures.seedOnDeploy` | `true` | Run the figure fetch once as a Job on every install and upgrade (see [Seed run](#seed-run)). Set to `false` to skip it. |
 | `fetchFigures.seedWaitForSchemaSeconds` | `600` | Seconds the seed Job waits for the database schema before it gives up. |
 | `fetchFigures.seedTtlSecondsAfterFinished` | `86400` | Seconds after a seed Job finishes before Kubernetes deletes it and its logs. Empty keeps finished seed Jobs. |
+| `backup.enabled` | `false` | Render the database backup CronJob and, unless `backup.storage.existingClaim` is set, its dump claim (see [Database backup](#database-backup)). |
+| `backup.schedule` | `"30 3 * * *"` | Cron schedule for the backup, in `backup.timeZone`. |
+| `backup.timeZone` | `"Etc/UTC"` | IANA time zone the schedule is evaluated in. |
+| `backup.retention` | `7` | Dump files kept. Older ones are removed only after a new dump is checked and renamed, so the newest is always kept. Minimum `1`; anything else fails the render. |
+| `backup.databaseUrlSecretKey` | `MIGRATE_DATABASE_URL` | Key in `existingSecret` holding the connection string `pg_dump` uses. The owner role by default, because the runtime role cannot read every table. Set `DATABASE_URL` only when everything runs as one role. |
+| `backup.storage.storageClassName` | `""` | StorageClass for the dump claim. Empty uses the cluster default. |
+| `backup.storage.size` | `5Gi` | Size of the dump claim. |
+| `backup.storage.existingClaim` | `""` | An existing claim to write dumps to instead, for example on storage outside the cluster. When set, the chart renders no claim. |
+| `backup.resources` | `{}` | CPU/memory requests and limits for the backup container. |
 
 ## Daily figure fetch
 
@@ -208,6 +218,46 @@ example `kubectl create secret generic efterhand --from-literal=BLS_API_KEY='...
 `secretKeyRef` to the `fetch-figures` container in
 `templates/cronjob-fetch-figures.yaml`, and bump the chart `version`. Never put
 the key in `values.yaml` or the ConfigMap.
+
+## Database backup
+
+Set `backup.enabled: true` to render a CronJob named `<fullname>-backup`. It is
+off by default. To take a backup by hand, copy a dump off the volume, restore
+it and check the result, see
+[docs/backup-and-restore.md](../../../docs/backup-and-restore.md).
+
+- **What a run does:** `pg_dump -Fc` writes
+  `/backups/.efterhand-<UTC stamp>.dump.tmp`. The run fails if that file is
+  empty or `pg_restore --list` cannot read it, and then removes only its own
+  temp file. A good file is renamed to `efterhand-<stamp>.dump`. Only after
+  that are the oldest `efterhand-*.dump` files beyond `backup.retention`
+  removed, so the newest dump is always kept.
+- **Image:** `postgres.image`, so `pg_dump` has the server's major version.
+- **Database access:** one env var, from `existingSecret` key
+  `backup.databaseUrlSecretKey`. The default is `MIGRATE_DATABASE_URL`, the
+  owner role, because the runtime role cannot read every table. The pod
+  fails to start if that key is missing from the Secret.
+- **Logs:** only file names and sizes. The script uses no `set -x`, and
+  `pg_dump` errors are printed with any `postgres://` URL replaced.
+- **Overlap and retries:** `concurrencyPolicy: Forbid`, `backoffLimit: 0` and
+  `restartPolicy: Never`. A failed run is not retried; the next scheduled run
+  tries again. The last 3 successful and 3 failed runs are kept.
+- **Pod security:** uid and gid 999 with `fsGroup: 999`, no API token, read-only
+  root filesystem, no privilege escalation, all capabilities dropped,
+  `RuntimeDefault` seccomp and a `/tmp` `emptyDir`.
+
+**Where dumps live.** Without `backup.storage.existingClaim`, the chart renders
+a claim named `<fullname>-backup` (`backup.storage.size`,
+`backup.storage.storageClassName`). It has `helm.sh/resource-policy: keep`, so
+`helm uninstall` and deleting a Fleet bundle leave it and its dumps in place.
+Delete it by hand when you no longer need it. Like the Postgres claim, it does
+not survive a deleted namespace, and its volume goes with it on a storage class
+with `reclaimPolicy: Delete`.
+
+A claim in the same cluster does not protect against losing the cluster. For
+that, create a claim on storage outside the cluster (for example an NFS or
+object-storage-backed volume) and set `backup.storage.existingClaim` to its
+name. The chart then renders no claim and never deletes or annotates yours.
 
 ## Seed run
 
@@ -377,3 +427,4 @@ matches the app version in `package.json`.
 | `0.10.0` | Postgres pod and volume claim templates use stable labels with no chart or version label. The useless `helm.sh/resource-policy: keep` annotation is gone; `postgres.persistentVolumeClaimRetentionPolicy` (default `Retain`) keeps the claim. The Postgres container has its own security context and `postgres.image.pullPolicy`; `postgres.image` is split into `repository`, `tag` and `pullPolicy`. See [Upgrading to 0.10.0](#upgrading-to-0100). |
 | `0.11.0` | Web pod, fetch Jobs and Postgres run as a ServiceAccount with no token mounted. Web pod and fetch Jobs use the `RuntimeDefault` seccomp profile and a `/tmp` `emptyDir`, and get only `DATABASE_URL` from the Secret. Web pod: `startupProbe`, `checksum/config` annotation, `component: web` label; the Service selects it. Job pods have their own component labels. Seed Job `ttlSecondsAfterFinished`. New values `trustedProxyHops`, `figures.contact`, `ingress.annotations`, `serviceAccount.*`, `startupProbe.*`, `fetchFigures.seedTtlSecondsAfterFinished`. See [Upgrading to 0.11.0](#upgrading-to-0110). |
 | `0.12.0` | The migrate init container also reads the optional Secret key `MIGRATE_DATABASE_URL` (owner role). `DATABASE_URL`, read by the web container and the fetch Jobs, is now documented as the runtime role, a member of `efterhand_runtime`. See [Upgrading to 0.12.0](#upgrading-to-0120). |
+| `0.13.0` | Optional database backup CronJob and dump claim, off by default (`backup.*`). See [Database backup](#database-backup). |

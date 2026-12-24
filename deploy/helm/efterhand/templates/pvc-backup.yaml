@@ -1,0 +1,32 @@
+{{/*
+Volume claim for the backup CronJob's dump files. Rendered only when
+backup.enabled is true and backup.storage.existingClaim is empty.
+
+helm.sh/resource-policy: keep makes `helm uninstall` (and deleting a Fleet
+bundle) leave this claim and its dumps in place. Helm owns this claim, unlike
+the Postgres StatefulSet's claim, so the annotation works here. It does not
+protect the claim from a deleted namespace, or the volume from a storage class
+with reclaimPolicy Delete once the claim is deleted. For copies that survive
+the cluster, point backup.storage.existingClaim at a claim on storage outside
+it.
+*/}}
+{{- if and .Values.backup.enabled (not .Values.backup.storage.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "efterhand.fullname" . }}-backup
+  labels:
+    {{- include "efterhand.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.backup.storage.size }}
+  {{- if .Values.backup.storage.storageClassName }}
+  storageClassName: {{ .Values.backup.storage.storageClassName | quote }}
+  {{- end }}
+{{- end }}

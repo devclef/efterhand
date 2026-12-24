@@ -161,6 +161,34 @@ fetchFigures:
   # Empty (null or "") keeps finished seed Jobs until deleted by hand.
   seedTtlSecondsAfterFinished: 86400
 
+backup:
+  # -- Render the database backup CronJob and its dump volume claim. Off by
+  # default. Each run writes one `pg_dump -Fc` file, efterhand-<UTC stamp>.dump,
+  # using the postgres.image so pg_dump matches the server's major version.
+  enabled: false
+  # -- Cron schedule for the backup, in `timeZone`. Default: 03:30 every day.
+  schedule: "30 3 * * *"
+  # -- IANA time zone the schedule is evaluated in.
+  timeZone: "Etc/UTC"
+  # -- Dump files kept. Older ones are removed only after a new dump has been
+  # checked and renamed, so the newest is always kept. Minimum 1.
+  retention: 7
+  # -- Key in `existingSecret` holding the connection string pg_dump uses.
+  # Defaults to the owner role's MIGRATE_DATABASE_URL, because the runtime
+  # role (DATABASE_URL) cannot read every table. Set DATABASE_URL only on an
+  # install that runs everything as one role.
+  databaseUrlSecretKey: MIGRATE_DATABASE_URL
+  storage:
+    # -- StorageClass for the dump claim. Empty uses the cluster default.
+    storageClassName: ""
+    # -- Size of the dump claim.
+    size: 5Gi
+    # -- Name of an existing claim to write dumps to instead, for example one
+    # on storage outside the cluster. When set, the chart renders no claim.
+    existingClaim: ""
+  # -- CPU/memory requests and limits for the backup container.
+  resources: {}
+
 serviceAccount:
   # -- Create a ServiceAccount for the web pod and the fetch Jobs. Its token is
   # never mounted (automountServiceAccountToken: false on the account and on

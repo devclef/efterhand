@@ -1,0 +1,145 @@
+{{/*
+Database backup CronJob. Off by default; rendered only when backup.enabled is
+true.
+
+Each run writes one pg_dump custom-format file (`pg_dump -Fc`) to the backup
+volume (templates/pvc-backup.yaml, or backup.storage.existingClaim). The image
+is postgres.image, so pg_dump has the same major version as the server.
+
+Order of a run:
+1. pg_dump to /backups/.efterhand-<UTC stamp>.dump.tmp. stderr goes to a file
+   in /tmp and is printed only after any postgres:// URL is replaced, so the
+   connection string never reaches the log. No `set -x`.
+2. Fail if the file is empty or `pg_restore --list` cannot read it. The trap
+   removes only this run's own temp file.
+3. mv the temp file to efterhand-<stamp>.dump.
+4. Only then prune the oldest efterhand-*.dump files beyond backup.retention.
+   The newest file is always kept (retention is at least 1).
+The log holds only file names and sizes.
+
+The one secret env var is the URL from existingSecret, key
+backup.databaseUrlSecretKey. It defaults to MIGRATE_DATABASE_URL (the owner
+role), because the runtime role cannot read every table.
+
+concurrencyPolicy Forbid stops two runs at once. backoffLimit 0 and
+restartPolicy Never mean a failed run is not retried; the next scheduled run
+tries again. The pod runs as uid/gid 999, the Postgres pod's uid, with the same
+hardening as the fetch CronJob: no token, read-only root filesystem, no
+privilege escalation, all capabilities dropped, RuntimeDefault seccomp and a
+/tmp emptyDir.
+*/}}
+{{- if .Values.backup.enabled }}
+{{- $retention := include "efterhand.wholeNumber" (dict "name" "backup.retention" "value" .Values.backup.retention) }}
+{{- if lt (int $retention) 1 }}
+{{- fail "backup.retention must be at least 1" }}
+{{- end }}
+{{- if not .Values.backup.databaseUrlSecretKey }}
+{{- fail "backup.databaseUrlSecretKey must name a key in existingSecret" }}
+{{- end }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "efterhand.fullname" . }}-backup
+  labels:
+    {{- include "efterhand.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            {{- include "efterhand.jobStableLabels" (dict "root" . "component" "backup") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "efterhand.serviceAccountName" . }}
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: {{ include "efterhand.postgres.image" . | quote }}
+              imagePullPolicy: {{ include "efterhand.postgres.imagePullPolicy" . }}
+              env:
+                - name: BACKUP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret | quote }}
+                      key: {{ .Values.backup.databaseUrlSecretKey | quote }}
+                - name: BACKUP_RETENTION
+                  value: {{ $retention | quote }}
+                # The root filesystem is read-only; libpq looks under HOME.
+                - name: HOME
+                  value: /tmp
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  umask 077
+                  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+                  tmp="/backups/.efterhand-${stamp}.dump.tmp"
+                  final="/backups/efterhand-${stamp}.dump"
+                  err=/tmp/backup.err
+                  trap 'rm -f "$tmp"' EXIT
+                  trap 'exit 1' INT TERM
+                  redact() {
+                    sed -E 's#postgres(ql)?://[^[:space:]]*#<database url>#g' "$err" >&2
+                  }
+                  if ! pg_dump -Fc --dbname "$BACKUP_DATABASE_URL" --file "$tmp" 2>"$err"; then
+                    redact
+                    echo "backup failed: pg_dump exited with an error" >&2
+                    exit 1
+                  fi
+                  if [ ! -s "$tmp" ]; then
+                    echo "backup failed: $(basename "$tmp") is empty" >&2
+                    exit 1
+                  fi
+                  if ! pg_restore --list "$tmp" >/dev/null 2>"$err"; then
+                    redact
+                    echo "backup failed: pg_restore --list cannot read $(basename "$tmp")" >&2
+                    exit 1
+                  fi
+                  mv "$tmp" "$final"
+                  echo "wrote $(basename "$final") ($(wc -c < "$final" | tr -d ' ') bytes)"
+                  ls -1 /backups/efterhand-*.dump | sort -r | tail -n "+$((BACKUP_RETENTION + 1))" |
+                    while read -r old; do
+                      rm -f "$old"
+                      echo "removed $(basename "$old")"
+                    done
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 999
+                runAsGroup: 999
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+                seccompProfile:
+                  type: RuntimeDefault
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: {{ .Values.backup.storage.existingClaim | default (printf "%s-backup" (include "efterhand.fullname" .)) | quote }}
+            # The root filesystem is read-only, so /tmp is a writable emptyDir.
+            - name: tmp
+              emptyDir: {}
+{{- end }}
