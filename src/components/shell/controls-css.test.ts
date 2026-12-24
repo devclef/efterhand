@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { contrastRatio, parseColor, type Rgba } from "@/lib/layout-check-ct1";
+
 const read = (path: string) =>
   readFileSync(join(process.cwd(), path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -119,25 +121,15 @@ describe("states and text size", () => {
 describe("colours", () => {
   const tokens = rule(read("src/app/globals.css"), '[data-look="22"]');
 
-  /** Works out the hex value of `var(--token)`. */
-  function hex(value: string | undefined): string {
-    const found = tokens.get(/^var\((--[\w-]+)\)$/.exec(value ?? "")?.[1] ?? "");
-    if (!found || !/^#[0-9a-f]{6}$/i.test(found)) throw new Error(`not a token: ${value}`);
+  /** Works out the colour of `var(--token)`. */
+  function colour(value: string | undefined): Rgba {
+    const found = parseColor(tokens.get(/^var\((--[\w-]+)\)$/.exec(value ?? "")?.[1] ?? "") ?? "");
+    if (found?.a !== 1) throw new Error(`not an opaque colour token: ${value}`);
     return found;
   }
 
-  function luminance(colour: string): number {
-    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
-      const c = parseInt(colour.slice(at, at + 2), 16) / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-
-  function contrast(a: string | undefined, b: string | undefined): number {
-    const [dark = 0, light = 0] = [luminance(hex(a)), luminance(hex(b))].sort((x, y) => x - y);
-    return (light + 0.05) / (dark + 0.05);
-  }
+  const contrast = (a: string | undefined, b: string | undefined) =>
+    contrastRatio(colour(a), colour(b));
 
   const SURFACES = ["var(--bg)", "var(--panel)"];
 
