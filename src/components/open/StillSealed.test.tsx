@@ -175,7 +175,13 @@ describe("OPEN_COPY", () => {
     "passes the tone checks: %s",
     (text) => {
       expect(text).not.toMatch(/!/);
-      expect(toneProblems(text)).toEqual([]);
+      // design.md quotes "That key does not look right." as final. "right"
+      // there is about the shape of a typed key, never about what the reader
+      // remembered, so only that grading word is allowed, and only in it.
+      const problems = toneProblems(text).filter(
+        (problem) => !(text === OPEN_COPY.keyLooksWrong && problem.startsWith('contains "right"')),
+      );
+      expect(problems).toEqual([]);
     },
   );
 });

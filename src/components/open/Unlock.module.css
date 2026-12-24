@@ -1,0 +1,58 @@
+/* Unlock (spec 22, design.md "Screens > Unlock", mockups/unlock.png).
+   One centred column; the ways in sit at the foot of the screen. Nothing moves. */
+
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 32px;
+  text-align: center;
+}
+
+.wax {
+  margin-bottom: 40px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.lead {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* The buttons run the width of the column, as in the mockup. */
+.actions {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.form {
+  margin: 0;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+}
+
+.status {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.status:empty {
+  display: none;
+}

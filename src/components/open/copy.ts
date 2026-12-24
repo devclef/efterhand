@@ -20,4 +20,19 @@ export const OPEN_COPY = {
   askAgain: "Try again",
   /** The wax is decoration here: the heading says the letter is sealed. */
   waxAlt: "",
+
+  // Unlock (design.md "Screens > Unlock").
+  readyToOpen: "Ready to open",
+  /** {date} is the sealing date in the reader's own zone. */
+  sealedLead: "Sealed {date}. Unlocking shows your questions first, not the letter.",
+  /** The same line for a letter whose sealing date is not known here. */
+  unlockLead: "Unlocking shows your questions first, not the letter.",
+  unlockPasskey: "Unlock with your passkey",
+  useBackupKey: "Use the backup key",
+  backupLabel: "Backup key",
+  keyLooksWrong: "That key does not look right.",
+  /** Follows `keyLooksWrong`, so a mistyped key says what to do. */
+  checkAndTryAgain: "Check it and try again.",
+  unlockWithKey: "Unlock with this key",
+  checking: "Checking the seal.",
 } as const;
