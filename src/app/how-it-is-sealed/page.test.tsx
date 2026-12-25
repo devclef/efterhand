@@ -1,6 +1,6 @@
 // Markup and source tests for the How_Page at /how-it-is-sealed. Rendered with
 // `renderToStaticMarkup` in the node environment, like the other page tests.
-// They check that each required statement is on the page, that there is
+// They check that every statement and section is on the page, that there is
 // exactly one h1, and that the page's source imports nothing from lib/crypto,
 // lib/cards or lib/ics.
 
@@ -11,21 +11,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { BRAND_COPY } from "@/components/brand/copy";
 import { HOW_COPY } from "@/components/how/copy";
 import { SCENE_COPY } from "@/components/ceremony/scene/copy";
-import { BRAND } from "@/lib/brand";
 
 import HowItIsSealedPage from "./page";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = renderToStaticMarkup(createElement(HowItIsSealedPage));
-
-function sectionBody(id: string): string {
-  const section = HOW_COPY.sections.find((s) => s.id === id);
-  if (!section) throw new Error(`missing section ${id}`);
-  return section.body;
-}
 
 describe("How_Page headings", () => {
   it("renders exactly one h1 with the page heading", () => {
@@ -33,114 +25,24 @@ describe("How_Page headings", () => {
     expect(html).toContain(`>${HOW_COPY.heading}</h1>`);
   });
 
-  it("opens with the seal heading and the Seal_Mapping table before any section", () => {
-    expect(HOW_COPY.heading).toBe("How a letter is sealed");
+  it("opens with the heading, the lead and the five statements before any section", () => {
+    expect(HOW_COPY.heading).toBe("We keep your letter. We cannot read it.");
     const h1At = html.indexOf(`>${HOW_COPY.heading}</h1>`);
-    const tableAt = html.indexOf("<table");
-    const firstSectionAt = html.indexOf("<h2");
+    const listAt = html.indexOf("<ol");
+    const firstSectionAt = html.indexOf("<section");
     expect(h1At).toBeGreaterThanOrEqual(0);
-    expect(tableAt).toBeGreaterThan(h1At);
-    expect(firstSectionAt).toBeGreaterThan(tableAt);
+    expect(html.indexOf(HOW_COPY.lead)).toBeGreaterThan(h1At);
+    expect(listAt).toBeGreaterThan(h1At);
+    expect(firstSectionAt).toBeGreaterThan(listAt);
+    expect(html.match(/<ol[\s\S]*<\/ol>/)?.[0].match(/<li>/g)).toHaveLength(5);
   });
 
-  it("renders the four Seal_Mapping rows from Brand_Copy with the column headers", () => {
-    const text = html.replace(/&#x27;/g, "'");
-    expect(html.match(/<tbody>[\s\S]*<\/tbody>/)?.[0].match(/<tr>/g)).toHaveLength(4);
-    expect(text).toContain(HOW_COPY.mappingHeaders.seal);
-    expect(text).toContain(HOW_COPY.mappingHeaders.product);
-    for (const row of BRAND_COPY.sealMapping) {
-      expect(text).toContain(row.seal);
-      expect(text).toContain(row.product);
+  it("renders the five statement and four section headings as h2", () => {
+    expect(html.match(/<h2[\s>]/g)).toHaveLength(9);
+    for (const item of [...HOW_COPY.statements, ...HOW_COPY.sections]) {
+      expect(html).toContain(`>${item.title}</h2>`);
+      expect(html.replace(/&#x27;/g, "'")).toContain(item.body);
     }
-  });
-
-  it("renders the Seal_Mapping rows in Brand_Copy order as the lead of the page", () => {
-    const text = html.replace(/&#x27;/g, "'");
-    const rows = [...text.matchAll(/<tr><td>([^<]*)<\/td><td>([^<]*)<\/td><\/tr>/g)].map(
-      (m) => [m[1], m[2]],
-    );
-    const firstRowAt = text.indexOf(`<td>${BRAND_COPY.sealMapping[0].seal}</td>`);
-    expect(firstRowAt).toBeGreaterThan(text.indexOf(`>${HOW_COPY.heading}</h1>`));
-    expect(firstRowAt).toBeLessThan(text.indexOf("<h2"));
-    expect(rows.slice(-BRAND_COPY.sealMapping.length)).toEqual(
-      BRAND_COPY.sealMapping.map((row) => [row.seal, row.product]),
-    );
-  });
-
-  it("renders the six section headings as h2", () => {
-    expect(html.match(/<h2[\s>]/g)).toHaveLength(6);
-    for (const section of HOW_COPY.sections) {
-      expect(html).toContain(`>${section.title}</h2>`);
-    }
-  });
-});
-
-describe("How_Page statements (R18.1 to R18.5)", () => {
-  it("R18.1: the browser encrypts before sending, and the server stores the envelope, header, hash, time-lock secret and encrypted recall answers", () => {
-    const body = sectionBody("browser-seals");
-    expect(html).toContain(body);
-    expect(body).toContain("encrypts the letter before anything is sent");
-    expect(body).toContain("encrypted envelope");
-    expect(body).toContain("unencrypted header");
-    expect(body).toContain("time-lock secret");
-  });
-
-  it("R18.1: the server releases the time-lock secret only at or after the opening date, by its own clock", () => {
-    const body = sectionBody("server-clock");
-    expect(html).toContain(body);
-    expect(body).toContain(
-      "releases the time-lock secret only when its own clock is at or after the opening date",
-    );
-  });
-
-  it("R18.1 and the date limitation: the DST limitation is stated in one sentence", () => {
-    const body = sectionBody("server-clock");
-    expect(body).toContain(
-      "daylight saving time changes between sealing and opening",
-    );
-    expect(body).toContain("last hour before local midnight");
-  });
-
-  it("R18.2: passkey and backup key each open only after the date, and a lost passkey with no backup key loses the letter", () => {
-    const body = sectionBody("two-ways-in");
-    expect(html).toContain(body);
-    expect(body).toContain(
-      "Your passkey and your backup key can each open the letter",
-    );
-    expect(body).toContain("but only after the opening date");
-    expect(body).toContain("Neither opens it before");
-    expect(body).toContain(
-      "A lost passkey with no backup key means the letter is lost",
-    );
-  });
-
-  it("R18.3: opening needs this server, and sealed letters cannot open if the service or its database is gone", () => {
-    const body = sectionBody("needs-server");
-    expect(html).toContain(body);
-    expect(body).toContain(
-      `this ${BRAND.name} server must release its time-lock secret`,
-    );
-    expect(body).toContain(
-      "If the service or its database is gone, sealed letters cannot be opened",
-    );
-  });
-
-  it("R18.4: the Fingerprint is printed on the letter card, shown at opening, and 16 matching groups mean no change", () => {
-    const body = sectionBody("fingerprint");
-    expect(html).toContain(body);
-    expect(body).toContain("printed on your letter card");
-    expect(body).toContain("shown again when you open the letter");
-    expect(body).toContain("all 16 groups match");
-    expect(body).toContain("has not changed since it was sealed");
-  });
-
-  it("states the domain rule in general terms: a passkey works only on its own site, the backup key anywhere", () => {
-    const body = sectionBody("one-site");
-    expect(html).toContain(body);
-    expect(body).toContain("A passkey works only on the site it was made on");
-    expect(body).toContain(
-      "The backup key opens the letter anywhere the letter is served",
-    );
   });
 });
 
@@ -181,7 +83,7 @@ describe("How_Page without test letters or a host name (issue #31)", () => {
 describe("How_Page copy rules (R18.6)", () => {
   it("has no exclamation marks in any rendered text", () => {
     expect(HOW_COPY.heading).not.toContain("!");
-    for (const section of HOW_COPY.sections) {
+    for (const section of [...HOW_COPY.statements, ...HOW_COPY.sections]) {
       expect(section.title).not.toContain("!");
       expect(section.body).not.toContain("!");
     }

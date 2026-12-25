@@ -3,14 +3,13 @@
 // shell (design.md "Pages and the Top_Bar"): the Top_Bar with the wordmark link
 // to /, no chip, and no backdrop, Soil, canvas or Ghost. The footer comes from layout.tsx.
 //
-// It opens with "How the seal works" and the Seal_Mapping table from
-// Brand_Copy, then shows its sections in their existing order. It imports
-// nothing from src/lib/crypto, src/lib/cards or src/lib/ics (R18.7). Its text is
-// in src/components/how/copy.ts, and the table rows are in Brand_Copy.
+// It opens with the heading, a lead line and five numbered statements, then
+// the sections (spec 22 design.md "How it is sealed"). It imports nothing from
+// src/lib/crypto, src/lib/cards or src/lib/ics (R18.7). Its text is in
+// src/components/how/copy.ts.
 
 import Link from "next/link";
 
-import { BRAND_COPY } from "@/components/brand/copy";
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { HOW_COPY } from "@/components/how/copy";
 import { UI_COPY } from "@/components/ui/copy";
@@ -25,22 +24,15 @@ export default function HowItIsSealedPage() {
     <SceneShell variant="plain" demo={false}>
       <div className={styles.page}>
         <h1 className={styles.heading}>{HOW_COPY.heading}</h1>
-        <table className={styles.mapping}>
-          <thead>
-            <tr>
-              <th scope="col">{HOW_COPY.mappingHeaders.seal}</th>
-              <th scope="col">{HOW_COPY.mappingHeaders.product}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {BRAND_COPY.sealMapping.map((row) => (
-              <tr key={row.seal}>
-                <td>{row.seal}</td>
-                <td>{row.product}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className={styles.body}>{HOW_COPY.lead}</p>
+        <ol className={styles.section}>
+          {HOW_COPY.statements.map((statement) => (
+            <li key={statement.id}>
+              <h2 className={styles.subheading}>{statement.title}</h2>
+              <p className={styles.body}>{statement.body}</p>
+            </li>
+          ))}
+        </ol>
         {HOW_COPY.sections.map((section) => (
           <section className={styles.section} key={section.id}>
             <h2 className={styles.subheading}>{section.title}</h2>
