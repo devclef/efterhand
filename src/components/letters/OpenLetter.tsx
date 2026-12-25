@@ -4,7 +4,7 @@
 // its ID, and go to the letter. The page opens no camera and sends nothing; it
 // only moves to `/l/<id>`, with any backup key kept after `#`.
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 
 import { Button } from "@/components/shell/Button";
@@ -26,6 +26,10 @@ export function OpenLetter({ lettersPage = LETTERS_PAGE_BUILT }: OpenLetterProps
   const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [problem, setProblem] = useState(false);
+  // Until React has hydrated, the button stays disabled, so a native submit
+  // can never send the pasted link (or its `#k=` backup key) anywhere.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   const links: HeaderLinks | undefined = lettersPage
     ? [{ label: LETTERS_COPY.yourLetters, href: LETTERS_HREF }]
@@ -34,6 +38,7 @@ export function OpenLetter({ lettersPage = LETTERS_PAGE_BUILT }: OpenLetterProps
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hydrated) return;
     submitLetterInput(value, window.location.origin, {
       navigate: (href) => window.location.assign(href),
       onProblem: () => {
@@ -62,7 +67,6 @@ export function OpenLetter({ lettersPage = LETTERS_PAGE_BUILT }: OpenLetterProps
         <Field
           ref={field}
           label={LETTERS_COPY.openLabel}
-          name="letter-link"
           type="text"
           autoComplete="off"
           autoCapitalize="none"
@@ -76,7 +80,7 @@ export function OpenLetter({ lettersPage = LETTERS_PAGE_BUILT }: OpenLetterProps
           error={problem ? LETTERS_COPY.notALink : undefined}
         />
         <div className={styles.wide}>
-          <Button variant="filled" type="submit">
+          <Button variant="filled" type="submit" disabled={!hydrated}>
             {LETTERS_COPY.openButton}
           </Button>
         </div>
