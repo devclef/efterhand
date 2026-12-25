@@ -700,6 +700,8 @@ const OPENING_WALKS = [
 const OPENING_ROW_WALKS = OPENING_WALKS.filter((p) => p.key !== "qa-figures-keyboard");
 const UNLOCK_WITH_KEY = "Unlock with this key";
 const USE_BACKUP_KEY = "Use the backup key";
+// LIVE_COPY.fallbackButton: the backup key start on Nothing was sealed ([data-live-failure="cannot_lock"]).
+const SEAL_WITH_BACKUP_KEY_INSTEAD = "Seal with a backup key instead";
 const QA_LETTERS_NOTE = "no QA letter: run with --seed-letters and DATABASE_URL naming a throwaway test or qa database";
 const PICK_UP = "Pick up the letter";
 const NEXT = "Next question";
@@ -2248,11 +2250,22 @@ async function driveWaitVirtualCard(page) {
   await pressPasskeySeal(page);
 }
 
-// Seals with the backup key only, before any passkey prompt: the fallback screen, its "I have
-// saved this key" box, then "Seal with this key".
+// Seals with the backup key only: the fallback screen, its "I have saved this key" box, then
+// "Seal with this key". The old Press the seal step starts the fallback before any passkey
+// prompt, from [data-backup-only-start] once the opening date is in. A flow whose Seal screen
+// is new but whose failure screens are old has no such step: the hold and Confirm prompt the
+// virtual authenticator without PRF, and the old Nothing was sealed panel
+// ([data-live-failure="cannot_lock"]) starts the fallback with "Seal with a backup key instead".
 async function driveWaitBackupOnly(page) {
-  await fillOpeningDate(page);
-  await page.locator("[data-backup-only-start]").first().click({ timeout: WAIT_MS });
+  const cannotLock = page.locator('[data-live-failure="cannot_lock"]').first();
+  // Either start shows at once on its own flow, so this wait only covers a slow render.
+  await page.locator('[data-seal-step], [data-live-failure="cannot_lock"]').first().waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  if (await cannotLock.isVisible().catch(() => false)) {
+    await cannotLock.getByRole("button", { name: SEAL_WITH_BACKUP_KEY_INSTEAD, exact: true }).click({ timeout: WAIT_MS });
+  } else {
+    await fillOpeningDate(page);
+    await page.locator("[data-backup-only-start]").first().click({ timeout: WAIT_MS });
+  }
   const fallback = page.locator('[data-live-fallback="backup"]').first();
   await fallback.waitFor({ state: "visible", timeout: S16_STEP_MS });
   await fallback.locator('input[type="checkbox"]').first().check({ timeout: WAIT_MS });
@@ -2335,7 +2348,9 @@ export async function walkWaitPath(browser, ctx, path) {
     try {
       // Every path gets a virtual authenticator. The backup key only path's has no PRF: on the
       // new Seal screen it holds the wax, the prompt fails fast with "This device cannot lock a
-      // letter with a passkey", and Nothing was sealed goes on to Backup key only. Its old driver
+      // letter with a passkey", and Nothing was sealed goes on to Backup key only. When that
+      // Nothing was sealed is still the old [data-live-failure="cannot_lock"] panel, the old
+      // driver starts the backup key from it. On the old Press the seal step the old driver
       // never prompts, so the authenticator changes nothing there.
       const cdp = await context.newCDPSession(page);
       await cdp.send("WebAuthn.enable");
