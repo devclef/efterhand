@@ -38,6 +38,7 @@ import type { Opened } from "@/components/reveal/opening-machine";
 import { Button } from "@/components/shell/Button";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
+import { calendarDayIn } from "@/components/ui/letter-date";
 import type { WaxColour } from "@/components/wax/params";
 import { Wax } from "@/components/wax/Wax";
 import { formatPeriod } from "@/lib/figures/format-change";
@@ -84,16 +85,8 @@ function fill(template: string, values: Record<string, string | number>): string
 
 /** The sealing month in the reader's zone, as "YYYY-MM", or null for a bad instant. */
 function sealingMonth({ sealedAt, timeZone }: { sealedAt: string; timeZone: string }): string | null {
-  const instant = Date.parse(sealedAt);
-  if (Number.isNaN(instant)) return null;
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(new Date(instant));
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  return year === undefined || month === undefined ? null : `${year}-${month}`;
+  const day = calendarDayIn(new Date(sealedAt), timeZone);
+  return day === "" ? null : day.slice(0, 7);
 }
 
 export function Remember({
