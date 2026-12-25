@@ -8,7 +8,7 @@
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 
-import { sealApi, PREPARE_PATH, SEAL_PATH } from "./api";
+import { sealApi, statusPath, PREPARE_PATH, SEAL_PATH } from "./api";
 
 const realFetch = globalThis.fetch;
 
@@ -28,6 +28,20 @@ function json(status: number, body: unknown): Response {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+/** A response whose connection drops after the first half of the body. */
+function droppedBody(status: number, body: unknown): Response {
+  const bytes = new TextEncoder().encode(JSON.stringify(body));
+  let sent = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent) return controller.error(new TypeError("connection lost"));
+      sent = true;
+      controller.enqueue(bytes.slice(0, bytes.length / 2));
+    },
+  });
+  return new Response(stream, { status });
 }
 
 const PREPARED = {
@@ -216,5 +230,80 @@ describe("seal result mapping", () => {
     await expect(
       sealApi.seal({ letterId: "L", envelope: {}, envelopeHash: "h" }),
     ).resolves.toEqual({ ok: false, kind: "network" });
+  });
+
+  it("maps a connection that drops while the 201 body is read to network", async () => {
+    installFetch(() => droppedBody(201, SEALED));
+    await expect(
+      sealApi.seal({ letterId: "L", envelope: {}, envelopeHash: "h" }),
+    ).resolves.toEqual({ ok: false, kind: "network" });
+  });
+
+  it("maps a complete 201 body that is not JSON to server", async () => {
+    installFetch(() => new Response("not json", { status: 201 }));
+    expect(await sealApi.seal({ letterId: "L", envelope: {}, envelopeHash: "h" })).toEqual({
+      ok: false,
+      kind: "server",
+    });
+  });
+});
+
+describe("the status read", () => {
+  const STATUS = {
+    status: "sealed",
+    opensAt: "2027-06-01T00:00:00.000Z",
+    wax: "red",
+    envelopeHash: "a".repeat(64),
+  };
+
+  it("gets the letter's own path with the shared options, no headers and no body", async () => {
+    const spy = installFetch(() => json(200, STATUS));
+    await sealApi.status(SEALED.letterId);
+    expect(spy.mock.calls).toEqual([
+      [
+        `/api/letters/${SEALED.letterId}`,
+        {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+          referrerPolicy: "no-referrer",
+        },
+      ],
+    ]);
+  });
+
+  it("URL-encodes the letter ID", () => {
+    expect(statusPath("a/b?c#d")).toBe("/api/letters/a%2Fb%3Fc%23d");
+  });
+
+  it("gives the opening time and the hash of a sealed letter, and nothing else", async () => {
+    installFetch(() => json(200, STATUS));
+    expect(await sealApi.status("L")).toEqual({
+      ok: true,
+      opensAt: STATUS.opensAt,
+      envelopeHash: STATUS.envelopeHash,
+    });
+  });
+
+  it.each<[string, () => Response]>([
+    ["a 404", () => json(404, { error: "not_found" })],
+    ["a 500", () => json(500, { error: "internal" })],
+    ["a sealed body with another status code", () => json(500, STATUS)],
+    ["an open letter", () => json(200, { ...STATUS, status: "openable" })],
+    ["a missing hash", () => json(200, { ...STATUS, envelopeHash: undefined })],
+    ["a malformed hash", () => json(200, { ...STATUS, envelopeHash: "A".repeat(64) })],
+    ["a malformed opening time", () => json(200, { ...STATUS, opensAt: "soon" })],
+    ["a body that is not JSON", () => new Response("not json", { status: 200 })],
+    ["a body that is cut off", () => droppedBody(200, STATUS)],
+    [
+      "a thrown fetch",
+      () => {
+        throw new TypeError("offline");
+      },
+    ],
+  ])("%s is not known, and never throws", async (_label, respond) => {
+    const spy = installFetch(respond);
+    await expect(sealApi.status("L")).resolves.toEqual({ ok: false });
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

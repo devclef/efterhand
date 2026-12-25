@@ -16,7 +16,7 @@ import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
-import { sealReducer } from "./seal-machine";
+import { sealReducer, type SealState } from "./seal-machine";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import { encodeBase64url } from "@/lib/seal-format";
 
@@ -76,7 +76,8 @@ async function buildDeps(fakeConfig: Parameters<typeof import("@/lib/crypto/test
   };
   const api = {
     prepare: vi.fn(async () => PREPARED),
-    seal: vi.fn(async () => SEALED),
+    seal: vi.fn<SealApi["seal"]>(async () => SEALED),
+    status: vi.fn<SealApi["status"]>(async () => ({ ok: false })),
   };
   const deps: SealDeps = {
     crypto: crypto as CryptoModule,
@@ -500,6 +501,59 @@ describe("useSealFlow backup-only start from the Seal_Step", () => {
   });
 });
 
+type FakeApi = Awaited<ReturnType<typeof buildDeps>>["api"];
+
+/** Loses the seal answer. The status then knows the letter that was sent, or nothing. */
+function loseAnswer(api: FakeApi, stored: boolean): void {
+  api.seal.mockResolvedValue({ ok: false, kind: "network" });
+  api.status.mockImplementation(async () => {
+    const [body] = api.seal.mock.calls[0];
+    return stored
+      ? { ok: true, opensAt: "2027-06-01T00:00:00.000Z", envelopeHash: body.envelopeHash }
+      : { ok: false };
+  });
+}
+
+/** The state the reducer returned last. */
+function lastState(): SealState {
+  return sealReducerSpy.mock.results.at(-1)?.value as SealState;
+}
+
+describe("useSealFlow when the seal answer is lost (spec 22)", () => {
+  it("a stored backup-only letter goes on to sealed and keeps its key", async () => {
+    const { deps, api } = await buildDeps();
+    loseAnswer(api, true);
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    const key = flow.getBackupKeyText();
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => lastState()?.tag === "sealed");
+    await flush();
+
+    expect(lastState()).toMatchObject({ tag: "sealed", factors: "backup", onShelf: false });
+    expect(sealReducerSpy.mock.calls.some(([, event]) => event.type === "FAILED")).toBe(false);
+    expect(key).not.toBeNull();
+    expect(flow.getBackupKeyText()).toBe(key);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+    expect(api.status).toHaveBeenCalledTimes(1);
+  });
+
+  it("a letter that is not known gives the network failure and drops the key", async () => {
+    const { deps, api } = await buildDeps();
+    loseAnswer(api, false);
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => flow.getBackupKeyText() === null);
+
+    expect(lastState()).toEqual({ tag: "failed", kind: "network", passkeyCreated: false });
+    expect(api.seal).toHaveBeenCalledTimes(1);
+    expect(api.status).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useSealFlow wipes the passkey outputs", () => {
   /** Deps that keep every PRF buffer the flow is handed. */
   async function wipeDeps(patch: Partial<CryptoModule> = {}) {
@@ -536,6 +590,23 @@ describe("useSealFlow wipes the passkey outputs", () => {
     await waitUntil(() => api.seal.mock.calls.length > 0 && allZero(buffers));
     expect(buffers).toHaveLength(4);
     expect(allZero(buffers)).toBe(true);
+  });
+
+  it.each([
+    ["is stored", true, "sealed"],
+    ["is not known", false, "failed"],
+  ])("after a lost answer, when the letter %s", async (_label, stored, tag) => {
+    const { deps, buffers, api } = await wipeDeps();
+    loseAnswer(api, stored);
+    const flow = mount(deps, { ...draft(), backupCard: true });
+    sealReducerSpy.mockClear();
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    await waitUntil(() => lastState()?.tag === tag && allZero(buffers));
+    expect(lastState().tag).toBe(tag);
+    expect(allZero(buffers)).toBe(true);
+    // Only a sealed letter keeps its key, for the card.
+    expect(flow.getBackupKeyText() !== null).toBe(stored);
   });
 
   it("when the date became too early before the second prompt", async () => {

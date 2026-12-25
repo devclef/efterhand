@@ -21,7 +21,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import { BRAND } from "@/lib/brand";
 import { encodeBase64url } from "@/lib/seal-format";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -96,7 +96,7 @@ type FakeConfig = Parameters<
 interface Harness {
   deps: SealDeps;
   log: string[];
-  api: { prepare: ReturnType<typeof vi.fn>; seal: ReturnType<typeof vi.fn> };
+  api: { prepare: ReturnType<typeof vi.fn>; seal: ReturnType<typeof vi.fn>; status: ReturnType<typeof vi.fn> };
   draft: SealDraft;
 }
 
@@ -131,6 +131,10 @@ async function makeHarness(options: {
     seal: vi.fn(async () => {
       log.push("seal");
       return options.seal ?? SEALED;
+    }),
+    status: vi.fn(async (): Promise<StatusResult> => {
+      log.push("status");
+      return { ok: false };
     }),
   };
 
@@ -287,6 +291,7 @@ describe("the route failures carry the right message (R15.8)", () => {
     const h = await makeHarness({ seal: { ok: false, kind: "network" } });
     const { state } = await runFlow(h);
     expect(state).toMatchObject({ tag: "failed", kind: "network" });
+    expect(h.log.slice(-2)).toEqual(["seal", "status"]);
   });
 });
 

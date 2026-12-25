@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vitest";
 import { shelfAllowed, shelfBodySchema } from "@/lib/letter-store/shelf";
 import { encodeBase64url, parseEnvelope } from "@/lib/seal-format";
 
-import type { PrepareResult, SealApi, SealBody, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealBody, SealPostResult, StatusResult } from "./api";
 import type { CryptoModule } from "./crypto-module";
 import {
   pressConfirm,
@@ -51,6 +51,7 @@ interface Options {
   crypto?: Partial<CryptoModule>;
   prepare?: () => Promise<PrepareResult>;
   seal?: (body: SealBody) => Promise<SealPostResult>;
+  status?: (sent: SealBody) => StatusResult;
 }
 
 function harness(options: Options = {}) {
@@ -72,6 +73,7 @@ function harness(options: Options = {}) {
       const { sealedAt, opensAt } = body.envelope as { sealedAt: string; opensAt: string };
       return { ok: true, letterId: body.letterId, sealedAt, opensAt, envelopeHash: body.envelopeHash };
     },
+    status: async () => options.status?.(bodies[bodies.length - 1]) ?? { ok: false },
   };
   const deps: SealDeps = {
     port: fake,
@@ -225,6 +227,12 @@ describe("the secrets are wiped on every way out", () => {
     return options;
   };
   const kept: Record<string, Uint8Array> = {};
+  const lost = async (): Promise<SealPostResult> => ({ ok: false, kind: "network" });
+  const stored = ({ envelopeHash }: SealBody): StatusResult => ({
+    ok: true,
+    opensAt: "2027-12-24T11:00:00.000Z",
+    envelopeHash,
+  });
 
   it.each<[string, Options, Partial<SealDraft>, string, string[]]>([
     ["a stored letter", {}, {}, "SEALED", ALL],
@@ -236,6 +244,8 @@ describe("the secrets are wiped on every way out", () => {
     ["a failed seal", failingSeal(() => new Error("boom")), {}, "server", SEAL],
     ["a failed name", { crypto: { encryptShelfName: boom } }, {}, "SEALED", ALL],
     ["a failed post", { seal: async () => ({ ok: false, kind: "server" }) }, {}, "server", ALL],
+    ["a lost answer for a stored letter", { seal: lost, status: stored }, {}, "SEALED", ALL],
+    ["a lost answer and no letter", { seal: lost }, {}, "network", ALL],
     ["a post that throws", { seal: boom }, {}, "throws", ALL],
   ])("%s", async (_label, options, patch, expected, names) => {
     delete kept.serverSecret;

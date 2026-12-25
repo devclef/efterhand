@@ -11,6 +11,9 @@
 // output also gets the letter an entry on Your letters. One that did not still
 // seals the letter: a missing entry is never a failure and never a new prompt.
 //
+// When the answer to the post is lost, the letter may be stored all the same.
+// The runner then reads the letter's status once, before it reports a failure.
+//
 // The crypto barrel is never imported here; the browser module arrives through
 // SealDeps, typed by crypto-module.ts.
 
@@ -23,7 +26,7 @@ import {
 } from "@/lib/seal-format";
 import type { LoadedFigures } from "@/lib/figures";
 import type { CryptoModule } from "./crypto-module";
-import type { SealApi, ShelfEntry } from "./api";
+import type { SealApi, SealBody, SealPostResult, ShelfEntry } from "./api";
 import { computeSealTimes } from "./clock";
 import { buildLivePayload } from "./build-payload";
 import { answersForSeal, questionsForSeal } from "./author-questions";
@@ -268,6 +271,31 @@ async function buildShelfEntry(
 }
 
 /**
+ * Posts the letter once. If the answer is lost on the network, asks for the
+ * letter's status once (spec 22, "When the answer is lost"). A sealed letter with
+ * the hash this browser computed is the one just sent, so it counts as stored.
+ * Anything else stays the `network` failure.
+ */
+async function postLetter(
+  api: SealApi,
+  body: SealBody,
+  sealedAt: string,
+): Promise<SealPostResult> {
+  const posted = await api.seal(body);
+  if (posted.ok || posted.kind !== "network") return posted;
+
+  const found = await api.status(body.letterId);
+  if (!found.ok || found.envelopeHash !== body.envelopeHash) return posted;
+  return {
+    ok: true,
+    letterId: body.letterId,
+    sealedAt,
+    opensAt: found.opensAt,
+    envelopeHash: body.envelopeHash,
+  };
+}
+
+/**
  * R15.1 steps 3 to 8, in order, stopping at the first failure. Steps 1 and 2
  * (the two passkey prompts) have already passed when this runs for a passkey.
  * The backup flow has no prompts, so it starts at step 3 directly.
@@ -369,12 +397,16 @@ async function runSeal(
         : null;
 
     // Step 7: post the envelope, with the shelf entry when there is one.
-    const posted = await deps.api.seal({
-      letterId: prepared.letterId,
-      envelope: sealed.envelope,
-      envelopeHash: sealed.envelopeHash,
-      ...(shelf !== null ? { shelf } : {}),
-    });
+    const posted = await postLetter(
+      deps.api,
+      {
+        letterId: prepared.letterId,
+        envelope: sealed.envelope,
+        envelopeHash: sealed.envelopeHash,
+        ...(shelf !== null ? { shelf } : {}),
+      },
+      times.sealedAt,
+    );
     if (!posted.ok) {
       // 422 (opens_at_too_early) and 400 (any refused request) both let the
       // visitor pick another date with the letter kept.
@@ -409,7 +441,8 @@ async function runSeal(
         // proved it equals the hash the browser sent, so the card's Fingerprint
         // is the same value the Reveal verifies (R14.4, Property 16).
         envelopeHash: posted.envelopeHash,
-        // The route stores the letter and its entry together, or neither.
+        // The route stores the letter and its entry together, or neither, so
+        // this also holds for a letter found by its status.
         onShelf: shelf !== null,
       },
     };

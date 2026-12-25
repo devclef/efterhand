@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -121,6 +121,7 @@ async function buildDeps() {
   const api = {
     prepare: vi.fn(async () => PREPARED),
     seal: vi.fn(async () => SEALED),
+    status: vi.fn(async (): Promise<StatusResult> => ({ ok: false })),
   };
   const deps = {
     crypto: cryptoSpy,

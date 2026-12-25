@@ -9,7 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import { sealApi, type PrepareResult, type SealApi, type SealPostResult, type StatusResult } from "./api";
 import { BRAND } from "@/lib/brand";
 import { encodeBase64url } from "@/lib/seal-format";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -63,7 +63,11 @@ function goodDraft(): SealDraft {
 interface Harness {
   deps: SealDeps;
   log: string[];
-  api: { prepare: ReturnType<typeof vi.fn>; seal: ReturnType<typeof vi.fn> };
+  api: {
+    prepare: ReturnType<typeof vi.fn>;
+    seal: ReturnType<typeof vi.fn>;
+    status: ReturnType<typeof vi.fn>;
+  };
   fake: Awaited<ReturnType<typeof makeFake>>;
 }
 
@@ -103,6 +107,10 @@ async function makeHarness(options: {
     seal: vi.fn(async () => {
       log.push("seal");
       return options.seal ?? SEALED;
+    }),
+    status: vi.fn(async (): Promise<StatusResult> => {
+      log.push("status");
+      return { ok: false };
     }),
   };
 
@@ -439,5 +447,221 @@ describe("the Author_Question rows in the sealed payload (spec 10, C2.3, C2.7)",
       { id: "a2", answer_type: "text", text: "Second?", sealed_answer: "A second answer." },
     ]);
     expect(payload.recall_questions[2]?.id).toMatch(/^q\d+$/);
+  });
+});
+
+/**
+ * The seal answer is lost (spec 22, design.md "When the answer is lost"). These
+ * run the real `sealApi` over a replaced fetch, so they cover the client and the
+ * runner together, and every request the flow makes is on record.
+ */
+describe("when the seal answer is lost", () => {
+  const LETTER_ID = encodeBase64url(Uint8Array.from({ length: 16 }, (_, i) => i + 1));
+  const SECRET_TEXT = encodeBase64url(Uint8Array.from({ length: 32 }, (_, i) => i + 100));
+  const OPENS_AT = "2027-06-01T00:00:00.000Z";
+  /** The server clock runs 5 seconds ahead of the browser's. */
+  const SERVER_NOW = "2026-11-02T10:00:05.000Z";
+  const NAME = "About the garden";
+
+  type Sent = { url: string; init: RequestInit };
+  type Path = "passkey" | "both" | "backup";
+  type Status = (envelopeHash: string) => Response;
+
+  const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+  const lost = (): Response => {
+    throw new TypeError("connection lost");
+  };
+  const sealedStatus: Status = (envelopeHash) =>
+    answer(200, { status: "sealed", opensAt: OPENS_AT, wax: "red", envelopeHash });
+
+  /** Seals one letter by the given path and returns all that was sent and held. */
+  async function run(
+    path: Path,
+    options: {
+      status?: Status;
+      seal?: () => Response;
+      prepare?: () => Response;
+      fake?: Parameters<typeof makeFake>[0];
+    } = {},
+  ) {
+    const crypto = await import("@/lib/crypto");
+    const secrets: Uint8Array[] = [];
+    let token = "";
+    const h = await makeHarness({
+      fake: options.fake ?? {},
+      cryptoPatch: {
+        sealLetter: (input) => {
+          secrets.push(input.serverSecret);
+          return crypto.sealLetter(input);
+        },
+        openShelf: async (...args) => {
+          const shelf = await crypto.openShelf(...args);
+          if (shelf.ok) {
+            token = encodeBase64url(shelf.shelfToken);
+            secrets.push(shelf.shelfToken);
+          }
+          return shelf;
+        },
+      },
+    });
+    h.deps.api = sealApi;
+    h.draft.name = NAME;
+
+    const sent: Sent[] = [];
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init = {}) => {
+      const url = String(input);
+      sent.push({ url, init });
+      if (url.endsWith("/prepare")) {
+        return (
+          options.prepare?.() ??
+          answer(201, { letterId: LETTER_ID, serverSecret: SECRET_TEXT, serverNow: SERVER_NOW })
+        );
+      }
+      if (url.endsWith("/seal")) return (options.seal ?? lost)();
+      return (options.status ?? sealedStatus)(sealBody(sent).envelopeHash);
+    });
+
+    try {
+      const backupKey = crypto.generateBackupKey();
+      let outcome;
+      if (path === "backup") {
+        outcome = await sealWithBackupKey(h.deps, { draft: h.draft, backupKey });
+      } else {
+        const created = await pressCreate(h.deps, USER_NAME);
+        if (!created.ok) throw new Error("create failed");
+        const confirmed = await pressConfirm(h.deps, created.created);
+        if (!confirmed.ok) throw new Error("confirm failed");
+        secrets.push(confirmed.confirmed.prfOutput);
+        if (confirmed.confirmed.shelfPrf !== null) secrets.push(confirmed.confirmed.shelfPrf);
+        outcome = await sealWithPasskey(h.deps, {
+          draft: h.draft,
+          confirmed: confirmed.confirmed,
+          ...(path === "both" ? { backupKey } : {}),
+        });
+      }
+      return { outcome, sent, secrets, token, backupKey, draft: h.draft };
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  }
+
+  function sealBody(sent: Sent[]) {
+    const post = sent.find(({ url }) => url.endsWith("/seal"));
+    return JSON.parse(String(post?.init.body)) as {
+      envelopeHash: string;
+      envelope: { sealedAt: string };
+      shelf?: unknown;
+    };
+  }
+
+  const PREPARE = "/api/letters/prepare";
+  const SEAL = "/api/letters/seal";
+  const STATUS = `/api/letters/${LETTER_ID}`;
+  const urls = (sent: Sent[]) => sent.map(({ url }) => url);
+  const allZero = (secrets: Uint8Array[]) => secrets.every((s) => s.every((byte) => byte === 0));
+
+  it.each([
+    ["passkey", true, 4],
+    ["both", true, 4],
+    ["backup", false, 1],
+  ] as const)("a stored letter goes on to sealed (%s)", async (path, onShelf, secretCount) => {
+    const { outcome, sent, secrets, backupKey } = await run(path);
+    const body = sealBody(sent);
+    expect(outcome).toEqual({
+      ok: true,
+      event: {
+        type: "SEALED",
+        letterId: LETTER_ID,
+        sealedAt: body.envelope.sealedAt,
+        opensAt: OPENS_AT,
+        offsetMs: 5000,
+        factors: path,
+        envelopeHash: body.envelopeHash,
+        onShelf,
+      },
+    });
+    expect("shelf" in body).toBe(onShelf);
+    expect(urls(sent)).toEqual([PREPARE, SEAL, STATUS]);
+    expect(secrets).toHaveLength(secretCount);
+    expect(allZero(secrets)).toBe(true);
+    // The card still has to show the key.
+    expect(backupKey.some((byte) => byte !== 0)).toBe(true);
+  });
+
+  it("a stored letter that was sent without a shelf entry is not on the shelf", async () => {
+    const { outcome, sent } = await run("passkey", { fake: { secondPrf: "none" } });
+    expect(sealBody(sent)).not.toHaveProperty("shelf");
+    expect(outcome).toMatchObject({ ok: true, event: { onShelf: false } });
+  });
+
+  it("recovers when the connection drops inside the 201 body", async () => {
+    const seal = () =>
+      new Response(
+        new ReadableStream({ start: (controller) => controller.error(new TypeError("cut")) }),
+        { status: 201 },
+      );
+    const { outcome, sent } = await run("passkey", { seal });
+    expect(outcome).toMatchObject({ ok: true, event: { type: "SEALED" } });
+    expect(urls(sent)).toEqual([PREPARE, SEAL, STATUS]);
+  });
+
+  describe.each(["passkey", "backup"] as const)("stays a network failure (%s)", (path) => {
+    it.each<[string, Status]>([
+      ["a different hash", () => sealedStatus("c".repeat(64))],
+      ["a 404", () => answer(404, { error: "not_found" })],
+      ["a 5xx", () => answer(500, { error: "internal" })],
+      ["a malformed body", () => answer(200, { status: "sealed" })],
+      ["a thrown fetch", lost],
+    ])("after %s, with one post, one check and the secrets wiped", async (_label, status) => {
+      const { outcome, sent, secrets } = await run(path, { status });
+      expect(outcome).toEqual({
+        ok: false,
+        event: { type: "FAILED", kind: "network", passkeyCreated: path === "passkey" },
+      });
+      expect(urls(sent)).toEqual([PREPARE, SEAL, STATUS]);
+      expect(secrets).toHaveLength(path === "passkey" ? 4 : 1);
+      expect(allZero(secrets)).toBe(true);
+    });
+  });
+
+  it.each([
+    ["busy", 429, "busy"],
+    ["clock", 422, "too_early"],
+    ["invalid", 400, "invalid_date"],
+    ["not_found", 404, "server"],
+    ["server", 500, "server"],
+    ["server, from a complete but wrong 201 body,", 201, "server"],
+  ])("%s makes no status request", async (_label, code, kind) => {
+    const { outcome, sent } = await run("passkey", { seal: () => answer(code, { error: "x" }) });
+    expect(outcome).toMatchObject({ ok: false, event: { type: "FAILED", kind } });
+    expect(urls(sent)).toEqual([PREPARE, SEAL]);
+  });
+
+  it("a prepare request that fails on the network makes no status request", async () => {
+    const { outcome, sent } = await run("passkey", { prepare: lost });
+    expect(outcome).toMatchObject({ ok: false, event: { kind: "network" } });
+    expect(urls(sent)).toEqual([PREPARE]);
+  });
+
+  it("the status request holds no token, key, name or typed text", async () => {
+    const crypto = await import("@/lib/crypto");
+    const { sent, token, backupKey, draft } = await run("both");
+    const check = sent[2];
+    expect(check.init.method).toBe("GET");
+    expect(check.init).not.toHaveProperty("body");
+    expect(check.init).not.toHaveProperty("headers");
+
+    const request = JSON.stringify(check);
+    expect(token).not.toBe("");
+    for (const secret of [
+      token,
+      SECRET_TEXT,
+      encodeBase64url(backupKey),
+      crypto.formatBackupKey(backupKey),
+      NAME,
+      draft.text,
+    ]) {
+      expect(request).not.toContain(secret);
+    }
   });
 });
