@@ -133,4 +133,25 @@ describe("LiveLetter when its mount effect runs twice", () => {
     expect(props.initialBackupKey).toBeUndefined();
     expect(win.history.replaceState).not.toHaveBeenCalled();
   });
+
+  it.each(["#top", "#k=", "#x=1&k="])(
+    "passes no key and leaves the fragment %s alone",
+    (hash) => {
+      const win = fakeWindow(hash);
+      vi.stubGlobal("window", win);
+      strictMount();
+      expect(flowProps().initialBackupKey).toBeUndefined();
+      expect(win.location.hash).toBe(hash);
+      expect(win.history.replaceState).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes the key from a fragment with other parameters and strips it", () => {
+    const win = fakeWindow(`#x=1&k=${KEY}`);
+    vi.stubGlobal("window", win);
+    strictMount();
+    expect(flowProps().initialBackupKey).toBe(KEY);
+    expect(win.location.hash).toBe("");
+    expect(win.history.replaceState).toHaveBeenCalledTimes(1);
+  });
 });
