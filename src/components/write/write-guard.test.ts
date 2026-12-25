@@ -143,10 +143,15 @@ describe("the guard itself", () => {
       expect.arrayContaining([
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
+        "components/write/NumberList.tsx",
+        "components/write/QuestionPanel.tsx",
+        "components/write/QuestionsScreen.tsx",
+        "components/write/questions-rules.ts",
         "components/write/use-leaving.ts",
       ]),
     );
     expect(sheets).toContain("components/write/LetterScreen.module.css");
+    expect(sheets).toContain("components/write/QuestionsScreen.module.css");
     expect(appFiles).toContain("app/seal/page.tsx");
     expect(TOKENS).toHaveLength(9);
   });

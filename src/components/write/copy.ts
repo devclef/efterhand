@@ -1,7 +1,8 @@
-// The words of the writing screens (spec 22, design.md "Letter"). The words
-// quoted there are final. Pure module: no React.
+// The words of the writing screens (spec 22, design.md "Letter" and
+// "Questions"). The words quoted there are final. Pure module: no React.
 
 import { LIVE_COPY } from "@/components/live/copy";
+import { DESK_COPY } from "@/components/live/desk/copy";
 import { BRAND } from "@/lib/brand";
 
 export const WRITE_COPY = {
@@ -26,6 +27,41 @@ export const WRITE_COPY = {
   stepQuestions: "Questions",
   stepSeal: "Seal",
   next: "Next",
+
+  questionsHeading: "What should you try to remember?",
+  questionsIntro: "Answer now. You are asked again before the seal breaks.",
+  /** The accessible name of a question's panel and field. `{n}` starts at 1. */
+  questionLabel: LIVE_COPY.authorQuestionLabel,
+  questionPlaceholder: "Write a question",
+  answerLabel: "Your answer today",
+  remove: "Remove",
+  /** The accessible name of a panel's Remove, and what is said after it. */
+  removeQuestion: LIVE_COPY.authorQuestionRemove,
+  questionRemoved: LIVE_COPY.authorQuestionRemoved,
+  addQuestion: LIVE_COPY.authorQuestionAdd,
+  /** Offers the question of the chosen prompt. */
+  addPromptQuestion: DESK_COPY.addSuggestion,
+  addNumber: "Add a number from today",
+  /** With no questions left, and when every question is blank. */
+  nothingToAnswer:
+    "Add a question or a number, so there is something to answer when the letter opens.",
+  questionTooLong: LIVE_COPY.questionTooLong,
+  answerTooLong: LIVE_COPY.answerTooLong,
+  answerMissing: DESK_COPY.answerMissing,
+  backToLetter: LIVE_COPY.backToLetter,
+
+  /** The accessible name of the list of numbers already added. */
+  numbersLabel: "Numbers in this letter",
+  numberWeek: "Week of {date}",
+  /** A chosen figure that is not loaded. No value is shown for it. */
+  numberUnavailable: "{name}. This figure can't be loaded now.",
+  numberSource: "Source: {source}",
+  numberSelfReported: LIVE_COPY.selfReportedTag,
+  numberFixture: LIVE_COPY.fixtureLabel,
+  removeNumber: LIVE_COPY.selfReportedRemove,
+  numberRemoved: "Number {n} removed.",
+  numberMissing: LIVE_COPY.selfReportedMissing,
+  figuresTooMany: LIVE_COPY.figuresTooMany,
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",
