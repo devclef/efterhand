@@ -156,11 +156,11 @@ function findMatches(
 }
 
 /**
- * Text of the rendered `/` page and the footer the root layout adds to it.
+ * Text of the rendered `/` page and the shared footer the root layout adds.
  * One text node per line, so a hit reports its line in this text. User
  * content is left out by textOutsideUserContent.
  */
-function renderedLandingText(): string {
+function renderedHomeText(): string {
   const html =
     renderToStaticMarkup(createElement(Home)) +
     renderToStaticMarkup(createElement(Footer));
@@ -217,24 +217,24 @@ describe("F8.2 classroom time capsule", () => {
 
 describe("F8.4 retired phrases in the rendered / output and page metadata", () => {
   it("no Retired_Phrase in the rendered / page and footer", () => {
-    const text = renderedLandingText();
+    const text = renderedHomeText();
     expect(text.length).toBeGreaterThan(0);
     expect(findMatches("rendered /", text, RETIRED_PHRASES)).toEqual([]);
   });
 
-  it("no Retired_Phrase in the landing page metadata", () => {
+  it("no Retired_Phrase in the home page metadata", () => {
     const meta = JSON.stringify(pageMetadata(null, "/"));
     expect(findMatches("page metadata", meta, RETIRED_PHRASES)).toEqual([]);
   });
 
   it("no word the UI avoids in the rendered / page and footer", () => {
-    const text = renderedLandingText();
+    const text = renderedHomeText();
     expect(
       findValueMatches(userStringsOfText("rendered /", text), AVOIDED_WORDS),
     ).toEqual([]);
   });
 
-  it("no word the UI avoids in the landing page metadata values", () => {
+  it("no word the UI avoids in the home page metadata values", () => {
     const meta = JSON.stringify(pageMetadata(null, "/"));
     expect(
       findValueMatches(userStringsOfJson("page metadata", meta), AVOIDED_WORDS),
@@ -341,12 +341,12 @@ function userCopyStrings(
   const fromFiles = files
     .filter((file) => isCopyModule(file.path))
     .flatMap((file) => userStringsOf(file));
-  const landing = userStringsOfText("rendered /", renderedLandingText());
+  const home = userStringsOfText("rendered /", renderedHomeText());
   const meta = userStringsOfJson(
     "page metadata",
     JSON.stringify(pageMetadata(null, "/")),
   );
-  return [...fromFiles, ...landing, ...meta];
+  return [...fromFiles, ...home, ...meta];
 }
 
 /** Values that hit RETIRED_WORD, in source order. */

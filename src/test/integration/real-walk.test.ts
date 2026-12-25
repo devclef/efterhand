@@ -4,7 +4,7 @@
  * Serves the local build with RP_ID=localhost against a
  * throwaway Postgres container, then drives the real sealing flow in headless
  * Chromium with a virtual passkey. The walk goes Write, then Press the seal, then
- * Keep. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
+ * Keep. It also checks Home's primary button to /seal, and saves the QA_Shots
  * under `qa-shots/real-walk/`.
  *
  * How to run by hand:
@@ -25,7 +25,7 @@ import { DESK_COPY } from "../../components/live/desk/copy";
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
 import { PRESS_COPY } from "../../components/live/press/copy";
 import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
-import { LANDING_COPY } from "../../components/landing/copy";
+import { HOME_COPY } from "../../components/home/copy";
 
 import {
   WALK_SIZES,
@@ -304,17 +304,17 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
   );
 
   it.each(LANDING_SIZES.map((size) => [`${size.width}x${size.height}`, size] as const))(
-    "shows the Accent button to /seal, and keeps the actions in order, at %s",
+    "shows the primary button to /seal, and keeps the actions in order, at %s",
     async (_label, size) => {
       if (!browser) throw new Error("The browser did not start.");
       const context = await browser.newContext({ viewport: size });
       try {
         const page = await context.newPage();
         await page.goto(`${BASE_URL}/`);
-        const button = page.locator('a[data-cta="primary"][href="/seal"]');
+        const button = page.locator('a[data-primary][href="/seal"]');
         await button.waitFor({ state: "visible" });
         expect(await button.count()).toBe(1);
-        const inside = checkRectInside("Accent button", await rectOf(button), {
+        const inside = checkRectInside("Primary button", await rectOf(button), {
           top: 0,
           right: size.width,
           bottom: Infinity,
@@ -332,7 +332,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
             })
             .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()),
         );
-        expect(order).toContain(LANDING_COPY.primaryCta);
+        expect(order).toContain(HOME_COPY.write);
         if (landingOrder === null) {
           landingOrder = order;
         } else {

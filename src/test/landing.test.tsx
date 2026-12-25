@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LANDING_COPY } from "@/components/landing/copy";
+import { HOME_COPY } from "@/components/home/copy";
 
 import Home from "@/app/page";
 
-/** Renders the landing page. */
+/** Renders Home. */
 function render(): string {
   return renderToStaticMarkup(createElement(Home));
 }
@@ -28,83 +28,68 @@ function decode(html: string): string {
   return html.replace(/&#x27;/g, "'");
 }
 
-describe("landing page `/`", () => {
+describe("home page `/`", () => {
   it("renders exactly one h1 with the Tagline text", () => {
     const html = render();
     const h1s = html.match(/<h1[\s>]/g) ?? [];
     expect(h1s).toHaveLength(1);
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
     expect(headline).not.toBeNull();
-    // The Tagline from Brand_Copy (F2). textOf folds the non-breaking space in
-    // "letter doesn't." into a plain space.
+    // The Tagline from Brand_Copy (F2).
     expect(textOf(headline?.[1] ?? "")).toBe("Memory drifts with time. A sealed letter doesn't.");
   });
 
-  it("renders the Scene root with data-ceremony=\"scene\"", () => {
-    const html = render();
-    expect(html.match(/data-ceremony="scene"/g)).toHaveLength(1);
-  });
-
-  it("renders the hero inside the Scene", () => {
-    const html = render();
-    const sceneAt = html.indexOf('data-ceremony="scene"');
-    const heroAt = html.indexOf("data-landing-hero");
-    expect(heroAt).toBeGreaterThan(sceneAt);
-  });
-
-  it("renders one Accent button to /seal and no example letter link", () => {
+  it("renders one primary button to /seal and no example letter link", () => {
     const html = decode(render());
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
-    expect(links[0]).toContain('data-cta="primary"');
+    expect(links[0]).toContain("data-primary");
     expect(html).not.toContain('href="/demo');
   });
 
-  it("includes the no-script light style as a noscript block", () => {
-    const html = render();
-    expect(html).toContain("<noscript>");
-    expect(html).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
-  });
-
-  it("leaves How to the footer and links to no repository", () => {
-    const html = decode(render());
-    expect(html).not.toContain('href="/how-it-is-sealed"');
-    expect(html).not.toContain("github.com");
-  });
-
-  it("imports nothing from crypto, the opening flow, the API, or the database", () => {
-    const files = [
-      new URL("../app/page.tsx", import.meta.url),
-      new URL("../lib/landing-backdrop.ts", import.meta.url),
-    ];
-    for (const file of files) {
-      const source = readFileSync(file, "utf8");
-      const specifiers = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map(
-        (match) => match[1],
+  it("needs no script: it has no noscript rule and no client component of its own", () => {
+    expect(render()).not.toContain("<noscript");
+    for (const file of importGraph(PAGE)) {
+      expect(readFileSync(file, "utf8"), relative(SRC_DIR, file)).not.toMatch(
+        /^\s*["']use client["']/m,
       );
-      expect(specifiers.length).toBeGreaterThan(0);
-      for (const specifier of specifiers) {
-        expect(specifier).not.toMatch(/crypto/);
-        expect(specifier).not.toMatch(/useOpeningFlow/);
-        expect(specifier).not.toMatch(/\/api\//);
-        expect(specifier).not.toMatch(/\bdb\b|drizzle|letter-store/);
-      }
     }
-    const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
-    expect(page).not.toMatch(/^["']use client["'];?\s*$/m);
-    const wrapper = readFileSync(
-      new URL("../lib/landing-backdrop.ts", import.meta.url),
-      "utf8",
+  });
+
+  it("reaches nothing from crypto, the opening flow, the API, or the database", () => {
+    const graph = importGraph(PAGE);
+    // Guard against a walker that finds nothing.
+    expect(graph.has(join(SRC_DIR, "components", "home", "HomeScreen.tsx"))).toBe(true);
+    for (const file of graph) {
+      expectNoServerOrCryptoImport(file);
+      expect(relative(SRC_DIR, file)).not.toMatch(/crypto|app[\\/]api|letter-store/);
+    }
+  });
+
+  it("reaches none of the old scene, its Ghost or the old landing page", () => {
+    const reached = [...importGraph(PAGE)].map((file) =>
+      relative(SRC_DIR, file).split(sep).join("/"),
     );
-    expect(wrapper.trimStart().startsWith('"use client";')).toBe(true);
+    expect(
+      reached.filter((path) =>
+        /^components\/(landing|ceremony)\/|^lib\/landing-backdrop/.test(path),
+      ),
+    ).toEqual([]);
   });
 });
 
-// R9.15: the Landing_Ghost is server-rendered in the backdrop and holds the
-// HeroEnvelope (never the Accent link). The landing page's import graph stays
-// clear of the Persona Ghost and the eye module.
+// The old backdrop is not on a page any more. Its rules hold until the file goes.
+describe("the old landing backdrop module", () => {
+  it("is a client module with no crypto, opening flow, API or database import", () => {
+    const wrapper = join(SRC_DIR, "lib", "landing-backdrop.ts");
+    expect(readFileSync(wrapper, "utf8").trimStart().startsWith('"use client";')).toBe(true);
+    expect(specifiersOf(wrapper).length).toBeGreaterThan(0);
+    expectNoServerOrCryptoImport(wrapper);
+  });
+});
+
 const SRC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SCENE_DIR = join(SRC_DIR, "components", "ceremony", "scene");
+const PAGE = join(SRC_DIR, "app", "page.tsx");
 
 // `import ... from "x"`, `import "x"` and `import("x")`.
 const IMPORT_PATTERN =
@@ -132,6 +117,21 @@ function resolveSpecifier(from: string, specifier: string): string | null {
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
 
+/** Every specifier that `file` imports, statically or dynamically. */
+function specifiersOf(file: string): string[] {
+  return [...readFileSync(file, "utf8").matchAll(IMPORT_PATTERN)].map(
+    (match) => match[1] ?? match[2] ?? match[3] ?? "",
+  );
+}
+
+function expectNoServerOrCryptoImport(file: string): void {
+  for (const specifier of specifiersOf(file)) {
+    expect(specifier, relative(SRC_DIR, file)).not.toMatch(
+      /crypto|useOpeningFlow|\/api\/|\bdb\b|drizzle|letter-store/,
+    );
+  }
+}
+
 /** Every source file reachable from `entry` by static or dynamic import. */
 function importGraph(entry: string): Set<string> {
   const seen = new Set<string>();
@@ -139,81 +139,13 @@ function importGraph(entry: string): Set<string> {
   for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
     if (seen.has(file)) continue;
     seen.add(file);
-    const source = readFileSync(file, "utf8");
-    for (const match of source.matchAll(IMPORT_PATTERN)) {
-      const specifier = match[1] ?? match[2] ?? match[3] ?? "";
+    for (const specifier of specifiersOf(file)) {
       const target = resolveSpecifier(file, specifier);
       if (target !== null) queue.push(target);
     }
   }
   return seen;
 }
-
-/**
- * The markup of the element that carries `marker`, from its opening tag to its
- * matching closing tag. Counts nested divs so the Accent link is judged against
- * the real pit boundary, not a guessed end string.
- */
-function elementAround(html: string, marker: string): string {
-  const markerAt = html.indexOf(marker);
-  expect(markerAt).toBeGreaterThanOrEqual(0);
-  const start = html.lastIndexOf("<div", markerAt);
-  let depth = 0;
-  let cursor = start;
-  while (cursor < html.length) {
-    const open = html.indexOf("<div", cursor);
-    const close = html.indexOf("</div>", cursor);
-    if (close < 0) break;
-    if (open >= 0 && open < close) {
-      depth += 1;
-      cursor = open + 4;
-    } else {
-      depth -= 1;
-      cursor = close + 6;
-      if (depth === 0) return html.slice(start, cursor);
-    }
-  }
-  throw new Error(`no closing tag for the element with ${marker}`);
-}
-
-describe("landing Ghost in the server HTML (R9.15)", () => {
-  it("server-renders one backdrop Ghost pit in the static HTML, with no hero Ghost", () => {
-    const html = renderToStaticMarkup(createElement(Home));
-    expect(html.match(/data-ghost-pit/g)).toHaveLength(1);
-    expect(html).toContain('id="ghost-body-landing"');
-    expect(html).not.toContain('id="ghost-body-hero"');
-  });
-
-  it("holds the HeroEnvelope in the pit, and the Accent link sits outside it", () => {
-    const html = decode(renderToStaticMarkup(createElement(Home)));
-    const pit = elementAround(html, "data-ghost-pit");
-    expect(pit).toContain("data-landing-ghost-holds");
-    expect(pit).toContain("data-landing-seal");
-    expect(pit).not.toContain('href="/seal"');
-    const pitStart = html.indexOf(pit);
-    const pitEnd = pitStart + pit.length;
-    const linkAt = html.indexOf('href="/seal"');
-    expect(linkAt).toBeGreaterThanOrEqual(0);
-    expect(linkAt < pitStart || linkAt >= pitEnd).toBe(true);
-  });
-
-  it("reaches neither eyes.ts nor PersonaGhost.tsx from src/app/page.tsx", () => {
-    const graph = importGraph(join(SRC_DIR, "app", "page.tsx"));
-    // Guard against a walker that finds nothing: the Ghost is a real import.
-    expect(graph.has(join(SCENE_DIR, "Ghost.tsx"))).toBe(true);
-    const reached = [...graph].map((file) => relative(SRC_DIR, file));
-    expect(reached).not.toContain(join("components", "ceremony", "scene", "eyes.ts"));
-    expect(reached).not.toContain(
-      join("components", "ceremony", "scene", "PersonaGhost.tsx"),
-    );
-  });
-
-  it("names data-ghost-rise in the noscript rule", () => {
-    const html = renderToStaticMarkup(createElement(Home));
-    const noscript = /<noscript>(.*?)<\/noscript>/s.exec(html)?.[1] ?? "";
-    expect(noscript).toContain("[data-ghost-rise]");
-  });
-});
 
 // R10.1 (spec 09 B1): the call to action links to /seal, whatever the settings
 // are. There is no second one.
@@ -227,7 +159,7 @@ function anchorText(html: string, href: string): string | null {
   return match === null ? null : match[1].replace(/<[^>]+>/g, "").trim();
 }
 
-describe("landing page call-to-action text and target (R10.1)", () => {
+describe("home page call-to-action text and target (R10.1)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -235,7 +167,7 @@ describe("landing page call-to-action text and target (R10.1)", () => {
   it.each([[""], ["localhost"]])("shows only the /seal one with RP_ID=%j", (rpId) => {
     vi.stubEnv("RP_ID", rpId);
     const html = decode(render());
-    expect(anchorText(html, "/seal")).toBe(LANDING_COPY.primaryCta);
-    expect(html.match(/data-cta="/g)).toHaveLength(1);
+    expect(anchorText(html, "/seal")).toBe(HOME_COPY.write);
+    expect(html.match(/\sdata-primary/g)).toHaveLength(1);
   });
 });
