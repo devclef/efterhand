@@ -454,6 +454,41 @@ describe("what Remember never shows", () => {
     }
   });
 
+  it("keeps them out of every question of the walk, while recording and after a failure", () => {
+    const shows = (screen: ReturnType<typeof mount>, secret: string) =>
+      screen.has(({ props: p }) =>
+        Object.values(p).some((value) => typeof value === "string" && value.includes(secret)),
+      );
+    const check = (screen: ReturnType<typeof mount>) => {
+      // The hooks the QA walk reads on every question: the field and the one filled button.
+      expect(screen.has(({ props: p }) => p.name === "remember")).toBe(true);
+      expect(screen.has(({ props: p }) => p["data-primary"] === "")).toBe(true);
+      for (const secret of [...SEALED_ANSWERS, LETTER_TEXT, LETTER_NAME]) {
+        expect(shows(screen, secret)).toBe(false);
+      }
+    };
+    const screen = mount(textPayload(3));
+    for (const [i, question] of QUESTIONS.entries()) {
+      expect(screen.heading()).toBe(question);
+      check(screen);
+      screen.fill("remember", `Remembered ${i + 1}`);
+      screen.press(i < QUESTIONS.length - 1 ? OPEN_COPY.next : OPEN_COPY.breakTheSeal);
+    }
+    expect(screen.onSubmit).toHaveBeenCalledTimes(1);
+    const kept = screen.drafts();
+    check(mount(textPayload(3), { drafts: kept, submitting: true }));
+    check(mount(textPayload(3), { drafts: kept, failed: true }));
+    for (const markup of [
+      html(textPayload(3), { drafts: kept, submitting: true }),
+      html(textPayload(3), { drafts: kept, failed: true }),
+    ]) {
+      expect(markup).toContain('data-screen="remember"');
+      for (const secret of [...SEALED_ANSWERS, LETTER_TEXT, LETTER_NAME]) {
+        expect(markup).not.toContain(secret);
+      }
+    }
+  });
+
   it("uses the quoted copy, in the calm voice", () => {
     expect(OPEN_COPY.stillUnbroken).toBe("Still unbroken. Say what you remember first.");
     expect(OPEN_COPY.whatDidYouAnswer).toBe("What did you answer, {how long ago}?");
