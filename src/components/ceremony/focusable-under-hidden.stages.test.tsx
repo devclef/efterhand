@@ -169,8 +169,8 @@ import { useOpeningFlow } from "../reveal/useOpeningFlow";
 
 /**
  * The Ceremony region of the letter page, as OpeningFlow renders it for
- * Remember, the reveal and the errors (spec 22 moved Still sealed and Unlock
- * out of it). The flow is the mocked hook's.
+ * Remember and the reveal (spec 22 moved Still sealed, Unlock and the errors
+ * out of it, so for those states only the region is drawn). The flow is the mocked hook's.
  */
 function LetterRegion({ letterId }: { letterId: string }) {
   return createElement(CeremonyRegion, { flow: useOpeningFlow(letterId), letterId });

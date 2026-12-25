@@ -63,6 +63,16 @@ describe("the loading state in the server HTML", () => {
   });
 });
 
+describe("an error with no other code loaded", () => {
+  // This file loads neither the Unlock screen nor CeremonyFlow, as when the
+  // network drops, so the error must come from the page's own code.
+  it("still draws the error screen", () => {
+    const html = render({ tag: "unreachable" });
+    expect(html).toContain('data-screen="not-found"');
+    expect(html).toContain(OPEN_COPY.unreachableHeading);
+  });
+});
+
 describe("the status copy", () => {
   it("is calm and plain, with no exclamation marks", () => {
     const strings = [
@@ -72,6 +82,11 @@ describe("the status copy", () => {
       OPEN_COPY.loadFailedHeading,
       OPEN_COPY.loadFailed,
       OPEN_COPY.loadAgain,
+      OPEN_COPY.notFoundHeading,
+      OPEN_COPY.unreachableHeading,
+      OPEN_COPY.notOpenedHeading,
+      OPEN_COPY.navLabel,
+      OPEN_COPY.yourLetters,
     ];
     for (const text of strings) expect(text).not.toContain("!");
     expect(collectStrings(strings).flatMap(toneProblems)).toEqual([]);
@@ -109,6 +124,29 @@ describe("focus when a screen replaces another", () => {
   it("moves focus to Unlock after a failed load is tried again", () => {
     expect(shownScreen("awaiting_key", false, true)).toBe("load-failed");
     expect(focusOnArrival(nextLastScreen(null, "load-failed"))).toBe(true);
+  });
+
+  it.each(["not_placed", "unreachable", "verification_failed", "open_failed"] as const)(
+    "counts %s as a screen, whatever has loaded",
+    (tag) => {
+      expect(shownScreen(tag, false, false)).toBe("error");
+      expect(shownScreen(tag, true, false)).toBe("error");
+    },
+  );
+
+  it("moves focus to an error that replaces Unlock", () => {
+    expect(visit(["loading", "openable", "awaiting_key", "unlocking", "open_failed"]).at(-1)).toBe(true);
+  });
+
+  it("does not move focus to an error that is the first screen of a visit", () => {
+    expect(visit(["loading", "unreachable"])).toEqual([false, false]);
+    expect(visit(["loading", "not_placed"])).toEqual([false, false]);
+  });
+
+  it("moves focus to the screen that Try again brings after an error", () => {
+    expect(visit(["loading", "unreachable", "loading", "sealed"]).at(-1)).toBe(true);
+    expect(visit(["loading", "unreachable", "loading", "openable", "awaiting_key"]).at(-1)).toBe(true);
+    expect(visit(["loading", "unreachable", "loading", "unreachable"]).at(-1)).toBe(true);
   });
 
   it("focuses the heading without scrolling", () => {

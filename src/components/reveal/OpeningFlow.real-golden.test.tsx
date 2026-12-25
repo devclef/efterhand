@@ -1,5 +1,5 @@
 /**
- * Markup goldens for a real letter at every stage of the opening flow. They were recorded before the persona mode was removed, so they prove
+ * Markup goldens for a real letter at every old-look stage of the opening flow. They were recorded before the persona mode was removed, so they prove
  * that a real letter still renders byte for byte as it did.
  *
  * Run with RECORD_GOLDEN=1 to write the files again. Without it the test only
@@ -69,8 +69,8 @@ import { CeremonyRegion } from "./CeremonyFlow";
 import { useOpeningFlow } from "./useOpeningFlow";
 
 /**
- * The old-look region as OpeningFlow shows it for Remember, the reveal and the
- * errors. Spec 22 moved Still sealed and Unlock to the new look, and put the
+ * The old-look region as OpeningFlow shows it for Remember and the reveal.
+ * Spec 22 moved Still sealed, Unlock and the errors to the new look, and put the
  * Scene around this region (CeremonyFlow), so the region alone is compared
  * here, byte for byte as before. The new screens have their own tests.
  */
@@ -206,10 +206,6 @@ const REAL: Record<string, FlowState> = {
   },
   "words-reveal-1": reveal(OPENED_WORDS, 1),
   "words-reveal-2": reveal(OPENED_WORDS, 2),
-  not_placed: { tag: "not_placed" },
-  unreachable: { tag: "unreachable" },
-  verification_failed: { tag: "verification_failed" },
-  open_failed: { tag: "open_failed", kind: "tampered" },
 };
 
 const GOLDEN_DIR = join(

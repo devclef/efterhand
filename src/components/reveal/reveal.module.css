@@ -53,10 +53,9 @@
   margin: 0 auto;
 }
 
-/* --- Still sealed / verification / errors --- */
+/* --- Still sealed --- */
 
-.sealed,
-.error {
+.sealed {
   /* Paper panels set their own ink, so text never inherits the desk's cream
      colour (issue #119). */
   --ink: #1f1b16;

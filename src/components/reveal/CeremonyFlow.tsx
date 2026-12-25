@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * The part of the Opening_Flow that still has the old look: Remember, the
- * reveal and the flow errors, inside the plain Scene shell.
+ * The part of the Opening_Flow that still has the old look: Remember and
+ * the reveal, inside the plain Scene shell.
  *
  * `OpeningFlow` owns the flow hook and loads this module with a dynamic
  * `import()` only when one of these states is due (spec 22, design.md "Moving
- * over without breaking main"). So the Still sealed and Unlock screens, which
+ * over without breaking main"). So Still sealed, Unlock and the errors, which
  * have the new look, never load the Scene, the Top_Bar or the ceremony code,
  * and the first load of `/l/[id]` does not carry them.
  *
@@ -15,8 +15,8 @@
  *   control disabled while posting and the submit-failed notice after a failed
  *   post (R8.7, R8.9).
  * - `reveal` -> `Reveal` (the staged reveal, stage 1 onward).
- * - every error tag -> `FlowError` with the matching kind.
- * - every other tag -> nothing. `OpeningFlow` draws those screens itself.
+ * - every other tag, the errors included -> nothing. `OpeningFlow` draws those
+ *   screens itself.
  *
  * Focus (R9.6): the region is `CeremonyRoot`. It keeps `tabIndex={-1}`,
  * `role="region"` and the `aria-label`, owns the focus effect (the newest Stage
@@ -44,8 +44,7 @@ import { RecallStep } from "./RecallStep";
 import { REVEAL_COPY } from "./copy";
 import { letterTrackStep } from "./letter-track";
 import { Reveal } from "./Reveal";
-import { FlowError, type FlowErrorKind } from "./FlowError";
-import type { FlowState, OpenFailedKind } from "./opening-machine";
+import type { FlowState } from "./opening-machine";
 import styles from "./reveal.module.css";
 
 export type CeremonyFlowProps = {
@@ -53,19 +52,6 @@ export type CeremonyFlowProps = {
   flow: OpeningFlowHandle;
   /** The letter's public ID, for the reveal. */
   letterId: string;
-};
-
-/**
- * Map an `open_failed` reducer kind (snake_case) to the `FlowError` kind
- * (camelCase). Both enumerate the same failures; this is the only place the two
- * spellings meet, so a new kind must be added in both and here.
- */
-const OPEN_FAILED_KIND: Record<OpenFailedKind, FlowErrorKind> = {
-  wrong_key: "wrongKey",
-  tampered: "tampered",
-  unsupported_format: "unsupportedFormat",
-  invalid_payload: "invalidPayload",
-  invalid_input: "invalidInput",
 };
 
 /** The plain Scene, with the Top_Bar's Calm and sound controls, around the region. */
@@ -196,21 +182,9 @@ function selectView(
         />
       );
 
-    case "not_placed":
-      return <FlowError kind="letterNotFound" onRetry={flow.retry} />;
-
-    case "unreachable":
-      return <FlowError kind="unreachable" onRetry={flow.retry} />;
-
-    case "verification_failed":
-      return <FlowError kind="verificationFailed" onRetry={flow.retry} />;
-
-    case "open_failed":
-      return <FlowError kind={OPEN_FAILED_KIND[state.kind]} onRetry={flow.retry} />;
-
     default:
-      // Still sealed, Unlock and the steps between them are drawn by
-      // OpeningFlow in the new look.
+      // Still sealed, Unlock, the steps between them and the errors are drawn
+      // by OpeningFlow in the new look.
       return null;
   }
 }

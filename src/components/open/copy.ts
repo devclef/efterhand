@@ -6,6 +6,9 @@ import { BRAND } from "@/lib/brand";
 export const OPEN_COPY = {
   /** The header shows the name with its capital (design.md "Controls"). */
   wordmark: BRAND.name,
+  /** The accessible name of the header links. */
+  navLabel: "Pages",
+  yourLetters: "Your letters",
 
   // Still sealed (design.md "Screens > Still sealed").
   stillSealed: "Still sealed",
@@ -47,4 +50,13 @@ export const OPEN_COPY = {
   loadFailed:
     "Part of this page did not load. Nothing about the letter has changed. Check your connection and try again.",
   loadAgain: "Try again",
+
+  // The headings of the opening errors (design.md "Screens > No letter here").
+  // The message under each one is the flow's own (reveal/FlowError.tsx).
+  /** The link matches no letter. */
+  notFoundHeading: "No letter here",
+  /** The server gave no usable answer, so trying again may help. */
+  unreachableHeading: "This letter did not load",
+  /** A check or the key failed, so the letter stays closed. */
+  notOpenedHeading: "This letter did not open",
 } as const;

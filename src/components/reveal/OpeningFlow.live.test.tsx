@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_COPY } from "@/components/live/copy";
 import type { FlowState, UnlockInfo } from "./opening-machine";
+import { REVEAL_COPY } from "./copy";
 import { OPEN_COPY } from "@/components/open/copy";
 import { OpeningFlow, loadCeremonyFlow, loadKeyStep } from "./OpeningFlow";
 import { stageFor, stageListFor } from "@/components/ceremony/stages";
@@ -221,7 +222,9 @@ describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
 
   it("shows the unlock-error copy for a failed open, with no letter text", () => {
     const markup = renderLive({ tag: "open_failed", kind: "wrong_key" } as FlowState);
-    expect(markup).toContain('data-ceremony="error"');
+    expect(markup).toContain('data-screen="not-found"');
+    expect(markup).toContain(esc(REVEAL_COPY.wrongKey));
+    expect(markup).not.toContain("data-ceremony");
     expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
   });
 

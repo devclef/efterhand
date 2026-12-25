@@ -19,23 +19,26 @@
  *                             "Checking the seal." while `unlocking`. While its
  *                             code loads: "One moment". If that load fails: a
  *                             plain message and "Try again".
- * - every other tag        -> `CeremonyFlow`: Remember, the reveal and the flow
- *                             errors, which keep the old look for now.
+ * - `not_placed`, `unreachable`, `verification_failed`, `open_failed`
+ *                          -> the error screen (spec 22, `FlowError`).
+ * - every other tag        -> `CeremonyFlow`: Remember and the reveal, which
+ *                             keep the old look for now.
  *
  * First load (design.md "Moving over without breaking main"): the Unlock screen
  * and `CeremonyFlow` are each loaded with a plain `import()` when they are due,
  * so the Scene, the ghost and the ceremony code are never loaded for a letter
  * that is still sealed or waiting for its key. `next/dynamic` is not used,
  * because it would add its own runtime. `CeremonyFlow` starts loading when a key
- * is given, so it is usually there when Remember is due.
+ * is given, so it is usually there when Remember is due. `FlowError` is
+ * imported statically, so an error can show when the network is down.
  *
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`, statically or
  * otherwise. Crypto is reached only through the dynamic `import()` inside
  * `useOpeningFlow`. The import-boundary test enforces this.
  *
- * Focus (`open/heading-focus.ts`): when Still sealed or Unlock replaces a
- * screen already shown on this visit, its heading takes focus. Remember keeps
- * its own focus, in the ceremony.
+ * Focus (`open/heading-focus.ts`): when Still sealed, Unlock or an error
+ * replaces a screen already shown on this visit, its heading takes focus.
+ * Remember keeps its own focus, in the ceremony.
  */
 
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
@@ -46,7 +49,8 @@ import { focusOnArrival, type OpeningScreen } from "@/components/open/heading-fo
 import { OpeningStatus } from "@/components/open/OpeningStatus";
 import { onceOnly, type AuthenticatorPort } from "@/components/live/unlock";
 import { useOpeningFlow } from "./useOpeningFlow";
-import type { FlowState } from "./opening-machine";
+import { FlowError, type FlowErrorKind } from "./FlowError";
+import type { FlowState, OpenFailedKind } from "./opening-machine";
 
 /** The key step's component type, from its own module. */
 type KeyStepComponent = typeof import("@/components/live/UnlockView").UnlockView;
@@ -147,7 +151,24 @@ const NEW_LOOK_TAGS: ReadonlySet<FlowState["tag"]> = new Set([
   "openable",
   "awaiting_key",
   "unlocking",
+  "not_placed",
+  "unreachable",
+  "verification_failed",
+  "open_failed",
 ]);
+
+/**
+ * Map an `open_failed` reducer kind (snake_case) to the `FlowError` kind
+ * (camelCase). Both enumerate the same failures; this is the only place the two
+ * spellings meet, so a new kind must be added in both and here.
+ */
+const OPEN_FAILED_KIND: Record<OpenFailedKind, FlowErrorKind> = {
+  wrong_key: "wrongKey",
+  tampered: "tampered",
+  unsupported_format: "unsupportedFormat",
+  invalid_payload: "invalidPayload",
+  invalid_input: "invalidInput",
+};
 
 /** The old Stage name tools/qa waits for on a still-sealed letter. */
 export const STILL_SEALED_STAGE = "sealed";
@@ -268,6 +289,24 @@ export function OpeningFlow({
       });
     }
 
+    case "not_placed":
+      return <FlowError kind="letterNotFound" onRetry={retry} focusOnMount={focusOnMount} />;
+
+    case "unreachable":
+      return <FlowError kind="unreachable" onRetry={retry} focusOnMount={focusOnMount} />;
+
+    case "verification_failed":
+      return <FlowError kind="verificationFailed" onRetry={retry} focusOnMount={focusOnMount} />;
+
+    case "open_failed":
+      return (
+        <FlowError
+          kind={OPEN_FAILED_KIND[state.kind]}
+          onRetry={retry}
+          focusOnMount={focusOnMount}
+        />
+      );
+
     default:
       return Ceremony === null ? null : createElement(Ceremony, { flow, letterId });
   }
@@ -289,6 +328,11 @@ export function shownScreen(
     case "unlocking":
       if (keyStepLoaded) return "unlock";
       return keyStepFailed ? "load-failed" : null;
+    case "not_placed":
+    case "unreachable":
+    case "verification_failed":
+    case "open_failed":
+      return "error";
     default:
       return null;
   }

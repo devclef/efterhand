@@ -26,7 +26,7 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * here: `setState(state)` fixes which `FlowState` the selector sees, so each
  * tag's view can be rendered and scanned without a browser or any I/O.
  *
- * The root of `OpeningFlow` is the Ceremony root (design.md "OpeningFlow
+ * For Remember and the reveal the root is the Ceremony root (design.md "OpeningFlow
  * changes"). It keeps the same `role="region"`,
  * `aria-label` and `tabIndex={-1}` as the old plain root `div` and adds
  * `data-ceremony` (the Stage) and `data-ceremony-motion` (`full` or `calm`).
@@ -34,7 +34,7 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * `@/components/ceremony/motion` and `@/components/ceremony/skip` the same way
  * `CeremonyRoot.test.tsx` does, so the static render is deterministic. Those
  * mocks are pass-throughs that also make the server/first render's motion mode
- * controllable; without the swap (before the change) they are simply unused.
+ * controllable.
  *
  * A fetch guard fails any call to `global.fetch`: the selector must never fetch
  * (the real hook's effects, which do fetch, are stubbed out), so a render that
@@ -94,7 +94,7 @@ vi.mock("./useOpeningFlow", () => ({
 // server/first render, so a static render can never reach `calm`
 // through it; mocking `useMotion` lets the test render both modes. The
 // providers are kept as pass-throughs so the tree mounts exactly as on a real
-// page. Before the swap lands these mocks are unused and harmless.
+// page.
 
 let currentMode: "full" | "light" | "calm" = "full";
 const setCalm = vi.fn();
@@ -124,7 +124,7 @@ vi.mock("@/components/ceremony/skip", () => ({
 // Imported after the mocks are declared (vi.mock is hoisted, so this is safe).
 import { OpeningFlow, loadCeremonyFlow, loadKeyStep } from "./OpeningFlow";
 
-// Remember, the reveal and the errors (CeremonyFlow) and the Unlock screen are
+// Remember and the reveal (CeremonyFlow) and the Unlock screen are
 // loaded on demand. Loading them first lets a static render show them.
 await Promise.all([loadCeremonyFlow(), loadKeyStep()]);
 
@@ -185,6 +185,9 @@ const RECORD: RecallRecordV2 = {
   answers: [{ question_id: "q-fuel", kind: "number", value: "3.50" }],
 };
 
+/** Remember, the first state still drawn in the old look. */
+const RECALL: FlowState = { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] };
+
 /** Strings from inside the letter that no pre-reveal view may ever render. */
 const SEALED_PAYLOAD_STRINGS = [
   OPENED.payload.letter_text,
@@ -237,38 +240,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// --- Ceremony-root presence probe -------------------------------------------
-//
-// The root swap replaces the old plain `div` root — which carried no
-// `data-ceremony` — with the Ceremony root, which does. The attribute is the
-// one-and-only marker of the new root, so its presence tells the two eras
-// apart. Invariants that hold in BOTH eras (role/label/tabIndex, the one view
-// per tag, no leak of sealed content, no fetch) are asserted unconditionally.
-// The assertions that only make sense once the Ceremony root exists are gated
-// with `it.skipIf(!CEREMONY_ROOT_PRESENT)`, so this file is green before task
-// 24 and becomes a live, failing-if-wrong contract the moment it lands —
-// enforced by the final gate (`scripts/check.sh`).
-//
-// The probe runs once at load, with a plain fetch stub (the describe-level
-// fetch guard is not installed yet at module-eval time).
-const CEREMONY_ROOT_PRESENT = (() => {
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (() => {
-    throw new Error("probe render must not fetch");
-  }) as typeof fetch;
-  try {
-    setState({ tag: "unreachable" });
-    const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1" }),
-    );
-    return html.includes("data-ceremony");
-  } catch {
-    return false;
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-})();
-
 /** Read the first value of `attr` in the markup (the root region's own). */
 function attr(html: string, name: string): string | null {
   const match = new RegExp(`${name}="([^"]*)"`).exec(html);
@@ -279,7 +250,7 @@ function attr(html: string, name: string): string | null {
 
 describe("OpeningFlow view selection", () => {
   it("wraps the old-look views in a labelled focus region named for the letter", () => {
-    const html = render({ tag: "unreachable" });
+    const html = render(RECALL);
     expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     expect(html).toContain('role="region"');
     expect(html).toContain('tabindex="-1"');
@@ -340,6 +311,10 @@ describe("OpeningFlow view selection", () => {
       }
       expect(html).not.toContain(OPENED.payload.recall_questions[0].text);
       expect(html).not.toContain(REVEAL_COPY.sealIntact);
+      // The new look (spec 22): no Ceremony root and no Scene around it.
+      expect(html).toContain('data-look="22"');
+      expect(html).not.toContain("data-ceremony");
+      expect(html).not.toContain("data-topbar");
     },
   );
 
@@ -503,35 +478,34 @@ describe("OpeningFlow passes the letter id through unchanged", () => {
 });
 
 describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
-  it.skipIf(!CEREMONY_ROOT_PRESENT)(
+  it(
     "carries data-ceremony (the Stage) alongside the region role",
     () => {
-      const html = render({ tag: "unreachable" });
+      const html = render(RECALL);
       expect(html).toContain('role="region"');
-      // An error resolves to the error Stage (design.md "Stage resolution").
-      expect(attr(html, "data-ceremony")).toBe("error");
+      expect(attr(html, "data-ceremony")).toBe("recall");
     },
   );
 
-  it.skipIf(!CEREMONY_ROOT_PRESENT)(
+  it(
     "reports data-ceremony-motion as full on the server / first render (R17.3)",
     () => {
       setMotionMode("full");
-      const html = render({ tag: "unreachable" });
+      const html = render(RECALL);
       expect(attr(html, "data-ceremony-motion")).toBe("full");
     },
   );
 
-  it.skipIf(!CEREMONY_ROOT_PRESENT)(
+  it(
     "reports data-ceremony-motion as calm once motion resolves to calm (R11.2)",
     () => {
       setMotionMode("calm");
-      const html = render({ tag: "unreachable" });
+      const html = render(RECALL);
       expect(attr(html, "data-ceremony-motion")).toBe("calm");
     },
   );
 
-  it.skipIf(!CEREMONY_ROOT_PRESENT)(
+  it(
     "keeps the full set of view-per-tag assertions true under the Ceremony root",
     () => {
       // The Stage changes but the view inside each state is unchanged: a few
@@ -568,7 +542,7 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
 
   it("renders no Calm inside the region (the Top_Bar holds it, controls=host)", () => {
     setMotionMode("full");
-    setState({ tag: "unreachable" });
+    setState(RECALL);
     const html = renderToStaticMarkup(
       createElement(OpeningFlow, { letterId: "letter-1" }),
     );

@@ -206,12 +206,47 @@ describe("/l/[id]: the opening errors", () => {
     ["unreachable", { tag: "unreachable" }, REVEAL_COPY.unreachable],
   ];
 
-  it.each(ERRORS)("%s shows its message, no key field and no letter", (_name, state, text) => {
+  const HEADINGS: Partial<Record<FlowState["tag"], string>> = {
+    not_placed: OPEN_COPY.notFoundHeading,
+    unreachable: OPEN_COPY.unreachableHeading,
+  };
+
+  it.each(ERRORS)("%s has the new look, one heading and its message", (_name, state, text) => {
     const markup = render(state, KEY);
-    expect(markup).toContain(esc(text));
+    expect(markup).toContain('data-look="22"');
+    expect(markup).toContain('data-screen="not-found"');
+    expect(markup).not.toContain("data-ceremony");
+    expect(markup).not.toContain("data-paper");
+    expect(markup.match(/<h1/g)).toHaveLength(1);
+    const heading = HEADINGS[state.tag] ?? OPEN_COPY.notOpenedHeading;
+    expect(markup).toMatch(new RegExp(`<h1[^>]*tabindex="-1"[^>]*>${heading}</h1>`));
+    expect(markup.match(/role="alert"/g)).toHaveLength(1);
+    expect(markup).toContain(`role="alert">${esc(text)}</p>`);
+  });
+
+  it.each(ERRORS)("%s has one filled button, and the ways on", (_name, state) => {
+    const markup = render(state, KEY);
+    const filled = markup.match(/<(a|button)[^>]*data-primary=""[^>]*>[^<]*<\/\1>/g) ?? [];
+    expect(markup.match(/data-primary/g)).toHaveLength(1);
+    expect(filled).toHaveLength(1);
+    if (state.tag === "unreachable") {
+      expect(filled[0]).toMatch(/^<button[^>]*>Try again<\/button>$/);
+    } else {
+      expect(filled[0]).toMatch(/^<a[^>]*href="\/"[^>]*>Go to the home page<\/a>$/);
+      expect(markup).not.toContain("<button");
+    }
+    expect(markup).toMatch(/<nav aria-label="Pages"[^>]*><a[^>]*href="\/letters"[^>]*>Your letters<\/a><\/nav>/);
+    expect(markup).toMatch(/<a[^>]*href="\/seal"[^>]*>Seal a letter<\/a>/);
+  });
+
+  it.each(ERRORS)("%s shows no key and nothing from the letter", (_name, state) => {
+    const markup = render(state, KEY, { wax: "green", envelopeHash: HASH });
     expect(markup).not.toContain('id="unlock-backup-key"');
+    expect(markup).not.toContain('name="backup-key"');
     expect(markup).not.toContain(KEY);
+    expect(markup).not.toContain(HASH);
     expect(markup).not.toContain("data-letter-text");
+    expect(waxCalls).toHaveLength(0);
   });
 });
 

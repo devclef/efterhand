@@ -1,15 +1,15 @@
 // Focus on a change of screen on the letter page (spec 22, WCAG 2.4.3).
 //
-// When Still sealed or Unlock replaces another screen during one visit (the
-// countdown reaches zero and Unlock follows, or "Try again" brings a screen
-// back), the old screen's controls are gone and focus would fall to the page.
+// When Still sealed, Unlock or an error replaces another screen during one visit
+// (the countdown reaches zero and Unlock follows, a key fails, or "Try again"
+// brings a screen back), the old screen's controls are gone and focus would fall to the page.
 // The new screen's heading takes focus instead, without scrolling. The first
 // screen of a visit takes no focus: the reader starts at the top as usual.
 
 import { useEffect, useRef, useState } from "react";
 
 /** The screens of the letter page that wait for the reader. */
-export type OpeningScreen = "waiting" | "unlock" | "load-failed";
+export type OpeningScreen = "waiting" | "unlock" | "load-failed" | "error";
 
 /**
  * Whether a screen that is mounting now should focus its heading. True when
