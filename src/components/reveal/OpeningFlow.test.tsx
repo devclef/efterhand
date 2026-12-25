@@ -282,6 +282,23 @@ describe("OpeningFlow view selection", () => {
     expect(render(REVEAL_1)).not.toContain('data-look="22"');
   });
 
+  it("hands over from the new Remember to the old Break the seal step with one look's hooks at a time", () => {
+    // The layout walk picks its driver from these hooks, so a page must never
+    // carry both sets, or neither. #137 replaces the second half.
+    const before = render(RECALL);
+    expect(before.match(/data-screen="[^"]*"/g)).toEqual(['data-screen="remember"']);
+    expect(before.match(/name="remember"/g)).toHaveLength(1);
+    expect(before.match(/data-primary/g)).toHaveLength(1);
+    expect(before).not.toContain("data-ceremony");
+
+    const after = render(REVEAL_1);
+    expect(after.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="marks"']);
+    expect(after).toContain(CEREMONY_COPY.sealButton);
+    expect(after).not.toContain("data-look");
+    expect(after).not.toContain("data-screen");
+    expect(after).not.toContain('name="remember"');
+  });
+
   it("shows a new-look status line while loading or fetching the secret (spec 22)", () => {
     const loading = render({ tag: "loading" });
     expect(loading).toContain('data-look="22"');
