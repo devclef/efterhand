@@ -10,7 +10,7 @@ Efterhand is a letter you seal and can't change. Before you read it again you sa
 
 ## The feeling
 
-- **Quiet.** A dark page with one thing on it at a time. Space does the work.
+- **Quiet.** A dark page with one thing on it at a time. Space does the work. Home may scroll, with one idea per section (`.kiro/specs/23-in-hindsight/`).
 - **Personal.** The only decoration is the letter's own wax seal, which no other letter has.
 - **Respectful.** Users are confronting their own memories, sometimes painful ones. Never mock them for misremembering.
 - **Plain-spoken.** The atmosphere comes from restraint, not from wordplay or theatre.

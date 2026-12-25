@@ -8,11 +8,13 @@ The refactor from Revenant to Efterhand is tracked in issue 3. Its tickets were 
 
 `.kiro/specs/22-one-of-a-kind/` is the current spec, for the long-term look and flow. Its `tasks.md` lists the issues, which were also written by hand. They all depend on the issue for the pull request that added the spec, so the loop starts on them when it merges.
 
+`.kiro/specs/23-in-hindsight/` replaces the Home of spec 22. Its three issues work the same way and wait for issue 168.
+
 ## Pieces
 
 | Piece | Where | Job |
 |---|---|---|
-| Specs | `.kiro/specs/NN-name/` | Requirements, design and tasks. 00 to 21 are history, 22 is current. |
+| Specs | `.kiro/specs/NN-name/` | Requirements, design and tasks. 00 to 21 are history, 22 is current, 23 replaces its Home. |
 | Role agents | `.kiro/agents/*.json`, prompts in `.kiro/agents/prompts/` | `platform-dev`, `frontend-dev`, `data-dev`, `crypto-dev`, `qa`. Generated from `.github/agents.json` and the prompts by oompah's `tools/project.py agents`. |
 | Ownership | `.github/agents.json` | Which paths each role may change, the shell commands roles may run, and extra owner-only paths. Used by agents, CI and the dispatcher. |
 | Check script | `scripts/check.sh` | One command for "is this OK?". Used by agents, Task Runner and CI. |
