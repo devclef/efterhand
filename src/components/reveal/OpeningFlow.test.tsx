@@ -298,7 +298,9 @@ describe("OpeningFlow view selection", () => {
     expect(html).toContain('data-look="22"');
     expect(html).toContain('data-screen="waiting"');
     expect(html).toContain(OPEN_COPY.stillSealed);
-    expect(html).not.toContain("data-ceremony");
+    // No Ceremony root, only the hidden marker the tools/qa walk waits for.
+    expect(html).not.toContain("data-ceremony-motion");
+    expect(html.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="sealed"']);
     expect(html).not.toContain("data-topbar");
     for (const needle of SEALED_PAYLOAD_STRINGS) {
       expect(html, `sealed must not leak "${needle}"`).not.toContain(needle);

@@ -116,6 +116,9 @@ const NEW_LOOK_TAGS: ReadonlySet<FlowState["tag"]> = new Set([
   "unlocking",
 ]);
 
+/** The old Stage name tools/qa waits for on a still-sealed letter. */
+export const STILL_SEALED_STAGE = "sealed";
+
 export type OpeningFlowProps = {
   /**
    * The letter's public ID, for the API calls and the record's AAD. Never read from the URL here.
@@ -166,15 +169,23 @@ export function OpeningFlow({
 
     case "sealed":
       return (
-        <StillSealed
-          letterId={letterId}
-          opensAt={state.opensAt}
-          wax={look.wax}
-          envelopeHash={look.envelopeHash}
-          appOrigin={appOrigin}
-          onRetry={retry}
-          onZero={retryAtZero}
-        />
+        <>
+          <StillSealed
+            letterId={letterId}
+            opensAt={state.opensAt}
+            wax={look.wax}
+            envelopeHash={look.envelopeHash}
+            appOrigin={appOrigin}
+            onRetry={retry}
+            onZero={retryAtZero}
+          />
+          {/* The still-sealed walk in tools/qa reads the page at its load event,
+              while this flow is still `loading` and draws nothing, so it takes
+              the old-look path and waits for data-ceremony="sealed". This
+              hidden marker keeps that wait working until the walk waits for
+              data-screen instead. It has no box, no text and no role. */}
+          <span hidden data-ceremony={STILL_SEALED_STAGE} />
+        </>
       );
 
     case "awaiting_key":

@@ -176,7 +176,11 @@ describe("OpeningFlow live mode: the still-sealed view", () => {
   it("shows no envelope frame, no Scene and no track (R10.2)", () => {
     const markup = renderLive({ tag: "sealed", opensAt: OPENS_AT });
     expect(markup).not.toContain("min(84vw, 22rem)");
-    expect(markup).not.toContain("data-ceremony");
+    // No Ceremony root: only the hidden marker tools/qa waits for.
+    expect(markup).not.toContain("data-ceremony-motion");
+    expect(markup).not.toContain('role="region"');
+    expect(markup.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="sealed"']);
+    expect(markup).toContain('<span hidden="" data-ceremony="sealed"></span>');
     expect(markup).not.toContain("data-step-track");
   });
 });
