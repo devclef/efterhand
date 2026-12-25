@@ -1,0 +1,77 @@
+/* Phone first: three waxes, the outer two centred on the screen edges. The row
+   leaves the page's side padding and half a medium wax (70 px) on each side.
+   Page clips what runs past the edge, so nothing scrolls sideways. */
+.waxes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin: 64px calc(-70px - var(--page-pad)) 0;
+}
+
+/* Width and ratio fix the box before the picture has loaded. */
+.wax {
+  display: block;
+  flex: none;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.small {
+  display: none;
+}
+
+.medium {
+  width: 140px;
+}
+
+.large {
+  width: 204px;
+}
+
+/* All five, inside the column. The widths add up to 87.6%, the rest is gaps. */
+@media (min-width: 720px) {
+  .waxes {
+    margin-inline: 0;
+  }
+
+  .small {
+    display: block;
+    width: 13.6%;
+  }
+
+  .medium {
+    width: 17.6%;
+  }
+
+  .large {
+    width: 25.2%;
+  }
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 48px 40px;
+  text-align: center;
+}
+
+.headline {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(38px, 4.7vw, 60px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.text {
+  max-width: 620px;
+  margin: 22px 0;
+  color: var(--muted);
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
