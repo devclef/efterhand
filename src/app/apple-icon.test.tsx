@@ -1,5 +1,5 @@
 // The Apple touch icon route: its size export, its rendered PNG and the source
-// that draws it (issue #4: the ghost only, no Revenant or Halloween text).
+// that draws it (issue #140: the red pressed wax, no ghost and no text).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -28,9 +28,16 @@ describe("apple-icon route", () => {
   });
 });
 
-describe("apple-icon source (issue #4)", () => {
-  it("draws the shared ghost geometry", () => {
-    expect(source).toContain("ghost-geometry");
+describe("apple-icon source (issue #140)", () => {
+  it("draws the shared wax icon shape in its red, on charcoal", () => {
+    expect(source).toContain("@/components/wax/icon-shape");
+    expect(source).toContain("fill={ICON_WAX}");
+    expect(source).toContain("background: ICON_CHARCOAL");
+  });
+
+  it("has no ghost and none of the old colours", () => {
+    expect(source).not.toMatch(/ghost/i);
+    expect(source).not.toMatch(/#8f46ff|#0b0912|#ffffff/i);
   });
 
   it("names no Revenant, Halloween, Kiro, hackathon or judge", () => {

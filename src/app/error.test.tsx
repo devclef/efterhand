@@ -1,31 +1,26 @@
-// Branded not-found and error pages
-//
-// Render tests for the error boundary. The page must show the branded copy and
-// a retry button that calls reset(). It must never render the error message or
-// the digest.
+// The error boundary in the new look (spec 22, design.md "No letter here":
+// errors get the not-found layout): the hooks, the copy, one filled button
+// that calls reset(), a link home, no ghost and no motion. It never renders
+// the error message or the digest.
 
-import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import buttons from "@/components/ui/buttons.module.css";
-import { UI_COPY } from "@/components/ui/copy";
+import { ERROR_COPY } from "@/components/not-found/copy";
 
-vi.mock("@/components/ceremony/motion", () => ({
-  useMotion: () => ({ mode: "full", setCalm: () => {} }),
-  MotionProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-vi.mock("@/components/ceremony/skip", () => ({
-  useSequence: () => ({ hasActive: false, register: () => () => {}, skipAll: () => {} }),
-  SkipProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-// Imported after the mocks (vi.mock is hoisted).
 import ErrorPage from "./error";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const source = readFileSync(resolve(here, "error.tsx"), "utf8");
 
 const SECRET_MESSAGE = "db password is hunter2";
 const DIGEST = "digest-7f3a9c";
+const FORBIDDEN = /demo|judge|hackathon|kiro|wrong|caught|submit|!/i;
+const copy = ERROR_COPY.page;
 
 function failure(): Error & { digest?: string } {
   const error = new Error(SECRET_MESSAGE) as Error & { digest?: string };
@@ -33,56 +28,82 @@ function failure(): Error & { digest?: string } {
   return error;
 }
 
+const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
+
+/** Walks a rendered tree for the first native button. */
+function findButton(node: unknown): { props: { onClick?: () => void } } | undefined {
+  if (node === null || typeof node !== "object") return undefined;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const hit = findButton(child);
+      if (hit) return hit;
+    }
+    return undefined;
+  }
+  const el = node as { type?: unknown; props?: Record<string, unknown> };
+  if (el.type === "button") return el as { props: { onClick?: () => void } };
+  if (typeof el.type === "function") {
+    return findButton((el.type as (p: unknown) => unknown)(el.props));
+  }
+  return findButton(el.props?.children);
+}
+
 describe("error page", () => {
-  it("shows the branded heading and body", () => {
-    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
-
-    expect(html).toContain(UI_COPY.error.heading);
-    expect(html).toContain(UI_COPY.error.body);
+  it("sets the new look's hooks on the page root", () => {
+    expect(html).toMatch(/^<div [^>]*data-look="22"/);
+    expect(html).toContain('data-screen="not-found"');
   });
 
-  it("renders the retry button label", () => {
-    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
-
-    expect(html).toContain(`<button type="button"`);
-    expect(html).toContain(UI_COPY.error.retry);
+  it("has one h1 and one filled button", () => {
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html.match(/data-primary/g)).toHaveLength(1);
   });
 
-  it("styles the retry button with the shared primary button class", () => {
-    const tree = ErrorPage({ error: failure(), reset: () => {} }) as ReactElement<{ action?: unknown }>;
-    const button = tree.props.action as ReactElement<{ className?: string }>;
-
-    expect(buttons.primary).toBeTruthy();
-    expect(button.props.className).toBe(buttons.primary);
-    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
-    expect(html).toContain(`class="${buttons.primary}"`);
+  it("says what happened and what to do next", () => {
+    expect(html).toContain(`>${copy.heading}</h1>`);
+    expect(html).toContain(copy.body);
+    expect(html).toMatch(new RegExp(`<button type="button"[^>]*data-primary=""[^>]*>${copy.retry}</button>`));
   });
 
-  it("offers the home page and /seal", () => {
-    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
+  it("links only to the home page, from the wordmark and the text link", () => {
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(["/", "/"]);
+    expect(html).toContain(`>${copy.home}</a>`);
+  });
 
-    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
-    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
-    expect(html).not.toContain('href="/demo');
+  it("draws the way home as an underlined text link, not a second button", () => {
+    expect(html).toMatch(new RegExp(`<a [^>]*href="/"[^>]*>${copy.home}</a>`));
+    expect(html).not.toContain("data-secondary");
+    expect(html).not.toContain("<nav");
+  });
+
+  it("wires the filled button to reset()", () => {
+    const reset = vi.fn();
+    const button = findButton(ErrorPage({ error: failure(), reset }));
+    expect(button).toBeDefined();
+    button!.props.onClick!();
+    expect(reset).toHaveBeenCalledTimes(1);
   });
 
   it("never renders the error message or the digest", () => {
-    const html = renderToStaticMarkup(createElement(ErrorPage, { error: failure(), reset: () => {} }));
-
     expect(html).not.toContain(SECRET_MESSAGE);
     expect(html).not.toContain(DIGEST);
   });
 
-  it("wires the retry button to reset()", () => {
-    const reset = vi.fn();
-    const tree = ErrorPage({ error: failure(), reset }) as ReactElement<{ action?: unknown }>;
-    const action = tree.props.action;
+  it("has no forbidden words in its copy", () => {
+    for (const value of Object.values(copy)) expect(value).not.toMatch(FORBIDDEN);
+  });
 
-    expect(isValidElement(action)).toBe(true);
-    const button = action as ReactElement<{ onClick: () => void }>;
-    expect(button.type).toBe("button");
+  it("draws no ghost and none of the old look", () => {
+    expect(html).not.toContain("data-ghost");
+    expect(html).not.toContain("data-soil-canvas");
+    expect(html).not.toContain("data-ceremony=");
+    expect(html).not.toContain("data-topbar");
+    expect(source).not.toMatch(/BrandedPage|ceremony|scene|buttons\.module/);
+  });
 
-    button.props.onClick();
-    expect(reset).toHaveBeenCalledTimes(1);
+  it("has no animation", () => {
+    expect(html).not.toMatch(/animation|transition/);
+    expect(source).not.toMatch(/animation|transition|framer|useMotion/i);
   });
 });

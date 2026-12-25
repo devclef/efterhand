@@ -10,6 +10,12 @@ export const HOME_COPY = {
   headline: BRAND_COPY.tagline.split(/(?<=\.) /),
   text: "Seal what you believe today. When it opens, say what you remember before you read a word. No two seals are the same.",
   write: "Write a letter",
+  header: {
+    /** The accessible name of the header links. */
+    navLabel: "Pages",
+    letters: "Your letters",
+    open: "Open a letter",
+  },
   footer: {
     navLabel: `About ${BRAND.name}`,
     how: "How it is sealed",

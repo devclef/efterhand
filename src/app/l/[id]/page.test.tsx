@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_COPY } from "@/components/live/copy";
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { UI_COPY } from "@/components/ui/copy";
 
 /**
  * Tests for the Letter_Page server component at `/l/[id]`. The page calls `notFound()` unless the segment is a letter ID, and
@@ -24,7 +23,6 @@ const { notFound } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ notFound }));
 
 import LetterPage from "./page";
-import LetterNotFound from "./not-found";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // A made-up ID in the real shape: 22 base64url characters for 16 bytes.
@@ -97,16 +95,5 @@ describe("/l/[id] page", () => {
     expect(source).not.toMatch(/@\/lib\/crypto/);
     expect(source).not.toMatch(/letter-store/);
     expect(source).not.toMatch(/@\/lib\/db/);
-  });
-});
-
-describe("/l/[id] not-found page", () => {
-  it("shows the letter-not-found copy and links to / and /seal", () => {
-    const markup = renderToStaticMarkup(createElement(LetterNotFound));
-    expect(markup).toContain(
-      LIVE_COPY.letterNotFound.replace(/'/g, "&#x27;"),
-    );
-    expect(markup).toContain('href="/seal"');
-    expect(markup).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
   });
 });
