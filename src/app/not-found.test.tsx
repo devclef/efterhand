@@ -1,64 +1,68 @@
-// Branded not-found and error pages
-//
-// Render tests for the app-level not-found page. It must show the 404 copy and
-// the branded body, link to / and /seal, and render no Soil_Canvas or crypto markup.
+// The app-level not-found page in the new look (spec 22, design.md "No letter
+// here"): the hooks, the final words, one link home, and no ghost.
 
-import { createElement, type ReactNode } from "react";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import buttons from "@/components/ui/buttons.module.css";
+import { NOT_FOUND_COPY } from "@/components/not-found/copy";
 import { UI_COPY } from "@/components/ui/copy";
 
-vi.mock("@/components/ceremony/motion", () => ({
-  useMotion: () => ({ mode: "full", setCalm: () => {} }),
-  MotionProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-vi.mock("@/components/ceremony/skip", () => ({
-  useSequence: () => ({ hasActive: false, register: () => () => {}, skipAll: () => {} }),
-  SkipProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-// Imported after the mocks (vi.mock is hoisted).
 import NotFound, { metadata } from "./not-found";
 
+const copy = NOT_FOUND_COPY.page;
 const html = renderToStaticMarkup(createElement(NotFound));
 
 describe("app not-found page", () => {
-  it("shows the 404 heading and body", () => {
-    expect(html).toContain(UI_COPY.notFound.heading);
-    expect(html).toContain(UI_COPY.notFound.body);
+  it("sets the new look's hooks on the page root", () => {
+    expect(html).toMatch(/^<div [^>]*data-look="22"/);
+    expect(html).toContain('data-screen="not-found"');
   });
 
-  it("renders exactly one h1", () => {
+  it("has one h1 and one filled button", () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html.match(/data-primary/g)).toHaveLength(1);
   });
 
-  it("links to the home page and to /seal, and to no demo route", () => {
-    expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
-    expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
-    expect(html).not.toContain('href="/demo');
+  it("shows the words from design.md and says what happened", () => {
+    expect(copy.heading).toBe("Nothing here");
+    expect(copy.home).toBe("Go to the home page");
+    expect(html).toContain(`>${copy.heading}</h1>`);
+    expect(html).toContain(copy.body);
   });
 
-  it("has no retry button, so the primary button class is not on the page", () => {
-    expect(buttons.primary).toBeTruthy();
-    expect(html).not.toContain(buttons.primary);
-    expect(html).not.toContain(UI_COPY.error.retry);
+  it("links only to the home page, from the wordmark and the filled button", () => {
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(["/", "/"]);
+    expect(html).toContain(`data-primary="" href="/">${copy.home}<`);
+    expect(html).toContain(`>${NOT_FOUND_COPY.wordmark}</a>`);
   });
 
-  it("renders the Top_Bar and not the Demo chip", () => {
-    expect(html).toContain("data-topbar");
-    expect(html).toContain(CEREMONY_COPY.calmOn);
-  });
-
-  it("renders no Soil_Canvas or ceremony markup", () => {
+  it("draws no ghost and none of the old look", () => {
+    expect(html).not.toContain("data-ghost");
     expect(html).not.toContain("data-soil-canvas");
     expect(html).not.toContain("data-ceremony=");
+    expect(html).not.toContain("data-topbar");
   });
 
   it("exports the shared Not found title", () => {
     expect(metadata.title).toBe(UI_COPY.pageMeta.notFound.title);
   });
+});
+
+// A loading.tsx above a route makes Next.js stream the page with status 200
+// before notFound() runs, so /l/nope answered 200. With none of these files,
+// the built app answers 404 for /l/nope and /l/%25%25bad (checked with curl).
+describe("not-found status", () => {
+  const app = dirname(fileURLToPath(import.meta.url));
+
+  it.each(["loading.tsx", "l/loading.tsx", "l/[id]/loading.tsx"])(
+    "has no %s above the not-found routes",
+    (file) => {
+      expect(existsSync(join(app, file))).toBe(false);
+    },
+  );
 });

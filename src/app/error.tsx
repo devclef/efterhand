@@ -1,31 +1,28 @@
 "use client";
 
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
-//
-// Next.js renders this boundary when a page below the root layout throws. It
-// shows the branded body with a retry button. It never renders the error
-// message or the digest: those can carry internal detail, and the reader needs
-// only the copy in copy.ts. BrandedPage adds the links to / and /seal.
+// The error boundary below the root layout, in the new look (spec 22, design.md
+// "No letter here": errors get the not-found layout). One heading, one line
+// that says what happened and what to do, a filled button that tries again and
+// a link home. It never renders the error message or the digest: those can
+// carry internal detail.
 
-import { BrandedPage } from "@/components/ui/BrandedPage";
-import buttons from "@/components/ui/buttons.module.css";
-import { UI_COPY } from "@/components/ui/copy";
+import { ERROR_COPY, ROUTES } from "@/components/not-found/copy";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 
 export type ErrorPageProps = {
   error: Error & { digest?: string };
   reset: () => void;
 };
 
+const copy = ERROR_COPY.page;
+
 export default function ErrorPage({ reset }: ErrorPageProps) {
   return (
-    <BrandedPage
-      heading={UI_COPY.error.heading}
-      body={UI_COPY.error.body}
-      action={
-        <button type="button" className={buttons.primary} onClick={() => reset()}>
-          {UI_COPY.error.retry}
-        </button>
-      }
+    <NotFoundView
+      heading={copy.heading}
+      body={copy.body}
+      primary={{ label: copy.retry, onClick: () => reset() }}
+      secondary={{ label: copy.home, href: ROUTES.home }}
     />
   );
 }
