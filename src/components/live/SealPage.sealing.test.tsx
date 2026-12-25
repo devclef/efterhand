@@ -6,13 +6,14 @@ import type * as ReactModule from "react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FakeAuthenticator, FakeAuthenticatorConfig } from "@/lib/crypto/testing/fake-authenticator";
-
 import type { CryptoModule } from "./crypto-module";
+
+// Components may reach lib/crypto by import() only (reveal/import-boundary.test.ts).
+type CreateFake = typeof import("@/lib/crypto/testing/fake-authenticator").createFakeAuthenticator;
 
 const hold = vi.hoisted(() => ({
   crypto: null as unknown as CryptoModule,
-  createFake: null as unknown as (config?: FakeAuthenticatorConfig) => FakeAuthenticator,
+  createFake: null as unknown as CreateFake,
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }) }));
@@ -54,7 +55,7 @@ beforeEach(() => void vi.stubGlobal("window", fakePage()));
 afterEach(() => vi.unstubAllGlobals());
 
 /** A written letter, on the Seal screen, with blue wax and its own date. */
-function mount(config?: FakeAuthenticatorConfig) {
+function mount(config?: Parameters<CreateFake>[0]) {
   const port = hold.createFake(config);
   const sent: SealBody[] = [];
   /** Lets the server answer the seal request. */
