@@ -43,6 +43,15 @@ const NAME_ORIGIN = {
   phrase: "From the Swedish “i efterhand”: in hindsight",
 };
 
+// The same origin in the README, in ticket #171's words. Only this exact
+// phrase, in README.md, is let through. The rest of its line is still scanned.
+const README_NAME_ORIGIN = {
+  file: join(ROOT, "README.md"),
+  phrase: "The name is from the Swedish *i efterhand*: in hindsight.",
+};
+
+const NAME_ORIGINS = [NAME_ORIGIN, README_NAME_ORIGIN];
+
 type Match = { file: string; line: number; text: string; term: string };
 
 function scanFile(file: string): Match[] {
@@ -54,7 +63,8 @@ function scanText(file: string, source: string): Match[] {
   const lines = source.split(/\r?\n/);
   lines.forEach((line, index) => {
     // Once per line, so a repeated phrase is still found.
-    const text = file === NAME_ORIGIN.file ? line.replace(NAME_ORIGIN.phrase, "") : line;
+    const origin = NAME_ORIGINS.find((entry) => entry.file === file);
+    const text = origin ? line.replace(origin.phrase, "") : line;
     for (const term of BANNED_CASE_INSENSITIVE) {
       if (text.toLowerCase().includes(term.toLowerCase())) {
         matches.push({ file, line: index + 1, text: text.trim(), term });
@@ -101,6 +111,20 @@ describe("regions scan: no Swedish-region wording in scanned copy", () => {
     expect(terms(file, `${phrase} ${phrase}`)).toEqual(["Swed"]);
     expect(terms(file, `${phrase}. Prices in Sweden, in SEK.`)).toEqual(["Swed", "SEK"]);
     expect(terms(file, "Swedish prices")).toEqual(["Swed"]);
+  });
+
+  it("lets through only the name's origin, once, in the README", () => {
+    const { file, phrase } = README_NAME_ORIGIN;
+    expect(readFileSync(file, "utf8").split(phrase)).toHaveLength(2);
+    expect(scanText(file, `${phrase} It runs here.`)).toEqual([]);
+
+    const terms = (path: string, text: string) => scanText(path, text).map((m) => m.term);
+    expect(terms(NAME_ORIGIN.file, phrase)).toEqual(["Swed"]);
+    expect(terms(join(COMPONENTS_DIR, "how", "copy.ts"), phrase)).toEqual(["Swed"]);
+    expect(terms(file, `${phrase} ${phrase}`)).toEqual(["Swed"]);
+    expect(terms(file, `${phrase} Prices in Sweden, in SEK.`)).toEqual(["Swed", "SEK"]);
+    expect(terms(file, "Swedish prices")).toEqual(["Swed"]);
+    expect(terms(file, "From the Swedish “i efterhand”: in hindsight")).toEqual(["Swed"]);
   });
 });
 
