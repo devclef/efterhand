@@ -1,8 +1,9 @@
 // Open a letter: turn what the reader pasted or typed into a letter link.
 //
 // Accepts a full letter link on this site (`<origin>/l/<id>`), the same link
-// with a backup key fragment (`#k=<key>`), or a bare letter ID. The letter ID
-// format is the one the `/l/[id]` route checks (`isLetterId`).
+// with a backup key fragment (`#k=<key>`), the link pasted without its scheme
+// (`<host>/l/<id>`), any of these with a trailing slash, or a bare letter ID.
+// The letter ID format is the one the `/l/[id]` route checks (`isLetterId`).
 //
 // The only allowed host is the page's own origin, passed in by the caller
 // (from `window.location.origin`), so no host name is written here. The key
@@ -18,7 +19,21 @@ export type ParsedLetterInput =
   | { ok: true; href: string }
   | { ok: false; reason: "not-a-link" | "other-host" };
 
-const LETTER_PATH = /^\/l\/([^/]+)$/;
+const LETTER_PATH = /^\/l\/([^/]+)\/?$/;
+
+// `<host>[:port]/l/...` with no scheme in front.
+const SCHEMELESS = /^[A-Za-z0-9.-]+(?::\d+)?\/l\//;
+
+/**
+ * Give a scheme-less link a scheme so it can be parsed. A link to the page's
+ * own host gets the page's scheme; any other host gets `https:` and is then
+ * refused as another host.
+ */
+function withScheme(text: string, page: URL): string {
+  if (!SCHEMELESS.test(text)) return text;
+  const host = text.slice(0, text.indexOf("/")).toLowerCase();
+  return `${host === page.host ? page.protocol : "https:"}//${text}`;
+}
 
 function hrefFor(id: string, key: string | null): string {
   const path = `/l/${id}`;
@@ -29,7 +44,10 @@ function hrefFor(id: string, key: string | null): string {
  * Read a letter link or bare letter ID. Returns the in-site href to open, or
  * why the input was refused.
  */
-export function parseLetterInput(input: string, pageOrigin: string): ParsedLetterInput {
+export function parseLetterInput(
+  input: string,
+  pageOrigin: string,
+): ParsedLetterInput {
   const text = input.trim();
   if (text === "") return { ok: false, reason: "not-a-link" };
 
@@ -38,8 +56,8 @@ export function parseLetterInput(input: string, pageOrigin: string): ParsedLette
   let url: URL;
   let page: URL;
   try {
-    url = new URL(text);
     page = new URL(pageOrigin);
+    url = new URL(withScheme(text, page));
   } catch {
     return { ok: false, reason: "not-a-link" };
   }
