@@ -1,5 +1,7 @@
 // The top line of a screen (spec 22, design.md "Controls"): the wordmark and
-// at most two links, or one action in place of the links.
+// at most two links, or one action in place of the links. An optional note
+// follows the wordmark on a full row of its own (spec 23, design.md "Header
+// note"), so a screen reader hears the name and then its meaning.
 //
 // It knows no address and no words of its own, so it cannot link to a page
 // that is not built.
@@ -30,7 +32,11 @@ export interface HeaderAction {
   onClick: MouseEventHandler<HTMLButtonElement>;
 }
 
-export type HeaderProps = { wordmark: HeaderWordmark } & (
+export type HeaderProps = {
+  wordmark: HeaderWordmark;
+  /** A line under the wordmark. Leave it out for no extra markup. */
+  note?: string;
+} & (
   | {
       links: HeaderLinks;
       /** The accessible name of the group of links. */
@@ -41,7 +47,13 @@ export type HeaderProps = { wordmark: HeaderWordmark } & (
   | { action?: never; links?: never; navLabel?: never }
 );
 
-export function Header({ wordmark, links, navLabel, action }: HeaderProps) {
+export function Header({
+  wordmark,
+  note,
+  links,
+  navLabel,
+  action,
+}: HeaderProps) {
   return (
     <header className={styles.header}>
       <Link
@@ -51,6 +63,7 @@ export function Header({ wordmark, links, navLabel, action }: HeaderProps) {
       >
         {wordmark.label}
       </Link>
+      {note ? <p className={styles.note}>{note}</p> : null}
       {links ? (
         <nav aria-label={navLabel} className={styles.links}>
           {links.map((link) => (

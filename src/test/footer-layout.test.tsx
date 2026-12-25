@@ -21,11 +21,16 @@ vi.mock("next/headers", () => ({
 }));
 
 import RootLayout from "@/app/layout";
-import HowItIsSealedPage from "@/app/how-it-is-sealed/page";
+import RealSealPage from "@/app/seal/page";
 
-/** Markup of the root layout around a page in the old look. */
+/**
+ * Markup of the root layout around a page in the old look: /seal without
+ * RP_ID, which shows its Unavailable state on the Scene shell.
+ */
 async function layoutMarkup(): Promise<string> {
-  const tree = await RootLayout({ children: createElement(HowItIsSealedPage) });
+  vi.stubEnv("RP_ID", "");
+  const tree = await RootLayout({ children: createElement(RealSealPage) });
+  vi.unstubAllEnvs();
   return renderToStaticMarkup(tree).replace(/&#x27;/g, "'");
 }
 
