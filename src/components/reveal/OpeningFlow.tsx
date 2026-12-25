@@ -25,9 +25,10 @@
  * - `recall`, `submitting`, `submit_failed`, `reveal`
  *                          -> `CeremonyFlow`: Remember and the reveal, which
  *                             keep the old look for now. While its code loads:
- *                             "One moment" and "Checking the seal.". If that
+ *                             Unlock stays, still "Checking the seal.". If that
  *                             load fails: the same plain message and "Try
- *                             again" as Unlock. The opened letter stays in
+ *                             again" as Unlock, then "One moment" while it
+ *                             loads again. The opened letter stays in
  *                             memory, so the key is not asked for again.
  *
  * First load (design.md "Moving over without breaking main"): the Unlock screen
@@ -62,6 +63,8 @@ import type { FlowState, OpenFailedKind } from "./opening-machine";
 
 /** The key step's component type, from its own module. */
 type KeyStepComponent = typeof import("@/components/live/UnlockView").UnlockView;
+/** The states in which Unlock is on screen. */
+type KeyStepState = Extract<FlowState, { tag: "awaiting_key" | "unlocking" }>;
 /** The old-look part of the flow, from its own module. */
 type CeremonyComponent = typeof import("./CeremonyFlow").CeremonyFlow;
 
@@ -225,6 +228,15 @@ export function OpeningFlow({
   // shows "Try again". The memo keeps the guard for this mount.
   const retryAtZero = useMemo(() => onceOnly(retry), [retry]);
 
+  // What Unlock showed when the key was given. It stays on screen, still
+  // "Checking the seal.", while the code of Remember loads. After a failed load,
+  // "Try again" shows "One moment" instead of going back to Unlock.
+  const [givenKey, setGivenKey] = useState<KeyStepState | null>(null);
+  useEffect(() => {
+    if (state.tag === "unlocking") setGivenKey(state);
+    else if (ceremony.failed) setGivenKey(null);
+  }, [state, ceremony.failed]);
+
   // Unlock needs two loads: its own code, and the crypto code the hook loads.
   // Either one failing shows the failed-load page, and its one button loads
   // again whichever failed. The typed key stays in `keyText` meanwhile.
@@ -255,6 +267,24 @@ export function OpeningFlow({
       focusOnMount={focusOnMount}
     />
   );
+
+  // The loaded module's own component, the same one every render, so
+  // createElement keeps its state across renders.
+  const unlockPage = (View: KeyStepComponent, step: KeyStepState, checking: boolean) => {
+    const header = envelopeLook(step.envelope);
+    return createElement(View, {
+      unlock: step.unlock,
+      notice: step.tag === "awaiting_key" ? step.notice : null,
+      controls: live.unlock,
+      keyText: keyText,
+      onKeyTextChange: setKeyText,
+      sealedAt: header.sealedAt,
+      wax: header.wax ?? look.wax,
+      envelopeHash: step.envelopeHash,
+      checking,
+      focusOnMount,
+    });
+  };
 
   switch (state.tag) {
     case "loading":
@@ -296,21 +326,7 @@ export function OpeningFlow({
           <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
         );
       }
-      const header = envelopeLook(state.envelope);
-      // The loaded module's own component, the same one every render, so
-      // createElement keeps its state across renders.
-      return createElement(KeyStep, {
-        unlock: state.unlock,
-        notice: state.tag === "awaiting_key" ? state.notice : null,
-        controls: live.unlock,
-        keyText: keyText,
-        onKeyTextChange: setKeyText,
-        sealedAt: header.sealedAt,
-        wax: header.wax ?? look.wax,
-        envelopeHash: state.envelopeHash,
-        checking: state.tag === "unlocking",
-        focusOnMount,
-      });
+      return unlockPage(KeyStep, state, state.tag === "unlocking");
     }
 
     case "not_placed":
@@ -336,6 +352,7 @@ export function OpeningFlow({
       // key again, and it never leaves the page blank.
       if (ceremony.failed) return loadFailedPage(ceremony.retry);
       if (ceremony.value === null) {
+        if (KeyStep !== null && givenKey !== null) return unlockPage(KeyStep, givenKey, true);
         return (
           <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.checking} />
         );

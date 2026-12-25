@@ -259,17 +259,18 @@ describe("a failed load on the way to Unlock", () => {
 });
 
 describe("the load of Remember's code after a key is given", () => {
-  it("shows a status page, never an empty one, while the code is slow after a correct key", async () => {
+  it("keeps Unlock on screen, checking the seal, while the code is slow after a correct key", async () => {
     const code = held();
     net.ceremonyArrives = code.promise;
     const page = await openAndSubmitKey();
-    await vi.waitFor(() => expect(page.showsStatus()).toBe(true));
+    await vi.waitFor(() => expect(net.keysTried).toBe(1));
     await settle();
+    // No page in between: tools/qa would take a second data-screen="unlock" for a new key step.
     expect(page.showsCeremony()).toBe(false);
-    const html = await markupOf(page.status());
-    expect(html).toMatch(new RegExp(`<h1[^>]*>${OPEN_COPY.oneMoment}</h1>`));
-    expect(html).toMatch(new RegExp(`role="status"[^>]*>${OPEN_COPY.checking}<`));
-    expect(html).not.toContain("<button");
+    expect(page.showsStatus()).toBe(false);
+    expect(page.unlock().checking).toBe(true);
+    expect(page.unlock().notice).toBeNull();
+    expect(page.unlock().keyText).toBe(KEY);
 
     code.release();
     await vi.waitFor(() => expect(page.showsCeremony()).toBe(true));
