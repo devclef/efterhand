@@ -3517,20 +3517,24 @@ export async function qaLetter(ctx, fixture, write = sealQaLetters) {
 // Returns null, or the reason the letter did not reach recall.
 // On the new screens (data-look="22") it fills name="backup-key" on Unlock and stops on
 // Remember; an old page runs the old unlock below.
-async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
+export async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
   const res = await page.goto(`${ctx.base}${letter.link}`, { waitUntil: "load" });
   if (!res || res.status() !== 200) return `${OPENING_ROUTE} answered HTTP ${res?.status() ?? "none"}`;
   if (pickScreenDriver(await readScreen(page)).kind === "old") return oldUnlockToRecall(page, letter, atUnlock);
   await page.waitForLoadState("networkidle").catch(() => {});
   let oldReason = null;
+  let unlocked = false;
   try {
     const r = await walkScreens(page, { backupKey: letter.backupKey }, {
       until: ["remember"],
       onScreen: async (screen) => {
-        if (screen === "unlock") await atUnlock();
+        if (screen !== "unlock") return;
+        await atUnlock();
+        unlocked = true;
       },
       old: async (p) => {
-        oldReason = await oldUnlockToRecall(p, letter, atUnlock);
+        // After the new Unlock the old page is Remember: there is no key left to give.
+        oldReason = unlocked ? await recallReached(p) : await oldUnlockToRecall(p, letter, atUnlock);
       },
     });
     if (r.ended === "old") return oldReason;
@@ -3560,8 +3564,13 @@ async function oldUnlockToRecall(page, letter, atUnlock) {
   await atUnlock();
   await field.fill(letter.backupKey);
   await page.getByRole("button", { name: UNLOCK_WITH_KEY, exact: true }).first().click({ timeout: WAIT_MS });
-  if (!(await waitForStageOrScreen(page, "recall", "remember", FIRST_STAGE_WAIT_MS))) return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
-  return null;
+  return recallReached(page);
+}
+
+// Waits for the recall stage after the key was given. Returns null, or why it was not reached.
+async function recallReached(page) {
+  if (await waitForStageOrScreen(page, "recall", "remember", FIRST_STAGE_WAIT_MS)) return null;
+  return `"${UNLOCK_WITH_KEY}" does not reach the recall stage (data-ceremony is ${await stageOf(page)})`;
 }
 
 // Waits until data-ceremony is `stage`, or the new data-screen is `screen`. True when reached.
