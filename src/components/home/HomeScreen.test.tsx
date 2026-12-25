@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { BRAND_COPY } from "@/components/brand/copy";
 import { collectStrings, toneProblems } from "@/components/copy-tone";
+import { LETTERS_PAGE_BUILT, OPEN_LETTER_HREF } from "@/components/letters/routes";
 
 import { HOME_COPY } from "./copy";
 import { HomeScreen } from "./HomeScreen";
@@ -36,6 +37,7 @@ describe("Home copy", () => {
       headline: ["Memory drifts with time.", "A sealed letter doesn't."],
       text: "Seal what you believe today. When it opens, say what you remember before you read a word. No two seals are the same.",
       write: "Write a letter",
+      header: { navLabel: "Pages", open: "Open a letter" },
       footer: {
         navLabel: "About Efterhand",
         how: "How it is sealed",
@@ -48,7 +50,7 @@ describe("Home copy", () => {
 
   it("passes the tone check", () => {
     const strings = collectStrings(HOME_COPY);
-    expect(strings).toHaveLength(9);
+    expect(strings).toHaveLength(11);
     expect(strings.flatMap(toneProblems)).toEqual([]);
   });
 
@@ -91,10 +93,15 @@ describe("Home markup", () => {
     expect(attribute(primary[0] ?? "", "href")).toBe("/seal");
   });
 
-  // "Your letters" and "Open a letter" come with their pages.
+  // "Your letters" comes with its page.
   it("links to finished pages only", () => {
+    expect(LETTERS_PAGE_BUILT).toBe(false);
+    expect(html).not.toContain('href="/letters"');
+    expect(html).not.toMatch(/Your letters|Show my letters/);
+    expect(html).toContain('<nav aria-label="Pages"');
     expect(links).toEqual([
       ["Efterhand", "/"],
+      ["Open a letter", OPEN_LETTER_HREF],
       ["Write a letter", "/seal"],
       ["How it is sealed", "/how-it-is-sealed"],
       ["Source code", "https://github.com/devclef/efterhand"],
