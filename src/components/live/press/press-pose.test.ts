@@ -13,6 +13,7 @@ describe("sealPose", () => {
       sealPose(write, { phase: "holding", progress: 0.5, since: 0 }, true),
     ).toBe("armed");
     expect(sealPose({ tag: "creating" }, PRESS_IDLE, true)).toBe("signet_down");
+    expect(sealPose({ tag: "using_existing" }, PRESS_IDLE)).toBe("setting");
     expect(sealPose({ tag: "created" }, PRESS_IDLE, true)).toBe("setting");
     expect(sealPose({ tag: "cancelled" }, PRESS_IDLE, true)).toBe("lifted");
   });

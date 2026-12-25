@@ -29,7 +29,7 @@ const X1_STRINGS = {
  * Unchanged-copy fixture: the keys the old whole-form section rendered at commit
  * ba2cd6c, with the value each had at that commit
  * (`git show ba2cd6c:src/components/live/copy.ts`). `passkeySteps` changed on
- * purpose since: the passkey is named for the letter's opening date, so its
+ * purpose since: the passkey is named for the day it is made (spec 22), so its
  * value here is the current string. That section has since been removed.
  *
  * `answerInLetter` was deleted from LIVE_COPY with the Write desk, and
@@ -40,7 +40,7 @@ const BA2CD6C_ALL_KEYS = {
   authorQuestionAdd: "Add a question",
   occasionLegend: "What is it about?",
   passkeySteps:
-    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for this letter's opening date.",
+    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for the day you make it.",
 } as const;
 
 /** The kept keys and their values. `answerInLetter` and `receiptsAction` were deleted. */

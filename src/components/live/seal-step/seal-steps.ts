@@ -22,7 +22,8 @@ export type SealStepsView = {
  * made the second press is the next action. Press one's hint is `stepOneHint`
  * while it is pending or current, and `stepPasskeyMade` once it is done. Press
  * two's hint is `stepTwoHint` only in the confirming state, so it is null in
- * `created` and while the letter is prepared or sealed.
+ * `created` and while the letter is prepared or sealed. With a passkey the
+ * writer already has there is nothing to make, so press one is done with no hint.
  */
 export function sealStepsView(input: {
   tag: PressStatusTag;
@@ -40,6 +41,12 @@ export function sealStepsView(input: {
     return {
       one: { state: "current", hint: stepOneHint },
       two: { state: "pending", hint: null },
+    };
+  }
+  if (tag === "using_existing") {
+    return {
+      one: { state: "done", hint: null },
+      two: { state: "current", hint: null },
     };
   }
   if (tag === "created") {

@@ -10,7 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -41,6 +41,8 @@ const SEALED: SealPostResult = {
 
 function draft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -79,6 +81,8 @@ const openingDayArb: fc.Arbitrary<string> = fc
 /** The sealing input built from a write draft, with an opening date. */
 function toSealDraft(writeDraft: WriteDraft, opensOn: string): SealDraft {
   return {
+    name: writeDraft.name,
+    wax: "red",
     text: writeDraft.text,
     metricIds: writeDraft.metricIds,
     figures: makeFigures(
@@ -117,6 +121,7 @@ async function buildDeps() {
   const api = {
     prepare: vi.fn(async () => PREPARED),
     seal: vi.fn(async () => SEALED),
+    status: vi.fn(async (): Promise<StatusResult> => ({ ok: false })),
   };
   const deps = {
     crypto: cryptoSpy,

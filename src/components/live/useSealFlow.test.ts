@@ -16,7 +16,7 @@ import type { CryptoModule } from "./crypto-module";
 import type { PrepareResult, SealApi, SealPostResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
-import { sealReducer } from "./seal-machine";
+import { sealReducer, type SealState } from "./seal-machine";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
 import { encodeBase64url } from "@/lib/seal-format";
 
@@ -48,6 +48,8 @@ const SEALED: SealPostResult = {
 
 function draft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -74,7 +76,8 @@ async function buildDeps(fakeConfig: Parameters<typeof import("@/lib/crypto/test
   };
   const api = {
     prepare: vi.fn(async () => PREPARED),
-    seal: vi.fn(async () => SEALED),
+    seal: vi.fn<SealApi["seal"]>(async () => SEALED),
+    status: vi.fn<SealApi["status"]>(async () => ({ ok: false })),
   };
   const deps: SealDeps = {
     crypto: crypto as CryptoModule,
@@ -495,6 +498,287 @@ describe("useSealFlow backup-only start from the Seal_Step", () => {
 
     expect(flow.getBackupKeyText()).toBeNull();
     expect(flow.onBackupOnlyStart()).toBe(true);
+  });
+});
+
+type FakeApi = Awaited<ReturnType<typeof buildDeps>>["api"];
+
+/** Loses the seal answer. The status then knows the letter that was sent, or nothing. */
+function loseAnswer(api: FakeApi, stored: boolean): void {
+  api.seal.mockResolvedValue({ ok: false, kind: "network" });
+  api.status.mockImplementation(async () => {
+    const [body] = api.seal.mock.calls[0];
+    return stored
+      ? { ok: true, opensAt: "2027-06-01T00:00:00.000Z", envelopeHash: body.envelopeHash }
+      : { ok: false };
+  });
+}
+
+/** The state the reducer returned last. */
+function lastState(): SealState {
+  return sealReducerSpy.mock.results.at(-1)?.value as SealState;
+}
+
+describe("useSealFlow when the seal answer is lost (spec 22)", () => {
+  it("a stored backup-only letter goes on to sealed and keeps its key", async () => {
+    const { deps, api } = await buildDeps();
+    loseAnswer(api, true);
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    const key = flow.getBackupKeyText();
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => lastState()?.tag === "sealed");
+    await flush();
+
+    expect(lastState()).toMatchObject({ tag: "sealed", factors: "backup", onShelf: false });
+    expect(sealReducerSpy.mock.calls.some(([, event]) => event.type === "FAILED")).toBe(false);
+    expect(key).not.toBeNull();
+    expect(flow.getBackupKeyText()).toBe(key);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+    expect(api.status).toHaveBeenCalledTimes(1);
+  });
+
+  it("a letter that is not known gives the network failure and drops the key", async () => {
+    const { deps, api } = await buildDeps();
+    loseAnswer(api, false);
+    const flow = mount(deps, draft());
+    expect(flow.onBackupOnlyStart()).toBe(true);
+    sealReducerSpy.mockClear();
+    flow.onFallbackSealPress();
+    await waitUntil(() => flow.getBackupKeyText() === null);
+
+    expect(lastState()).toEqual({ tag: "failed", kind: "network", passkeyCreated: false });
+    expect(api.seal).toHaveBeenCalledTimes(1);
+    expect(api.status).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useSealFlow wipes the passkey outputs", () => {
+  /** Deps that keep every PRF buffer the flow is handed. */
+  async function wipeDeps(patch: Partial<CryptoModule> = {}) {
+    const built = await buildDeps();
+    const real = built.deps.crypto;
+    const buffers: Uint8Array[] = [];
+    const keep = (...found: (Uint8Array | null)[]) => {
+      for (const buffer of found) {
+        if (buffer === null) throw new Error("the fake gave no output");
+        buffers.push(buffer);
+      }
+    };
+    const createPasskey: CryptoModule["createPasskey"] = async (...args) => {
+      const result = await real.createPasskey(...args);
+      if (result.ok) keep(result.createdPrf, result.createdShelfPrf);
+      return result;
+    };
+    const confirmPasskey: CryptoModule["confirmPasskey"] = async (...args) => {
+      const result = await real.confirmPasskey(...args);
+      if (result.ok) keep(result.prfOutput, result.shelfPrf);
+      return result;
+    };
+    const getSealingPasskey: CryptoModule["getSealingPasskey"] = async (...args) => {
+      const result = await real.getSealingPasskey(...args);
+      if (result.ok) keep(result.prfOutput, result.shelfPrf);
+      return result;
+    };
+    const crypto = { ...real, createPasskey, confirmPasskey, getSealingPasskey, ...patch };
+    const deps = { ...built.deps, crypto };
+    return { ...built, deps, buffers };
+  }
+  const allZero = (buffers: Uint8Array[]) => buffers.every((b) => b.every((byte) => byte === 0));
+
+  it("after a sealed letter", async () => {
+    const { deps, buffers, api } = await wipeDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    expect(allZero(buffers)).toBe(false);
+    await waitUntil(() => api.seal.mock.calls.length > 0 && allZero(buffers));
+    expect(buffers).toHaveLength(4);
+    expect(allZero(buffers)).toBe(true);
+  });
+
+  it.each([
+    ["is stored", true, "sealed"],
+    ["is not known", false, "failed"],
+  ])("after a lost answer, when the letter %s", async (_label, stored, tag) => {
+    const { deps, buffers, api } = await wipeDeps();
+    loseAnswer(api, stored);
+    const flow = mount(deps, { ...draft(), backupCard: true });
+    sealReducerSpy.mockClear();
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    await waitUntil(() => lastState()?.tag === tag && allZero(buffers));
+    expect(lastState().tag).toBe(tag);
+    expect(allZero(buffers)).toBe(true);
+    // Only a sealed letter keeps its key, for the card.
+    expect(flow.getBackupKeyText() !== null).toBe(stored);
+  });
+
+  it("when the date became too early before the second prompt", async () => {
+    const { deps, buffers, getSpy } = await wipeDeps();
+    let now = T0;
+    const flow = mount({ ...deps, now: () => now }, draft());
+    flow.onCreatePress();
+    await waitUntil(() => buffers.length === 2);
+    expect(allZero(buffers)).toBe(false);
+    now = Date.parse("2027-05-30T10:00:00.000Z");
+    await pressUntil(() => flow.onConfirmPress(), () => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it("the create outputs as soon as the confirm settles, before the seal is over", async () => {
+    const { deps, buffers, api } = await wipeDeps();
+    api.prepare.mockReturnValue(new Promise(() => {}));
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => api.prepare.mock.calls.length > 0);
+    expect(buffers).toHaveLength(4);
+    expect(allZero(buffers.slice(0, 2))).toBe(true);
+    expect(allZero(buffers.slice(2))).toBe(false);
+  });
+
+  it.each<[string, () => Promise<never>]>([
+    ["is cancelled", async () => ({ ok: false, reason: "cancelled" }) as never],
+    ["throws", () => Promise.reject(new Error("no"))],
+  ])("the create outputs when the confirm prompt %s", async (_label, confirmPasskey) => {
+    const { deps, buffers, api } = await wipeDeps({ confirmPasskey });
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await waitUntil(() => buffers.length === 2);
+    expect(allZero(buffers)).toBe(false);
+    await pressUntil(() => flow.onConfirmPress(), () => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("the create outputs on Try again", async () => {
+    const { deps, buffers } = await wipeDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await waitUntil(() => buffers.length === 2);
+    await pressUntil(() => flow.onRetry(), () => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+  });
+
+  it("an existing passkey's outputs after a sealed letter", async () => {
+    const { deps, buffers, api } = await wipeDeps();
+    const flow = mount(deps, draft());
+    flow.onExistingPress();
+    await waitUntil(() => buffers.length === 2);
+    expect(allZero(buffers)).toBe(false);
+    await waitUntil(() => api.seal.mock.calls.length > 0 && allZero(buffers));
+    expect(buffers).toHaveLength(2);
+    expect(allZero(buffers)).toBe(true);
+  });
+
+  it("an existing passkey's outputs when making the backup key throws", async () => {
+    const { deps, buffers, api } = await wipeDeps({
+      generateBackupKey: () => {
+        throw new Error("no key");
+      },
+    });
+    const flow = mount(deps, { ...draft(), backupCard: true });
+    sealReducerSpy.mockClear();
+    flow.onExistingPress();
+    await waitUntil(() => lastState()?.tag === "failed" && allZero(buffers));
+    expect(buffers).toHaveLength(2);
+    expect(allZero(buffers)).toBe(true);
+    expect(lastState()).toEqual({ tag: "failed", kind: "server", passkeyCreated: false });
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("when making the backup key throws after the second prompt", async () => {
+    const { deps, buffers, api } = await wipeDeps({
+      generateBackupKey: () => {
+        throw new Error("no key");
+      },
+    });
+    const flow = mount(deps, { ...draft(), backupCard: true });
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    await waitUntil(() => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+});
+
+describe("useSealFlow with a passkey the writer already has", () => {
+  it("makes one get and no create, however often it is pressed, and seals both wraps", async () => {
+    const { deps, createSpy, getSpy, api } = await buildDeps();
+    const flow = mount(deps, draftWithCard());
+    sealReducerSpy.mockClear();
+    flow.onExistingPress();
+    flow.onExistingPress();
+    flow.onCreatePress();
+    expect(flow.onBackupOnlyStart()).toBe(false);
+    await waitUntil(() => lastState()?.tag === "sealed");
+    flow.onExistingPress();
+    await flush();
+
+    expect(lastState()).toMatchObject({ tag: "sealed", factors: "both", onShelf: true });
+    expect(flow.getBackupKeyText()).not.toBeNull();
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy.mock.calls[0][0]).not.toHaveProperty("allowCredentialIds");
+    expect(api.prepare).toHaveBeenCalledTimes(1);
+    expect(api.seal).toHaveBeenCalledTimes(1);
+  });
+
+  it("is refused before the crypto module loads and while the create prompt is open", async () => {
+    const { deps, createSpy, getSpy } = await buildDeps();
+    mount(null, draft()).onExistingPress();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    flow.onExistingPress();
+    await flush();
+    // The passkey is made now, and only the confirm press may follow.
+    flow.onExistingPress();
+    await flush();
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, "invalid_date"],
+    ["2026-11-10", "too_early"],
+  ])("opens no prompt for the date %s", async (opensOn, kind) => {
+    const { deps, getSpy, api } = await buildDeps();
+    const flow = mount(deps, { ...draft(), opensOn });
+    sealReducerSpy.mockClear();
+    flow.onExistingPress();
+    await flush();
+    expect(lastState()).toEqual({ tag: "failed", kind, passkeyCreated: false });
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("marks a cancel, sends nothing, and lets the writer press again", async () => {
+    const { deps, getSpy, api } = await buildDeps({ failure: "cancel_get" });
+    const flow = mount(deps, draft());
+    sealReducerSpy.mockClear();
+    flow.onExistingPress();
+    await waitUntil(() => lastState()?.tag === "cancelled");
+    expect(lastState()).toEqual({ tag: "cancelled", askedForExisting: true });
+    await flush();
+    flow.onRetry();
+    flow.onExistingPress();
+    await flush();
+    expect(getSpy).toHaveBeenCalledTimes(2);
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("reports no passkey made when the wrap check fails after the prompt", async () => {
+    const { deps, api } = await buildDeps();
+    const sealLetter = () => Promise.reject(deps.crypto.SealError.wrapFailed());
+    const flow = mount({ ...deps, crypto: { ...deps.crypto, sealLetter } }, draftWithCard());
+    sealReducerSpy.mockClear();
+    flow.onExistingPress();
+    await waitUntil(() => lastState()?.tag === "cannot_lock");
+    expect(lastState()).toEqual({ tag: "cannot_lock", passkeyCreated: false });
+    expect(flow.getBackupKeyText()).toBeNull();
+    expect(api.seal).not.toHaveBeenCalled();
   });
 });
 

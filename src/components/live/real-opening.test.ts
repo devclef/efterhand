@@ -30,12 +30,25 @@ describe("checkRealOpening", () => {
     expect(check.opensAt).not.toBe(new Date(NOW + 30_000).toISOString());
   });
 
-  it("names the passkey for the opening date in R15.1 form", () => {
+  it("names a new passkey for the day of the press, not for the opening date", () => {
     const check = checkRealOpening({ opensOn: "2027-05-12", timeZone: tz }, NOW);
     expect(check).toEqual({
       ok: true,
       opensAt: opensAtFor("2027-05-12", tz),
-      userName: BRAND.passkey.userName("12 May 2027"),
+      userName: BRAND.passkey.lettersUserName("6 Nov 2026"),
+    });
+    expect(check.ok && check.userName).toBe("Efterhand letters · made 6 Nov 2026");
+  });
+
+  it.each([
+    ["Pacific/Auckland", "26 Dec 2026"],
+    ["UTC", "25 Dec 2026"],
+    ["Pacific/Honolulu", "25 Dec 2026"],
+  ])("reads that day in the sealing zone %s", (timeZone, day) => {
+    const press = Date.parse("2026-12-25T12:00:00.000Z");
+    expect(checkRealOpening({ opensOn: "2027-12-25", timeZone }, press)).toMatchObject({
+      ok: true,
+      userName: BRAND.passkey.lettersUserName(day),
     });
   });
 

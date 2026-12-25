@@ -12,6 +12,7 @@ export function sealButtonLabel(tag: PressStatusTag): string {
     case "write":
     case "creating":
       return PRESS_COPY.sealButtonCreate;
+    case "using_existing":
     case "created":
     case "confirming":
     case "preparing":

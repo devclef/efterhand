@@ -46,7 +46,7 @@ describe("SealSteps", () => {
 });
 
 describe("SealSteps first press hint (spec 19)", () => {
-  it("says the passkey is named for the opening date", () => {
+  it("says the passkey is named for the day it is made", () => {
     const html = renderToStaticMarkup(
       <SealSteps tag="write" backupChoice="card" />,
     );

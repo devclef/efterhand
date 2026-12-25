@@ -27,6 +27,7 @@ const SERIES: PickableSeries = {
 const SEAL_FORM_TAGS = [
   "write",
   "creating",
+  "using_existing",
   "created",
   "confirming",
   "preparing",

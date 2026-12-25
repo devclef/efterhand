@@ -41,6 +41,7 @@ const sealedState: SealedState = {
   offsetMs: 0,
   factors: "passkey",
   envelopeHash: ENVELOPE_HASH,
+  onShelf: true,
 };
 
 describe("SealedKeepsakes", () => {

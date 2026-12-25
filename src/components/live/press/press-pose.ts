@@ -43,6 +43,7 @@ function finalPose(seal: SealState): SealPose {
       return "armed";
     case "creating":
       return "signet_down";
+    case "using_existing":
     case "created":
     case "confirming":
     case "preparing":

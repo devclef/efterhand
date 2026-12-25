@@ -94,7 +94,7 @@ describe("Seal step text (spec 16, Property 12)", () => {
           const text = visibleText(html);
 
           expect(countOf(text, LIVE_COPY.warning)).toBe(1);
-          expect(countOf(text, "named for this letter's opening date")).toBe(1);
+          expect(text.match(/named for the day you ma(k|d)e it/g)).toHaveLength(1);
 
           const sentences = sentencesOf(text);
           expect(new Set(sentences).size).toBe(sentences.length);

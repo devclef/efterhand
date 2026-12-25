@@ -43,6 +43,7 @@ vi.mock("./useSealFlow", () => ({
       state: stub.flowState,
       onCreatePress: () => {},
       onConfirmPress: () => {},
+      onExistingPress: () => {},
       onFallbackStart: () => {},
       onFallbackSealPress: () => {},
       onFallbackDecline: () => {},
@@ -94,11 +95,13 @@ const SEALED: SealState = {
   offsetMs: 0,
   factors: "passkey",
   envelopeHash: "a".repeat(64),
+  onShelf: true,
 };
 
 const SEAL_FORM_TAGS = [
   "write",
   "creating",
+  "using_existing",
   "created",
   "confirming",
   "preparing",
@@ -287,6 +290,15 @@ describe("Real_Mode Seal step", () => {
       expect(html).toContain("data-press-column");
     });
   }
+
+  // The screens for it are later work (spec 22), so the path must stay unreachable.
+  it("offers no control for a passkey the writer already has", () => {
+    for (const { step, state } of PAIRS) {
+      expect(visibleText(renderReal(step, state))).not.toMatch(/already have|existing passkey/i);
+    }
+    const source = readFileSync(new URL("./SealPage.tsx", import.meta.url), "utf8");
+    expect(source).not.toContain("onExistingPress");
+  });
 
   it("holds Back enabled only while the tag is write", () => {
     const enabled = backButtonTag(renderReal("seal", { tag: "write" }));

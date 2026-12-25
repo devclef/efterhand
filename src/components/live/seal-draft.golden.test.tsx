@@ -126,7 +126,7 @@ const SEED = 0x5eed02;
 /** The one fixed draft: letter text, two questions with answers, one figure. */
 function fixedWriteDraft(): WriteDraft {
   return {
-    name: "",
+    name: " The garden fence ",
     text: "The bins go out on Tuesdays. The garden fence needs replacing.",
     metricIds: [[...DEMO_FIGURES.series.values()][0].metric.id],
     backupChoice: null,
@@ -250,7 +250,7 @@ async function sealRecordedDraft(): Promise<SealGolden> {
   if (!confirmed.ok)
     throw new Error(`confirm refused: ${confirmed.event.type}`);
 
-  // sealWithPasskey zeroes confirmed.prfOutput, so the open below needs a copy.
+  // sealWithPasskey zeroes the PRF outputs, so the open below needs a copy.
   const prfOutput = confirmed.confirmed.prfOutput.slice();
   const outcome = await sealWithPasskey(deps, {
     draft,
@@ -275,6 +275,10 @@ async function sealRecordedDraft(): Promise<SealGolden> {
   });
   if (!opened.ok) throw new Error(`open failed: ${opened.error.kind}`);
   expect(JSON.stringify(opened.payload)).toContain(draft.text);
+  // The page hands over the name as typed and red wax. The name is sealed trimmed.
+  expect(draft).toMatchObject({ name: " The garden fence ", wax: "red" });
+  expect(opened.payload).toMatchObject({ format_version: 3, name: "The garden fence" });
+  expect(sent.envelope).toMatchObject({ formatVersion: 3, wax: "red" });
 
   return {
     draft,

@@ -122,6 +122,7 @@ export function SealStep({
   });
   const running =
     tag === "creating" ||
+    tag === "using_existing" ||
     tag === "confirming" ||
     tag === "preparing" ||
     tag === "sealing";

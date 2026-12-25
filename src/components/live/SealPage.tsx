@@ -156,6 +156,9 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const timeZone = useMemo(() => sealingTimeZone(), []);
   const draft: SealDraft = useMemo(
     () => ({
+      name: writeDraft.name,
+      // Every letter is red until the Seal screen lets the writer pick a colour.
+      wax: "red",
       text: writeDraft.text,
       metricIds: writeDraft.metricIds,
       questions: writeDraft.questions,
@@ -166,7 +169,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
       opensOn,
       timeZone: timeZone.timeZone,
     }),
-    [writeDraft.text, writeDraft.metricIds, writeDraft.questions, writeDraft.answers, writeDraft.selfReported, writeDraft.backupCardTicked, sealedFigures, opensOn, timeZone],
+    [writeDraft.name, writeDraft.text, writeDraft.metricIds, writeDraft.questions, writeDraft.answers, writeDraft.selfReported, writeDraft.backupCardTicked, sealedFigures, opensOn, timeZone],
   );
 
   const flow = useSealFlow(sealDeps, draft);
@@ -424,6 +427,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
 const SEAL_FORM_TAGS: ReadonlySet<string> = new Set([
   "write",
   "creating",
+  "using_existing",
   "created",
   "confirming",
   "preparing",

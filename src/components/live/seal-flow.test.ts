@@ -21,7 +21,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import { BRAND } from "@/lib/brand";
 import { encodeBase64url } from "@/lib/seal-format";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -54,8 +54,8 @@ import {
 
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");
 
-/** The passkey name for the draft's opening date. */
-const USER_NAME = BRAND.passkey.userName("1 June 2027");
+/** The passkey name for the day at T0. */
+const USER_NAME = BRAND.passkey.lettersUserName("2 Nov 2026");
 
 const PREPARED: PrepareResult = {
   ok: true,
@@ -74,6 +74,8 @@ const SEALED: SealPostResult = {
 
 function goodDraft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note to my future self.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -94,7 +96,7 @@ type FakeConfig = Parameters<
 interface Harness {
   deps: SealDeps;
   log: string[];
-  api: { prepare: ReturnType<typeof vi.fn>; seal: ReturnType<typeof vi.fn> };
+  api: { prepare: ReturnType<typeof vi.fn>; seal: ReturnType<typeof vi.fn>; status: ReturnType<typeof vi.fn> };
   draft: SealDraft;
 }
 
@@ -129,6 +131,10 @@ async function makeHarness(options: {
     seal: vi.fn(async () => {
       log.push("seal");
       return options.seal ?? SEALED;
+    }),
+    status: vi.fn(async (): Promise<StatusResult> => {
+      log.push("status");
+      return { ok: false };
     }),
   };
 
@@ -285,6 +291,7 @@ describe("the route failures carry the right message (R15.8)", () => {
     const h = await makeHarness({ seal: { ok: false, kind: "network" } });
     const { state } = await runFlow(h);
     expect(state).toMatchObject({ tag: "failed", kind: "network" });
+    expect(h.log.slice(-2)).toEqual(["seal", "status"]);
   });
 });
 
@@ -389,6 +396,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
 
     const h = await makeHarness();
     h.draft = {
+      name: "",
+      wax: "red",
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),
@@ -429,6 +438,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
 
     const h = await makeHarness();
     h.draft = {
+      name: "",
+      wax: "red",
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),

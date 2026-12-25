@@ -40,6 +40,7 @@ vi.mock("./useSealFlow", () => ({
       state: stub.seal,
       onCreatePress: nothing,
       onConfirmPress: nothing,
+      onExistingPress: nothing,
       onFallbackStart: nothing,
       onBackupOnlyStart: () => false,
       onFallbackSealPress: nothing,
@@ -248,10 +249,15 @@ describe("moving between the steps", () => {
     expect(stub.startStep).toHaveBeenCalledTimes(moves.length);
   });
 
-  it("keeps the name out of what is sealed", () => {
+  it("hands the name over with the letter, and red wax", () => {
     fillAll();
-    expect(stub.sealDraft).toMatchObject({ text: "Dear me", answers: ["Because"], opensOn: OPENS });
-    expect(JSON.stringify(stub.sealDraft)).not.toContain("Autumn");
+    expect(stub.sealDraft).toMatchObject({
+      name: "Autumn",
+      wax: "red",
+      text: "Dear me",
+      answers: ["Because"],
+      opensOn: OPENS,
+    });
   });
 });
 
