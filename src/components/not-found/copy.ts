@@ -6,8 +6,8 @@ import { BRAND } from "@/lib/brand";
 /**
  * Whether a route of the new look is built yet. A page links to a route only
  * once it is: `/open` comes with "Open a letter" (spec 22 task 18) and
- * `/letters` with "Your letters" (task 17). not-found-routes.test.ts compares
- * these with the files under src/app.
+ * `/letters` with "Your letters" (task 17). src/app/l/[id]/not-found.test.tsx
+ * checks that every link the page shows has a page under src/app.
  */
 export const BUILT_ROUTES = {
   open: false,

@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { NOT_FOUND_COPY } from "@/app/not-found-copy";
+import { NOT_FOUND_COPY } from "@/components/not-found/copy";
 import { UI_COPY } from "@/components/ui/copy";
 
 import NotFound, { metadata } from "./not-found";

@@ -7,8 +7,8 @@
 // built: until `/open` is, the filled button goes to the home page, and until
 // `/letters` is, there is no "Show my letters" link.
 
-import { letterNotFoundActions, NOT_FOUND_COPY } from "@/app/not-found-copy";
-import { NotFoundView } from "@/app/not-found-view";
+import { letterNotFoundActions, NOT_FOUND_COPY } from "@/components/not-found/copy";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 import { UI_COPY } from "@/components/ui/copy";
 import { pageMetadata } from "@/lib/page-metadata";
 

@@ -3,15 +3,15 @@
 // of a 420 px column, and the way on at the bottom.
 //
 // A server component with no state and no data access. It knows no words or
-// addresses of its own: the pages pass them in from not-found-copy.ts.
+// addresses of its own: the pages pass them in from copy.ts.
 
 import { Button } from "@/components/shell/Button";
 import { Header } from "@/components/shell/Header";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
 
-import { NOT_FOUND_COPY, ROUTES, type NotFoundAction } from "./not-found-copy";
-import styles from "./not-found.module.css";
+import { NOT_FOUND_COPY, ROUTES, type NotFoundAction } from "./copy";
+import styles from "./NotFoundView.module.css";
 
 export interface NotFoundViewProps {
   heading: string;

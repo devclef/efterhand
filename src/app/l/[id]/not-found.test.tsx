@@ -9,8 +9,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BUILT_ROUTES, letterNotFoundActions, NOT_FOUND_COPY, ROUTES } from "@/app/not-found-copy";
-import { NotFoundView } from "@/app/not-found-view";
+import { BUILT_ROUTES, letterNotFoundActions, NOT_FOUND_COPY, ROUTES } from "@/components/not-found/copy";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 import { UI_COPY } from "@/components/ui/copy";
 
 import LetterNotFound, { metadata } from "./not-found";

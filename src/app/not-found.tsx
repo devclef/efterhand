@@ -2,10 +2,10 @@
 // letter here"). Next.js answers it with HTTP 404.
 //
 // A server component: no state, no data access, no crypto. Every word comes
-// from not-found-copy.ts.
+// from src/components/not-found/copy.ts.
 
-import { NOT_FOUND_COPY, ROUTES } from "@/app/not-found-copy";
-import { NotFoundView } from "@/app/not-found-view";
+import { NOT_FOUND_COPY, ROUTES } from "@/components/not-found/copy";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 import { UI_COPY } from "@/components/ui/copy";
 import { pageMetadata } from "@/lib/page-metadata";
 
