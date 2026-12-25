@@ -6,9 +6,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { LIVE_COPY, REAL_COPY } from "./copy";
-import { DESK_COPY } from "./desk/copy";
-import { shortUnit } from "./desk/figure-row-text";
 import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
+import { WRITE_COPY } from "@/components/write/copy";
 import { displayFigureValue } from "@/components/reveal/display-figure";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { DEFAULT_QUESTION } from "./occasions";
@@ -44,8 +43,11 @@ vi.mock("./prf-hint", async (importOriginal) => ({
   usePrfHint: () => "missing",
 }));
 
-// The figures response and the stepper step are set per test. Left null, the
-// page behaves as before: no response yet, and the real stepper on Write.
+// A static render has no router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+
+// The figures response and the step are set per test. Left null, the page has
+// no response yet and starts on Letter.
 const pageStub = vi.hoisted(() => ({
   figures: null as import("@/components/reveal/figures-api").FiguresState | null,
   step: null as null | import("./stepper/live-steps").StepperStep,
@@ -55,25 +57,6 @@ vi.mock("@/components/reveal/figures-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/reveal/figures-api")>()),
   useFigures: () => pageStub.figures ?? { status: "loading" },
 }));
-
-vi.mock("./stepper/LiveStepper", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./stepper/LiveStepper")>();
-  return {
-    ...actual,
-    LiveStepper: (props: import("./stepper/LiveStepper").LiveStepperProps) => {
-      if (pageStub.step === null) return actual.LiveStepper(props);
-      // Show one step directly, so the picker renders in SSR (no clicks here).
-      return props.renderStep({
-        step: pageStub.step,
-        draft: props.state.draft,
-        dispatchDraft: () => {},
-        next: () => {},
-        back: () => {},
-        canGoBack: false,
-      });
-    },
-  };
-});
 
 // The leave guard's argument is recorded, since effects do not run in SSR. The
 // starting draft is set per test. Left null, the page starts with its own.
@@ -94,7 +77,7 @@ vi.mock("./stepper/live-steps", async (importOriginal) => {
   return {
     ...actual,
     initialStepperState: (step?: import("./stepper/live-steps").StepperStep) => {
-      const state = actual.initialStepperState(step);
+      const state = actual.initialStepperState(pageStub.step ?? step);
       return guardStub.draft === null ? state : { ...state, draft: guardStub.draft };
     },
   };
@@ -103,34 +86,35 @@ vi.mock("./stepper/live-steps", async (importOriginal) => {
 import { SealPage } from "./SealPage";
 import { INITIAL_WRITE_DRAFT } from "./write-draft";
 
+const BASE = {
+  rpId: "letters.example",
+  appOrigin: "https://letters.example",
+};
+
+const render = () => renderToStaticMarkup(createElement(SealPage, BASE));
+
+const WRITING = ["letter", "questions", "numbers"] as const;
+
 describe("SealPage on first load", () => {
-  it("puts the Write step's occasion control inside the data-seal-mode root", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
+  it("puts the Letter screen inside the data-seal-mode root", () => {
+    const html = render();
     // The QA walks read this marker, so it stays on the page root.
     const root = html.indexOf('data-seal-mode="real"');
     expect(root).toBeGreaterThanOrEqual(0);
-    const occasions = html.search(/<fieldset class="[^"]*occasions[^"]*"/);
-    expect(occasions).toBeGreaterThan(root);
-    // The Write step is the desk (spec 14, W1): its root carries data-write-desk.
-    expect(html).toContain('data-write-desk=""');
+    expect(html.indexOf('data-screen="letter"')).toBeGreaterThan(root);
   });
 
   it("holds no validation message, including the date (spec 09, A4.4)", () => {
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
-    expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
-    expect(html).not.toContain(esc(LIVE_COPY.nothingToTestify));
-    expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
-    expect(html).not.toContain(esc(REAL_COPY.dateMissing));
+    for (const step of [...WRITING, "seal"] as const) {
+      pageStub.step = step;
+      const html = render();
+      expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
+      expect(html).not.toContain(esc(WRITE_COPY.answerMissing.split("{n}")[1] ?? "?"));
+      expect(html).not.toContain(esc(WRITE_COPY.ownUnfinished));
+      expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
+      expect(html).not.toContain(esc(REAL_COPY.dateMissing));
+    }
+    pageStub.step = null;
   });
 });
 
@@ -183,132 +167,99 @@ describe("the Sealing_Flow step order", () => {
   });
 });
 
-describe("SealPage has exactly one h1 per step", () => {
-  const base = {
-    rpId: "letters.example",
-    appOrigin: "https://letters.example",
-  };
-
+describe("SealPage puts the old steps, and only them, on the Scene shell", () => {
   afterEach(() => {
     pageStub.step = null;
   });
 
-  it("holds the step name in a focusable h1 on Write and Seal", () => {
-    for (const step of ["write", "seal"] as const) {
-      pageStub.step = step;
-      const html = renderToStaticMarkup(createElement(SealPage, base));
-      // Write's h1 is the desk heading (spec 14, W2.3); Seal's h1 is the Seal
-      // step's own heading (spec 14, S3.2).
-      const name =
-        step === "write" ? DESK_COPY.heading : "Press the seal\\.";
-      expect(html, step).toMatch(
-        new RegExp(
-          `<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>${name}</h1>`,
-        ),
-      );
-      expect(html.split("<h1").length - 1, step).toBe(1);
-    }
+  it("has the backdrop, the Calm control, no Demo chip and no sound around Seal", () => {
+    pageStub.step = "seal";
+    const html = render();
+    expect(html).toContain("data-soil-strip");
+    expect(html).toContain('data-topbar-slot="calm"');
+    expect(html).not.toContain('data-topbar-slot="chip"');
+    expect(html).not.toContain('data-topbar-slot="sound"');
+    expect(html).toMatch(
+      /<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Press the seal\.<\/h1>/,
+    );
+  });
+
+  it("leaves the new look's mark off Seal, so the old look's rules hold there", () => {
+    pageStub.step = "seal";
+    expect(render()).not.toContain("data-look");
   });
 });
 
-describe("SealPage passes each figure's value and source into the picker", () => {
+describe("SealPage passes each figure's value and source to Numbers", () => {
+  const response = figuresResponseFrom(DEMO_FIGURES);
+
   afterEach(() => {
     pageStub.figures = null;
     pageStub.step = null;
+    guardStub.draft = null;
   });
 
-  it("shows the published value and source of every official series in the receipts on the Write step", () => {
-    const response = figuresResponseFrom(DEMO_FIGURES);
+  it("shows the value, unit, period and source of every official series", () => {
     pageStub.figures = { status: "ready", figures: response };
-    pageStub.step = "write";
-
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
-
-    expect(html).toContain("data-receipt-panel");
+    pageStub.step = "numbers";
     let checked = 0;
-    for (const entry of response.series) {
-      const figure = entry.figure;
+    for (const { metric, figure } of response.series) {
       if (figure === null || figure.kind !== "official") continue;
       checked += 1;
+      // A ticked figure is never behind "Show more".
+      guardStub.draft = { ...INITIAL_WRITE_DRAFT, metricIds: [metric.id] };
+      const html = render();
       const shown = displayFigureValue(figure.value, figure.unit, figure.region);
-      // The desk row shows the value and its short unit together (spec 14, W11).
-      expect(html).toContain(esc(`${shown.text} ${shortUnit(shown.unit)}`));
-      expect(html).toContain(esc(`As published: ${figure.value} ${figure.unit}`));
-      // The source name sits in the details list, one tap away (spec 11, W7).
+      expect(html).toContain(esc(shown.text));
       expect(html).toContain(`<dd>${esc(figure.source)}</dd>`);
       expect(html).toContain(esc(figure.source_url));
     }
     expect(checked).toBeGreaterThan(0);
   });
 
-  it("leaves a series with no figure out of the picker", () => {
-    const response = figuresResponseFrom(DEMO_FIGURES);
+  it("leaves a series with no figure out", () => {
     const first = response.series[0]!;
-    const emptied = {
-      ...response,
-      series: [{ ...first, figure: null }, ...response.series.slice(1)],
+    const names = () => render().match(/<input[^>]*type="checkbox"/g)?.length;
+    pageStub.step = "numbers";
+    pageStub.figures = { status: "ready", figures: { ...response, series: [first] } };
+    expect(names()).toBe(1);
+    pageStub.figures = {
+      status: "ready",
+      figures: { ...response, series: [{ ...first, figure: null }] } as typeof response,
     };
-    pageStub.figures = { status: "ready", figures: emptied as typeof response };
-    pageStub.step = "write";
+    expect(names()).toBeUndefined();
+  });
 
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
-
-    expect(html).not.toContain(`id="figure-${first.metric.id}"`);
+  it.each(["loading", "failed"] as const)("says so in one line while the figures are %s", (status) => {
+    pageStub.figures = { status } as typeof pageStub.figures;
+    pageStub.step = "numbers";
+    const html = render();
+    expect(html).toContain(esc(status === "loading" ? WRITE_COPY.figuresLoading : WRITE_COPY.figuresFailed));
+    expect(html).toContain('name="own-value"');
   });
 });
 
-describe("SealPage Write step wording (spec 11, L4.3)", () => {
-  const base = { rpId: "letters.example", appOrigin: "https://letters.example" };
+describe("SealPage writing screens' wording (spec 11, L2.7 and L4.3)", () => {
+  afterEach(() => {
+    pageStub.step = null;
+  });
 
-  it("carries no retired starter phrase or time word on the Write step", () => {
-    const html = renderToStaticMarkup(createElement(SealPage, base));
-    // Placeholder text is display text in the author's voice, not a question
-    // or a line of the letter (spec 14, Decisions), so it is left out of this
-    // scan. The rest of the Write step still has to pass.
-    //
-    // The default Occasion question "What is on my mind right now?" is the one
-    // place "right now" may appear on the Write step. Spec 15 Requirement 8.2
-    // allows it, and nothing else on the Write step may use it. Only that exact
-    // question text inside a textarea is removed before the scan. The
-    // intro and the sign-off are still scanned for "right now".
-    const questionText = new RegExp(
-      `(<textarea[^>]*>)${DEFAULT_QUESTION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(</textarea>)`,
-      "g",
-    );
-    const lower = html
-      .replace(/placeholder="[^"]*"/g, "")
-      .replace(questionText, "$1$2")
-      .toLowerCase();
+  it.each(WRITING)("carries no retired phrase or time word on %s", (step) => {
+    pageStub.step = step;
+    // The question a new letter starts with is the one place "right now" may
+    // appear (spec 15, 8.2).
+    const lower = render().replaceAll(`>${DEFAULT_QUESTION}</textarea>`, "").toLowerCase();
     for (const phrase of [
-      "right now, the thing on my mind is",
+      "right now",
+      "currently",
+      "today, the thing i most want to remember is",
+      "over the past few months, i have been",
       "what was on your mind most days?",
       "what were you looking forward to?",
+      "start from one:",
+      "answer them in your letter too",
     ]) {
       expect(lower, phrase).not.toContain(phrase);
-    }
-    for (const word of ["right now", "currently"]) {
-      expect(lower, word).not.toContain(word);
-    }
-    // The intro and the sign-off are the desk's own copy (spec 14, W2.4, W4.4),
-    // so "today" is allowed there. No question text may use it (tone.md).
-    const questionTexts = [
-      ...html.matchAll(
-        /<textarea[^>]*class="[^"]*(?:textarea|qInput)[^"]*"[^>]*>([^<]*)<\/textarea>/g,
-      ),
-    ].map((m) => (m[1] ?? "").toLowerCase());
-    expect(questionTexts.length).toBeGreaterThan(0);
-    for (const text of questionTexts) {
-      expect(text).not.toMatch(/\btoday\b/);
     }
   });
 });
@@ -335,7 +286,7 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
   it("the fallback_key screen has exactly one h1, from either origin", () => {
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     for (const origin of ["seal_step", "cannot_lock"] as const) {
-      pageStub.step = origin === "seal_step" ? "seal" : null;
+      pageStub.step = "seal";
       flowStub.state = { tag: "fallback_key", origin, passkeyCreated: false };
       const html = renderToStaticMarkup(
         createElement(SealPage, {
@@ -459,8 +410,8 @@ describe("SealPage asks before unsaved writing is lost", () => {
     guardStub.active = [];
   });
 
-  it("guards a written draft on Write and on Press the seal", () => {
-    for (const step of ["write", "seal"] as const) {
+  it("guards a written draft on every writing screen and on Press the seal", () => {
+    for (const step of [...WRITING, "seal"] as const) {
       pageStub.step = step;
       expect(guardFor({ tag: "write" }), step).toBe(true);
     }
@@ -475,6 +426,10 @@ describe("SealPage asks before unsaved writing is lost", () => {
       { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
     ];
     for (const state of states) expect(guardFor(state), state.tag).toBe(true);
+  });
+
+  it("guards a letter that only has a name", () => {
+    expect(guardFor({ tag: "write" }, { ...INITIAL_WRITE_DRAFT, name: "Autumn" })).toBe(true);
   });
 
   it("does not guard an untouched draft", () => {
@@ -497,6 +452,7 @@ describe("SealPage asks before unsaved writing is lost", () => {
   });
 
   it("hands over to the Keep step's guard on the first sealed render with a held key", () => {
+    pageStub.step = "seal";
     for (const factors of ["backup", "both"] as const) {
       expect(guardFor({ ...sealed, factors }), factors).toBe(true);
       // The page's own draft guard is off. Only the Keep step's is on.

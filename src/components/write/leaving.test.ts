@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { NEXT_STATE, fakePage } from "./fake-page";
+import { NEXT_STATE, fakePage, linkPress } from "./fake-page";
 import {
   EXTRA_ENTRY,
   goHome,
@@ -8,6 +8,7 @@ import {
   onExtraEntry,
   pressWordmark,
   watchBack,
+  watchLinks,
   watchRestored,
 } from "./leaving";
 
@@ -172,4 +173,56 @@ describe("pressWordmark", () => {
       expect(leave).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("watchLinks", () => {
+  const HOME_LINK = "https://letters.test/";
+
+  function press(...link: Parameters<typeof linkPress>) {
+    const page = fakePage();
+    const ask = vi.fn();
+    const stop = watchLinks(page, ask);
+    const event = linkPress(...link);
+    page.fire(event);
+    return { page, ask, stop, event };
+  }
+
+  it("asks when the old wordmark is pressed, and stops the move", () => {
+    const { page, ask, event } = press(HOME_LINK, { wordmark: true });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+    expect(page.loads).toEqual([]);
+  });
+
+  it("turns another link of this site into a page load, so the browser asks", () => {
+    const { page, ask, event } = press("https://letters.test/privacy");
+    expect(ask).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+    expect(page.loads).toEqual(["https://letters.test/privacy"]);
+  });
+
+  it.each<Parameters<typeof linkPress>>([
+    ["https://elsewhere.test/"],
+    ["https://letters.test/privacy", { target: "_blank" }],
+    ["https://letters.test/privacy", { ctrlKey: true }],
+    [HOME_LINK, { wordmark: true, ctrlKey: true }],
+  ])("leaves %s %o to the browser", (href, over) => {
+    const { page, ask, event } = press(href, over);
+    expect(ask).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+    expect(page.loads).toEqual([]);
+  });
+
+  it("ignores a press on no link, and stops", () => {
+    const { page, ask, stop } = press(HOME_LINK, { wordmark: true, ctrlKey: true });
+    const event = Object.defineProperty(new Event("click", { cancelable: true }), "target", {
+      value: { closest: () => null },
+    });
+    page.fire(event);
+    expect(event.defaultPrevented).toBe(false);
+    stop();
+    page.fire(linkPress(HOME_LINK, { wordmark: true }));
+    expect(ask).not.toHaveBeenCalled();
+    expect(page.listening).toEqual([]);
+  });
 });

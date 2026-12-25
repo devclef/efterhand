@@ -3,8 +3,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { hasPrimaryCard } from "../stepper/live-steps";
-
 const here = dirname(fileURLToPath(import.meta.url));
 const stepCss = readFileSync(join(here, "seal-step.module.css"), "utf8");
 const pressCss = readFileSync(
@@ -23,20 +21,6 @@ function ruleBody(css: string, selector: string): string {
   const m = new RegExp(`(?:^|[\\s},])${escaped}\\s*\\{([^}]*)\\}`).exec(css);
   return m ? m[1] : "";
 }
-
-describe("hasPrimaryCard", () => {
-  it("is true for the write step", () => {
-    expect(hasPrimaryCard("write")).toBe(true);
-  });
-
-  it("is false for the seal step", () => {
-    expect(hasPrimaryCard("seal")).toBe(false);
-  });
-
-  it("is false for the sealed step", () => {
-    expect(hasPrimaryCard("sealed")).toBe(false);
-  });
-});
 
 describe("Seal step panel fill (issue #586)", () => {
   it("sets the .step panel to the full inline size of its surface", () => {

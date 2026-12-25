@@ -53,7 +53,7 @@ describe("Property 1: the Step_Track marks one current step", () => {
     await fc.assert(
       fc.property(stepArb, (step) => {
         const index = stepIndex(step);
-        const states = stepTrackStates(index, LIVE_STEPS.length);
+        const states = stepTrackStates(index, LIVE_STEP_NAMES.length);
 
         states.forEach((state, position) => {
           if (position < index) expect(state).toBe("done");
@@ -79,7 +79,7 @@ describe("Property 1: the Step_Track marks one current step", () => {
         const items = list.match(/<li\b/g) ?? [];
         const currents = list.match(/aria-current="step"/g) ?? [];
 
-        expect(items).toHaveLength(LIVE_STEPS.length);
+        expect(items).toHaveLength(LIVE_STEP_NAMES.length);
         expect(currents).toHaveLength(1);
 
         // Each label appears in the list in the order of LIVE_STEP_NAMES.

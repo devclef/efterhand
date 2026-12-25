@@ -9,13 +9,13 @@ import { describe, expect, it, vi } from "vitest";
 import { SceneShell, type SceneShellProps } from "@/components/ceremony/scene/SceneShell";
 import { SoilStrip } from "@/components/ceremony/scene/SoilStrip";
 import { LiveStepper } from "./LiveStepper";
-import { LIVE_STEPS, initialStepperState } from "./live-steps";
+import { initialStepperState } from "./live-steps";
 
-/** Every stepper step, rendered inside the Scene, in full motion and in Calm (D1.1, D1.4). */
+/** Every step still in the old look, rendered inside the Scene, in full motion and in Calm (D1.1, D1.4). */
 describe("each stepper step inside the Scene", () => {
   for (const isCalm of [false, true]) {
     const label = isCalm ? "Calm" : "full";
-    for (const step of LIVE_STEPS) {
+    for (const step of ["seal", "sealed"] as const) {
       it(`renders ${step} in the Scene with the Soil in ${label}`, () => {
         calm = isCalm;
         const shellProps: SceneShellProps = {

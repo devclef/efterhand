@@ -50,17 +50,12 @@ describe("/seal page", () => {
     });
   });
 
-  it("sits on the plain Scene with the backdrop, no demo chip and no sound", async () => {
+  it("leaves the frame to SealPage, so the writing screens are not inside the Scene", async () => {
     vi.stubEnv("RP_ID", "letters.example");
     const RealSealPage = await loadPage();
     renderToStaticMarkup(createElement(RealSealPage));
-    expect(sceneShellCalls).toHaveLength(1);
-    expect(sceneShellCalls[0]).toMatchObject({
-      variant: "plain",
-      demo: false,
-      backdrop: true,
-    });
-    expect(sceneShellCalls[0]).not.toHaveProperty("sound");
+    expect(sealPageCalls).toHaveLength(1);
+    expect(sceneShellCalls).toEqual([]);
   });
 
   it("shows the Unavailable state, and no sealing flow, when RP_ID is empty", async () => {
@@ -70,6 +65,8 @@ describe("/seal page", () => {
     expect(html).toContain(LIVE_COPY.unavailable);
     expect(html).not.toContain("data-live-stepper");
     expect(sealPageCalls).toHaveLength(0);
+    expect(sceneShellCalls).toHaveLength(1);
+    expect(sceneShellCalls[0]).not.toHaveProperty("sound");
     expect(sceneShellCalls[0]).toMatchObject({
       variant: "plain",
       demo: false,

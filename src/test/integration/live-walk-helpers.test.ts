@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PASSKEY_INIT_SCRIPT } from "./live-walk-helpers";
+import { PASSKEY_INIT_SCRIPT, startWalkDatabase } from "./live-walk-helpers";
 
 /** Run the init script against a fake `window` with a `navigator.credentials` double. */
 function runPasskeyScript(credentials: Record<string, unknown> | null) {
@@ -40,5 +40,18 @@ describe("PASSKEY_INIT_SCRIPT (passkey prompt counter)", () => {
   it("sets an empty list and does not throw without navigator.credentials", () => {
     const win = runPasskeyScript(null);
     expect(win.__passkeyCalls).toEqual([]);
+  });
+});
+
+describe("startWalkDatabase", () => {
+  it("takes a throwaway database by its name", async () => {
+    const url = "postgres://u:p@127.0.0.1:5432/walk_test";
+    expect((await startWalkDatabase({ WALK_DATABASE_URL: url })).databaseUrl).toBe(url);
+  });
+
+  it("refuses any other database", async () => {
+    await expect(
+      startWalkDatabase({ WALK_DATABASE_URL: "postgres://u:p@127.0.0.1:5432/efterhand" }),
+    ).rejects.toThrow(/must contain "test" or "qa"/);
   });
 });

@@ -11,7 +11,6 @@ import styles from "./stepper.module.css";
 import { StepTrack } from "./StepTrack";
 import {
   canGoBack,
-  hasPrimaryCard,
   LIVE_STEP_NAMES,
   movesFocus,
   stepIndex,
@@ -49,10 +48,11 @@ export interface LiveStepperProps {
 }
 
 /**
- * The one-step-per-screen layout of /seal (spec 09 D2). It shows the
- * Step_Indicator and the current step. Write sits on one Primary_Card, a
- * `data-primary-control` group; Seal and Keep bring their own surface. When the
- * step changes, focus moves to the new heading, if the step has one.
+ * The layout of the Seal and Keep steps of /seal (spec 09 D2). It shows the
+ * Step_Indicator and the current step, which brings its own surface. When the
+ * step changes, focus moves to the new heading, if the step has one. The
+ * writing steps are pages of their own (spec 22), so SealPage moves focus when
+ * the visitor comes from one of them.
  */
 export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
   // The Step_Track wrapper. The step change scrolls this, not the heading, so
@@ -104,9 +104,6 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
     canGoBack: canGoBack(state.step, state.sealed),
   };
 
-  // The section keeps its element type and position on every step, so the
-  // content inside it is not remounted when the card drops away after Write.
-  const card = hasPrimaryCard(state.step);
   const position = stepIndex(state.step);
 
   return (
@@ -126,18 +123,8 @@ export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
             .replace("{label}", stepName(state.step))}
         </p>
       </div>
-      <section
-        className={
-          card ? `${styles.card} ${styles.deskCard}` : styles.bare
-        }
-        data-card={card ? "" : undefined}
-        data-step={state.step}
-      >
-        <div
-          ref={primaryRef}
-          className={card ? styles.primary : styles.bareContent}
-          data-primary-control={card ? "" : undefined}
-        >
+      <section className={styles.bare} data-step={state.step}>
+        <div ref={primaryRef} className={styles.bareContent}>
           {renderStep(view)}
         </div>
       </section>

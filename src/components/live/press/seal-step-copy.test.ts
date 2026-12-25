@@ -71,7 +71,6 @@ function visibleText(html: string): string {
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
-    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,
@@ -80,10 +79,6 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     warningTicked: false,
     backupCardTicked: false,
     backupChoice: null,
-    onTextChange: () => {},
-    onToggleFigure: () => {},
-    onWarningChange: () => {},
-    onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
     realDate: {
@@ -96,10 +91,10 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   };
 }
 
-/** Raw markup of the live Seal step (section "seal"), where the press lives. */
+/** Raw markup of the live Seal step, where the press lives. */
 const renderRaw = (overrides: Partial<WriteFormProps> = {}) =>
   renderToStaticMarkup(
-    createElement(WriteForm, props({ section: "seal", ...overrides })),
+    createElement(WriteForm, props({ ...overrides })),
   );
 
 const renderSeal = (overrides: Partial<WriteFormProps> = {}) =>

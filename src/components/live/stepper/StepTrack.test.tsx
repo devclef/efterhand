@@ -11,13 +11,16 @@ import { LiveStepper } from "./LiveStepper";
 import { StepTrack } from "./StepTrack";
 import { LIVE_COPY } from "../copy";
 import {
-  LIVE_STEPS,
   LIVE_STEP_NAMES,
   initialStepperState,
   stepIndex,
+  type StepperStep,
 } from "./live-steps";
 
-function trackHtml(current: (typeof LIVE_STEPS)[number]): string {
+/** One step for each place on the track. */
+const TRACK = ["questions", "seal", "sealed"] as const;
+
+function trackHtml(current: StepperStep): string {
   return renderToStaticMarkup(
     createElement(StepTrack, {
       steps: LIVE_STEP_NAMES,
@@ -41,7 +44,7 @@ describe("StepTrack markup", () => {
   });
 
   it('puts aria-current="step" on exactly one item', () => {
-    for (const step of LIVE_STEPS) {
+    for (const step of TRACK) {
       const html = trackHtml(step);
       const matches = html.match(/aria-current="step"/g) ?? [];
       expect(matches, step).toHaveLength(1);
@@ -54,7 +57,7 @@ describe("StepTrack markup", () => {
   });
 
   it("puts data-step-indicator and data-step-track on the root", () => {
-    const html = trackHtml("write");
+    const html = trackHtml("letter");
     expect(html).toMatch(/<div[^>]*data-step-indicator[^>]*data-step-track/);
   });
 
@@ -66,7 +69,7 @@ describe("StepTrack markup", () => {
   });
 
   it("adds no role=status, so the stepper keeps one live region", () => {
-    for (const step of LIVE_STEPS) {
+    for (const step of TRACK) {
       expect(trackHtml(step)).not.toContain('role="status"');
     }
   });
@@ -96,12 +99,12 @@ describe("step-track.module.css exists beside the component", () => {
 
 describe("StepTrack states per step (spec 19)", () => {
   it("marks one current item per step, with done before and todo after", () => {
-    LIVE_STEPS.forEach((step, position) => {
+    TRACK.forEach((step, position) => {
       const items = trackHtml(step).match(/<li\b[\s\S]*?<\/li>/g) ?? [];
       const states = items.map(
         (item) => item.match(/data-state="(\w+)"/)?.[1] ?? "",
       );
-      const expected = LIVE_STEPS.map((_, index) =>
+      const expected = TRACK.map((_, index) =>
         index < position ? "done" : index === position ? "current" : "todo",
       );
       expect(states, step).toEqual(expected);
@@ -110,7 +113,7 @@ describe("StepTrack states per step (spec 19)", () => {
   });
 
   it("gives the phone line as Step n of 3 · label at every step", () => {
-    LIVE_STEPS.forEach((step, index) => {
+    TRACK.forEach((step, index) => {
       expect(trackHtml(step), step).toMatch(
         new RegExp(
           `<p[^>]*aria-hidden="true"[^>]*>Step ${index + 1} of 3 · ${LIVE_STEP_NAMES[index]}</p>`,

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { OCCASIONS } from "@/components/live/occasions";
 import { INITIAL_WRITE_DRAFT, type WriteDraft } from "@/components/live/write-draft";
@@ -11,18 +11,18 @@ import { WRITE_COPY } from "./copy";
 import { LetterField } from "./LetterField";
 import { INITIAL_PROMPT_MEMORY, type LetterProblem } from "./letter-rules";
 import { LetterScreen } from "./LetterScreen";
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+import { leavingFor } from "./leaving.test-data";
 
 const nothing = () => {};
 
-const screen = (over: Partial<WriteDraft> = {}) =>
+const screen = (over: Partial<WriteDraft> = {}, open = false) =>
   renderToStaticMarkup(
     <LetterScreen
       draft={{ ...INITIAL_WRITE_DRAFT, ...over }}
       onDraftChange={nothing}
       promptMemory={INITIAL_PROMPT_MEMORY}
       onPromptMemoryChange={nothing}
+      leaving={leavingFor(open)}
       onNext={nothing}
     />,
   );
@@ -77,6 +77,13 @@ describe("LetterScreen", () => {
     expect(header).toMatch(/<button[^>]*>Leave<\/button>/);
     expect(header.match(/<a |<button/g)).toHaveLength(2);
     expect(html).toMatch(/<dialog class="[^"]*"><\/dialog>/);
+  });
+
+  it("shows the dialog its parent opens", () => {
+    const open = tag(screen({}, true), /<dialog.*<\/dialog>/);
+    for (const words of [WRITE_COPY.leaveTitle, WRITE_COPY.leaveBody, WRITE_COPY.keepWriting]) {
+      expect(open).toContain(words);
+    }
   });
 
   it("marks Letter as the current step", () => {

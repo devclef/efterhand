@@ -232,6 +232,35 @@ describe("the self-reported rows (R1)", () => {
   });
 });
 
+describe("the own number on the Numbers screen (spec 22)", () => {
+  const DAY = "2026-12-24";
+  const blank = { name: "", value: "", unit: "", region: "", period: "" };
+  const type = (draft: typeof INITIAL_WRITE_DRAFT, over: Partial<typeof blank>) =>
+    reduceWriteDraft(draft, {
+      type: "OWN_NUMBER_TYPED",
+      row: { ...blank, period: DAY, ...over },
+      sealingDay: DAY,
+    });
+
+  it("keeps no period that is only the prefill, so the row stays blank", () => {
+    expect(type(INITIAL_WRITE_DRAFT, {}).selfReported).toEqual([blank]);
+    const typed = type(INITIAL_WRITE_DRAFT, { name: "Rent" });
+    expect(typed.selfReported).toEqual([{ ...blank, name: "Rent", period: DAY }]);
+    expect(type(typed, { name: " " }).selfReported).toEqual([{ ...blank, name: " " }]);
+  });
+
+  it("keeps an edited or emptied period as typed", () => {
+    expect(type(INITIAL_WRITE_DRAFT, { period: "2026-11" }).selfReported[0]?.period).toBe("2026-11");
+    const emptied = type(INITIAL_WRITE_DRAFT, { name: "Rent", period: "" });
+    expect(emptied.selfReported).toEqual([{ ...blank, name: "Rent" }]);
+  });
+
+  it("changes the first row only", () => {
+    const draft = { ...INITIAL_WRITE_DRAFT, selfReported: [blank, { ...blank, name: "Second" }] };
+    expect(type(draft, { name: "First" }).selfReported.map(({ name }) => name)).toEqual(["First", "Second"]);
+  });
+});
+
 describe("the backup key card box (R21.1)", () => {
   it("starts unticked and ticks and unticks on its own event", () => {
     const ticked = reduceWriteDraft(INITIAL_WRITE_DRAFT, { type: "BACKUP_CARD_CHANGED", ticked: true });

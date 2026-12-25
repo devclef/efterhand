@@ -25,7 +25,6 @@ const SERIES: PickableSeries = {
 
 function render(extra: Partial<WriteFormProps> = {}): string {
   const props: WriteFormProps = {
-    section: "seal",
     backupChoice: "card",
     series: [SERIES],
     state: { tag: "write" } as unknown as SealState,
@@ -34,10 +33,6 @@ function render(extra: Partial<WriteFormProps> = {}): string {
     metricIds: [SERIES.metricId],
     warningTicked: true,
     backupCardTicked: false,
-    onTextChange: () => undefined,
-    onToggleFigure: () => undefined,
-    onWarningChange: () => undefined,
-    onBackupCardChange: () => undefined,
     onCreatePress: () => undefined,
     onConfirmPress: () => undefined,
     realDate: {

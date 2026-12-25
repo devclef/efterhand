@@ -1,9 +1,9 @@
-// End-to-end render test of a letter from Write to Receipts. The project has no
+// End-to-end render test of a letter from Questions to Receipts. The project has no
 // DOM test library, so the test drives the stepper reducer to the sealed step,
 // then feeds the sealed question list into the Testify pager and the Reveal, as
 // /l/[id] does on the opening day, and reads the order of the static markup.
 
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,23 +14,22 @@ import { MotionProvider } from "@/components/ceremony/motion";
 import { SkipProvider } from "@/components/ceremony/skip";
 import { LiveRegionProvider } from "@/components/ceremony/LiveRegion";
 import { LocalViewProvider } from "@/components/ceremony/local-view";
+import { leavingFor } from "@/components/write/leaving.test-data";
+import { QuestionsScreen } from "@/components/write/QuestionsScreen";
 import type { RecallRecordV2 } from "@/lib/recall";
 import type { PayloadV1 } from "@/lib/seal-format";
 import { CATALOGUE } from "@/lib/figures/catalogue";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { thenAndNow } from "@/lib/figures/then-now";
-import { listPickableSeries } from "../catalogue-list";
 import { questionsForSeal } from "../author-questions";
 import { DEFAULT_QUESTION } from "../occasions";
-import type { SealState } from "../seal-machine";
-import { WriteForm, type WriteFormProps } from "../WriteForm";
-import { LiveStepper, type StepView } from "./LiveStepper";
 import {
   initialStepperState,
   reduceStepper,
   type StepperAction,
   type StepperState,
 } from "./live-steps";
+import { questionValues } from "./question-fields.test-data";
 
 const { useFiguresSpy } = vi.hoisted(() => ({ useFiguresSpy: vi.fn() }));
 
@@ -45,7 +44,6 @@ vi.mock("@/components/reveal/figures-api", async (importOriginal) => {
   };
 });
 
-const SERIES = listPickableSeries(DEMO_FIGURES);
 const STARTER = "Who were you thinking about most when you wrote this?";
 const TYPED = "Where was the bakery?";
 const LETTER = "A letter from the past that says the same thing as before.";
@@ -67,56 +65,26 @@ function indexOfOrFail(markup: string, needle: string): number {
   return at;
 }
 
-/** The text of every Author_Question textarea, in row order. */
-function rowValues(html: string): string[] {
-  const values: string[] = [];
-  // A textarea renders its value as its text content, not as a value attribute.
-  // The desk's QuestionRow textarea names its lock line in aria-describedby.
-  for (const match of html.matchAll(
-    /<textarea[^>]*aria-describedby="[^"]*-lock"[^>]*>([^<]*)<\/textarea>/g,
-  )) {
-    values.push(match[1] ?? "");
-  }
-  return values;
-}
-
-/** Renders the Write step: the stepper card with the WriteForm rows inside. */
-function renderWriteStep(state: StepperState): string {
+/** Renders the Questions screen with the stepper's draft, as SealPage does. */
+function renderQuestions(state: StepperState): string {
   return renderToStaticMarkup(
-    createElement(LiveStepper, {
-      state,
-      dispatch: () => undefined,
-      renderStep: (view: StepView): ReactNode =>
-        createElement(WriteForm, {
-          series: SERIES,
-          state: { tag: "write" } as SealState,
-          cryptoLoaded: true,
-          text: view.draft.text,
-          metricIds: view.draft.metricIds,
-          warningTicked: view.draft.warningTicked,
-          backupCardTicked: view.draft.backupCardTicked,
-          questions: view.draft.questions,
-          section: "write",
-          onTextChange: () => undefined,
-          onToggleFigure: () => undefined,
-          onWarningChange: () => undefined,
-          onBackupCardChange: () => undefined,
-          onCreatePress: () => undefined,
-          onConfirmPress: () => undefined,
-          realDate: {
-            value: null,
-            min: "2027-01-01",
-            timeZoneFallback: false,
-            onChange: () => undefined,
-          },
-        } satisfies WriteFormProps),
+    createElement(QuestionsScreen, {
+      draft: state.draft,
+      onDraftChange: () => undefined,
+      occasion: null,
+      figures: null,
+      sealingDay: "2026-11-01",
+      leaving: leavingFor(),
+      onOpenNumbers: () => undefined,
+      onBack: () => undefined,
+      onNext: () => undefined,
     }),
   );
 }
 
-// The Write step: Live_Prefill kept, one starter added, one row removed.
+// The Questions step: Live_Prefill kept, one starter added, one row removed.
 const WRITTEN = run(
-  initialStepperState("write"),
+  initialStepperState("questions"),
   { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
   { type: "DRAFT", event: { type: "QUESTION_CHANGED", index: 1, text: STARTER } },
   { type: "DRAFT", event: { type: "QUESTION_ADDED", text: "" } },
@@ -238,23 +206,16 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
     useFiguresSpy.mockClear();
   });
 
-  it("the Write step keeps the Live_Prefill first, shows the starter row, and drops the removed row", () => {
-    expect(WRITTEN.step).toBe("write");
+  it("the Questions step keeps the Live_Prefill first, shows the starter row, and drops the removed row", () => {
+    expect(WRITTEN.step).toBe("questions");
     expect(WRITTEN.draft.questions).toEqual([DEFAULT_QUESTION, TYPED]);
 
-    const html = renderWriteStep(WRITTEN);
-    expect(rowValues(html)).toEqual([escaped(DEFAULT_QUESTION), TYPED]);
-    // The starter buttons always render. Only the row inputs hold sealed text.
-    expect(rowValues(html)).not.toContain(escaped(STARTER));
+    const html = renderQuestions(WRITTEN);
+    expect(questionValues(html)).toEqual([escaped(DEFAULT_QUESTION), TYPED]);
+    expect(html).not.toContain(escaped(STARTER));
     expect(indexOfOrFail(html, escaped(DEFAULT_QUESTION))).toBeLessThan(
       indexOfOrFail(html, TYPED),
     );
-  });
-
-  it("draws no step h2 on the Write step (spec 14, S8)", () => {
-    // The receipt card's own heading is an h2; the rule is
-    // about the step heading, which is the h1 of the desk.
-    expect(renderWriteStep(WRITTEN)).not.toMatch(/<h2[^>]*data-step-heading/);
   });
 
   it("seals only the kept rows, in row order, and clears the draft once sealed", () => {

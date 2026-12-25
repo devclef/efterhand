@@ -66,6 +66,9 @@ vi.mock("./useSealFlow", async (importOriginal) => {
   };
 });
 
+// A static render has no router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+
 vi.mock("./useCryptoModule", () => ({
   useCryptoModule: () => hold.crypto,
 }));

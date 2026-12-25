@@ -7,11 +7,10 @@
 import ts from "@typescript/typescript6";
 import { describe, expect, it } from "vitest";
 
-import { WRITE_SOURCES, filesIn, importsOf, inSrc, parse, reachedFrom, read, visitAll } from "./source-files.test-data";
+import { WRITE_SOURCES, filesIn, inSrc, parse, reachedFrom, read, visitAll } from "./source-files.test-data";
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const sheets = filesIn("components/write").filter((path) => path.endsWith(".css"));
-const appFiles = filesIn("app").filter((path) => /\.tsx?$/.test(path));
 
 const SPOKEN = new Set([
   "aria-label",
@@ -133,21 +132,27 @@ const isOldLook = (path: string) =>
   // and words in `live/` and `ui/` are plain modules.
   /\.(?:css|tsx)$/.test(path) && !/^components\/(?:write|shell|wax)\//.test(path);
 
-/** The imports of `path` that lead into `src/components/write/`. */
-const importsWrite = (path: string, source: string) =>
-  importsOf(source).filter((specifier) => /^components\/write(?:\/|$)/.test(inSrc(path, specifier) ?? ""));
-
 describe("the guard itself", () => {
   it("reads files", () => {
     expect(WRITE_SOURCES).toEqual(
       expect.arrayContaining([
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
+        "components/write/NumberList.tsx",
+        "components/write/NumbersScreen.tsx",
+        "components/write/OfficialFigures.tsx",
+        "components/write/OwnNumber.tsx",
+        "components/write/QuestionPanel.tsx",
+        "components/write/QuestionsScreen.tsx",
+        "components/write/SourceDetails.tsx",
+        "components/write/numbers-rules.ts",
+        "components/write/questions-rules.ts",
         "components/write/use-leaving.ts",
       ]),
     );
     expect(sheets).toContain("components/write/LetterScreen.module.css");
-    expect(appFiles).toContain("app/seal/page.tsx");
+    expect(sheets).toContain("components/write/NumbersScreen.module.css");
+    expect(sheets).toContain("components/write/QuestionsScreen.module.css");
     expect(TOKENS).toHaveLength(9);
   });
 
@@ -208,13 +213,6 @@ describe("the guard itself", () => {
       expect(isOldLook(path), path).toBe(false);
     }
   });
-
-  it("finds an import of a writing screen", () => {
-    const page = "app/seal/page.tsx";
-    expect(importsWrite(page, 'import { LetterScreen } from "@/components/write/LetterScreen";')).toHaveLength(1);
-    expect(importsWrite(page, 'const a = import("../../components/write/LetterScreen");')).toHaveLength(1);
-    expect(importsWrite(page, 'import { SealPage } from "@/components/live/SealPage";')).toEqual([]);
-  });
 });
 
 describe.each(WRITE_SOURCES)("%s", (path) => {
@@ -246,9 +244,4 @@ describe.each(sheets)("%s", (path) => {
     expect(withoutComments(read(path))).not.toMatch(TAKES_OUTLINE_AWAY);
     expect(withoutComments(read(path))).not.toMatch(/@import|composes:/);
   });
-});
-
-// Task 11 (#127) puts the screen on /seal and removes this one check.
-it("no page shows a writing screen yet", () => {
-  expect(appFiles.filter((path) => importsWrite(path, read(path)).length > 0)).toEqual([]);
 });

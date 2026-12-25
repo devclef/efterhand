@@ -4,8 +4,11 @@
 // For any sequence of stepper actions, before and after the seal:
 // - the Step_Indicator shows exactly three items, in the order Write, Press the
 //   seal, Keep, with exactly one current item at the index of the state's step;
-// - Back is offered only from the seal step, and only before the seal is stored;
+// - Back is never offered on Letter or Keep, or once the seal is stored;
 // - before the seal, the typed text survives every Next and Back.
+//
+// Spec 22 put Letter, Questions and Numbers in place of Write. All three are the
+// first item of the Step_Indicator.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -31,6 +34,7 @@ const stepArb: fc.Arbitrary<StepperStep> = fc.constantFrom(...LIVE_STEPS);
 const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
   fc.constant({ type: "NEXT" } satisfies StepperAction),
   fc.constant({ type: "BACK" } satisfies StepperAction),
+  fc.constant({ type: "OPEN_NUMBERS" } satisfies StepperAction),
   fc.constant({ type: "SEALED" } satisfies StepperAction),
   stepArb.map((step): StepperAction => ({ type: "GOTO", step })),
   fc.string({ maxLength: 12 }).map((text): StepperAction => ({
@@ -47,8 +51,8 @@ function indicatorItems(html: string): string[] {
 // The tag keeps the title in design.md. Issue #25 left three of the five steps.
 // Feature: 11-any-letter, Property 10: The Live_Stepper has five steps and one current step
 describe("Property 10: the Live_Stepper has three steps and one current step", () => {
-  it("lists the three steps in the spec order", () => {
-    expect([...LIVE_STEPS]).toEqual(["write", "seal", "sealed"]);
+  it("has a name for each of the three places on the track", () => {
+    expect([...new Set(LIVE_STEPS.map(stepIndex))]).toEqual([0, 1, 2]);
     expect(LIVE_STEP_NAMES).toHaveLength(3);
   });
 
@@ -80,14 +84,14 @@ describe("Property 10: the Live_Stepper has three steps and one current step", (
     );
   });
 
-  it("offers Back only from the seal step, and only before the seal is stored", async () => {
+  it("offers Back after Letter, and only before the seal is stored", async () => {
     await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 30 }), (actions) => {
         let state = initialStepperState();
         for (const action of actions) {
           state = reduceStepper(state, action);
           expect(canGoBack(state.step, state.sealed)).toBe(
-            state.step === "seal" && !state.sealed,
+            state.step !== "letter" && state.step !== "sealed" && !state.sealed,
           );
         }
       }),
@@ -99,7 +103,7 @@ describe("Property 10: the Live_Stepper has three steps and one current step", (
     await fc.assert(
       fc.property(
         fc.string({ maxLength: 12 }),
-        fc.array(fc.constantFrom("NEXT", "BACK"), { maxLength: 20 }),
+        fc.array(fc.constantFrom("NEXT", "BACK", "OPEN_NUMBERS"), { maxLength: 20 }),
         (text, moves) => {
           let state = initialStepperState();
           state = reduceStepper(state, {

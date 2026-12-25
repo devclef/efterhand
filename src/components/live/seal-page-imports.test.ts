@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Real_Mode keeps the sealing modules out of the page's static import graph
- * (spec 19, requirement 5). SealPage, WriteForm and the copy modules must not
- * hold a static value import of the crypto, letter-store or feature-flag
- * modules. Type-only imports are allowed, since TypeScript erases them.
+ * (spec 19, requirement 5). SealPage, the writing screens, WriteForm and the copy
+ * modules must not hold a static value import of the crypto, letter-store or
+ * feature-flag modules. Type-only imports are allowed, since TypeScript erases them.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +23,10 @@ const FORBIDDEN = ["lib/crypto", "lib/letter-store", "lib/feature-flags"].map(
 const GUARDED_FILES = [
   join(HERE, "SealPage.tsx"),
   join(HERE, "WriteForm.tsx"),
+  join(SRC, "components", "write", "LetterScreen.tsx"),
+  join(SRC, "components", "write", "QuestionsScreen.tsx"),
+  join(SRC, "components", "write", "NumbersScreen.tsx"),
+  join(SRC, "components", "write", "use-leaving.ts"),
   join(HERE, "copy.ts"),
   join(HERE, "press", "copy.ts"),
 ];

@@ -10,8 +10,9 @@ import {
   type LoadedSeries,
 } from "@/lib/figures";
 import type { FiguresResponseV1 } from "@/lib/figures/now";
-import type { FiguresState } from "@/components/reveal/figures-api";
 import type { PeriodType } from "@/lib/figures/types";
+
+import type { FiguresState } from "./figures-state";
 
 /** One series the visitor can pick, with the fields the picker shows. */
 export interface PickableSeries {

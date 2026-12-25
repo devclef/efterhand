@@ -16,6 +16,7 @@ import {
   goOn,
   pressWordmark,
   watchBack,
+  watchLinks,
   watchRestored,
   type Heading,
 } from "./leaving";
@@ -28,8 +29,11 @@ export interface Leaving {
   dialog: LeaveDialogProps;
 }
 
-/** `typed` is `hasAnythingTyped(draft)`. */
-export function useLeaving(typed: boolean): Leaving {
+/**
+ * `typed` is `hasAnythingTyped(draft)`. `oldStep` is true while a step in the
+ * old look shows: its links do not take `wordmark`, so they are watched.
+ */
+export function useLeaving(typed: boolean, oldStep = false): Leaving {
   const router = useRouter();
   /** Where the writer is heading while the dialog asks, or null. */
   const [heading, setHeading] = useState<Heading | null>(null);
@@ -43,6 +47,11 @@ export function useLeaving(typed: boolean): Leaving {
     if (confirmed) return watchRestored(window, () => setConfirmed(false));
     return watchBack(window, typed, () => setHeading("back"));
   }, [typed, confirmed]);
+
+  useEffect(() => {
+    if (!typed || confirmed || !oldStep) return;
+    return watchLinks(window, () => setHeading("home"));
+  }, [typed, confirmed, oldStep]);
 
   function leaveForHome() {
     if (typed) setHeading("home");

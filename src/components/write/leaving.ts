@@ -118,3 +118,27 @@ export function pressWordmark(event: PressLike, leaveForHome: () => void): void 
   event.preventDefault();
   leaveForHome();
 }
+
+export interface LinksPageLike
+  extends Pick<EventTarget, "addEventListener" | "removeEventListener"> {
+  readonly location: Pick<Location, "origin" | "assign">;
+}
+
+/**
+ * Watches the links of a step in the old look, which know nothing of the
+ * letter. The Top_Bar's wordmark asks as the new one does. Any other link of
+ * this site becomes a full page load, so the leave guard makes the browser ask.
+ * It runs in the capture phase, before `next/link` moves without a question.
+ */
+export function watchLinks(page: LinksPageLike, leaveForHome: () => void): () => void {
+  const listener = (event: Event) => {
+    const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+    if (!link || link.origin !== page.location.origin || link.target === "_blank") return;
+    const go = link.hasAttribute("data-wordmark")
+      ? leaveForHome
+      : () => page.location.assign(link.href);
+    pressWordmark(event as MouseEvent, go);
+  };
+  page.addEventListener("click", listener, true);
+  return () => page.removeEventListener("click", listener, true);
+}

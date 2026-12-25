@@ -73,6 +73,7 @@ const draftEventArb: fc.Arbitrary<WriteDraftEvent> = fc.oneof(
 const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
   fc.constant<StepperAction>({ type: "NEXT" }),
   fc.constant<StepperAction>({ type: "BACK" }),
+  fc.constant<StepperAction>({ type: "OPEN_NUMBERS" }),
   draftEventArb.map((event): StepperAction => ({ type: "DRAFT", event })),
 );
 
@@ -83,7 +84,7 @@ describe("Property 5: the question rows survive every way back", () => {
       fc.property(
         fc.array(actionArb, { maxLength: 40 }),
         (actions) => {
-          let state = initialStepperState("write");
+          let state = initialStepperState("letter");
           let oracle: WriteDraft = INITIAL_WRITE_DRAFT;
 
           for (const action of actions) {
@@ -100,13 +101,13 @@ describe("Property 5: the question rows survive every way back", () => {
   });
 
   it("the draft starts with the DEFAULT_QUESTION row, so it is not blocked", () => {
-    expect(initialStepperState("write").draft.questions).toEqual([
+    expect(initialStepperState("letter").draft.questions).toEqual([
       DEFAULT_QUESTION,
     ]);
   });
 
   it("keeps the rows through cancelled, failed, cannot_lock and Try again", () => {
-    let state = initialStepperState("write");
+    let state = initialStepperState("letter");
     state = reduceStepper(state, {
       type: "DRAFT",
       event: { type: "QUESTION_CHANGED", index: 0, text: "Kept row" },
@@ -123,7 +124,7 @@ describe("Property 5: the question rows survive every way back", () => {
     expect(state.draft.questions).toEqual(rows);
 
     // Self-reported rows (R26.1) are kept the same way: a row added and typed
-    // in on the write step is still there after every flow screen.
+    // in on Numbers is still there after every flow screen.
     state = reduceStepper(state, {
       type: "DRAFT",
       event: { type: "SELF_REPORTED_ADDED" },
