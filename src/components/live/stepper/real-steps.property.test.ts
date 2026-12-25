@@ -1,7 +1,7 @@
 /**
  * Properties 2 and 3 of spec 19 for the stepper.
  *
- * Property 2 keeps the step inside write, seal and sealed (requirements 1.3,
+ * Property 2 keeps the step inside the steps of /seal (requirements 1.3,
  * 1.11, 8.2). Property 3 checks the real reducer against a reference model of
  * the real action table (requirements 1.5 to 1.8, 3.10).
  */
@@ -56,6 +56,7 @@ const draftEventArb: fc.Arbitrary<WriteDraftEvent> = fc.oneof(
 const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
   fc.constant<StepperAction>({ type: "NEXT" }),
   fc.constant<StepperAction>({ type: "BACK" }),
+  fc.constant<StepperAction>({ type: "OPEN_NUMBERS" }),
   fc.constant<StepperAction>({ type: "SEALED" }),
   fc
     .constantFrom(...LIVE_STEPS)
@@ -121,16 +122,21 @@ function modelReal(state: StepperState, action: StepperAction): Expected {
 
   switch (action.type) {
     case "NEXT":
-      if (state.step === "write") return moved({ step: "seal" });
+      if (state.step === "letter") return moved({ step: "questions" });
+      if (state.step === "questions") return moved({ step: "seal" });
       if (state.step === "seal" && state.sealed) {
         return moved({ step: "sealed" });
       }
       return keep;
     case "BACK":
-      if (state.step === "seal" && !state.sealed) {
-        return moved({ step: "write" });
+      if (state.sealed) return keep;
+      if (state.step === "questions") return moved({ step: "letter" });
+      if (state.step === "numbers" || state.step === "seal") {
+        return moved({ step: "questions" });
       }
       return keep;
+    case "OPEN_NUMBERS":
+      return state.step === "questions" ? moved({ step: "numbers" }) : keep;
     case "DRAFT":
       if (state.sealed) return keep;
       return moved({ draft: reduceWriteDraft(state.draft, action.event) });

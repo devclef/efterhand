@@ -2,7 +2,7 @@
 // going to another entry happens later (`settle`) and past either end it does
 // nothing.
 
-import type { PageLike } from "./leaving";
+import type { LinksPageLike, PageLike } from "./leaving";
 
 export interface FakeEntry {
   href: string;
@@ -10,6 +10,9 @@ export interface FakeEntry {
 }
 
 export interface FakePage extends PageLike {
+  readonly location: PageLike["location"] & LinksPageLike["location"];
+  /** Every full page load the page asked for. */
+  readonly loads: string[];
   readonly entries: FakeEntry[];
   /** Every push, as the page made it. */
   readonly pushes: { state: unknown; url: unknown }[];
@@ -34,6 +37,7 @@ export function fakePage(before = 1): FakePage {
   const listening: string[] = [];
   const pushes: FakePage["pushes"] = [];
   const moves: number[] = [];
+  const loads: string[] = [];
   const entries: FakeEntry[] = Array.from({ length: before }, (_, i) => ({
     href: `https://letters.test/before-${i}`,
     state: { ...NEXT_STATE },
@@ -46,11 +50,14 @@ export function fakePage(before = 1): FakePage {
     entries,
     pushes,
     listening,
+    loads,
     index: () => index,
     location: {
       get href() {
         return now().href;
       },
+      origin: new URL(SEAL).origin,
+      assign: (url) => void loads.push(String(url)),
     },
     history: {
       get state() {
@@ -95,4 +102,17 @@ export function fakePage(before = 1): FakePage {
     },
   };
   return page;
+}
+
+/** A plain press on a link, as the page's own click listener gets it. */
+export function linkPress(href: string, over: { wordmark?: boolean; target?: string; ctrlKey?: boolean } = {}): Event {
+  const link = {
+    href,
+    origin: new URL(href).origin,
+    target: over.target ?? "",
+    hasAttribute: (name: string) => name === "data-wordmark" && over.wordmark === true,
+  };
+  const keys = { button: 0, altKey: false, ctrlKey: over.ctrlKey ?? false, metaKey: false, shiftKey: false };
+  const event = Object.assign(new Event("click", { cancelable: true }), keys);
+  return Object.defineProperty(event, "target", { value: { closest: () => link } });
 }

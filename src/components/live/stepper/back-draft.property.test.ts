@@ -29,6 +29,7 @@ import {
 const actionArb: fc.Arbitrary<StepperAction> = fc.oneof(
   fc.constant({ type: "NEXT" } satisfies StepperAction),
   fc.constant({ type: "BACK" } satisfies StepperAction),
+  fc.constant({ type: "OPEN_NUMBERS" } satisfies StepperAction),
   fc.string({ maxLength: 12 }).map(
     (text): StepperAction => ({
       type: "DRAFT",
@@ -102,9 +103,10 @@ describe("the page's draft path (SealPage dispatches DRAFT through reduceStepper
       type: "DRAFT",
       event: { type: "FIGURE_TOGGLED", metricId: "us-groceries" },
     });
-    state = reduceStepper(state, { type: "NEXT" }); // write -> seal
-    state = reduceStepper(state, { type: "BACK" }); // seal -> write
-    expect(state.step).toBe("write");
+    state = reduceStepper(state, { type: "NEXT" }); // letter -> questions
+    state = reduceStepper(state, { type: "NEXT" }); // questions -> seal
+    state = reduceStepper(state, { type: "BACK" }); // seal -> questions
+    expect(state.step).toBe("questions");
     expect(state.draft.text).toBe("Kept on Back.");
     expect(state.draft.metricIds).toEqual(["us-groceries"]);
 

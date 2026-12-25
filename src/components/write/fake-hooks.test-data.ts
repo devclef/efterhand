@@ -26,6 +26,11 @@ export function fakeReact(actual: typeof ReactModule): typeof ReactModule {
     slot.due = !deps || !slot.deps?.every((dep, i) => Object.is(dep, deps[i]));
     if (slot.due) Object.assign(slot, { effect, deps });
   };
+  const memo = (slots: Slot[], make: () => unknown, deps: readonly unknown[]) => {
+    const slot = next(slots, () => undefined);
+    if (!slot.deps?.every((dep, i) => Object.is(dep, deps[i]))) Object.assign(slot, { value: make(), deps });
+    return slot.value;
+  };
   return {
     ...actual,
     useId: () => (fake.slots ? "id" : actual.useId()),
@@ -41,6 +46,21 @@ export function fakeReact(actual: typeof ReactModule): typeof ReactModule {
       };
       return [slot.value, set];
     },
+    useReducer: (reduce: (state: unknown, action: unknown) => unknown, first: unknown, init?: (arg: unknown) => unknown) => {
+      if (!fake.slots) return actual.useReducer(reduce as never, first as never, init as never);
+      const slot = next(fake.slots, () => (init ? init(first) : first));
+      const dispatch = (action: unknown) => {
+        const value = reduce(slot.value, action);
+        if (Object.is(slot.value, value)) return;
+        slot.value = value;
+        fake.render();
+      };
+      return [slot.value, dispatch];
+    },
+    useMemo: (make: () => unknown, deps: readonly unknown[]) =>
+      fake.slots ? memo(fake.slots, make, deps) : actual.useMemo(make, deps),
+    useCallback: (call: never, deps: readonly unknown[]) =>
+      fake.slots ? memo(fake.slots, () => call, deps) : actual.useCallback(call, deps),
     useEffect: effectLike(actual.useEffect),
     useLayoutEffect: effectLike(actual.useLayoutEffect),
   } as typeof ReactModule;

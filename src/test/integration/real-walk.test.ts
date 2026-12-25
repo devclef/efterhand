@@ -3,8 +3,8 @@
  *
  * Serves the local build with RP_ID=localhost against a
  * throwaway Postgres container, then drives the real sealing flow in headless
- * Chromium with a virtual passkey. The walk goes Write, then Press the seal, then
- * Keep. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
+ * Chromium with a virtual passkey. The walk goes Letter, Questions, then Press the
+ * seal, then Keep. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
  * under `qa-shots/real-walk/`.
  *
  * How to run by hand:
@@ -21,11 +21,11 @@ import path from "node:path";
 import type { Browser, Locator, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DESK_COPY } from "../../components/live/desk/copy";
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
 import { PRESS_COPY } from "../../components/live/press/copy";
 import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
 import { LANDING_COPY } from "../../components/landing/copy";
+import { WRITE_COPY } from "../../components/write/copy";
 
 import {
   WALK_SIZES,
@@ -151,27 +151,22 @@ async function tickWithKeyboard(locator: Locator): Promise<void> {
   expect(await locator.isChecked(), "a control the walk ticks is checked").toBe(true);
 }
 
-/** Fill the letter and one author question with its answer on the Write step. */
-async function writeLetter(page: Page): Promise<void> {
-  await page.locator("#live-letter").fill(LETTER_TEXT);
-  if ((await page.locator("[data-question-row]").count()) === 0) {
-    await page.getByRole("button", { name: DESK_COPY.writeOwn, exact: true }).click();
-  }
-  await page.locator("[data-question-row] textarea:not([data-answer-input])").first().fill(QUESTION_TEXT);
-  await page.locator("[data-question-row] textarea[data-answer-input]").first().fill(ANSWER_TEXT);
+/** The fields of the Letter and Questions screens that the walk fills. */
+const FIELDS = {
+  letter: '[name="letter"]',
+  question: '[name="question-1"]',
+  answer: '[name="answer-1"]',
+} as const;
+
+/** Press the Next button of a writing screen. */
+async function pressNext(page: Page): Promise<void> {
+  await page.getByRole("button", { name: WRITE_COPY.next, exact: true }).click();
 }
 
-/** Read the letter, the question and the answer back from the Write step. */
-async function expectWriteKept(page: Page, after: string): Promise<void> {
-  expect(await page.locator("#live-letter").inputValue(), `letter text after ${after}`).toBe(LETTER_TEXT);
-  expect(
-    await page.locator("[data-question-row] textarea:not([data-answer-input])").first().inputValue(),
-    `question after ${after}`,
-  ).toBe(QUESTION_TEXT);
-  expect(
-    await page.locator("[data-question-row] textarea[data-answer-input]").first().inputValue(),
-    `answer after ${after}`,
-  ).toBe(ANSWER_TEXT);
+/** Read the question and the answer back from the Questions screen. */
+async function expectQuestionsKept(page: Page, after: string): Promise<void> {
+  expect(await page.locator(FIELDS.question).inputValue(), `question after ${after}`).toBe(QUESTION_TEXT);
+  expect(await page.locator(FIELDS.answer).inputValue(), `answer after ${after}`).toBe(ANSWER_TEXT);
 }
 
 /**
@@ -238,7 +233,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
   });
 
   it.each(WALK_SIZES.map((size) => [`${size.width}x${size.height}`, size] as const))(
-    "walks Write, Press the seal and Keep at %s",
+    "walks Letter, Questions, Press the seal and Keep at %s",
     async (_label, size) => {
       if (!browser) throw new Error("The browser did not start.");
       const context = await browser.newContext({ viewport: size });
@@ -251,16 +246,22 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
           writePaths.push(new URL(request.url()).pathname);
         });
 
-        // Write.
+        // Letter.
         await page.goto(`${BASE_URL}/seal`);
-        // A page load does not move focus (LiveStepper skips the first render), so wait
-        // for the heading to show instead of expecting focus on it.
-        await page.locator("[data-step-heading]").first().waitFor({ state: "visible" });
-        await writeLetter(page);
-        await saveShot(page, "seal-write", size.width, size.height);
+        // A page load does not move focus, so wait for the field to show.
+        await page.locator(FIELDS.letter).waitFor({ state: "visible" });
+        await page.locator(FIELDS.letter).fill(LETTER_TEXT);
+        await saveShot(page, "seal-letter", size.width, size.height);
+
+        // Questions.
+        await pressNext(page);
+        await expectFocusOnHeading(page, "Questions");
+        await page.locator(FIELDS.question).fill(QUESTION_TEXT);
+        await page.locator(FIELDS.answer).fill(ANSWER_TEXT);
+        await saveShot(page, "seal-questions", size.width, size.height);
 
         // Seal, with no opening date yet.
-        await page.getByRole("button", { name: DESK_COPY.fold, exact: true }).click();
+        await pressNext(page);
         await expectFocusOnHeading(page, "Seal");
         await saveShot(page, "seal-no-date", size.width, size.height);
 
@@ -276,11 +277,17 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.locator("[data-step-heading]").first().waitFor({ state: "visible" });
         await saveShot(page, "seal-with-date", size.width, size.height);
 
-        // Back keeps the letter text, the answer and the chosen date.
+        // Back goes to Questions, and from there to Letter. Everything is kept.
         await page.getByRole("button", { name: LIVE_COPY.backToLetter, exact: true }).click();
-        await expectFocusOnHeading(page, "Write after Back");
-        await expectWriteKept(page, "Back");
-        await page.getByRole("button", { name: DESK_COPY.fold, exact: true }).click();
+        await expectFocusOnHeading(page, "Questions after Back");
+        await expectQuestionsKept(page, "Back");
+        await page.getByRole("button", { name: WRITE_COPY.backToLetter, exact: true }).click();
+        await page.locator(FIELDS.letter).waitFor({ state: "visible" });
+        expect(await page.locator(FIELDS.letter).inputValue(), "letter text after Back").toBe(LETTER_TEXT);
+        await pressNext(page);
+        await expectFocusOnHeading(page, "Questions again");
+        await expectQuestionsKept(page, "Back to Letter");
+        await pressNext(page);
         await expectFocusOnHeading(page, "Seal after Back");
         expect(
           await page.getByLabel(REAL_COPY.dateLabel, { exact: true }).inputValue(),

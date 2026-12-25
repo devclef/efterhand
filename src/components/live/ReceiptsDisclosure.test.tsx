@@ -1,14 +1,9 @@
-import { readFileSync } from "node:fs";
-
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { LIVE_COPY } from "./copy";
-import { DESK_COPY } from "./desk/copy";
 import { ReceiptsDisclosure, type ReceiptsStatus } from "./ReceiptsDisclosure";
-import { WriteForm } from "./WriteForm";
-import type { SealState } from "./seal-machine";
 
 // The disclosure is rewritten for L1.4 and L1.5 (spec 11): one closed native
 // details, titled "Receipts", with the explain line first and the picker
@@ -142,25 +137,6 @@ describe("ReceiptsDisclosure openRequest", () => {
   });
 });
 
-// source: the Write desk has no Add a receipt control. The receipt card replaces
-// it (spec 14, W10.2), so the section write source no longer wires the counter.
-describe("WriteForm wiring for the receipt card", () => {
-  const source = readFileSync(
-    new URL("./WriteForm.tsx", import.meta.url),
-    "utf8",
-  );
-
-  it("no longer raises the Add a receipt counter", () => {
-    expect(source).not.toContain("setReceiptsRequest");
-    expect(source).not.toContain("{LIVE_COPY.receiptsAction}");
-  });
-
-  it("hands the Write desk the ReceiptPanel data, not the disclosure", () => {
-    expect(source).toContain("receipt={deskReceipt}");
-    expect(source).not.toContain("actions={writeActions}");
-  });
-});
-
 describe("ReceiptsDisclosure closed state (spec 11, W6)", () => {
   it("shows only its summary while closed, with every receipt line inside the details", () => {
     const html = render("loading");
@@ -189,41 +165,5 @@ describe("ReceiptsDisclosure hidden summary (spec 11, W6)", () => {
       const match = render(status).match(/<details[^>]*>/);
       expect(match?.[0], status).not.toMatch(/\sopen(\s|=|>)/);
     }
-  });
-});
-
-// Example: on the Write step the words Add a receipt appear once, and no
-// Receipts link exists anywhere on the step.
-describe("WriteForm write step receipt control (spec 11, W6)", () => {
-  it("shows one receipt card and no Add a receipt or Receipts link", () => {
-    const html = renderToStaticMarkup(
-      createElement(WriteForm, {
-        series: [],
-        state: { tag: "write" } as SealState,
-        cryptoLoaded: true,
-        text: "",
-        metricIds: [],
-        warningTicked: false,
-        backupCardTicked: false,
-        onTextChange: () => {},
-        onToggleFigure: () => {},
-        onWarningChange: () => {},
-        onBackupCardChange: () => {},
-        onCreatePress: () => {},
-        onConfirmPress: () => {},
-        realDate: {
-          value: "2027-06-01",
-          min: "2027-01-01",
-          timeZoneFallback: false,
-          onChange: () => {},
-        },
-        section: "write",
-        onNext: () => {},
-      }),
-    );
-    expect(html).not.toContain("Add a receipt");
-    expect(html).toMatch(new RegExp(`<h2[^>]*>${DESK_COPY.receiptTitle}</h2>`));
-    expect(html).not.toContain("data-receipts-disclosure");
-    expect(html).not.toMatch(/<a\b[^>]*>[^<]*Receipts[^<]*<\/a>/);
   });
 });

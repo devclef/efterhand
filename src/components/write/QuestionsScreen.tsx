@@ -164,7 +164,9 @@ export function QuestionsScreen({
         />
       }
     >
-      <h1 className={styles.heading}>{WRITE_COPY.questionsHeading}</h1>
+      <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>
+        {WRITE_COPY.questionsHeading}
+      </h1>
       <p className={styles.intro}>{WRITE_COPY.questionsIntro}</p>
       <div className={styles.panels}>
         {questions.map((question, index) => (

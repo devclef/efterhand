@@ -14,7 +14,6 @@ import { LIVE_COPY } from "../copy";
 
 import { LiveStepper, type StepView } from "./LiveStepper";
 import {
-  LIVE_STEPS,
   LIVE_STEP_NAMES,
   initialStepperState,
   stepIndex,
@@ -58,7 +57,7 @@ function indicatorNames(html: string): string[] {
 
 describe("Step_Indicator", () => {
   it("lists the three steps in order", () => {
-    const html = renderToStaticMarkup(track("write"));
+    const html = renderToStaticMarkup(track("letter"));
     expect(indicatorNames(html)).toEqual([...LIVE_STEP_NAMES]);
     expect(indicatorNames(html)).toHaveLength(3);
   });
@@ -77,7 +76,7 @@ describe("Step_Indicator", () => {
   });
 
   it("sits under the data-step-indicator hook and names the list", () => {
-    const html = renderToStaticMarkup(track("write"));
+    const html = renderToStaticMarkup(track("letter"));
     expect(html).toContain("data-step-indicator");
     expect(html).toContain(`aria-label="${LIVE_COPY.stepsLabel}"`);
   });
@@ -99,24 +98,19 @@ describe("LiveStepper", () => {
     expect(html).not.toContain("<h2");
   });
 
-  it("puts the step card on a data-card root", () => {
-    expect(render("write")).toContain("data-card");
-  });
-
-  it("carries the step on the card so the layout check can tell them apart", () => {
+  it("carries the step on its section so the layout check can tell them apart", () => {
     expect(render("sealed")).toContain('data-step="sealed"');
   });
 
-  it("gives the content the current step and offers no Back on Write", () => {
+  it("gives the content the current step and the draft", () => {
     let seen: StepView | null = null;
-    render("write", (view) => {
+    render("seal", (view) => {
       seen = view;
       return null;
     });
     expect(seen).not.toBeNull();
     const view = seen as unknown as StepView;
-    expect(view.step).toBe("write");
-    expect(view.canGoBack).toBe(false);
+    expect(view.step).toBe("seal");
     expect(view.draft.text).toBe("");
   });
 
@@ -131,30 +125,19 @@ describe("LiveStepper", () => {
   });
 
   it("renders the step names from Brand_Copy in order on the Step_Indicator", () => {
-    const html = render("write");
+    const html = render("seal");
     expect(indicatorNames(html)).toEqual([...LIVE_STEP_NAMES]);
   });
 });
 
-describe("LiveStepper Primary_Card (X1)", () => {
-  it("draws the Primary_Card on write only", () => {
-    expect(render("write")).toMatch(
-      /<section[^>]*data-card=""[^>]*data-step="write"/,
-    );
-  });
-
-  it("draws no Primary_Card on seal or sealed", () => {
+describe("LiveStepper sections (X1)", () => {
+  it("draws no Primary_Card and no h2: each step brings its surface and heading", () => {
     for (const step of ["seal", "sealed"] as const) {
       const html = render(step);
       expect(html).toContain(`data-step="${step}"`);
       expect(html).not.toContain("data-card");
       expect(html).not.toContain("data-primary-control");
-    }
-  });
-
-  it("draws no h2 on any step; each step's heading comes from the page (issue #710, A5)", () => {
-    for (const step of LIVE_STEPS) {
-      expect(render(step), step).not.toContain("<h2");
+      expect(html, step).not.toContain("<h2");
     }
   });
 });
@@ -242,7 +225,7 @@ describe("LiveStepper step dots (spec 19)", () => {
   }
 
   it("lists three dots labelled Write, Press the seal and Keep", () => {
-    const html = render("write");
+    const html = render("seal");
     expect(indicatorNames(html)).toEqual([...LIVE_STEP_NAMES]);
     expect(indicatorNames(html)).toEqual(["Write", "Press the seal", "Keep"]);
     expect(html.match(/<li\b/g)).toHaveLength(3);
@@ -250,7 +233,6 @@ describe("LiveStepper step dots (spec 19)", () => {
 
   it("marks exactly one current step, with done before and todo after", () => {
     const cases: [StepperStep, number][] = [
-      ["write", 0],
       ["seal", 1],
       ["sealed", 2],
     ];
@@ -266,9 +248,8 @@ describe("LiveStepper step dots (spec 19)", () => {
     }
   });
 
-  it("announces Step n of 3 with the step name, for n 1 to 3", () => {
+  it("announces Step n of 3 with the step name, for the steps it shows", () => {
     const cases: [StepperStep, number, string][] = [
-      ["write", 1, "Write"],
       ["seal", 2, "Press the seal"],
       ["sealed", 3, "Keep"],
     ];

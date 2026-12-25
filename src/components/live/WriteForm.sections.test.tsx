@@ -24,7 +24,6 @@ const SERIES: PickableSeries[] = [
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
-    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,
@@ -32,10 +31,6 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     metricIds: ["us-gasoline-regular"],
     warningTicked: true,
     backupCardTicked: false,
-    onTextChange: () => {},
-    onToggleFigure: () => {},
-    onWarningChange: () => {},
-    onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
     realDate: {
@@ -51,63 +46,21 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
 const render = (overrides: Partial<WriteFormProps> = {}) =>
   renderToStaticMarkup(createElement(WriteForm, props(overrides)));
 
-describe("WriteForm sections (spec 09, D2)", () => {
-  it("the write section holds the letter, the question rows, the closed receipts and the Fold_Button", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    expect(html).toContain('id="live-letter"');
-    expect(html).not.toContain('id="live-warning"');
-    expect(html).toContain("data-receipt-panel");
-    expect(html).not.toContain("data-receipts-disclosure");
-    expect(html).not.toContain(LIVE_COPY.createButton);
-    expect(html).toContain(DESK_COPY.fold);
-    expect(html).not.toContain(LIVE_COPY.backButton);
-  });
-
-  // L1.4 (spec 11), on the desk (spec 14 W10): the receipt card sits after the
-  // question rows, not before them.
-  it("puts the receipt card after the question rows", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    const rows = html.indexOf("data-question-section");
-    const receipts = html.indexOf("data-receipt-panel");
-    expect(rows).toBeGreaterThanOrEqual(0);
-    expect(receipts).toBeGreaterThan(rows);
-  });
-
-  // L3.5 (spec 11), on the desk (spec 14 W6): above Next the write step holds,
-  // in this order, the Occasion control, the letter field, the P.S. section
-  // with its intro and pills, and the receipt card.
-  it("holds the write markup in order, with the receipt card before the Fold_Button", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    const occasion = html.indexOf(DESK_COPY.startFrom);
-    const letter = html.indexOf('id="live-letter"');
-    const add = html.indexOf("data-question-section");
-    const hint = html.indexOf(DESK_COPY.psIntro.replace(/'/g, "&#x27;"));
-    const receipts = html.indexOf("data-receipt-panel");
-    const next = html.indexOf(DESK_COPY.fold);
-    for (const index of [occasion, letter, add, hint, receipts, next]) {
-      expect(index).toBeGreaterThan(-1);
-    }
-    expect(occasion).toBeLessThan(letter);
-    expect(letter).toBeLessThan(add);
-    expect(add).toBeLessThan(hint);
-    expect(hint).toBeLessThan(receipts);
-    expect(receipts).toBeLessThan(next);
-  });
-
+describe("the Seal step form (spec 09, D2)", () => {
   // L1.6: the figures step is gone, so Back is offered only from the seal step.
   it("offers Back on the seal section only when Back is passed", () => {
     // Back is a text link inside the Seal step (spec 14, S5.3). Without onBack it stays, disabled.
-    const withBack = render({ section: "seal", onBack: () => {} });
+    const withBack = render({ onBack: () => {} });
     expect(withBack).toContain(LIVE_COPY.backToLetter);
     expect(withBack).toMatch(/data-back-to-letter=""(?! disabled)/);
 
-    const noBack = render({ section: "seal" });
+    const noBack = render({});
     expect(noBack).toContain(LIVE_COPY.backToLetter);
     expect(noBack).toMatch(/data-back-to-letter="" disabled=""/);
   });
 
   it("the seal section holds the passkey explanation, the warning and the press, not the letter or the picker", () => {
-    const html = render({ section: "seal", onBack: () => {} });
+    const html = render({ onBack: () => {} });
     expect(html).toContain('data-backup-choice');
     expect(html).toContain('id="live-backup-choice-card"');
     expect(html).toContain('id="live-backup-choice-skip"');
@@ -130,7 +83,7 @@ describe("WriteForm sections (spec 09, D2)", () => {
   // P1 and P7: one press, the only orange control, and the Backup_Choice has
   // two radios with none checked.
   it("the seal section has one press, no primary button and two unchecked radios", () => {
-    const html = render({ section: "seal", onBack: () => {} });
+    const html = render({ onBack: () => {} });
     expect(html.match(/aria-label="Press the seal"/g)).toHaveLength(1);
     expect(html).not.toContain(LIVE_COPY.createButton);
     expect(html.match(/type="radio"/g)).toHaveLength(2);
@@ -145,7 +98,6 @@ describe("WriteForm sections (spec 09, D2)", () => {
   // P5: the Setting_State press has one plain line and no confirm label.
   it("the Setting_State shows its plain line and no Confirm your passkey label", () => {
     const html = render({
-      section: "seal",
       onBack: () => {},
       state: { tag: "created" } satisfies SealState,
       backupChoice: "skip",
@@ -153,27 +105,5 @@ describe("WriteForm sections (spec 09, D2)", () => {
     expect(html).toContain(PRESS_COPY.setting);
     expect(html).not.toContain(LIVE_COPY.confirmButton);
     expect(html).not.toContain("Confirm your passkey");
-  });
-});
-
-// W6 (spec 11): one Add a receipt control, beside Next, and no Receipts link.
-describe("WriteForm receipt card (spec 14, W10.2)", () => {
-  it("offers no Add a receipt control on the write step", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    expect(html).not.toContain("Add a receipt");
-    expect(html).not.toContain("writeActions");
-  });
-
-  it("has no Receipts link anywhere on the write step", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    expect(html).not.toMatch(/<a\b[^>]*>\s*Receipts\s*<\/a>/);
-    expect(html).not.toMatch(/<a\b[^>]*>[^<]*Receipts[^<]*<\/a>/);
-  });
-
-  it("shows the receipt card once, with the public view first", () => {
-    const html = render({ section: "write", onNext: () => {} });
-    expect(html.split("data-receipt-panel").length - 1).toBe(1);
-    expect(html).toContain(DESK_COPY.receiptTitle);
-    expect(html).not.toContain("data-receipts-disclosure");
   });
 });

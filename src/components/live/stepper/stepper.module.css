@@ -2,8 +2,7 @@
  * Styles for the Live_Stepper and its Step_Indicator (spec 09, D2).
  *
  * The stepper sits on the desk, so it sets the desk text colour (--text) itself.
- * The step card is a paper panel, so it sets --ink and --paper itself and never
- * inherits the desk colour. Step states use weight and a rule, not colour, so
+ * Step states use weight and a rule, not colour, so
  * no state reads as a judgement (tone.md, neutrality.md).
  */
 
@@ -76,27 +75,7 @@
   border: 0;
 }
 
-.card {
-  padding: 1.5rem 1.25rem;
-  color: var(--ink);
-  background-color: var(--paper);
-  border: 1px solid var(--ink-soft);
-  border-radius: 4px;
-  font-family: var(--font-sans);
-}
-
-/* The Write step sits on the desk, not on paper (spec 14, W1). Its desk text is
-   light, so the card drops its paper and sets the desk text colour itself. The
-   paper pieces inside the desk keep their own ink. */
-.card.deskCard {
-  padding: 0;
-  color: var(--text);
-  background-color: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-/* The step section with no card (Press the seal and Keep). It sits on the desk,
+/* The step section (Press the seal and Keep). It has no card and sits on the desk,
    so it sets the desk text colour and no paper. */
 .bare {
   color: var(--text);
@@ -107,12 +86,6 @@
   display: grid;
   gap: 1rem;
   color: var(--text);
-}
-
-.primary {
-  display: grid;
-  gap: 1rem;
-  color: var(--ink);
 }
 
 .heading {
@@ -177,14 +150,6 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-  }
-
-  .card {
-    padding: 0.5rem 0.75rem 0.625rem;
-  }
-
-  .primary {
-    gap: 0.25rem;
   }
 
   .heading {

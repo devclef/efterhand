@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import "@/components/ceremony/scene/tokens.css";
-import { useFigures, type FiguresState } from "@/components/reveal/figures-api";
+import { useFigures } from "@/components/reveal/figures-api";
+import { LeaveDialog } from "@/components/shell/LeaveDialog";
+import { hasAnythingTyped, INITIAL_PROMPT_MEMORY, type PromptMemory } from "@/components/write/letter-rules";
+import { LetterScreen } from "@/components/write/LetterScreen";
+import { NumbersScreen } from "@/components/write/NumbersScreen";
+import { QuestionsScreen } from "@/components/write/QuestionsScreen";
+import { useLeaving } from "@/components/write/use-leaving";
 import type { LoadedFigures } from "@/lib/figures";
 
 import { sealApi, type SealApi } from "./api";
@@ -15,8 +22,7 @@ import { SealFailure } from "./SealFailure";
 import type { AuthenticatorPort, SealDeps, SealDraft } from "./seal-runner";
 import { useCryptoModule } from "./useCryptoModule";
 import { useSealFlow } from "./useSealFlow";
-import { WriteForm, type WriteSection } from "./WriteForm";
-import type { FigureDetail } from "./FigurePicker";
+import { WriteForm } from "./WriteForm";
 import { usePrfHint } from "./prf-hint";
 import { sealingTimeZone } from "./real-opening";
 import type { WriteDraftEvent } from "./write-draft";
@@ -26,46 +32,22 @@ import {
   markTouched,
   type TouchedState,
 } from "./touched";
-import { figureLimit } from "./form";
-import { hasUnsavedWriting, useLeaveGuard } from "./seal-step/leave-guard";
 import { LiveStepper, type StepView } from "./stepper/LiveStepper";
 import {
   initialStepperState,
+  isWritingStep,
+  movesFocus,
   reduceStepper,
   stepName,
   type StepperStep,
+  type WritingStep,
 } from "./stepper/live-steps";
+import { startStep } from "./stepper/step-start";
 import { localDayKey } from "@/components/ui/letter-date";
 import { earliestOpeningDate } from "@/lib/seal-format";
 
 /** Figures used when the request has not resolved. Sealing is blocked then. */
 const NO_FIGURES: LoadedFigures = { fixture: false, series: new Map() };
-
-/**
- * The value and source of each official figure in a ready response, keyed by
- * metric id, in the response's (catalogue) order. The value is the string the
- * response carries, unchanged. A self-reported figure has no source_url, so it
- * gets no entry and the picker shows it without a value.
- */
-function figureDetailsFrom(state: FiguresState): ReadonlyMap<string, FigureDetail> {
-  const details = new Map<string, FigureDetail>();
-  if (state.status !== "ready") return details;
-  for (const entry of state.figures.series) {
-    const figure = entry.figure;
-    if (figure === null || figure.kind !== "official") continue;
-    details.set(entry.metric.id, {
-      value: figure.value,
-      sourceName: figure.source,
-      seriesId: figure.series_id,
-      sourceUrl: figure.source_url,
-      retrievedAt: figure.retrieved_at,
-      period: figure.period,
-      unit: figure.unit,
-      region: figure.region,
-    });
-  }
-  return details;
-}
 
 /**
  * The injectable parts of the flow (R11.5): the browser port, the routes, the
@@ -99,33 +81,24 @@ export interface SealPageProps {
   deps?: Partial<SealPageDeps>;
 }
 
-/** How the write form is shown for one stepper step (spec 09, D2). */
-interface WriteNav {
-  section: WriteSection;
-  /** False when the page holds the step heading (every step but Seal). */
-  sealHeading?: boolean;
-  onNext?: () => void;
-  onBack?: () => void;
-}
-
 /**
- * The Seal_Page at `/seal`: the write step, the sealing flow and the result views.
- * The page owns useSealFlow; WriteForm stays presentational and reports its
- * draft up. The crypto module loads on mount (useCryptoModule); the two presses
- * stay disabled until it has (R15.3). The page root carries
- * `data-live-step={state.tag}` for the QA agent.
+ * The Seal_Page at `/seal`: the writing screens, the sealing flow and the result
+ * views. The page owns useSealFlow, the draft and everything else that lasts
+ * from one screen to the next; the screens report up. The crypto module loads
+ * on mount (useCryptoModule); the two presses stay disabled until it has
+ * (R15.3). The page root carries `data-live-step={state.tag}` for the QA agent.
  *
- * It runs inside the Live_Stepper (spec 09, D2), one step per screen.
+ * Letter, Questions and Numbers are whole pages of the new look (spec 22), each
+ * with its own header and `main`. Seal, Keep and the failure screens still sit
+ * in the Live_Stepper on the Scene shell. All state is above that switch.
  */
 export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const crypto = useCryptoModule();
   const prfHint = usePrfHint();
   const figuresState = useFigures(deps?.fetchFigures);
   const sealFigures = useMemo(() => sealFiguresFrom(figuresState), [figuresState]);
-  const figureDetails = useMemo(() => figureDetailsFrom(figuresState), [figuresState]);
   const figuresReady = sealFigures.status === "ready";
   const pickable = sealFigures.status === "ready" ? sealFigures.pickable : [];
-  const figureMax = figureLimit(pickable.length);
 
   // The letter text, chosen figures and warning tick live in the stepper state,
   // which this page owns. That is the single copy of the draft: the stepper's
@@ -134,7 +107,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   // No passkey or key material is kept here.
   const [stepper, dispatchStepper] = useReducer(
     reduceStepper,
-    "write",
+    "letter",
     initialStepperState,
   );
   const writeDraft = stepper.draft;
@@ -142,6 +115,8 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     (event: WriteDraftEvent) => dispatchStepper({ type: "DRAFT", event }),
     [],
   );
+  // What the last prompt did on Letter, which Questions reads too. Memory only.
+  const [promptMemory, setPromptMemory] = useState<PromptMemory>(INITIAL_PROMPT_MEMORY);
   // The port the seal uses: the injected one, or the crypto module's own.
   const activePort: AuthenticatorPort | null =
     deps?.port ?? crypto?.browserAuthenticatorPort ?? null;
@@ -199,8 +174,12 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const flowCreatePress = flow.onCreatePress;
 
   // Until the seal is stored, the draft is held only in this page, on every
-  // step and failure screen, so the browser asks before it is lost.
-  useLeaveGuard(state.tag !== "sealed" && hasUnsavedWriting(writeDraft));
+  // step and failure screen, so leaving asks before it is lost. Called once,
+  // here: the extra history entry it holds must outlive every screen.
+  const leaving = useLeaving(
+    state.tag !== "sealed" && hasAnythingTyped(writeDraft),
+    !isWritingStep(stepper.step),
+  );
 
   // The Create_Press is the seal control's press. It freezes the figures as
   // they are on that press. A press the flow refuses (crypto not loaded, or the
@@ -255,6 +234,18 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     }
   }, [state.tag, stepper.sealed]);
 
+  // A page load takes no focus. Seal to Keep stays inside the Live_Stepper,
+  // which moves focus and scrolls there itself.
+  const shownStep = useRef<StepperStep>(stepper.step);
+  useLayoutEffect(() => {
+    if (!movesFocus(shownStep.current, stepper.step)) return;
+    shownStep.current = stepper.step;
+    if (stepper.step !== "sealed") startStep(rootRef.current, window);
+  }, [stepper.step]);
+
+  const nowMs = deps?.nowMs ?? Date.now;
+  const sealingDay = localDayKey(nowMs(), timeZone.timeZone);
+
   return (
     // data-seal-mode is fixed. tools/qa/layout-check.mjs and
     // tools/qa/journey-check.mjs read it to tell that the sealing flow is here.
@@ -265,13 +256,65 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
       data-seal-mode="real"
       data-live-step={state.tag}
     >
-      <LiveStepper
-        state={stepper}
-        dispatch={dispatchStepper}
-        renderStep={renderStep}
-      />
+      {isWritingStep(stepper.step) ? (
+        writingScreen(stepper.step)
+      ) : (
+        <>
+          <SceneShell variant="plain" demo={false} backdrop>
+            <LiveStepper
+              state={stepper}
+              dispatch={dispatchStepper}
+              renderStep={renderStep}
+            />
+          </SceneShell>
+          {/* The dialog is in the new look, whose tokens and QA rules start at
+              data-look. The old step is not, so it is set only while open. */}
+          <div data-look={leaving.dialog.open ? "22" : undefined}>
+            <LeaveDialog {...leaving.dialog} />
+          </div>
+        </>
+      )}
     </div>
   );
+
+  /** Letter, Questions or Numbers: a whole page, with its own header and main. */
+  function writingScreen(step: WritingStep) {
+    const shared = { draft: writeDraft, onDraftChange: dispatchDraft, leaving };
+    const next = () => dispatchStepper({ type: "NEXT" });
+    const back = () => dispatchStepper({ type: "BACK" });
+    switch (step) {
+      case "letter":
+        return (
+          <LetterScreen
+            {...shared}
+            promptMemory={promptMemory}
+            onPromptMemoryChange={setPromptMemory}
+            onNext={next}
+          />
+        );
+      case "questions":
+        return (
+          <QuestionsScreen
+            {...shared}
+            occasion={promptMemory.occasion}
+            figures={sealFigures.status === "ready" ? sealFigures.figures : null}
+            sealingDay={sealingDay}
+            onOpenNumbers={() => dispatchStepper({ type: "OPEN_NUMBERS" })}
+            onBack={back}
+            onNext={next}
+          />
+        );
+      case "numbers":
+        return (
+          <NumbersScreen
+            {...shared}
+            figures={sealFigures}
+            sealingDay={sealingDay}
+            onDone={back}
+          />
+        );
+    }
+  }
 
   /**
    * One stepper step: its heading, then its content. Most steps hold their own
@@ -281,7 +324,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   function renderStep(view: StepView) {
     return (
       <>
-        {ownsHeading(view.step, state.tag) ? null : stepHeading(view.step)}
+        {ownsHeading(state.tag) ? null : stepHeading(view.step)}
         {stepContent(view)}
       </>
     );
@@ -289,8 +332,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
 
   /**
    * The content of one stepper step, in this order: the sealed view once the
-   * seal is stored, then the failure and fallback screens, then the write
-   * form, which shows the part of the form the step needs.
+   * seal is stored, then the failure and fallback screens, then the Seal form.
    */
   function stepContent(view: StepView) {
     if (state.tag === "sealed") {
@@ -298,20 +340,14 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         <SealedView
           state={state}
           appOrigin={appOrigin}
-          nowMs={deps?.nowMs ?? Date.now}
+          nowMs={nowMs}
           getBackupKeyText={flow.getBackupKeyText}
         />
       );
     }
     if (FAILURE_TAGS.has(state.tag)) return failureScreen();
-    const section: WriteSection = view.step === "write" ? "write" : "seal";
-    return writeForm({
-      section,
-      sealHeading: view.step === "seal",
-      onNext: view.next,
-      // Back is offered only before a passkey prompt has started (spec 09, D2.2).
-      onBack: view.canGoBack && state.tag === "write" ? view.back : undefined,
-    });
+    // Back is offered only before a passkey prompt has started (spec 09, D2.2).
+    return sealForm(view.canGoBack && state.tag === "write" ? view.back : undefined);
   }
 
   /** The failure and fallback screens: cannot_lock, cancelled, failed, fallback_key. */
@@ -346,17 +382,12 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     return null;
   }
 
-  /** The write form, showing the one step the stepper asks for. */
-  function writeForm(nav: WriteNav) {
+  /** The Seal step's form. */
+  function sealForm(onBack: (() => void) | undefined) {
     return (
       <WriteForm
-        section={nav.section}
-        sealHeading={nav.sealHeading}
-        onNext={nav.onNext}
-        onBack={nav.onBack}
+        onBack={onBack}
         series={pickable}
-        figureDetails={figureDetails}
-        figuresStatus={sealFigures.status}
         prfHint={prfHint}
         state={state}
         cryptoLoaded={crypto !== null}
@@ -367,50 +398,10 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         touched={touched}
         onTouch={onTouch}
         onAttempt={onAttempt}
-        onTextChange={(text) => dispatchDraft({ type: "TEXT_CHANGED", text })}
         questions={writeDraft.questions}
         answers={writeDraft.answers}
-        onAnswerChange={(index, text) =>
-          dispatchDraft({ type: "ANSWER_CHANGED", index, text })
-        }
-        onQuestionChange={(index, text) =>
-          dispatchDraft({ type: "QUESTION_CHANGED", index, text })
-        }
-        onQuestionAdd={(text) =>
-          dispatchDraft({ type: "QUESTION_ADDED", text })
-        }
-        onQuestionRemove={(index) =>
-          dispatchDraft({ type: "QUESTION_REMOVED", index })
-        }
-        onOccasionApplied={(text, questions) =>
-          dispatchDraft({ type: "OCCASION_APPLIED", text, questions })
-        }
         selfReported={writeDraft.selfReported}
-        onSelfReportedAdd={() => dispatchDraft({ type: "SELF_REPORTED_ADDED" })}
-        onSelfReportedChange={(index, field, text) =>
-          dispatchDraft({ type: "SELF_REPORTED_CHANGED", index, field, text })
-        }
-        onSelfReportedRemove={(index) =>
-          dispatchDraft({ type: "SELF_REPORTED_REMOVED", index })
-        }
-        onOwnNumberChange={(field, text, sealingDay) =>
-          dispatchDraft({
-            type: "OWN_NUMBER_CHANGED",
-            field,
-            text,
-            sealingDay,
-          })
-        }
-        sealingDay={localDayKey((deps?.nowMs ?? Date.now)(), timeZone.timeZone)}
-        onToggleFigure={(metricId) =>
-          dispatchDraft({ type: "FIGURE_TOGGLED", metricId, limit: figureMax })
-        }
-        onWarningChange={(ticked) =>
-          dispatchDraft({ type: "WARNING_CHANGED", ticked })
-        }
-        onBackupCardChange={(ticked) =>
-          dispatchDraft({ type: "BACKUP_CARD_CHANGED", ticked })
-        }
+        sealingDay={sealingDay}
         backupChoice={writeDraft.backupChoice}
         onBackupChoice={(choice) =>
           dispatchDraft({ type: "BACKUP_CHOICE_CHANGED", choice })
@@ -420,7 +411,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         onBackupStart={onBackupOnlyStart}
         realDate={{
           value: opensOn,
-          min: earliestOpeningDate((deps?.nowMs ?? Date.now)(), timeZone.timeZone),
+          min: earliestOpeningDate(nowMs(), timeZone.timeZone),
           timeZoneFallback: timeZone.fallback,
           onChange: setOpensOn,
         }}
@@ -429,7 +420,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   }
 }
 
-/** The seal states that render the Seal step form (WriteForm section seal). */
+/** The seal states that render the Seal step form (WriteForm). */
 const SEAL_FORM_TAGS: ReadonlySet<string> = new Set([
   "write",
   "creating",
@@ -449,13 +440,12 @@ const FAILURE_TAGS: ReadonlySet<string> = new Set([
 
 /**
  * Whether the step's content already holds its own heading, so the
- * temporary page h1 is not drawn. The Write desk, every seal form state and the
+ * temporary page h1 is not drawn. Every seal form state and the
  * screens with their own title (Keep, cannot_lock, cancelled, fallback_key) do.
  * Only `failed` has no title of its own and keeps the temporary "Press the seal" h1.
  */
-function ownsHeading(step: StepperStep, tag: string): boolean {
+function ownsHeading(tag: string): boolean {
   return (
-    step === "write" ||
     SEAL_FORM_TAGS.has(tag) ||
     tag === "sealed" ||
     tag === "cannot_lock" ||

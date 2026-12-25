@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { WRITE_COPY } from "@/components/write/copy";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import {
@@ -11,7 +12,6 @@ import {
   sealApi,
 } from "./api";
 import { LIVE_COPY, REAL_COPY } from "./copy";
-import { DESK_COPY } from "./desk/copy";
 import type { SealState } from "./seal-machine";
 import type { SealDeps } from "./seal-runner";
 import { listPickableSeries } from "./catalogue-list";
@@ -66,23 +66,16 @@ vi.mock("@/components/reveal/figures-api", async (importOriginal) => ({
   useFigures: () => ({ status: "loading" }),
 }));
 
-// Keeps the real Live_Stepper, and sets its step to the one under test. The
-// wrapper (data-live-stepper, the track and the announcement) stays the real one.
-vi.mock("./stepper/LiveStepper", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./stepper/LiveStepper")>();
+// A static render has no router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+
+// Starts the page on the step under test. Everything it shows is the real one.
+vi.mock("./stepper/live-steps", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./stepper/live-steps")>();
   return {
     ...actual,
-    LiveStepper: (props: import("./stepper/LiveStepper").LiveStepperProps) => {
-      if (stub.step === null) return actual.LiveStepper(props);
-      return actual.LiveStepper({
-        ...props,
-        state: {
-          ...props.state,
-          step: stub.step,
-          sealed: stub.step === "sealed",
-        },
-      });
-    },
+    initialStepperState: (step?: import("./stepper/live-steps").StepperStep) =>
+      actual.initialStepperState(stub.step ?? step),
   };
 });
 
@@ -141,14 +134,21 @@ interface Pair {
   h1?: string;
 }
 
+/** The writing screens, which are whole pages of the new look. */
+const WRITING_STEPS = [
+  { step: "letter", h1: WRITE_COPY.nameLabel },
+  { step: "questions", h1: WRITE_COPY.questionsHeading },
+  { step: "numbers", h1: WRITE_COPY.numbersHeading },
+] as const;
+
 /** Every step and Seal_State pair of the Real_Mode table (design). */
 export const PAIRS: Pair[] = [
-  {
-    name: "write / write",
-    step: "write",
-    state: { tag: "write" },
-    h1: DESK_COPY.heading,
-  },
+  ...WRITING_STEPS.map(({ step, h1 }) => ({
+    name: `${step} / write`,
+    step,
+    state: { tag: "write" } as SealState,
+    h1,
+  })),
   ...SEAL_FORM_TAGS.map((tag) => ({
     name: `seal / ${tag}`,
     step: "seal" as const,
@@ -230,10 +230,26 @@ beforeEach(() => {
 
 for (const pair of PAIRS) {
   describe(`Real_Mode, ${pair.name}`, () => {
-    it("renders the Live_Stepper and no single-card form", () => {
+    it("shows one page: a writing screen, or the Live_Stepper in the Scene", () => {
       const html = renderReal(pair.step, pair.state);
-      expect(html).toContain("data-live-stepper");
-      expect(html).not.toContain('data-card="live-write"');
+      const writing = WRITING_STEPS.some(({ step }) => step === pair.step);
+      expect(countOf(html, 'data-look="22"')).toBe(writing ? 1 : 0);
+      expect(countOf(html, `data-screen="${pair.step}"`)).toBe(writing ? 1 : 0);
+      for (const old of ["data-live-stepper", "data-topbar=", "data-soil-strip"]) {
+        expect(countOf(html, old), old).toBe(writing ? 0 : 1);
+      }
+    });
+
+    it("holds one main and one page header, and the root attributes tools/qa reads", () => {
+      const html = renderReal(pair.step, pair.state);
+      expect(countOf(html, "<main")).toBe(1);
+      expect(html.slice(0, html.indexOf("<main")).match(/<header/g)).toHaveLength(1);
+      expect(html).toMatch(
+        new RegExp(
+          '<div data-rp-id="letters.example" data-app-origin="https://letters.example" ' +
+            `data-seal-mode="real" data-live-step="${pair.state.tag}">`,
+        ),
+      );
     });
 
     it("holds exactly one h1", () => {
@@ -284,16 +300,11 @@ describe("Real_Mode Seal step", () => {
   });
 });
 
-describe("Real_Mode Write step", () => {
-  it("has no opening date input", () => {
-    const html = renderReal("write", { tag: "write" });
+describe("Real_Mode writing screens", () => {
+  it.each(WRITING_STEPS)("have no opening date and no old line ($step)", ({ step }) => {
+    const html = renderReal(step, { tag: "write" });
     expect(html).not.toContain('id="real-opens-on"');
     expect(html).not.toContain(REAL_COPY.intro);
-  });
-
-  it("shows no 'Seal your own letter' text on the desk", () => {
-    const html = renderReal("write", { tag: "write" });
-    expect(html).toContain('data-write-desk=""');
     expect(html).not.toContain("Seal your own letter");
   });
 });
@@ -337,10 +348,10 @@ describe("Real_Mode press with no opening date", () => {
 });
 
 describe("Real_Mode Back from the Seal step", () => {
-  it("returns to Write with the draft unchanged", () => {
+  it("returns to Questions with the draft unchanged", () => {
     const start = initialStepperState("seal");
     const back = reduceStepper(start, { type: "BACK" });
-    expect(back.step).toBe("write");
+    expect(back.step).toBe("questions");
     expect(back.draft).toEqual(start.draft);
   });
 });
@@ -355,7 +366,7 @@ describe("Real_Mode requests and failure screens", () => {
   });
 
   it("sends prepare and seal to the Real_Routes and nothing to a demo route", async () => {
-    renderReal("write", { tag: "write" });
+    renderReal("letter", { tag: "write" });
     const deps = stub.calls[0]?.deps as SealDeps;
     const fetchMock = vi.fn<
       (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
@@ -376,7 +387,6 @@ describe("Real_Mode requests and failure screens", () => {
       if (pair === undefined) throw new Error(`no pair for ${tag}`);
       const html = renderReal(pair.step, pair.state);
       expect(html).not.toContain("data-seal-intro");
-      expect(html).not.toContain("data-write-desk");
       expect(html).toContain(stepName("seal"));
       expect(countOf(html, 'data-state="current"')).toBe(1);
     });
@@ -430,12 +440,6 @@ describe("Real_Mode opening date on the Seal step (Back not exercised)", () => {
       metricIds: [],
       warningTicked: false,
       backupCardTicked: false,
-      onTextChange: () => {},
-      onToggleFigure: () => {},
-      onWarningChange: () => {},
-      onBackupCardChange: () => {},
-      section: "seal",
-      onNext: () => {},
       onBack: () => {},
       realDate: {
         value,

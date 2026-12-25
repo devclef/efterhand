@@ -119,7 +119,9 @@ export function NumbersScreen({
         />
       }
     >
-      <h1 className={styles.heading}>{WRITE_COPY.numbersHeading}</h1>
+      <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>
+        {WRITE_COPY.numbersHeading}
+      </h1>
       <p className={styles.intro}>{WRITE_COPY.numbersIntro}</p>
       <OfficialFigures
         id={`${id}-official`}
