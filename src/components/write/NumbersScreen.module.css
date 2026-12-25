@@ -1,0 +1,199 @@
+/* The browser scrolls a field into view when it gets focus. This keeps it, and
+   the words under it, clear of the bottom bar, which is two rows tall on a
+   phone. */
+:root:has(.own) {
+  scroll-padding-bottom: 240px;
+}
+
+.heading {
+  margin: 48px 0 12px;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  max-width: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.official {
+  min-width: 0;
+  margin-top: 32px;
+}
+
+.officialHeading,
+.region,
+.note {
+  max-width: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.region {
+  margin-top: 16px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.official .note:not(:empty) {
+  margin-top: 8px;
+}
+
+.group + .group {
+  margin-top: 24px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  min-width: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Its colour comes from Tick, which dims a disabled row. */
+.name {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.facts {
+  display: block;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* In line with the name: the box is 24 px and the space after it 14 px. */
+.details {
+  min-width: 0;
+  margin-left: 38px;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.summary:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.source dt {
+  color: var(--muted);
+}
+
+.source dd {
+  min-width: 0;
+  margin: 0 0 8px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-underline-offset: 0.25em;
+}
+
+.published {
+  max-width: none;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 32px 0 24px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.ownHeading {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.three,
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Weight and --ink set it apart, not a warning colour. */
+.problem {
+  max-width: none;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+@media (min-width: 760px) {
+  .source {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: baseline;
+  }
+
+  .three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

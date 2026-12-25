@@ -16,13 +16,12 @@ import type {
   WriteDraft,
   WriteDraftEvent,
 } from "@/components/live/write-draft";
-import { REVEAL_COPY } from "@/components/reveal/copy";
-import { displayFigureValue } from "@/components/reveal/display-figure";
 import { shortNameFor } from "@/components/reveal/short-names";
 import { formatShortDate } from "@/components/ui/letter-date";
-import { isFixtureFigure, type LoadedFigures } from "@/lib/figures";
+import type { LoadedFigures } from "@/lib/figures";
 
 import { WRITE_COPY } from "./copy";
+import { figureFacts } from "./figure-facts";
 
 type Asked = Pick<
   WriteDraft,
@@ -161,21 +160,10 @@ function officialLine(
   if (!series || figure?.kind !== "official") {
     return { ...shared, text: WRITE_COPY.numberUnavailable.replace("{name}", () => name) };
   }
-  const shown = displayFigureValue(figure.value, figure.unit, figure.region);
-  const date = formatShortDate(figure.period) || figure.period;
+  const { value, period, region, published, fixture } = figureFacts(series, figure);
   return {
     ...shared,
-    text: line(name, `${shown.text} ${shown.unit}`, [
-      series.period_type === "weekly" ? WRITE_COPY.numberWeek.replace("{date}", date) : date,
-      figure.region,
-      // Another unit than the source's is said, never only shown.
-      shown.unit === figure.unit
-        ? ""
-        : REVEAL_COPY.asPublished
-            .replace("{value}", figure.value)
-            .replace("{unit}", figure.unit),
-      isFixtureFigure(figure) ? WRITE_COPY.numberFixture : "",
-    ]),
+    text: line(name, value, [period, region, published, fixture]),
     source: {
       label: WRITE_COPY.numberSource.replace("{source}", shortPublisher(figure.source)),
       href: figure.source_url,

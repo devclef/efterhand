@@ -29,6 +29,16 @@ describe("WRITE_COPY", () => {
       addNumber: "Add a number from today",
       nothingToAnswer:
         "Add a question or a number, so there is something to answer when the letter opens.",
+      numbersHeading: "Add a number from today",
+      numbersIntro: "You compare it when the letter opens. This is optional.",
+      showMore: "Show {n} more",
+      sourceDetails: "Source details",
+      ownHeading: "A number only you know",
+      ownName: "What it is",
+      ownAmount: "Amount",
+      ownUnit: "Unit",
+      ownNote: "Sealed as you type it and labelled as your own.",
+      done: "Done",
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",
@@ -49,6 +59,9 @@ describe("WRITE_COPY", () => {
     expect(WRITE_COPY.questionTooLong).toBe(LIVE_COPY.questionTooLong);
     expect(WRITE_COPY.answerTooLong).toBe(LIVE_COPY.answerTooLong);
     expect(WRITE_COPY.answerMissing).toBe(DESK_COPY.answerMissing);
+    expect(WRITE_COPY.ownText).toBe(LIVE_COPY.selfReportedTextLength);
+    expect(WRITE_COPY.ownValue).toBe(LIVE_COPY.selfReportedValue);
+    expect(WRITE_COPY.ownPeriodProblem).toBe(LIVE_COPY.selfReportedPeriod);
   });
 
   it.each(collectStrings(WRITE_COPY))("passes the tone checks: %s", (text) => {

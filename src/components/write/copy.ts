@@ -1,5 +1,5 @@
-// The words of the writing screens (spec 22, design.md "Letter" and
-// "Questions"). The words quoted there are final. Pure module: no React.
+// The words of the writing screens (spec 22, design.md "Letter",
+// "Questions" and "Numbers"). The words quoted there are final. Pure module: no React.
 
 import { LIVE_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
@@ -62,6 +62,42 @@ export const WRITE_COPY = {
   numberRemoved: "Number {n} removed.",
   numberMissing: LIVE_COPY.selfReportedMissing,
   figuresTooMany: LIVE_COPY.figuresTooMany,
+
+  numbersHeading: "Add a number from today",
+  numbersIntro: "You compare it when the letter opens. This is optional.",
+  officialHeading: "Official figures",
+  regionUs: LIVE_COPY.regionUs,
+  regionEu: LIVE_COPY.regionEu,
+  showMore: "Show {n} more",
+  /** With a figure that is not the newest: every row then says its date. */
+  figuresNote: LIVE_COPY.pickerNote,
+  figureRetrieved: LIVE_COPY.pickerRetrieved,
+  /** At the limit. */
+  figuresLimit: LIVE_COPY.figuresHint,
+  figuresLimitOne: LIVE_COPY.figuresHintOne,
+  figuresLoading: "Loading the official figures.",
+  figuresFailed: "The official figures can't be loaded now. Your letter doesn't need one.",
+  figuresNone: "No official figure is available now. Your letter doesn't need one.",
+  sourceDetails: LIVE_COPY.figureSourceDetails,
+  /** The accessible name of a row's Source details. */
+  sourceDetailsOf: "Source details: {name}, {region}",
+  sourceName: LIVE_COPY.figureSourceName,
+  sourceSeries: LIVE_COPY.figureSeriesId,
+  sourceLink: LIVE_COPY.figureSourceLink,
+  sourceRetrieved: LIVE_COPY.figureRetrieved,
+  ownHeading: "A number only you know",
+  ownName: "What it is",
+  ownAmount: "Amount",
+  ownUnit: "Unit",
+  ownRegion: LIVE_COPY.selfReportedRegionLabel,
+  ownPeriod: LIVE_COPY.selfReportedPeriodLabel,
+  ownNote: "Sealed as you type it and labelled as your own.",
+  /** Under a half-filled number, beside the words at each field. */
+  ownUnfinished: "Fill in all five fields, or empty them to leave this number out.",
+  ownText: LIVE_COPY.selfReportedTextLength,
+  ownValue: LIVE_COPY.selfReportedValue,
+  ownPeriodProblem: LIVE_COPY.selfReportedPeriod,
+  done: "Done",
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",

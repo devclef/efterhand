@@ -1,4 +1,4 @@
-// Nothing typed on the Letter and Questions screens is stored or sent (spec 22,
+// Nothing typed on the Letter, Questions and Numbers screens is stored or sent (spec 22,
 // Requirements 4.6 and 12.4). First the screens' own handlers run, without a
 // DOM (`fake-hooks.test-data.ts`), with recorders in place of everything that
 // could store or send. Then their source is searched for them.
@@ -20,6 +20,8 @@ vi.mock("react", async (original) =>
 );
 
 import { OCCASIONS } from "@/components/live/occasions";
+import { listPickableSeries } from "@/components/live/catalogue-list";
+import { catalogueMetric, makeFigures } from "@/components/live/test-figures.test-data";
 import { INITIAL_WRITE_DRAFT, reduceWriteDraft } from "@/components/live/write-draft";
 import { LeaveDialog, type LeaveDialogProps } from "@/components/shell/LeaveDialog";
 
@@ -30,6 +32,9 @@ import { LetterField } from "./LetterField";
 import { INITIAL_PROMPT_MEMORY, hasAnythingTyped } from "./letter-rules";
 import { LetterScreen } from "./LetterScreen";
 import { NumberList } from "./NumberList";
+import { NumbersScreen } from "./NumbersScreen";
+import { OfficialFigures } from "./OfficialFigures";
+import { OwnNumber } from "./OwnNumber";
 import { QuestionPanel } from "./QuestionPanel";
 import { QuestionsScreen } from "./QuestionsScreen";
 import { WRITE_SOURCES, parse, reachedFrom, read, visitAll } from "./source-files.test-data";
@@ -39,6 +44,10 @@ const NAME = "Zanzibar";
 const LETTER = "Quokkas and marzipan";
 const QUESTION = "Which otter juggles?";
 const ANSWER = "Bartholomew probably";
+const OWN = { name: "Umbrellas", value: "7654321", unit: "handfuls", region: "Trondheim", period: "2026-11" };
+const loaded = makeFigures([
+  { metric: catalogueMetric("us-diesel"), figures: [{ period: "2026-12-21", value: "2.222" }] },
+]);
 
 /** Every use of something that stores or sends. */
 let used: string[];
@@ -114,7 +123,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type ScreenName = "letter" | "questions";
+type ScreenName = "letter" | "questions" | "numbers";
 
 function mount() {
   const onNext = vi.fn();
@@ -123,7 +132,7 @@ function mount() {
   let promptMemory = INITIAL_PROMPT_MEMORY;
 
   // A parent as `useLeaving` wants it: it stays while the screens change.
-  // Under it, both screens run as plain functions, so each has its own hooks.
+  // Under it, the screens run as plain functions, so each has its own hooks.
   function Parent(call: boolean): ReactNode {
     const leaving = useLeaving(hasAnythingTyped(draft));
     const shared = {
@@ -151,14 +160,25 @@ function mount() {
       onOpenNumbers() {},
       onBack() {},
     };
-    if (!call) {
-      return shown === "letter" ? <LetterScreen {...letter} /> : <QuestionsScreen {...questions} />;
-    }
-    return shown === "letter" ? LetterScreen(letter) : QuestionsScreen(questions);
+    const numbers = {
+      ...shared,
+      figures: { status: "ready" as const, pickable: listPickableSeries(loaded), figures: loaded },
+      sealingDay: "2026-12-24",
+      onDone: onNext,
+    };
+    if (shown === "letter") return call ? LetterScreen(letter) : <LetterScreen {...letter} />;
+    if (shown === "numbers") return call ? NumbersScreen(numbers) : <NumbersScreen {...numbers} />;
+    return call ? QuestionsScreen(questions) : <QuestionsScreen {...questions} />;
   }
 
   let running: ReturnType<typeof runScreen> | undefined;
-  const run = () => runScreen(() => Parent(true), [LetterField, QuestionPanel, NumberList]);
+  const run = () => runScreen(() => Parent(true), [
+    LetterField,
+    QuestionPanel,
+    NumberList,
+    OfficialFigures,
+    OwnNumber,
+  ]);
   running = run();
   const screen = () => running as ReturnType<typeof runScreen>;
 
@@ -258,6 +278,23 @@ function writeAndLeave() {
   askedAtEveryExit(screen);
   expect(screen.draft()).toMatchObject({ questions: [QUESTION], answers: [ANSWER] });
   expect(screen.html()).toContain(ANSWER);
+
+  screen.goTo("numbers");
+  screen.fill("figure-us-diesel", "on");
+  screen.type("own-name", OWN.name);
+  screen.press(WRITE_COPY.done);
+  expect(screen.showsProblem()).toBe(true);
+  expect(screen.onNext).toHaveBeenCalledTimes(2);
+  screen.type("own-value", OWN.value);
+  screen.type("own-unit", OWN.unit);
+  screen.type("own-region", OWN.region);
+  screen.type("own-period", OWN.period);
+  expect(screen.showsProblem()).toBe(false);
+  screen.press(WRITE_COPY.done);
+  expect(screen.onNext).toHaveBeenCalledTimes(3);
+  askedAtEveryExit(screen);
+  expect(screen.draft()).toMatchObject({ metricIds: ["us-diesel"], selfReported: [OWN] });
+  expect(screen.html()).toContain(OWN.name);
   return screen;
 }
 
@@ -283,7 +320,7 @@ describe("while a letter is written", () => {
       router.push.mock.calls,
       router.replace.mock.calls,
     ]);
-    const typed = [NAME, LETTER, QUESTION, ANSWER].join(" ").split(/\W+/);
+    const typed = [NAME, LETTER, QUESTION, ANSWER, ...Object.values(OWN)].join(" ").split(/\W+/);
     for (const word of typed.filter((part) => part.length > 5)) {
       expect(decodeURIComponent(traces)).not.toContain(word);
     }
@@ -295,7 +332,10 @@ describe("while a letter is written", () => {
     expect(letter).toContain('name="letter-name"');
     expect(letter).toContain('name="letter"');
     screen.goTo("questions");
-    const html = letter + screen.html();
+    const questions = screen.html();
+    screen.goTo("numbers");
+    const html = letter + questions + screen.html();
+    expect(html).toContain('name="own-name"');
     expect(html).toContain('name="question-1"');
     expect(html).toContain('name="answer-1"');
     expect(html).not.toMatch(/<form|\sform(?:action)?=/i);
@@ -355,7 +395,7 @@ function waysOut(source: string): string[] {
 
 describe("the source", () => {
   /** This folder, and what the screens bring in from others. */
-  const screens = ["LetterScreen", "QuestionsScreen"].map((name) => `components/write/${name}.tsx`);
+  const screens = ["LetterScreen", "QuestionsScreen", "NumbersScreen"].map((name) => `components/write/${name}.tsx`);
   const files = [...new Set([...WRITE_SOURCES, ...screens.flatMap((path) => [...reachedFrom(path)])])]
     .filter((path) => !path.endsWith(".css"));
 
@@ -365,6 +405,9 @@ describe("the source", () => {
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
         "components/write/NumberList.tsx",
+        "components/write/NumbersScreen.tsx",
+        "components/write/OfficialFigures.tsx",
+        "components/write/OwnNumber.tsx",
         "components/write/QuestionPanel.tsx",
         "components/write/QuestionsScreen.tsx",
         "components/write/questions-rules.ts",
