@@ -84,7 +84,7 @@ export function SealFailure({
   if (state.tag === "cannot_lock") {
     return (
       <div className={styles.panel} data-live-failure="cannot_lock">
-        <h1 className={styles.heading}>{LIVE_COPY.cannotLockTitle}</h1>
+        <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>{LIVE_COPY.cannotLockTitle}</h1>
         <p className={styles.intro}>{LIVE_COPY.cannotLockBody}</p>
         <p className={styles.intro}>{LIVE_COPY.cannotLockNext1}</p>
         <p className={styles.intro}>{LIVE_COPY.cannotLockNext2}</p>
@@ -108,7 +108,7 @@ export function SealFailure({
   if (state.tag === "cancelled") {
     return (
       <div className={styles.panel} data-live-failure="cancelled">
-        <h1 className={styles.heading}>{LIVE_COPY.cancelledTitle}</h1>
+        <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>{LIVE_COPY.cancelledTitle}</h1>
         <p className={styles.intro}>{LIVE_COPY.cancelledBody}</p>
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={onRetry}>

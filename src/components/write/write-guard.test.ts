@@ -172,6 +172,7 @@ describe("the guard itself", () => {
         "components/write/numbers-rules.ts",
         "components/write/opening-steps.ts",
         "components/write/questions-rules.ts",
+        "components/write/seal-rules.ts",
         "components/write/use-leaving.ts",
         "components/write/use-reduced-motion.ts",
       ]),

@@ -1,0 +1,193 @@
+// Sealing from the page to the server (spec 22, Requirement 5): the real flow,
+// runner and crypto, with a fake passkey and fake routes. The page runs without
+// a DOM (`write/fake-hooks.test-data.ts`).
+
+import type * as ReactModule from "react";
+import type { ReactElement } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { FakeAuthenticator, FakeAuthenticatorConfig } from "@/lib/crypto/testing/fake-authenticator";
+
+import type { CryptoModule } from "./crypto-module";
+
+const hold = vi.hoisted(() => ({
+  crypto: null as unknown as CryptoModule,
+  createFake: null as unknown as (config?: FakeAuthenticatorConfig) => FakeAuthenticator,
+}));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {} }) }));
+vi.mock("react-dom", async (original) =>
+  (await import("@/components/write/fake-hooks.test-data")).fakeReactDom(await original<object>()),
+);
+vi.mock("react", async (original) =>
+  (await import("@/components/write/fake-hooks.test-data")).fakeReact(await original<typeof ReactModule>()),
+);
+vi.mock("./useCryptoModule", () => ({ useCryptoModule: () => hold.crypto }));
+vi.mock("@/components/reveal/figures-api", async (original) => ({
+  ...(await original<object>()),
+  useFigures: () => ({ status: "loading" }),
+}));
+vi.mock("./stepper/step-start", () => ({ startStep: () => {} }));
+
+import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
+import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
+import { fakePage } from "@/components/write/fake-page";
+import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
+import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
+import { SealScreen, type SealScreenProps } from "@/components/write/SealScreen";
+import { encodeBase64url } from "@/lib/seal-format";
+
+import type { SealApi, SealBody } from "./api";
+import { SealFailure } from "./SealFailure";
+import { SealPage } from "./SealPage";
+import { SealedView } from "./SealedView";
+import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
+
+const NOW = "2026-12-24T12:00:00.000Z";
+const OPENS = "2028-05-01";
+
+beforeAll(async () => {
+  hold.crypto = (await import("@/lib/crypto")) as unknown as CryptoModule;
+  hold.createFake = (await import("@/lib/crypto/testing/fake-authenticator")).createFakeAuthenticator;
+});
+beforeEach(() => void vi.stubGlobal("window", fakePage()));
+afterEach(() => vi.unstubAllGlobals());
+
+/** A written letter, on the Seal screen, with blue wax and its own date. */
+function mount(config?: FakeAuthenticatorConfig) {
+  const port = hold.createFake(config);
+  const sent: SealBody[] = [];
+  /** Lets the server answer the seal request. */
+  let store = () => {};
+  const stored = new Promise<void>((resolve) => void (store = resolve));
+  const api = {
+    prepare: async () => ({
+      ok: true,
+      letterId: encodeBase64url(new Uint8Array(16)),
+      serverSecret: encodeBase64url(new Uint8Array(32)),
+      serverNow: NOW,
+    }),
+    seal: async (body: SealBody) => {
+      sent.push(body);
+      await stored;
+      return {
+        ok: true,
+        letterId: body.letterId,
+        sealedAt: NOW,
+        opensAt: `${OPENS}T00:00:00.000Z`,
+        envelopeHash: body.envelopeHash,
+      };
+    },
+    status: async () => ({ ok: false }),
+  } as unknown as SealApi;
+  const deps = { port, api, nowMs: () => Date.parse(NOW) };
+  const screen = runScreen(() => SealPage({ rpId: "localhost", appOrigin: "https://letters.test", deps }), []);
+  const shows = (type: unknown) => screen.has((el) => el.type === type);
+  const propsOf = <P,>(type: unknown) => screen.find(String(type), (el) => el.type === type) as P;
+  const seal = () => propsOf<SealScreenProps>(SealScreen);
+
+  const letter = propsOf<LetterScreenProps>(LetterScreen);
+  letter.onDraftChange({ type: "TEXT_CHANGED", text: "Dear me" });
+  letter.onDraftChange({ type: "ANSWER_CHANGED", index: 0, text: "The move" });
+  letter.onNext();
+  propsOf<QuestionsScreenProps>(QuestionsScreen).onNext();
+  seal().onOpensOnChange(OPENS);
+  seal().onWaxChange("blue");
+  return {
+    port,
+    sent,
+    store: () => store(),
+    seal,
+    shows,
+    confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
+    /** The one component a step in the old look draws. */
+    oldStep() {
+      const { renderStep } = propsOf<LiveStepperProps>(LiveStepper);
+      const step = renderStep({} as Parameters<typeof renderStep>[0]) as ReactElement<Props>;
+      const parts = [step, ...[step.props.children].flat()] as (ReactElement<Props> | null)[];
+      return parts.find((part) => part?.type === SealFailure || part?.type === SealedView);
+    },
+    prompts: () => port.calls.map(({ method }) => method),
+  };
+}
+
+const until = (what: () => boolean) => vi.waitFor(() => expect(what()).toBe(true), { interval: 5 });
+type Envelope = { wax: string; header: Record<string, unknown> };
+const envelopeOf = (sent: SealBody[]) => sent[0]?.envelope as unknown as Envelope;
+
+describe("sealing a letter on /seal", () => {
+  it("makes a passkey, confirms it, and shows the pattern only once the letter is stored", async () => {
+    const page = mount();
+    expect(page.prompts()).toEqual([]);
+    page.seal().onCreatePress();
+    // Inside the press: the browser drops a prompt that starts later.
+    expect(page.prompts()).toEqual(["create"]);
+    expect(page.seal().stage).toEqual({ kind: "waiting" });
+
+    await until(() => page.shows(ConfirmScreen));
+    expect(page.confirm().wax).toBe("blue");
+    expect(page.prompts()).toEqual(["create"]);
+    page.confirm().onConfirm();
+    expect(page.prompts()).toEqual(["create", "get"]);
+
+    await until(() => page.sent.length === 1);
+    expect(page.seal().stage).toEqual({ kind: "sealing" });
+    page.store();
+    await until(() => page.seal().stage.kind === "stored");
+    expect(page.seal()).toMatchObject({
+      stage: { kind: "stored", envelopeHash: page.sent[0]?.envelopeHash },
+      wax: "blue",
+      opensOn: OPENS,
+    });
+
+    page.seal().onContinue();
+    expect(page.oldStep()?.type).toBe(SealedView);
+  });
+
+  it("seals the picked wax and a backup key into the letter", async () => {
+    const page = mount();
+    page.seal().onExistingPasskeyChange(true);
+    page.seal().onExistingPress();
+    page.store();
+    await until(() => page.seal().stage.kind === "stored");
+    // One prompt for a passkey the writer has.
+    expect(page.prompts()).toEqual(["get"]);
+    expect(envelopeOf(page.sent)).toMatchObject({ formatVersion: 3, wax: "blue" });
+    page.seal().onContinue();
+    expect(page.oldStep()?.props.state).toMatchObject({ factors: "both" });
+    expect((page.oldStep()?.props.getBackupKeyText as () => string | null)()).toMatch(/^[0-9A-Z-]+$/);
+  });
+
+  it("makes no backup key when the writer turned it off", async () => {
+    const page = mount();
+    page.seal().onBackupChange("none-understood");
+    page.seal().onExistingPress();
+    page.store();
+    await until(() => page.seal().stage.kind === "stored");
+    page.seal().onContinue();
+    expect(page.oldStep()?.props.state).toMatchObject({ factors: "passkey" });
+    expect((page.oldStep()?.props.getBackupKeyText as () => string | null)()).toBeNull();
+  });
+
+  it("keeps the date, the colour and the passkey switch after a closed prompt and Try again", async () => {
+    const page = mount({ failure: "cancel_get" });
+    page.seal().onExistingPasskeyChange(true);
+    page.seal().onExistingPress();
+    await until(() => page.shows(LiveStepper));
+    expect(page.oldStep()?.type).toBe(SealFailure);
+    (page.oldStep()?.props.onRetry as () => void)();
+    expect(page.seal()).toMatchObject({
+      stage: { kind: "ready" },
+      opensOn: OPENS,
+      wax: "blue",
+      backup: "key",
+      existingPasskey: true,
+    });
+
+    page.port.configure({ failure: null });
+    page.seal().onExistingPress();
+    page.store();
+    await until(() => page.seal().stage.kind === "stored");
+    expect(envelopeOf(page.sent).wax).toBe("blue");
+  });
+});

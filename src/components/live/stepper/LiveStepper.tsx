@@ -48,11 +48,11 @@ export interface LiveStepperProps {
 }
 
 /**
- * The layout of the Seal and Keep steps of /seal (spec 09 D2). It shows the
- * Step_Indicator and the current step, which brings its own surface. When the
- * step changes, focus moves to the new heading, if the step has one. The
- * writing steps are pages of their own (spec 22), so SealPage moves focus when
- * the visitor comes from one of them.
+ * The layout of the screens of /seal still in the old look: Keep, and the
+ * failures of the Seal step (spec 09 D2). It shows the Step_Indicator and the
+ * current step, which brings its own surface. The other screens are pages of
+ * their own (spec 22), and SealPage moves focus from each screen to the next.
+ * The focus move here is for a step change while the stepper stays mounted.
  */
 export function LiveStepper({ state, dispatch, renderStep }: LiveStepperProps) {
   // The Step_Track wrapper. The step change scrolls this, not the heading, so

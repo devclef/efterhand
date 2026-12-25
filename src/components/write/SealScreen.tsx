@@ -20,6 +20,8 @@ import { Wax } from "@/components/wax/Wax";
 
 import { WRITE_COPY } from "./copy";
 import { OpeningPicker, type OpeningPickerProps } from "./OpeningPicker";
+import { openingProblem } from "./opening-steps";
+import type { BackupPlan } from "./seal-rules";
 import styles from "./SealScreen.module.css";
 import type { Leaving } from "./use-leaving";
 import { useReducedMotion } from "./use-reduced-motion";
@@ -27,9 +29,6 @@ import { WaxPicker } from "./WaxPicker";
 
 /** Width of the picture. The wax itself fills about 85% of it. */
 const WAX_SIZE = 256;
-
-/** The backup key, or none. Without one the wax waits for `none-understood`. */
-export type BackupPlan = "key" | "none" | "none-understood";
 
 export type SealStage =
   /** Nothing has started. */
@@ -44,6 +43,8 @@ export interface SealScreenProps {
   stage: SealStage;
   /** False until a press can start a prompt. */
   loaded: boolean;
+  /** What to change on an earlier screen first, in words, or "". */
+  problem: string;
   opensOn: string;
   nowMs: number;
   zone: OpeningPickerProps["zone"];
@@ -67,6 +68,7 @@ export interface SealScreenProps {
 export function SealScreen({
   stage,
   loaded,
+  problem,
   opensOn,
   nowMs,
   zone,
@@ -85,7 +87,6 @@ export function SealScreen({
 }: SealScreenProps) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
   const [dateUnfinished, setDateUnfinished] = useState(false);
   /** A finger or button is down on the wax. */
   const [held, setHeld] = useState(false);
@@ -100,7 +101,11 @@ export function SealScreen({
   /** Why the wax can't be pressed yet, or "". */
   let reason = "";
   if (ready) {
+    // A date can become too early while the page is open.
+    const tooEarly = openingProblem(opensOn, nowMs, zone.timeZone);
     if (dateUnfinished) reason = WRITE_COPY.dateFirst;
+    else if (tooEarly) reason = tooEarly;
+    else if (problem) reason = problem;
     else if (backup === "none") reason = WRITE_COPY.understandFirst;
     else if (!loaded) reason = WRITE_COPY.sealLoading;
   }
@@ -137,13 +142,6 @@ export function SealScreen({
       window.removeEventListener("pointercancel", letGo);
     };
   }, [held]);
-
-  // Coming from Confirm, the button that had the focus is gone. The wax takes
-  // it, as if it had been pressed here, and it says what is going on.
-  const [cameBusy] = useState(busy);
-  useEffect(() => {
-    if (cameBusy) button.current?.focus();
-  }, [cameBusy]);
 
   // The pressed button leaves the page, so the focus goes to the news.
   useEffect(() => {
@@ -214,7 +212,6 @@ export function SealScreen({
           // It lies over the wax. The wax stays when the button goes, so the
           // pattern can fade in. tools/qa reads a busy wax off the button.
           <button
-            ref={button}
             type="button"
             className={styles.press}
             data-press=""

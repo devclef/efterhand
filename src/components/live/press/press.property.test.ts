@@ -221,21 +221,23 @@ describe("Property 8: the press is enabled only when the backup choice is made a
     );
   });
 
-  it("a fresh draft with the default question and text still needs a choice before the press opens", () => {
+  it("a fresh draft with the default question and text starts with a backup key, and needs a choice without one", () => {
     const draft = {
       ...INITIAL_WRITE_DRAFT,
       text: "Dear me",
       metricIds: ["m1"],
       answers: ["I remember it."],
     };
-    expect(canPress(draft, SEALING_DAY)).toBe(false);
+    expect(canPress(draft, SEALING_DAY)).toBe(true);
+    const none = reduceWriteDraft(draft, { type: "BACKUP_CHOICE_CHANGED", choice: null });
+    expect(canPress(none, SEALING_DAY)).toBe(false);
     // The default question with a blank answer blocks the press (spec 15, R7.4).
     expect(
       canPress({ ...draft, answers: [""] }, SEALING_DAY),
     ).toBe(false);
     expect(
       canPress(
-        reduceWriteDraft(draft, { type: "BACKUP_CHOICE_CHANGED", choice: "skip" }),
+        reduceWriteDraft(none, { type: "BACKUP_CHOICE_CHANGED", choice: "skip" }),
         SEALING_DAY,
       ),
     ).toBe(true);

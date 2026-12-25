@@ -35,7 +35,8 @@ export type SelfReportedField = keyof SelfReportedRow;
 /**
  * The Backup_Choice on the Seal step (spec 13, P7): "card" asks for a backup key
  * card, "skip" is the visitor's explicit confirmation that a lost passkey means
- * a lost letter. Nothing is selected until the visitor picks one.
+ * a lost letter. A draft starts with "card" (spec 22, Requirement 5.6). Null is
+ * no backup key and no confirmation yet.
  */
 export type BackupChoiceValue = "card" | "skip";
 
@@ -84,15 +85,15 @@ export function emptySelfReportedRow(): SelfReportedRow {
 /**
  * The draft a seal starts from. It starts with the one DEFAULT_QUESTION row,
  * which the visitor may edit, clear or remove, so a new letter is never blocked
- * by the something-to-testify rule.
+ * by the something-to-testify rule. A backup key is on (spec 22, Requirement 5.6).
  */
 export const INITIAL_WRITE_DRAFT: WriteDraft = {
   name: "",
   text: "",
   metricIds: [],
-  backupChoice: null,
-  warningTicked: false,
-  backupCardTicked: false,
+  backupChoice: "card",
+  warningTicked: true,
+  backupCardTicked: true,
   questions: [DEFAULT_QUESTION],
   answers: [""],
   selfReported: [],

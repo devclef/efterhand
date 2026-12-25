@@ -12,7 +12,7 @@ import { TextButton } from "@/components/shell/TextButton";
 
 import { WRITE_COPY } from "./copy";
 import { openNativePicker } from "./native-picker";
-import { laterStep, openingLength, openingSteps, soonerStep, typedDateProblem } from "./opening-steps";
+import { laterStep, openingLength, openingSteps, openingProblem, soonerStep } from "./opening-steps";
 import styles from "./OpeningPicker.module.css";
 
 export interface OpeningPickerProps {
@@ -49,13 +49,8 @@ export function OpeningPicker({ opensOn, nowMs, zone, onChange, onUnfinished }: 
   const length = openingLength(opensOn, nowMs, timeZone);
   const date = formatCalendarDate(opensOn);
 
-  const problemWith = (value: string | null): string => {
-    const problem = value === null ? null : typedDateProblem(value, nowMs, timeZone);
-    if (problem === null) return "";
-    return problem === "too_early"
-      ? WRITE_COPY.openingTooSoon.replace("{date}", formatCalendarDate(first))
-      : WRITE_COPY.openingInvalid;
-  };
+  const problemWith = (value: string | null): string =>
+    value === null ? "" : openingProblem(value, nowMs, timeZone);
 
   const pick = (day: string) => {
     setTyped(null);

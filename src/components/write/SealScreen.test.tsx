@@ -62,6 +62,7 @@ function mount(over: Partial<SealScreenProps> = {}) {
   const props = (): SealScreenProps => ({
     stage: { kind: "ready" },
     loaded: true,
+    problem: "",
     opensOn: "2027-12-24",
     nowMs: Date.parse("2026-12-24T12:00:00Z"),
     zone: { timeZone: "UTC", fallback: false },
@@ -312,6 +313,30 @@ describe("what holds the wax back", () => {
   });
 });
 
+describe("a letter that can't be sealed as it is", () => {
+  it("names the first date once the picked one became too early, and seals after a new pick", () => {
+    const screen = mount({ opensOn: "2027-03-25" });
+    expect(screen.press()["aria-disabled"]).toBe(false);
+    screen.set({ nowMs: Date.parse("2026-12-25T12:00:00Z") });
+    screen.click(0);
+    const words = WRITE_COPY.openingTooSoon.replace("{date}", "26 March 2027");
+    expect(screen.status()[1]).toBe(words);
+    expect(screen.find("reason", ({ props }) => props.id === "id-reason").children).toBe(words);
+    expect(screen.onCreatePress).not.toHaveBeenCalled();
+    screen.set({ opensOn: "2027-03-26" });
+    screen.click(0);
+    expect(screen.onCreatePress).toHaveBeenCalledOnce();
+  });
+
+  it("says what to change on an earlier screen", () => {
+    const screen = mount({ problem: WRITE_COPY.letterEmpty });
+    screen.click(0);
+    expect(screen.status()[1]).toBe(WRITE_COPY.letterEmpty);
+    expect(plain(screen.html())).toContain(`\n${WRITE_COPY.letterEmpty}\n`);
+    expect(screen.onCreatePress).not.toHaveBeenCalled();
+  });
+});
+
 describe("after the hold", () => {
   it("says Waiting for your device, then Sealing, in the same live region", () => {
     const screen = mount();
@@ -352,8 +377,8 @@ describe("after the hold", () => {
     expect(read("../tools/qa/layout-screens-22.mjs")).toContain(`'[data-press][data-wax="pressed"], [data-wax="sealed"]'`);
   });
 
-  it("gives the wax the focus when the screen comes back from Confirm", () => {
-    expect(mount({ stage: WAITING }).focused()).toBe("Waiting for your device");
+  it("takes no focus of its own when it opens: the page moves it to the heading", () => {
+    expect(mount({ stage: WAITING }).focused()).toBeNull();
     expect(mount().focused()).toBeNull();
   });
 });

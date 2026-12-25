@@ -5,38 +5,39 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import "@/components/ceremony/scene/tokens.css";
 import { useFigures } from "@/components/reveal/figures-api";
+import type { HeaderWordmark } from "@/components/shell/Header";
 import { LeaveDialog } from "@/components/shell/LeaveDialog";
+import { ConfirmScreen } from "@/components/write/ConfirmScreen";
+import { HOME, pressWordmark } from "@/components/write/leaving";
 import { hasAnythingTyped, INITIAL_PROMPT_MEMORY, type PromptMemory } from "@/components/write/letter-rules";
 import { LetterScreen } from "@/components/write/LetterScreen";
 import { NumbersScreen } from "@/components/write/NumbersScreen";
+import { defaultOpening } from "@/components/write/opening-steps";
 import { QuestionsScreen } from "@/components/write/QuestionsScreen";
+import { backupChoiceFor, backupPlan, sealProblem } from "@/components/write/seal-rules";
+import { SealScreen, type SealStage } from "@/components/write/SealScreen";
+import { startsWithExistingPasskey } from "@/components/write/starting-passkey";
 import { useLeaving } from "@/components/write/use-leaving";
+import type { WaxColour } from "@/components/wax/params";
 import type { LoadedFigures } from "@/lib/figures";
 
 import { sealApi, type SealApi } from "./api";
 import { sealFiguresFrom } from "./catalogue-list";
-import { BackupFallback, type BackupFallbackOrigin } from "./BackupFallback";
+import { BackupFallback } from "./BackupFallback";
 import styles from "./live.module.css";
 import { SealedView } from "./SealedView";
 import { SealFailure } from "./SealFailure";
+import { useLeaveGuard } from "./seal-step/leave-guard";
+import type { SealState } from "./seal-machine";
 import type { AuthenticatorPort, SealDeps, SealDraft } from "./seal-runner";
 import { useCryptoModule } from "./useCryptoModule";
 import { useSealFlow } from "./useSealFlow";
-import { WriteForm } from "./WriteForm";
-import { usePrfHint } from "./prf-hint";
 import { sealingTimeZone } from "./real-opening";
 import type { WriteDraftEvent } from "./write-draft";
-import {
-  INITIAL_TOUCHED,
-  markAttempted,
-  markTouched,
-  type TouchedState,
-} from "./touched";
-import { LiveStepper, type StepView } from "./stepper/LiveStepper";
+import { LiveStepper } from "./stepper/LiveStepper";
 import {
   initialStepperState,
   isWritingStep,
-  movesFocus,
   reduceStepper,
   stepName,
   type StepperStep,
@@ -44,7 +45,6 @@ import {
 } from "./stepper/live-steps";
 import { startStep } from "./stepper/step-start";
 import { localDayKey } from "@/components/ui/letter-date";
-import { earliestOpeningDate } from "@/lib/seal-format";
 
 /** Figures used when the request has not resolved. Sealing is blocked then. */
 const NO_FIGURES: LoadedFigures = { fixture: false, series: new Map() };
@@ -88,17 +88,16 @@ export interface SealPageProps {
  * on mount (useCryptoModule); the two presses stay disabled until it has
  * (R15.3). The page root carries `data-live-step={state.tag}` for the QA agent.
  *
- * Letter, Questions and Numbers are whole pages of the new look (spec 22), each
- * with its own header and `main`. Seal, Keep and the failure screens still sit
- * in the Live_Stepper on the Scene shell. All state is above that switch.
+ * Letter, Questions, Numbers, Seal and Confirm are whole pages of the new look
+ * (spec 22), each with its own header and `main`. Keep and the failure screens
+ * still sit in the Live_Stepper on the Scene shell. All state is above that
+ * switch.
  */
 export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const crypto = useCryptoModule();
-  const prfHint = usePrfHint();
   const figuresState = useFigures(deps?.fetchFigures);
   const sealFigures = useMemo(() => sealFiguresFrom(figuresState), [figuresState]);
   const figuresReady = sealFigures.status === "ready";
-  const pickable = sealFigures.status === "ready" ? sealFigures.pickable : [];
 
   // The letter text, chosen figures and warning tick live in the stepper state,
   // which this page owns. That is the single copy of the draft: the stepper's
@@ -135,30 +134,24 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     };
   }, [crypto, activePort, deps?.api, deps?.nowMs, rpId]);
 
-  // The figures the seal uses. Until the Create_Press they are the response's
-  // figures, or none when the response is not ready. The Create_Press freezes
-  // them in `pressedFigures`, so a response that arrives after the press never
-  // changes the seal (spec 11, X2.6).
+  // The figures the seal uses. Until a press they are the response's figures, or
+  // none when the response is not ready. The press freezes them in
+  // `pressedFigures`, so a response that arrives after it never changes the seal
+  // (spec 11, X2.6). Try again lets go of them.
   const [pressedFigures, setPressedFigures] = useState<LoadedFigures | null>(null);
   const liveFigures: LoadedFigures = figuresReady ? sealFigures.figures : NO_FIGURES;
   const sealedFigures = pressedFigures ?? liveFigures;
-  // The opening date (held here, so Try again keeps it) and the
-  // zone it opens in. The zone falls back to UTC when the browser's is unknown.
-  const [opensOn, setOpensOn] = useState<string | null>(null);
-  // Which fields the writer has touched, and whether they tried to seal. Held
-  // here so the messages survive the failed and cannot_lock screens (spec 09, A4.4).
-  const [touched, setTouched] = useState<TouchedState>(INITIAL_TOUCHED);
-  const onTouch = useCallback(
-    (field: string) => setTouched((prev) => markTouched(prev, field)),
-    [],
-  );
-  const onAttempt = useCallback(() => setTouched(markAttempted), []);
+  // What the writer picks on Seal. Held here, so it survives a failure, Try
+  // again and Back. The zone falls back to UTC when the browser's is unknown.
+  const nowMs = deps?.nowMs ?? Date.now;
   const timeZone = useMemo(() => sealingTimeZone(), []);
+  const [opensOn, setOpensOn] = useState(() => defaultOpening(nowMs(), timeZone.timeZone));
+  const [wax, setWax] = useState<WaxColour>("red");
+  const [existingPasskey, setExistingPasskey] = useState(startsWithExistingPasskey);
   const draft: SealDraft = useMemo(
     () => ({
       name: writeDraft.name,
-      // Every letter is red until the Seal screen lets the writer pick a colour.
-      wax: "red",
+      wax,
       text: writeDraft.text,
       metricIds: writeDraft.metricIds,
       questions: writeDraft.questions,
@@ -169,84 +162,77 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
       opensOn,
       timeZone: timeZone.timeZone,
     }),
-    [writeDraft.name, writeDraft.text, writeDraft.metricIds, writeDraft.questions, writeDraft.answers, writeDraft.selfReported, writeDraft.backupCardTicked, sealedFigures, opensOn, timeZone],
+    [writeDraft.name, writeDraft.text, writeDraft.metricIds, writeDraft.questions, writeDraft.answers, writeDraft.selfReported, writeDraft.backupCardTicked, sealedFigures, wax, opensOn, timeZone],
   );
 
   const flow = useSealFlow(sealDeps, draft);
   const { state } = flow;
-  const flowCreatePress = flow.onCreatePress;
+  const { onCreatePress: flowCreatePress, onExistingPress: flowExistingPress, onRetry: flowRetry } = flow;
+  const stage = sealStage(state);
+  /** What the page shows. The failure screens are named after their state. */
+  const screen =
+    stepper.step !== "seal" || stage !== null
+      ? stepper.step
+      : state.tag === "created"
+        ? "confirm"
+        : state.tag;
+  const oldLook = screen === "sealed" || FAILURE_TAGS.has(screen);
 
   // Until the seal is stored, the draft is held only in this page, on every
   // step and failure screen, so leaving asks before it is lost. Called once,
   // here: the extra history entry it holds must outlive every screen.
   const leaving = useLeaving(
     state.tag !== "sealed" && hasAnythingTyped(writeDraft),
-    !isWritingStep(stepper.step),
+    oldLook,
   );
 
-  // The Create_Press is the seal control's press. It freezes the figures as
-  // they are on that press. A press the flow refuses (crypto not loaded, or the
-  // flow is past the write step) freezes nothing.
+  // Until the Keep step, which has its own guard, a stored letter's backup key
+  // is only in this page.
+  const keyAtRisk =
+    state.tag === "sealed" &&
+    state.factors !== "passkey" &&
+    stepper.step === "seal" &&
+    flow.getBackupKeyText() !== null;
+  useLeaveGuard(keyAtRisk);
+
+  // Both presses freeze the figures as they are on that press. A press the flow
+  // refuses (crypto not loaded, or past the write state) freezes nothing.
+  const freezeFigures = useCallback(() => {
+    if (crypto !== null && state.tag === "write") setPressedFigures(liveFigures);
+  }, [crypto, state.tag, liveFigures]);
   const onCreatePress = useCallback(() => {
-    if (crypto !== null && state.tag === "write") {
-      setPressedFigures(liveFigures);
-    }
+    freezeFigures();
     flowCreatePress();
-  }, [crypto, state.tag, liveFigures, flowCreatePress]);
+  }, [freezeFigures, flowCreatePress]);
+  const onExistingPress = useCallback(() => {
+    freezeFigures();
+    flowExistingPress();
+  }, [freezeFigures, flowExistingPress]);
 
-  // Where the current fallback_key screen started. Not now returns the Seal
-  // step only for the Backup_Only_Start; a cannot_lock fallback is unchanged.
-  const [fallbackOrigin, setFallbackOrigin] = useState<BackupFallbackOrigin>("cannot_lock");
-  const rootRef = useRef<HTMLDivElement>(null);
-  const flowFallbackStart = flow.onFallbackStart;
-  const flowBackupOnlyStart = flow.onBackupOnlyStart;
-  const flowFallbackDecline = flow.onFallbackDecline;
-
-  const onFallbackStart = useCallback(() => {
-    setFallbackOrigin("cannot_lock");
-    flowFallbackStart();
-  }, [flowFallbackStart]);
-
-  // Backup_Only_Start freezes the figures the way the Create_Press does, once
-  // the flow has accepted the start. A refused start freezes nothing.
-  const onBackupOnlyStart = useCallback(() => {
-    if (!flowBackupOnlyStart()) return;
-    setFallbackOrigin("seal_step");
-    setPressedFigures(liveFigures);
-  }, [flowBackupOnlyStart, liveFigures]);
-
-  // Not now from a Seal_Step fallback drops the frozen figures, so the Seal
-  // step seals with the live figures again, and moves focus to the step heading
-  // once the frame has painted. A cannot_lock fallback keeps its figures.
-  const onFallbackDecline = useCallback(() => {
-    const origin = fallbackOrigin;
-    flowFallbackDecline();
-    if (origin !== "seal_step") return;
+  // The next press takes the figures of its own moment, not the failed one's.
+  const onRetry = useCallback(() => {
     setPressedFigures(null);
-    window.requestAnimationFrame(() => {
-      rootRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus();
-    });
-  }, [fallbackOrigin, flowFallbackDecline]);
+    flowRetry();
+  }, [flowRetry]);
 
-  // Once the seal is stored, the draft is dropped from the stepper state, Back
-  // is no longer offered (spec 09, D2.3) and the stepper moves to Keep.
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Once the seal is stored, the draft is dropped from the stepper state and
+  // Back is no longer offered (spec 09, D2.3). The Seal screen stays, with the
+  // letter's pattern, until Continue.
   useEffect(() => {
-    if (state.tag === "sealed" && !stepper.sealed) {
-      dispatchStepper({ type: "SEALED" });
-      dispatchStepper({ type: "GOTO", step: "sealed" });
-    }
+    if (state.tag === "sealed" && !stepper.sealed) dispatchStepper({ type: "SEALED" });
   }, [state.tag, stepper.sealed]);
 
-  // A page load takes no focus. Seal to Keep stays inside the Live_Stepper,
-  // which moves focus and scrolls there itself.
-  const shownStep = useRef<StepperStep>(stepper.step);
+  // Every new screen starts at its top, with focus on its heading. A page load
+  // takes no focus.
+  const shownScreen = useRef(screen);
   useLayoutEffect(() => {
-    if (!movesFocus(shownStep.current, stepper.step)) return;
-    shownStep.current = stepper.step;
-    if (stepper.step !== "sealed") startStep(rootRef.current, window);
-  }, [stepper.step]);
+    if (shownScreen.current === screen) return;
+    shownScreen.current = screen;
+    startStep(rootRef.current, window);
+  }, [screen]);
 
-  const nowMs = deps?.nowMs ?? Date.now;
   const sealingDay = localDayKey(nowMs(), timeZone.timeZone);
 
   return (
@@ -261,6 +247,10 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     >
       {isWritingStep(stepper.step) ? (
         writingScreen(stepper.step)
+      ) : screen === "confirm" ? (
+        <ConfirmScreen wax={wax} onConfirm={flow.onConfirmPress} leaving={leaving} />
+      ) : stepper.step === "seal" && stage !== null ? (
+        sealScreen(stage)
       ) : (
         <>
           <SceneShell variant="plain" demo={false} backdrop>
@@ -319,25 +309,39 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     }
   }
 
-  /**
-   * One stepper step: its heading, then its content. Most steps hold their own
-   * h1 (see ownsHeading); the others get stepHeading's, so each step has exactly
-   * one h1.
-   */
-  function renderStep(view: StepView) {
+  /** The Seal screen, from the first choice to the stored letter. */
+  function sealScreen(shownStage: SealStage) {
     return (
-      <>
-        {ownsHeading(state.tag) ? null : stepHeading(view.step)}
-        {stepContent(view)}
-      </>
+      <SealScreen
+        stage={shownStage}
+        loaded={crypto !== null}
+        problem={shownStage.kind === "ready" ? sealProblem(writeDraft, sealingDay) : ""}
+        opensOn={opensOn}
+        nowMs={nowMs()}
+        zone={timeZone}
+        onOpensOnChange={setOpensOn}
+        wax={wax}
+        onWaxChange={setWax}
+        backup={backupPlan(writeDraft.backupChoice)}
+        onBackupChange={(plan) =>
+          dispatchDraft({ type: "BACKUP_CHOICE_CHANGED", choice: backupChoiceFor(plan) })
+        }
+        existingPasskey={existingPasskey}
+        onExistingPasskeyChange={setExistingPasskey}
+        onCreatePress={onCreatePress}
+        onExistingPress={onExistingPress}
+        onBack={() => dispatchStepper({ type: "BACK" })}
+        onContinue={() => dispatchStepper({ type: "NEXT" })}
+        leaving={keyAtRisk ? { ...leaving, wordmark: { ...leaving.wordmark, onClick: loadHome } } : leaving}
+      />
     );
   }
 
   /**
-   * The content of one stepper step, in this order: the sealed view once the
-   * seal is stored, then the failure and fallback screens, then the Seal form.
+   * One screen in the old look: Keep, or a failure. Only `failed` has no title
+   * of its own, so it gets the step's name as its h1.
    */
-  function stepContent(view: StepView) {
+  function renderStep() {
     if (state.tag === "sealed") {
       return (
         <SealedView
@@ -348,9 +352,12 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         />
       );
     }
-    if (FAILURE_TAGS.has(state.tag)) return failureScreen();
-    // Back is offered only before a passkey prompt has started (spec 09, D2.2).
-    return sealForm(view.canGoBack && state.tag === "write" ? view.back : undefined);
+    return (
+      <>
+        {state.tag === "failed" ? stepHeading(stepper.step) : null}
+        {failureScreen()}
+      </>
+    );
   }
 
   /** The failure and fallback screens: cannot_lock, cancelled, failed, fallback_key. */
@@ -362,8 +369,8 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         return (
           <SealFailure
             state={state}
-            onRetry={flow.onRetry}
-            onFallbackStart={onFallbackStart}
+            onRetry={onRetry}
+            onFallbackStart={flow.onFallbackStart}
           />
         );
       case "fallback_key": {
@@ -375,66 +382,40 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
           <BackupFallback
             keyText={fallbackKeyText}
             onSealPress={flow.onFallbackSealPress}
-            onDecline={onFallbackDecline}
-            origin={fallbackOrigin}
-            focusOnMount={fallbackOrigin === "seal_step"}
+            onDecline={flow.onFallbackDecline}
+            origin={state.origin}
           />
         );
       }
     }
     return null;
   }
+}
 
-  /** The Seal step's form. */
-  function sealForm(onBack: (() => void) | undefined) {
-    return (
-      <WriteForm
-        onBack={onBack}
-        series={pickable}
-        prfHint={prfHint}
-        state={state}
-        cryptoLoaded={crypto !== null}
-        text={writeDraft.text}
-        metricIds={writeDraft.metricIds}
-        warningTicked={writeDraft.warningTicked}
-        backupCardTicked={writeDraft.backupCardTicked}
-        touched={touched}
-        onTouch={onTouch}
-        onAttempt={onAttempt}
-        questions={writeDraft.questions}
-        answers={writeDraft.answers}
-        selfReported={writeDraft.selfReported}
-        sealingDay={sealingDay}
-        backupChoice={writeDraft.backupChoice}
-        onBackupChoice={(choice) =>
-          dispatchDraft({ type: "BACKUP_CHOICE_CHANGED", choice })
-        }
-        onCreatePress={onCreatePress}
-        onConfirmPress={flow.onConfirmPress}
-        onBackupStart={onBackupOnlyStart}
-        realDate={{
-          value: opensOn,
-          min: earliestOpeningDate(nowMs(), timeZone.timeZone),
-          timeZoneFallback: timeZone.fallback,
-          onChange: setOpensOn,
-        }}
-      />
-    );
+/** Home by a full page load, so the browser asks while the backup key is not saved. */
+const loadHome: HeaderWordmark["onClick"] = (event) =>
+  pressWordmark(event, () => window.location.assign(HOME));
+
+/** What the Seal screen shows for a seal state, or null when another screen shows. */
+function sealStage(state: SealState): SealStage | null {
+  switch (state.tag) {
+    case "write":
+      return { kind: "ready" };
+    case "creating":
+    case "using_existing":
+    case "confirming":
+      return { kind: "waiting" };
+    case "preparing":
+    case "sealing":
+      return { kind: "sealing" };
+    case "sealed":
+      return { kind: "stored", envelopeHash: state.envelopeHash };
+    default:
+      return null;
   }
 }
 
-/** The seal states that render the Seal step form (WriteForm). */
-const SEAL_FORM_TAGS: ReadonlySet<string> = new Set([
-  "write",
-  "creating",
-  "using_existing",
-  "created",
-  "confirming",
-  "preparing",
-  "sealing",
-]);
-
-/** The seal states that replace the step content with a failure or fallback screen. */
+/** The seal states with a failure or fallback screen. */
 const FAILURE_TAGS: ReadonlySet<string> = new Set([
   "cannot_lock",
   "cancelled",
@@ -443,24 +424,8 @@ const FAILURE_TAGS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether the step's content already holds its own heading, so the
- * temporary page h1 is not drawn. Every seal form state and the
- * screens with their own title (Keep, cannot_lock, cancelled, fallback_key) do.
- * Only `failed` has no title of its own and keeps the temporary "Press the seal" h1.
- */
-function ownsHeading(tag: string): boolean {
-  return (
-    SEAL_FORM_TAGS.has(tag) ||
-    tag === "sealed" ||
-    tag === "cannot_lock" ||
-    tag === "cancelled" ||
-    tag === "fallback_key"
-  );
-}
-
-/**
  * The step's name in an h1 that takes focus when the step opens, for the one
- * screen with no title of its own (see ownsHeading). It sits on the desk.
+ * screen with no title of its own. It sits on the desk.
  */
 function stepHeading(step: StepperStep) {
   return (

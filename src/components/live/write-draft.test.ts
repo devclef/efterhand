@@ -6,7 +6,7 @@
  * order the page does and check that the three values are still there.
  *
  * The project has no DOM test library, so the page itself is not rendered here.
- * The page passes this state to WriteForm as controlled props, and SealPage
+ * The page passes this state to its screens as controlled props, and SealPage
  * owns the reducer, so this is the same state the rendered page holds.
  */
 
@@ -29,14 +29,14 @@ function typeLetter(draft: WriteDraft, text: string): WriteDraft {
 }
 
 describe("the write draft starts empty", () => {
-  it("has no letter, no figures, an unticked warning and the default question row, so it is never blocked (C2.13, C9.5)", () => {
+  it("has no letter, no figures, a backup key and the default question row, so it is never blocked (C2.13, C9.5)", () => {
     expect(INITIAL_WRITE_DRAFT).toEqual({
       name: "",
       text: "",
       metricIds: [],
-      warningTicked: false,
-      backupChoice: null,
-      backupCardTicked: false,
+      warningTicked: true,
+      backupChoice: "card",
+      backupCardTicked: true,
       questions: [DEFAULT_QUESTION],
       answers: [""],
       selfReported: [],
@@ -351,8 +351,8 @@ describe("figure picks", () => {
 });
 
 describe("the Backup_Choice (spec 13, P7)", () => {
-  it("starts with no choice selected", () => {
-    expect(INITIAL_WRITE_DRAFT.backupChoice).toBeNull();
+  it("starts with a backup key (spec 22, Requirement 5.6), and has no choice once cleared", () => {
+    expect(INITIAL_WRITE_DRAFT.backupChoice).toBe("card");
     expect(CLEARED_WRITE_DRAFT.backupChoice).toBeNull();
   });
 

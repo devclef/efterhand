@@ -4,7 +4,7 @@
 // `checkRealOpening`. Pure module. A day is `YYYY-MM-DD` in the sealing zone.
 
 import { checkRealOpening, type RealOpeningCheck } from "@/components/live/real-opening";
-import { localDayKey } from "@/components/ui/letter-date";
+import { formatCalendarDate, localDayKey } from "@/components/ui/letter-date";
 import { addCalendarMonthsUtc, earliestOpeningDate } from "@/lib/seal-format";
 
 import { WRITE_COPY } from "./copy";
@@ -69,4 +69,13 @@ export function typedDateProblem(
 ): Extract<RealOpeningCheck, { ok: false }>["kind"] | null {
   const check = checkRealOpening({ opensOn: typed, timeZone }, nowMs);
   return check.ok ? null : check.kind;
+}
+
+/** The same in words, or "" when the date can be used. */
+export function openingProblem(day: string, nowMs: number, timeZone: string): string {
+  const problem = typedDateProblem(day, nowMs, timeZone);
+  if (problem === null) return "";
+  return problem === "too_early"
+    ? WRITE_COPY.openingTooSoon.replace("{date}", formatCalendarDate(earliestOpeningDate(nowMs, timeZone)))
+    : WRITE_COPY.openingInvalid;
 }
