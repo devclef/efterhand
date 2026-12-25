@@ -9,9 +9,21 @@
 }
 
 /* The reading width that globals.css gives every p is narrower than the header,
-   so the note would fit beside the links. It needs its whole row. */
+   so the note would fit beside the links. It needs its whole row. The header
+   pulls it up 8 px, over the lower edge of the links, where it would take their
+   taps. Here the links' 44 px boxes move up 8 px instead and their words stay
+   where they are, so the note sits just as close and covers nothing. */
 .top p {
   max-width: none;
+  margin-top: 0;
+}
+
+.top header {
+  padding-top: 12px;
+}
+
+.top a {
+  padding-top: 16px;
 }
 
 /* One centred column: the hero, the gap and the close. */

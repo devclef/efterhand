@@ -254,7 +254,7 @@ describe("Home header note", () => {
 
   it("may fill the header, so it wraps to its own row under the wordmark", () => {
     // globals.css limits every p, which would leave room for it beside the links.
-    expect(css).toMatch(/\.top p \{\s*max-width: none;\s*\}/);
+    expect(css).toMatch(/\.top p \{\s*max-width: none;\s*margin-top: 0;\s*\}/);
     expect(html).toMatch(/<div class="[^"]*top[^"]*"><header/);
   });
 
@@ -292,6 +292,21 @@ function headerTags(source: string): string[] {
   });
 }
 
+/** The pixel size in the header of a WebP file, for its three formats. */
+function webpSize(file: Buffer): { width: number; height: number } {
+  expect(file.toString("latin1", 0, 4) + file.toString("latin1", 8, 12)).toBe("RIFFWEBP");
+  const format = file.toString("latin1", 12, 16);
+  if (format === "VP8X") {
+    return { width: file.readUIntLE(24, 3) + 1, height: file.readUIntLE(27, 3) + 1 };
+  }
+  if (format === "VP8L") {
+    const bits = file.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  expect(format).toBe("VP8 ");
+  return { width: file.readUInt16LE(26) & 0x3fff, height: file.readUInt16LE(28) & 0x3fff };
+}
+
 describe("Home wax", () => {
   const images = tags("img");
 
@@ -317,11 +332,28 @@ describe("Home wax", () => {
     expect(attribute(image, "loading")).toBe("lazy");
   });
 
-  it("shows only pictures that exist, all decorative", () => {
+  it("shows only pictures that exist, at their own size, all decorative", () => {
     for (const image of images) {
       expect(attribute(image, "alt")).toBe("");
-      expect(existsSync(join(root, "public", attribute(image, "src") ?? "missing"))).toBe(true);
+      const path = join(root, "public", attribute(image, "src") ?? "missing");
+      expect(existsSync(path), path).toBe(true);
+      const { width, height } = webpSize(readFileSync(path));
+      expect([attribute(image, "width"), attribute(image, "height")], path).toEqual([
+        String(width),
+        String(height),
+      ]);
     }
+  });
+
+  it("leaves no home picture in public/wax that no source file uses", () => {
+    const pictures = readdirSync(join(root, "public/wax")).filter((name) => /^home-.*\.webp$/.test(name));
+    expect(pictures).toContain("home-red.webp");
+    // Tests don't count: a picture that only a test names is unused.
+    const sources = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.(?:tsx?|css)$/.test(path) && !/\.test\.tsx?$/.test(path))
+      .map((path) => readFileSync(join(root, "src", path), "utf8"));
+    const unused = pictures.filter((name) => !sources.some((source) => source.includes(`/wax/${name}`)));
+    expect(unused).toEqual([]);
   });
 
   it("draws nothing in the browser", () => {
@@ -389,6 +421,17 @@ describe("Home styles", () => {
     expect(rule(phone, ".centred")).toContain("gap: 22px;");
     expect(rule(phone, ".wax")).toContain("margin-bottom: 6px;");
     expect(rule(phone, ".centred > *")).toContain("max-width: min(640px, 100%);");
+  });
+
+  it("keeps the header note off the links, with their words 8 px lower in their boxes", () => {
+    const shell = read("src/components/shell/Header.module.css");
+    // What Home undoes. If the header changes, these three rules have to change too.
+    expect(shell).toContain("margin: -8px 0 0;");
+    expect(shell).toContain("padding-block: 20px 8px;");
+    expect(rule(phone, ".top p")).toContain("margin-top: 0;");
+    expect(rule(phone, ".top header")).toContain("padding-top: 12px;");
+    // Centred in the box, so 16 px above moves the words down by half of it.
+    expect(rule(phone, ".top a")).toContain("padding-top: 16px;");
   });
 
   it("breaks the h1 only from 720 px", () => {
