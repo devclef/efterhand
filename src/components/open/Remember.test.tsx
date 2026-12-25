@@ -280,6 +280,19 @@ describe("Remember with three questions", () => {
     expect(focusCalls.length).toBe(atStart + 2);
   });
 
+  it("keeps each question's answer and labels the field by its own question", () => {
+    const screen = mount(textPayload(2));
+    const field = () => screen.find("field", ({ props: p }) => p.name === "remember");
+    screen.fill("remember", "One");
+    screen.press(OPEN_COPY.next);
+    expect(field().value).toBe("");
+    expect(field()["aria-labelledby"]).toBe("remember-a2-heading");
+    expect(field()["aria-describedby"]).toBe("remember-a2-line");
+    screen.press(OPEN_COPY.back);
+    expect(field().value).toBe("One");
+    expect(field()["aria-labelledby"]).toBe("remember-a1-heading");
+  });
+
   it("goes to the first question that did not validate", () => {
     const screen = mount(textPayload(2));
     screen.fill("remember", "One");
