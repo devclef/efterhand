@@ -63,6 +63,23 @@ describe("the loading state in the server HTML", () => {
   });
 });
 
+describe("the header on every letter screen", () => {
+  const STATES: FlowState[] = [
+    { tag: "loading" },
+    { tag: "openable", envelope: {}, envelopeHash: "h" },
+    { tag: "sealed", opensAt: "2099-01-01T00:00:00.000Z" },
+    { tag: "unreachable" },
+  ];
+
+  it("is the same between screens, with the Your letters link", () => {
+    const headers = STATES.map((state) => render(state).match(/<header.*?<\/header>/)?.[0]);
+    expect(headers[0]).toMatch(
+      /<nav aria-label="Pages"[^>]*><a[^>]*href="\/letters"[^>]*>Your letters<\/a><\/nav>/,
+    );
+    expect(new Set(headers).size).toBe(1);
+  });
+});
+
 describe("an error with no other code loaded", () => {
   // This file loads neither the Unlock screen nor CeremonyFlow, as when the
   // network drops, so the error must come from the page's own code.
@@ -124,6 +141,12 @@ describe("focus when a screen replaces another", () => {
   it("moves focus to Unlock after a failed load is tried again", () => {
     expect(shownScreen("awaiting_key", false, true)).toBe("load-failed");
     expect(focusOnArrival(nextLastScreen(null, "load-failed"))).toBe(true);
+  });
+
+  it("counts a failed load as the screen even when Unlock itself has loaded", () => {
+    expect(shownScreen("awaiting_key", true, true)).toBe("load-failed");
+    // Unlock showed "Getting ready.", then the crypto load failed.
+    expect(focusOnArrival(nextLastScreen(null, "unlock"))).toBe(true);
   });
 
   it.each(["not_placed", "unreachable", "verification_failed", "open_failed"] as const)(

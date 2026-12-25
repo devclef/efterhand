@@ -39,6 +39,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { LETTERS_HREF } from "@/components/letters/routes";
 import type { KeyNotice, UnlockInfo } from "@/components/reveal/opening-machine";
 import { OPEN_COPY } from "@/components/open/copy";
 import { useHeadingFocus } from "@/components/open/heading-focus";
@@ -186,7 +187,13 @@ export function UnlockView({
       screen="unlock"
       layout="phone"
       fits
-      header={<Header wordmark={{ label: OPEN_COPY.wordmark, href: "/" }} />}
+      header={
+        <Header
+          wordmark={{ label: OPEN_COPY.wordmark, href: "/" }}
+          links={[{ label: OPEN_COPY.yourLetters, href: LETTERS_HREF }]}
+          navLabel={OPEN_COPY.navLabel}
+        />
+      }
     >
       <div className={styles.body}>
         <div className={styles.wax}>

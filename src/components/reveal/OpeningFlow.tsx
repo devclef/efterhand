@@ -17,8 +17,9 @@
  * - `awaiting_key` /
  *   `unlocking`            -> Unlock (spec 22, `live/UnlockView`), with
  *                             "Checking the seal." while `unlocking`. While its
- *                             code loads: "One moment". If that load fails: a
- *                             plain message and "Try again".
+ *                             code loads: "One moment". If that load or the
+ *                             crypto load fails: a plain message and "Try
+ *                             again", which loads what failed again.
  * - `not_placed`, `unreachable`, `verification_failed`, `open_failed`
  *                          -> the error screen (spec 22, `FlowError`).
  * - every other tag        -> `CeremonyFlow`: Remember and the reveal, which
@@ -217,9 +218,18 @@ export function OpeningFlow({
   // shows "Try again". The memo keeps the guard for this mount.
   const retryAtZero = useMemo(() => onceOnly(retry), [retry]);
 
+  // Unlock needs two loads: its own code, and the crypto code the hook loads.
+  // Either one failing shows the failed-load page, and its one button loads
+  // again whichever failed. The typed key stays in `keyText` meanwhile.
+  const loadFailed = keyStep.failed || live.cryptoFailed;
+  function retryLoads(): void {
+    if (keyStep.failed) keyStep.retry();
+    if (live.cryptoFailed) live.retryCrypto();
+  }
+
   // The last screen that waited for the reader on this visit. A screen that
   // mounts after one focuses its heading (heading-focus.ts).
-  const screen = shownScreen(state.tag, KeyStep !== null, keyStep.failed);
+  const screen = shownScreen(state.tag, KeyStep !== null, loadFailed);
   const [lastScreen, setLastScreen] = useState<OpeningScreen | null>(null);
   useEffect(() => {
     setLastScreen((last) => nextLastScreen(last, screen));
@@ -260,15 +270,22 @@ export function OpeningFlow({
 
     case "awaiting_key":
     case "unlocking": {
-      if (KeyStep === null) {
-        return keyStep.failed ? (
+      if (loadFailed) {
+        // The key makes it mount afresh after "One moment", which is the same
+        // component, so its heading can take focus.
+        return (
           <OpeningStatus
+            key="load-failed"
             screen="unlock"
             heading={OPEN_COPY.loadFailedHeading}
             line={OPEN_COPY.loadFailed}
-            onRetry={keyStep.retry}
+            onRetry={retryLoads}
+            focusOnMount={focusOnMount}
           />
-        ) : (
+        );
+      }
+      if (KeyStep === null) {
+        return (
           <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
         );
       }
@@ -314,20 +331,22 @@ export function OpeningFlow({
 
 /**
  * The screen that waits for the reader in this state, or null for a status
- * line ("One moment") and for the old-look part of the flow.
+ * line ("One moment") and for the old-look part of the flow. `loadFailed` is
+ * true when the Unlock screen's code or the crypto code did not load, and it
+ * hides an Unlock screen that has loaded.
  */
 export function shownScreen(
   tag: FlowState["tag"],
   keyStepLoaded: boolean,
-  keyStepFailed: boolean,
+  loadFailed: boolean,
 ): OpeningScreen | null {
   switch (tag) {
     case "sealed":
       return "waiting";
     case "awaiting_key":
     case "unlocking":
-      if (keyStepLoaded) return "unlock";
-      return keyStepFailed ? "load-failed" : null;
+      if (loadFailed) return "load-failed";
+      return keyStepLoaded ? "unlock" : null;
     case "not_placed":
     case "unreachable":
     case "verification_failed":

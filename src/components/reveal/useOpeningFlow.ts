@@ -89,6 +89,10 @@ export type OpeningFlowOptions = {
 export type LiveFlow = {
   /** The key-step controls. */
   unlock: UnlockControls;
+  /** True when the crypto code did not load, so no key can be used yet. */
+  cryptoFailed: boolean;
+  /** Loads the crypto code again after a failure. */
+  retryCrypto: () => void;
 };
 
 /** The one unlock factor the reader has supplied for the next `unlocking` run. */
@@ -143,6 +147,8 @@ export function useOpeningFlow(
 
   // `cryptoReady` turns the key controls on once the barrel has loaded.
   const [cryptoReady, setCryptoReady] = useState(false);
+  // True after that load failed, until `retryCrypto` asks for it again.
+  const [cryptoFailed, setCryptoFailed] = useState(false);
   // Memory-only refs (R7.10): the released secret, the passkey header bytes,
   // the loaded barrel and the one factor for the next unlock. None is in state.
   const cryptoRef = useRef<CryptoModule | null>(null);
@@ -268,22 +274,29 @@ export function useOpeningFlow(
   //
   // The passkey prompt must start in the same tick as its click, so the barrel
   // is loaded before the reader can press anything. The controls stay disabled
-  // until `cryptoReady`.
+  // until `cryptoReady`. A failed load is recorded and waits for the reader to
+  // try again: clearing `cryptoFailed` runs this effect, and so the import, once
+  // more. No payload or key is involved.
   const awaitingKey = state.tag === "awaiting_key";
   useEffect(() => {
-    if (!awaitingKey || cryptoRef.current !== null) {
+    if (!awaitingKey || cryptoFailed || cryptoRef.current !== null) {
       return;
     }
+    let cancelled = false;
     void import("@/lib/crypto").then(
       (module) => {
         cryptoRef.current = module;
         if (mounted.current) setCryptoReady(true);
       },
       () => {
-        // A failed load leaves the controls disabled. No payload is involved.
+        if (!cancelled) setCryptoFailed(true);
       },
     );
-  }, [awaitingKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [awaitingKey, cryptoFailed]);
+  const retryCrypto = useCallback(() => setCryptoFailed(false), []);
 
   // --- unlocking: open with the factor the reader supplied ------------------
   const unlockState = state.tag === "unlocking" ? state : null;
@@ -442,6 +455,8 @@ export function useOpeningFlow(
 
   const live: LiveFlow = {
     unlock: { ready: cryptoReady, passkey: passkeyUnlock, backup: backupUnlock },
+    cryptoFailed,
+    retryCrypto,
   };
 
   // Submit validates then encrypts (R3.4, R8.3, R8.4). It reads the live state

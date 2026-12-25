@@ -77,10 +77,10 @@ describe("StillSealed", () => {
     expect(waxOf("ochre")).toBe("ochre");
   });
 
-  it("shows the date, the time left and the calendar button, and nothing else", () => {
+  it("shows the header, the date, the time left and the calendar button, and nothing else", () => {
     const text = textOf(render({ nowMs: () => OPENS_MS - 40 * DAY }));
     expect(text).toMatch(
-      /^Efterhand Still sealed Opens \d{1,2} (May|June) 2028 In 1 month and \d+ days? Add the date to my calendar$/,
+      /^Efterhand Your letters Still sealed Opens \d{1,2} (May|June) 2028 In 1 month and \d+ days? Add the date to my calendar$/,
     );
   });
 
@@ -88,7 +88,12 @@ describe("StillSealed", () => {
     const html = render();
     expect(html).not.toContain("abc123");
     expect(html).not.toMatch(/<textarea|<input/);
-    expect(html).not.toMatch(/<a [^>]*href="\/letters/);
+  });
+
+  it("links to Your letters in the header, and nowhere else but home", () => {
+    const html = render();
+    expect(html).toMatch(/<nav aria-label="Pages"[^>]*><a[^>]*href="\/letters"[^>]*>Your letters<\/a><\/nav>/);
+    expect(html.match(/href="[^"]*"/g)).toEqual(['href="/"', 'href="/letters"']);
   });
 
   it("offers to ask again by hand once the opening time is reached", () => {

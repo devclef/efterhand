@@ -3,7 +3,8 @@
 // Still sealed (spec 22, design.md "Screens > Still sealed", mockups/waiting.png).
 //
 // The letter's own wax, "Still sealed", the opening date, the time left and the
-// calendar button. Nothing else about the letter: no name, no contents.
+// calendar button. Nothing else about the letter: no name, no contents. The
+// header's "Your letters" link is the same on every letter page.
 //
 // The time left is display only and runs on the browser clock. The client
 // clock never decides whether a letter opens (crypto.md). When it reaches the
@@ -12,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { LETTERS_HREF } from "@/components/letters/routes";
 import { buildKeepsakeIcs, downloadTextFile, icsFileName } from "@/components/live/keepsake-files";
 import { formatRemaining } from "@/components/live/format";
 import { startRemainingTimer } from "@/components/live/remaining-timer";
@@ -149,7 +151,13 @@ export function StillSealed({
       screen="waiting"
       layout="phone"
       fits
-      header={<Header wordmark={{ label: OPEN_COPY.wordmark, href: "/" }} />}
+      header={
+        <Header
+          wordmark={{ label: OPEN_COPY.wordmark, href: "/" }}
+          links={[{ label: OPEN_COPY.yourLetters, href: LETTERS_HREF }]}
+          navLabel={OPEN_COPY.navLabel}
+        />
+      }
     >
       <div className={styles.body}>
         <div className={styles.wax}>

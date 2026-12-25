@@ -89,6 +89,12 @@ describe("UnlockView: the new look", () => {
     expect(markup).toContain(`>${OPEN_COPY.wordmark}<`);
   });
 
+  it("links to Your letters in the header", () => {
+    expect(render(BOTH, null)).toMatch(
+      /<nav aria-label="Pages"[^>]*><a[^>]*href="\/letters"[^>]*>Your letters<\/a><\/nav>/,
+    );
+  });
+
   it("draws the letter's own pattern in its own colour, sealed and whole", () => {
     waxCalls.length = 0;
     render(BOTH, null, true, "", { wax: "blue", envelopeHash: HASH });
@@ -118,6 +124,7 @@ describe("UnlockView: the new look", () => {
     const text = markup.replace(/<[^>]+>/g, "\n").split("\n").filter((line) => line.trim() !== "");
     expect(text).toEqual([
       OPEN_COPY.wordmark,
+      OPEN_COPY.yourLetters,
       OPEN_COPY.readyToOpen,
       "Sealed 24 December 2026. Unlocking shows your questions first, not the letter.",
       OPEN_COPY.unlockPasskey,
