@@ -30,6 +30,9 @@ export type HowSection = {
   readonly body: string;
 };
 
+/** The source code link in the footer, the same as Home's. */
+export const HOW_SOURCE_URL = "https://github.com/devclef/efterhand";
+
 export const HOW_COPY = {
   /** The one h1 on the page. It opens the page. */
   heading: "We keep your letter. We cannot read it.",
@@ -89,9 +92,6 @@ export const HOW_COPY = {
       body: `Your browser locks and opens each letter, so a letter is only as safe as the code this site sends. ${BRAND.name} loads no outside scripts or analytics on these pages. A harmful script on a letter's page could still read that letter while it is open. That is why each letter asks for its own key, on its own page.`,
     },
   ] as const satisfies readonly HowSection[],
-
-  /** The link back to the home page, at the end of the page. */
-  backToStart: "Back to the start",
 } as const;
 
 export type HowCopy = typeof HOW_COPY;
