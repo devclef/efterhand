@@ -35,7 +35,8 @@ import {
   type TestContext,
 } from "vitest";
 
-import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
+import { LIVE_COPY } from "../../components/live/copy";
+import { OPEN_COPY } from "../../components/open/copy";
 import { launchWalkBrowser, WALK_BASE_URL } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
 import { PRESS_HOLD_MS } from "./press-test-helpers";
@@ -394,7 +395,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
 
       await page.goto(`${WALK_BASE_URL}/l/${match[1]}`);
       await page
-        .getByText(REAL_COPY.stillSealed)
+        .getByText(OPEN_COPY.stillSealed, { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: 30_000 });
       const letterText = (await page.locator("body").textContent()) ?? "";
