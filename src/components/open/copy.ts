@@ -39,6 +39,47 @@ export const OPEN_COPY = {
   unlockWithKey: "Unlock with this key",
   checking: "Checking the seal.",
 
+  // Remember (design.md "Screens > Remember").
+  stillUnbroken: "Still unbroken. Say what you remember first.",
+  /** {how long ago} is `ago` below, for example "a year ago". */
+  whatDidYouAnswer: "What did you answer, {how long ago}?",
+  /** The same line when the sealing day is not known here. */
+  whatDidYouAnswerThen: "What did you answer then?",
+  /** The count on the top line, shown only with several questions. */
+  questionCount: "{n} of {total}",
+  next: "Next",
+  back: "Back",
+  breakTheSeal: "Break the seal",
+  dontRemember: "I don't remember",
+  noAnswer: "No answer",
+  recording: "Recording your answers.",
+  recordFailed: "Your answers could not be recorded. Nothing has been revealed yet.",
+  tryAgain: "Try again",
+  /** The region and period of a number question: "U.S. city average, Dec 2026". */
+  regionPeriod: "{region}, {period}",
+  /** Shown when an author question is moved on from with nothing written. */
+  writeOrDontRemember: "Write what you remember, or choose I don't remember.",
+  /** Shown when an answer is longer than the record holds. */
+  answerTooLong: "Keep the answer to 1,000 characters or fewer.",
+  /** Shown when a number question is moved on from with no number in it. */
+  numberOrNoAnswer: "Write a number, or choose No answer.",
+  /** Shown when the number field cannot be read as one number. */
+  numberUnreadable: "This number could not be read. Write it with digits, and a point for any decimals.",
+  /** The two readings of a number such as 1,585. */
+  readingLegend: "This could be read two ways. Which did you mean?",
+  readingDecimal: "{head} point {tail}",
+  readingGrouping: "{head} thousand {rest}",
+  /** How long ago the letter was sealed, for the line under the question. */
+  ago: {
+    days: "{count} days ago",
+    span: "{span} ago",
+    both: "{years} and {months}",
+    year: "a year",
+    years: "{count} years",
+    month: "a month",
+    months: "{count} months",
+  },
+
   // The letter page while it asks the server, or while the Unlock screen loads.
   oneMoment: "One moment",
   /** While the page asks whether the letter is sealed or ready. */
