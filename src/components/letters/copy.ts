@@ -32,6 +32,8 @@ export const LETTERS_COPY = {
       title: "Your letters",
       description: "See the letters you sealed with your passkey.",
     },
+    /** The link in the header. */
+    writeLink: "Write",
     write: "Write a letter",
     openOther: "Open a letter",
     tryAgain: "Try again",
@@ -41,6 +43,14 @@ export const LETTERS_COPY = {
     openOne: "Open one letter instead",
     /** While the prompt or the request is under way. */
     loading: "Finding your letters.",
+
+    /** Said to a screen reader when the list opens. */
+    foundOne: "1 letter found.",
+    found: "{count} letters found.",
+
+    /** The server has no passkey address, so no passkey can be asked for. */
+    unavailable:
+      "Your letters cannot be listed at the moment. A letter still opens from its card or link.",
 
     /** The letter that most recently became ready. */
     openFeatured: "Remember, then open",

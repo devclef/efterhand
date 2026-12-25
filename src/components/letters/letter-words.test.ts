@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sealedAgoText, unnamedLetterText } from "./letter-words";
+import { opensOnText, sealedAgoText, unnamedLetterText } from "./letter-words";
 
 const OPENS = "2030-01-01T00:00:00.000Z";
 const ago = (sealedAt: string, now: string, zone = "UTC", opensAt = OPENS) =>
@@ -66,5 +66,20 @@ describe("unnamedLetterText", () => {
     };
     expect(unnamedLetterText(letter, "Europe/Stockholm")).toBe("Letter of 1 July 2026");
     expect(unnamedLetterText(letter, "America/New_York")).toBe("Letter of 1 July 2026");
+  });
+});
+
+describe("opensOnText", () => {
+  const on = (opensAt: string, zone: string) => opensOnText({ sealedAt: OPENS, opensAt }, zone);
+
+  it("is the short opening day in the letter's own zone", () => {
+    expect(on("2028-01-08T00:00:00.000Z", "UTC")).toBe("8 Jan 2028");
+    // Midnight in Stockholm, read there and in New York.
+    expect(on("2028-01-07T23:00:00.000Z", "Europe/Stockholm")).toBe("8 Jan 2028");
+    expect(on("2028-01-07T23:00:00.000Z", "America/New_York")).toBe("8 Jan 2028");
+  });
+
+  it("is empty for something that is not a date", () => {
+    expect(on("soon", "UTC")).toBe("");
   });
 });

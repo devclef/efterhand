@@ -5,7 +5,7 @@ import { Button } from "@/components/shell/Button";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { Page } from "@/components/shell/Page";
-import { OPEN_LETTER_HREF } from "@/components/letters/routes";
+import { LETTERS_HREF, OPEN_LETTER_HREF } from "@/components/letters/routes";
 
 import { HOME_COPY } from "./copy";
 import styles from "./HomeScreen.module.css";
@@ -27,11 +27,13 @@ export function HomeScreen() {
       screen="home"
       layout="home"
       header={
-        // "Your letters" joins this when its page is built (LETTERS_PAGE_BUILT).
         <Header
           wordmark={{ label: HOME_COPY.wordmark, href: "/" }}
           navLabel={HOME_COPY.header.navLabel}
-          links={[{ label: HOME_COPY.header.open, href: OPEN_LETTER_HREF }]}
+          links={[
+            { label: HOME_COPY.header.letters, href: LETTERS_HREF },
+            { label: HOME_COPY.header.open, href: OPEN_LETTER_HREF },
+          ]}
         />
       }
       footer={

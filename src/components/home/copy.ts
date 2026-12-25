@@ -13,6 +13,7 @@ export const HOME_COPY = {
   header: {
     /** The accessible name of the header links. */
     navLabel: "Pages",
+    letters: "Your letters",
     open: "Open a letter",
   },
   footer: {

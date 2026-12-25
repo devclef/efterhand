@@ -150,7 +150,8 @@ describe("OpenLetter", () => {
     expect(built).toContain('href="/letters"');
     expect(notBuilt).not.toContain(LETTERS_COPY.showLetters);
     expect(notBuilt).not.toContain('href="/letters"');
-    expect(html.includes(LETTERS_COPY.showLetters)).toBe(LETTERS_PAGE_BUILT);
+    expect(LETTERS_PAGE_BUILT).toBe(true);
+    expect(html).toBe(built);
   });
 });
 

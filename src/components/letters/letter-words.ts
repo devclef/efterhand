@@ -10,6 +10,7 @@
 import {
   calendarDayIn,
   formatLetterDate,
+  formatShortDateIn,
   letterZoneFor,
   type LetterZone,
 } from "@/components/ui/letter-date";
@@ -109,4 +110,13 @@ export function unnamedLetterText(letter: LetterDates, browserTimeZone: string):
     "{date}",
     formatLetterDate(letter.sealedAt, zone),
   );
+}
+
+/** The opening day, "8 Jan 2028", or "" when it is not a date. */
+export function opensOnText(letter: LetterDates, browserTimeZone: string): string {
+  const zone = letterZoneFor("real", letter.opensAt, browserTimeZone);
+  const ms = Date.parse(letter.opensAt);
+  if (zone.kind === "iana") return formatShortDateIn(new Date(ms), zone.timeZone);
+  const offset = zone.kind === "fixed" ? zone.offsetMinutes * MINUTE_MS : 0;
+  return formatShortDateIn(new Date(ms + offset), "UTC");
 }
