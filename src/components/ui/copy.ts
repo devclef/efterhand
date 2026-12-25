@@ -42,7 +42,7 @@ export const UI_COPY = {
     retry: "Try again",
   },
 
-  /** The root loading state (app/loading.tsx). Calm and literal. */
+  /** The loading state (components/loading/LoadingView.tsx). Calm and literal. */
   loading: {
     label: "Loading the page.",
   },
