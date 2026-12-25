@@ -1,5 +1,5 @@
 // The words of the writing screens (spec 22, design.md "Letter",
-// "Questions", "Numbers" and "Seal"). The words quoted there are final. Pure module: no React.
+// "Questions", "Numbers", "Seal" and "Confirm passkey"). The words quoted there are final. Pure module: no React.
 
 import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
@@ -126,6 +126,33 @@ export const WRITE_COPY = {
     grey: "Grey wax",
     bone: "Bone wax",
   },
+
+  back: LIVE_COPY.backButton,
+  /** The heading of Seal, for screen readers only: the picture shows none. */
+  sealHeading: "Seal your letter",
+  holdToSeal: "Hold to seal",
+  keepHolding: "Keep holding",
+  waitingForDevice: "Waiting for your device",
+  sealing: "Sealing",
+  backupToo: "Save a backup key too. If you lose your passkey, nothing else opens this letter.",
+  noBackupUnderstood: "I understand that a lost passkey means a lost letter.",
+  existingPasskey: "I already have an Efterhand passkey",
+  newPasskey: "Make a new passkey instead",
+  /** Why the wax can't be pressed yet. */
+  dateFirst: "Choose a date the letter can open on first.",
+  understandFirst: "To seal without a backup key, tick the second box first.",
+  sealLoading: "The seal is still loading. Try again in a moment.",
+
+  /** The date follows it. */
+  sealedUntil: "Sealed until",
+  nobodyBefore: "Nobody can open it before then.",
+  sealIsYours: "This seal is yours alone",
+  continueOn: "Continue",
+
+  confirmHeading: "Passkey made. Now confirm it.",
+  confirmText: "Your device asks once more. This checks that the passkey can open the letter again.",
+  confirmPasskey: "Confirm your passkey",
+  nothingSealedYet: "Nothing is sealed yet.",
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",

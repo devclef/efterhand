@@ -46,6 +46,7 @@
   outline-offset: 3px;
 }
 
+.step:disabled,
 .step[aria-disabled="true"] {
   border-color: var(--line);
   color: var(--muted);

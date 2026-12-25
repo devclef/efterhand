@@ -82,6 +82,9 @@ const RAW_COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)
 const newLook = /\n\[data-look="22"\] \{([^}]*)\}/.exec(read("app/globals.css"))?.[1] ?? "";
 const TOKENS = [...newLook.matchAll(/(--[\w-]+):/g)].map((match) => match[1]);
 
+/** How far a press has come, from 0 to 1. `usePressEnvelope` writes it. */
+const PRESS_PROGRESS = "--press-progress";
+
 const COLOUR_PROPERTY = /(?:^|-)(?:color|background|border|outline|fill|stroke|shadow)(?:$|-)/;
 const COLOUR_FREE = /^(?:none|0|inherit|transparent|currentcolor|solid|auto|[\d.]+(?:px|rem|em|%))$/i;
 
@@ -90,6 +93,7 @@ function strangeColours(css: string): string[] {
   const clean = withoutComments(css);
   const found: string[] = clean.match(RAW_COLOUR) ?? [];
   for (const [, token = ""] of clean.matchAll(/var\(\s*(--[\w-]+)/g)) {
+    if (token === PRESS_PROGRESS) continue;
     if (!TOKENS.includes(token) && !token.startsWith("--wax")) found.push(token);
   }
   // Named colours, such as `color: white`.
@@ -151,6 +155,7 @@ describe("the guard itself", () => {
   it("reads files", () => {
     expect(WRITE_SOURCES).toEqual(
       expect.arrayContaining([
+        "components/write/ConfirmScreen.tsx",
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
         "components/write/NumberList.tsx",
@@ -160,6 +165,7 @@ describe("the guard itself", () => {
         "components/write/OwnNumber.tsx",
         "components/write/QuestionPanel.tsx",
         "components/write/QuestionsScreen.tsx",
+        "components/write/SealScreen.tsx",
         "components/write/SourceDetails.tsx",
         "components/write/WaxPicker.tsx",
         "components/write/native-picker.ts",
@@ -167,12 +173,15 @@ describe("the guard itself", () => {
         "components/write/opening-steps.ts",
         "components/write/questions-rules.ts",
         "components/write/use-leaving.ts",
+        "components/write/use-reduced-motion.ts",
       ]),
     );
+    expect(sheets).toContain("components/write/ConfirmScreen.module.css");
     expect(sheets).toContain("components/write/LetterScreen.module.css");
     expect(sheets).toContain("components/write/NumbersScreen.module.css");
     expect(sheets).toContain("components/write/OpeningPicker.module.css");
     expect(sheets).toContain("components/write/QuestionsScreen.module.css");
+    expect(sheets).toContain("components/write/SealScreen.module.css");
     expect(sheets).toContain("components/write/WaxPicker.module.css");
     expect(sheets).toContain(SWATCHES);
     expect(TOKENS).toHaveLength(9);

@@ -24,6 +24,11 @@
   cursor: pointer;
 }
 
+/* While the letter is being sealed. */
+.swatch:has(:disabled) {
+  cursor: default;
+}
+
 .radio {
   position: absolute;
   inset: 0;
