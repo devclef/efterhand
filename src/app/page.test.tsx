@@ -58,26 +58,31 @@ describe("home page markup (B1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the Tagline as the one h1 and the paragraph, with no eyebrow", () => {
+  it("renders the headline as the one h1, the paragraph and the Tagline as the last h2, with no eyebrow", () => {
     const html = renderPage();
     expect(textOf(html)).not.toContain(BRAND_COPY.eyebrow);
     expect(countOf(html, "<h1")).toBe(1);
 
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
-    expect(textOf(headline?.[1] ?? "")).toBe(BRAND_COPY.tagline);
+    expect(textOf(headline?.[1] ?? "")).toBe("Read what you believed, in hindsight.");
     expect(textOf(html)).toContain(HOME_COPY.text);
+
+    const h2s = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs)];
+    expect(textOf(h2s.at(-1)?.[1] ?? "")).toBe(BRAND_COPY.tagline);
+    expect(countOf(textOf(html), BRAND_COPY.tagline)).toBe(1);
   });
 
-  it("renders exactly one primary button, and it links to /seal", () => {
+  it("renders exactly one primary button, the first of two links to /seal", () => {
     const html = renderPage();
     expect(html.match(/<[^>]*\sdata-primary[^>]*>/g)).toHaveLength(1);
 
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(2);
     expect(links[0]).toContain("data-primary");
+    expect(links[1]).not.toContain("data-primary");
 
-    const anchor = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
-    expect(textOf(anchor?.[1] ?? "")).toBe(HOME_COPY.write);
+    const anchors = [...html.matchAll(/<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/gs)];
+    expect(anchors.map((anchor) => textOf(anchor[1] ?? ""))).toEqual([HOME_COPY.write, HOME_COPY.write]);
   });
 
   it("links to no demo page", () => {
@@ -206,7 +211,7 @@ describe("home page button does not depend on the settings", () => {
     const link = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
     expect(link?.[0]).toContain("data-primary");
     expect(textOf(link?.[1] ?? "")).toBe(HOME_COPY.write);
-    expect(countOf(html, 'href="/seal"')).toBe(1);
+    expect(countOf(html, 'href="/seal"')).toBe(2);
     expect(html).not.toContain("data-real-seal");
   });
 });

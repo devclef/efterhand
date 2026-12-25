@@ -29,21 +29,24 @@ function decode(html: string): string {
 }
 
 describe("home page `/`", () => {
-  it("renders exactly one h1 with the Tagline text", () => {
+  it("renders exactly one h1 with the headline, and closes with the Tagline as the last h2", () => {
     const html = render();
     const h1s = html.match(/<h1[\s>]/g) ?? [];
     expect(h1s).toHaveLength(1);
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
     expect(headline).not.toBeNull();
+    expect(textOf(headline?.[1] ?? "")).toBe("Read what you believed, in hindsight.");
     // The Tagline from Brand_Copy (F2).
-    expect(textOf(headline?.[1] ?? "")).toBe("Memory drifts with time. A sealed letter doesn't.");
+    const h2s = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/gs)];
+    expect(textOf(h2s.at(-1)?.[1] ?? "")).toBe("Memory drifts with time. A sealed letter doesn't.");
   });
 
-  it("renders one primary button to /seal and no example letter link", () => {
+  it("renders two links to /seal, only the first a primary button, and no example letter link", () => {
     const html = decode(render());
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(2);
     expect(links[0]).toContain("data-primary");
+    expect(links[1]).not.toContain("data-primary");
     expect(html).not.toContain('href="/demo');
   });
 
@@ -148,7 +151,7 @@ function importGraph(entry: string): Set<string> {
 }
 
 // R10.1 (spec 09 B1): the call to action links to /seal, whatever the settings
-// are. There is no second one.
+// are. The filled one comes first.
 
 /** The text of one anchor, found by its exact href. */
 function anchorText(html: string, href: string): string | null {
@@ -164,7 +167,7 @@ describe("home page call-to-action text and target (R10.1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([[""], ["localhost"]])("shows only the /seal one with RP_ID=%j", (rpId) => {
+  it.each([[""], ["localhost"]])("shows the /seal one, filled once, with RP_ID=%j", (rpId) => {
     vi.stubEnv("RP_ID", rpId);
     const html = decode(render());
     expect(anchorText(html, "/seal")).toBe(HOME_COPY.write);
