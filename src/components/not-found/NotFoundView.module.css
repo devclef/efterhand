@@ -4,11 +4,17 @@
  */
 
 .message {
+  /* The message sits in the middle of the top 55% of the window, not of all
+     the space above the buttons: at 390x844 the heading starts near y=256,
+     as in mockups/not-found.png. 72 px is the header's height. */
   display: flex;
-  flex: 1 0 auto;
+  box-sizing: border-box;
+  flex: 0 0 auto;
   flex-direction: column;
   justify-content: center;
-  padding-block: 48px;
+  min-height: calc(55vh - 72px);
+  min-height: calc(55dvh - 72px);
+  padding-block: 24px;
   text-align: center;
 }
 
@@ -33,6 +39,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
+  margin-top: auto;
   padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
 }
 
@@ -40,6 +47,7 @@
   align-self: center;
 }
 
-.actions > [data-primary] {
+.actions > [data-primary],
+.actions > [data-secondary] {
   align-self: stretch;
 }

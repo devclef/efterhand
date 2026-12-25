@@ -25,6 +25,9 @@ export const NOT_FOUND_COPY = {
   /** The header shows the name with its capital (design.md "Controls"). */
   wordmark: BRAND.name,
 
+  /** The accessible name of the header's links. */
+  navLabel: BRAND.name,
+
   /** Any address that matches no page. */
   page: {
     heading: "Nothing here",
@@ -38,6 +41,8 @@ export const NOT_FOUND_COPY = {
     body: "This link does not match a letter. Check that you copied all of it.",
     tryAnother: "Try another link",
     showLetters: "Show my letters",
+    /** The header link beside the wordmark (mockups/not-found.png). */
+    yourLetters: "Your letters",
     /** The way on while `/open` is not built. */
     home: "Go to the home page",
   },
@@ -80,11 +85,13 @@ export interface NotFoundAction {
 /**
  * The way on from "No letter here", given which routes are built. Only a
  * built route gets a link: "Try another link" once `/open` is, the home page
- * before; "Show my letters" once `/letters` is, nothing before.
+ * before; "Show my letters" and the header's "Your letters" once `/letters`
+ * is, nothing before.
  */
 export function letterNotFoundActions(built: { open: boolean; letters: boolean } = BUILT_ROUTES): {
   primary: NotFoundAction;
   secondary?: NotFoundAction;
+  headerLink?: NotFoundAction;
 } {
   const copy = NOT_FOUND_COPY.letter;
   return {
@@ -92,5 +99,6 @@ export function letterNotFoundActions(built: { open: boolean; letters: boolean }
       ? { label: copy.tryAnother, href: ROUTES.open }
       : { label: copy.home, href: ROUTES.home },
     secondary: built.letters ? { label: copy.showLetters, href: ROUTES.letters } : undefined,
+    headerLink: built.letters ? { label: copy.yourLetters, href: ROUTES.letters } : undefined,
   };
 }

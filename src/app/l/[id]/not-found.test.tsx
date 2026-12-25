@@ -73,11 +73,42 @@ describe("/l/[id] not-found page", () => {
       createElement(NotFoundView, {
         heading: copy.heading,
         body: copy.body,
+        secondaryVariant: "outlined",
         ...letterNotFoundActions({ open: true, letters: true }),
       }),
     );
     expect(html).toMatch(new RegExp(`data-primary="" href="${ROUTES.open}">${copy.tryAnother}<`));
-    expect(html).toContain(`href="${ROUTES.letters}">${copy.showLetters}<`);
+    expect(html).toMatch(new RegExp(`<a [^>]*data-secondary=""[^>]*href="${ROUTES.letters}">${copy.showLetters}</a>`));
+    expect(html).toMatch(new RegExp(`<nav [^>]*><a [^>]*href="${ROUTES.letters}">${copy.yourLetters}</a></nav>`));
+  });
+
+  it("shows no Show my letters and no header Your letters while /letters is not built", () => {
+    expect(BUILT_ROUTES.letters).toBe(false);
+    const html = render();
+    expect(html).not.toContain(copy.showLetters);
+    expect(html).not.toContain(copy.yourLetters);
+    expect(html).not.toContain("<nav");
+    expect(html).not.toContain("data-secondary");
+  });
+
+  it("draws Show my letters as an outlined button and adds the header link once /letters is built", async () => {
+    vi.resetModules();
+    vi.doMock("@/components/not-found/copy", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/components/not-found/copy")>()),
+      BUILT_ROUTES: { open: false, letters: true },
+    }));
+    try {
+      const { default: Page } = await import("./not-found");
+      const html = renderToStaticMarkup(createElement(Page));
+      expect(html.match(/data-primary/g)).toHaveLength(1);
+      expect(html).toMatch(
+        new RegExp(`<a [^>]*data-secondary=""[^>]*href="${ROUTES.letters}">${copy.showLetters}</a>`),
+      );
+      expect(html).toMatch(new RegExp(`<nav [^>]*><a [^>]*href="${ROUTES.letters}">${copy.yourLetters}</a></nav>`));
+    } finally {
+      vi.doUnmock("@/components/not-found/copy");
+      vi.resetModules();
+    }
   });
 
   it("goes to the home page and has no letters link while neither route is built", () => {

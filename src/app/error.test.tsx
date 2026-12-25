@@ -71,6 +71,12 @@ describe("error page", () => {
     expect(html).toContain(`>${copy.home}</a>`);
   });
 
+  it("draws the way home as an underlined text link, not a second button", () => {
+    expect(html).toMatch(new RegExp(`<a [^>]*href="/"[^>]*>${copy.home}</a>`));
+    expect(html).not.toContain("data-secondary");
+    expect(html).not.toContain("<nav");
+  });
+
   it("wires the filled button to reset()", () => {
     const reset = vi.fn();
     const button = findButton(ErrorPage({ error: failure(), reset }));
