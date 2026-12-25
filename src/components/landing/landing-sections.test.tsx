@@ -78,8 +78,15 @@ describe("the hackathon sections are removed (issue #31)", () => {
     expect(html).not.toMatch(/coven/i);
   });
 
-  it("renders no first-person passage on the home page", () => {
-    const text = html.replace(/<[^>]+>/g, " ");
+  it("renders no first-person passage on the home page, except in the example", () => {
+    // A writer asks and answers in their own voice (tone.md). These two lines are
+    // final in spec 23, and each is let through once.
+    const example = ["Why am I taking this job?", "To find out if I can lead a team."];
+    let text = html.replace(/<[^>]+>/g, " ");
+    for (const line of example) {
+      expect(text.split(line)).toHaveLength(2);
+      text = text.replace(line, " ");
+    }
     expect(text).not.toMatch(/\b(I|My|me)\b/);
   });
 
