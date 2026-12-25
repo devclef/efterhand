@@ -2196,6 +2196,10 @@ async function pressPasskeySeal(page) {
 // The old sealed step, or the new Sealed screen, so a flow whose Sealed screen is already new
 // still finishes the old seal drivers.
 const OLD_OR_NEW_SEALED = '[data-live-step="sealed"], [data-look="22"][data-screen="sealed"], [data-look="22"] [data-screen="sealed"]';
+// The new Seal screen. Shown with the root's data-live-step="sealed", it holds the stored seal.
+const NEW_SEAL_SCREEN = '[data-look="22"][data-screen="seal"], [data-look="22"] [data-screen="seal"]';
+// What the Keep rows measure: the old sealed view, or the new Sealed screen.
+const KEEP_CONTENT = '[data-card="live-sealed"], [data-look="22"][data-screen="sealed"], [data-look="22"] [data-screen="sealed"]';
 
 // The choices a seal path makes on the new screens (layout-screens-22.mjs).
 // existingPasskey is always false: every WAIT_PATHS walk starts a fresh browser context with a
@@ -2256,6 +2260,9 @@ async function driveWaitVirtualCard(page) {
 // is new but whose failure screens are old has no such step: the hold and Confirm prompt the
 // virtual authenticator without PRF, and the old Nothing was sealed panel
 // ([data-live-failure="cannot_lock"]) starts the fallback with "Seal with a backup key instead".
+// On that flow the stored seal goes back to the new Seal screen (the root already has
+// data-live-step="sealed"), and only its Continue ([data-primary]) leads to Keep, so the driver
+// presses it once the sealed wax shows and waits for Keep. The old flow never shows that screen.
 async function driveWaitBackupOnly(page) {
   const cannotLock = page.locator('[data-live-failure="cannot_lock"]').first();
   // Either start shows at once on its own flow, so this wait only covers a slow render.
@@ -2271,6 +2278,12 @@ async function driveWaitBackupOnly(page) {
   await fallback.locator('input[type="checkbox"]').first().check({ timeout: WAIT_MS });
   await fallback.getByRole("button", { name: "Seal with this key", exact: true }).click({ timeout: WAIT_MS });
   await page.locator(OLD_OR_NEW_SEALED).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+  const storedSeal = page.locator(NEW_SEAL_SCREEN).first();
+  if (await storedSeal.isVisible().catch(() => false)) {
+    await storedSeal.locator('[data-wax="sealed"]').first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+    await storedSeal.locator("[data-primary]").first().click({ timeout: WAIT_MS });
+    await page.locator(KEEP_CONTENT).first().waitFor({ state: "visible", timeout: S16_STEP_MS });
+  }
 }
 
 // WH1 (GitHub issue #712): reads the Wait step's heading structure and focus after arrival. Sends no
