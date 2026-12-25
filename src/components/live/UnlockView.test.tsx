@@ -277,6 +277,45 @@ describe("UnlockView: notices", () => {
     expect(markup).toContain(esc(text));
   });
 
+  /** The contents of the role="status" region, from its opening tag to its close. */
+  function liveRegion(markup: string): string {
+    const match = markup.match(/<div role="status" aria-live="polite"[^>]*>(.*?)<\/div>/);
+    return match?.[1] ?? "";
+  }
+
+  it("keeps a polite status region in the page, hidden without display:none (WCAG 4.1.3)", () => {
+    const markup = render(BOTH, null);
+    expect(markup).toMatch(/<div role="status" aria-live="polite" class="[^"]+"/);
+    expect(css).not.toMatch(/\.status:empty/);
+    expect(css).not.toMatch(/display:\s*none/);
+    expect(css).toMatch(/\.statusQuiet[\s\S]*?clip-path: inset\(50%\)/);
+  });
+
+  it.each(keyCases)("announces the %s notice through the live region (WCAG 4.1.3)", (notice, text) => {
+    const markup = render(BOTH, notice);
+    const live = liveRegion(markup);
+    expect(live).toContain("data-key-notice");
+    expect(live).toContain(esc(text));
+    // The visible text stays under the field, outside the live region.
+    expect(markup).toMatch(new RegExp(`id="unlock-backup-key-error"[^>]*>${esc(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
+  });
+
+  it.each(keyCases)("announces the %s notice again when the same notice comes twice", (notice, text) => {
+    // Both renders carry the text in the live region.
+    expect(liveRegion(render(BACKUP_ONLY, notice, true, "typed"))).toContain(esc(text));
+    expect(liveRegion(render(BACKUP_ONLY, notice, true, "typed"))).toContain(esc(text));
+    // Each submit counts an attempt, and the hidden copy is keyed by it, so
+    // React swaps in a new text node and the screen reader hears it again.
+    expect(source).toMatch(/setAttempt\(\(n\) => n \+ 1\);\s*controls\.backup\(keyText\)/);
+    expect(source).toMatch(/<span key=\{attempt\}[^>]*data-key-notice/);
+  });
+
+  it("puts no key notice in the live region while the seal is checked", () => {
+    expect(liveRegion(render(BACKUP_ONLY, "wrong_backup", true, "typed", { checking: true }))).not.toContain(
+      "data-key-notice",
+    );
+  });
+
   it("says a mistyped key in the words design.md quotes, then what to do", () => {
     expect(`${OPEN_COPY.keyLooksWrong} ${OPEN_COPY.checkAndTryAgain}`).toBe(LIVE_COPY.noticeMistyped);
     expect(render(BACKUP_ONLY, "mistyped_key")).toContain(esc(OPEN_COPY.keyLooksWrong));

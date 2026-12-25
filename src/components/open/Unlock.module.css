@@ -54,6 +54,18 @@
   line-height: 1.45;
 }
 
-.status:empty {
-  display: none;
+/* The status region with no visible text. It stays in the page (a live
+   region must exist before its text arrives) but takes no room. */
+.statusQuiet,
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

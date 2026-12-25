@@ -12,8 +12,11 @@
  * - a backup wrap only: the key field, open from the start (R17.10).
  *
  * The buttons stay disabled until the crypto module has loaded (R17.2). The
- * passkey notices go into a `role="status"` region; the key notices go under
- * the key field. The words come from OPEN_COPY and LIVE_COPY.
+ * passkey notices go into a `role="status"` region; the key notices show under
+ * the key field. A key notice is also copied, visually hidden, into the same
+ * always-present status region, so a screen reader announces it (WCAG 4.1.3).
+ * Each key submit remounts that copy, so the same notice twice in a row is
+ * announced again. The words come from OPEN_COPY and LIVE_COPY.
  *
  * The key field takes a typed or pasted key. It has no paste handler: the
  * pasted text goes to `controls.backup`, which parses it. A mistyped key sends
@@ -151,9 +154,14 @@ export function UnlockView({
     setFocusField(true);
   };
 
+  // Counts key submits. The hidden copy of a key notice is keyed by it, so a
+  // repeated notice is new text in the live region and is announced again.
+  const [attempt, setAttempt] = useState(0);
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     // The form only submits the key. The page itself does not reload.
     event.preventDefault();
+    setAttempt((n) => n + 1);
     controls.backup(keyText);
   };
 
@@ -228,8 +236,19 @@ export function UnlockView({
           </form>
         ) : null}
 
-        <div role="status" className={styles.status}>
+        {/* Always in the page, so a screen reader hears what lands in it. With
+            no visible text it is hidden without display:none. */}
+        <div
+          role="status"
+          aria-live="polite"
+          className={status ? styles.status : styles.statusQuiet}
+        >
           {status}
+          {showField && keyNotice !== null && !checking ? (
+            <span key={attempt} className={styles.srOnly} data-key-notice="">
+              {keyNotice}
+            </span>
+          ) : null}
         </div>
       </div>
     </Page>
