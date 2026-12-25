@@ -699,6 +699,7 @@ const OPENING_WALKS = [
 // The opening rows (T1.6, T2.1, T2.5, GC1, R1.2, R2.2, R3, R6.1) read the two letters once each.
 const OPENING_ROW_WALKS = OPENING_WALKS.filter((p) => p.key !== "qa-figures-keyboard");
 const UNLOCK_WITH_KEY = "Unlock with this key";
+const USE_BACKUP_KEY = "Use the backup key";
 const QA_LETTERS_NOTE = "no QA letter: run with --seed-letters and DATABASE_URL naming a throwaway test or qa database";
 const PICK_UP = "Pick up the letter";
 const NEXT = "Next question";
@@ -3544,6 +3545,13 @@ async function openToRecall(page, ctx, letter, atUnlock = async () => {}) {
 // (or, in a flow whose Remember is already new, the new Remember screen).
 async function oldUnlockToRecall(page, letter, atUnlock) {
   const field = page.locator("#unlock-backup-key").first();
+  // The new Unlock screen keeps the backup key field closed behind "Use the backup key".
+  // Open it in place first, as a reader does, so the field can be filled.
+  const useKey = page.getByRole("button", { name: USE_BACKUP_KEY, exact: true }).first();
+  if (!(await field.isVisible().catch(() => false))) {
+    await useKey.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+    if (await useKey.isVisible().catch(() => false)) await useKey.click({ timeout: WAIT_MS });
+  }
   try {
     await field.waitFor({ state: "visible", timeout: FIRST_STAGE_WAIT_MS });
   } catch {
