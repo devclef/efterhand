@@ -1,29 +1,25 @@
 //
-// The Open Graph image, 1200 x 630 (design.md "Icons and Open Graph"). It shows
-// the Tagline from Brand_Copy beside the ghost (issue #4: no eyebrow). No text uses the
-// Accent colour: orange means "you" on the page, and the image carries no
-// orange text. It uses the default next/og font, so it adds no font file and no
-// dependency.
+// The Open Graph image, 1200 x 630 (spec 22, issue #140): the red wax from
+// Home beside the Tagline, off-white on charcoal. The wax is drawn by the same
+// renderer as the page (src/components/wax/render.ts) from Home's red hash, and
+// packed as a PNG, since next/og draws no canvas. The text uses next/og's own
+// bundled Geist file, so nothing is fetched and no font file is added.
 
 import { ImageResponse } from "next/og";
 import { BRAND_COPY, TAGLINE_KEPT_TOGETHER } from "@/components/brand/copy";
-import {
-  BODY_PATH,
-  EYE_CENTRES,
-  EYE_RADII,
-  FOLDS_PATH,
-  VIEWBOX,
-} from "@/components/ceremony/scene/ghost-geometry";
+import { HOME_RED_HASH, waxPngDataUrl } from "@/components/wax/png";
+import { renderWaxSync } from "@/components/wax/render";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = BRAND_COPY.tagline;
 
-/** Near-black background (--bg in tokens.css). */
-const BG = "#0b0912";
-/** Page text (--text in tokens.css) and the purple fold colour (--purple). */
-const TEXT = "#f5f3ff";
-const PURPLE = "#8f46ff";
+/** Charcoal and off-white, the spec 22 tokens. */
+const CHARCOAL = "#17181a";
+const OFF_WHITE = "#f1f1ef";
+
+/** The width the wax is shown at. Over 160 px, so it is drawn at 512 px. */
+const WAX_PX = 340;
 
 const NBSP = "\u00a0";
 
@@ -33,6 +29,9 @@ export default function OpenGraphImage() {
     TAGLINE_KEPT_TOGETHER,
     TAGLINE_KEPT_TOGETHER.replace(" ", NBSP),
   );
+  const wax = waxPngDataUrl(
+    renderWaxSync({ hash: HOME_RED_HASH, wax: "red", state: "sealed", size: WAX_PX }),
+  );
   return new ImageResponse(
     (
       <div
@@ -41,54 +40,23 @@ export default function OpenGraphImage() {
           height: "100%",
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
-          background: BG,
+          background: CHARCOAL,
           padding: "0 96px",
+          gap: 72,
         }}
       >
-        <div
+        <img src={wax} width={WAX_PX} height={WAX_PX} alt="" />
+        <span
           style={{
-            display: "flex",
-            flexDirection: "column",
-            width: 680,
+            width: 600,
+            fontSize: 68,
+            lineHeight: 1.05,
+            letterSpacing: "-0.02em",
+            color: OFF_WHITE,
           }}
         >
-          <span
-            style={{
-              fontSize: 72,
-              fontWeight: 700,
-              lineHeight: 1.05,
-              color: TEXT,
-            }}
-          >
-            {tagline}
-          </span>
-        </div>
-        <svg
-          width="220"
-          height="264"
-          viewBox={VIEWBOX}
-          style={{ flexShrink: 0 }}
-        >
-          <path d={BODY_PATH} fill="#ffffff" />
-          <path
-            d={FOLDS_PATH}
-            fill="none"
-            stroke={PURPLE}
-            strokeWidth={7}
-            strokeLinecap="round"
-          />
-          {EYE_CENTRES.map((c) => (
-            <ellipse
-              key={`${c.cx}-${c.cy}`}
-              cx={c.cx}
-              cy={c.cy}
-              rx={EYE_RADII.rx}
-              ry={EYE_RADII.ry}
-              fill={BG}
-            />
-          ))}
-        </svg>
+          {tagline}
+        </span>
       </div>
     ),
     size,

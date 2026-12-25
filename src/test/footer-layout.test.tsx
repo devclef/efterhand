@@ -1,8 +1,9 @@
 // Feature: 08-judge-polish (issue #199)
 //
 // The site footer comes last in the root layout, after the page content
-// (R12.4). The landing.test.tsx file covers the landing page's own copy and
-// links; this file covers the layout around it.
+// (R12.4). It shows on every page that has not moved to the new look, so the page
+// here is one of those. Home has moved: it has its own footer, and globals.css
+// hides this one there (look-22-tokens.test.ts).
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,11 +21,11 @@ vi.mock("next/headers", () => ({
 }));
 
 import RootLayout from "@/app/layout";
-import Home from "@/app/page";
+import HowItIsSealedPage from "@/app/how-it-is-sealed/page";
 
-/** Markup of the root layout around the landing page. */
+/** Markup of the root layout around a page in the old look. */
 async function layoutMarkup(): Promise<string> {
-  const tree = await RootLayout({ children: createElement(Home) });
+  const tree = await RootLayout({ children: createElement(HowItIsSealedPage) });
   return renderToStaticMarkup(tree).replace(/&#x27;/g, "'");
 }
 
@@ -49,10 +50,10 @@ describe("footer placement in the root layout", () => {
     expect(body).not.toBe("");
     expect(body.endsWith('</footer></div>')).toBe(true);
 
-    const sceneAt = body.indexOf('data-ceremony="scene"');
+    const contentAt = body.indexOf("</main>");
     const footerAt = body.indexOf("<footer");
-    expect(sceneAt).toBeGreaterThanOrEqual(0);
-    expect(footerAt).toBeGreaterThan(sceneAt);
+    expect(contentAt).toBeGreaterThanOrEqual(0);
+    expect(footerAt).toBeGreaterThan(contentAt);
   });
 
   it("wraps the footer in the .site-footer layout wrapper", async () => {
@@ -100,12 +101,11 @@ describe("footer placement in the root layout", () => {
     );
   });
 
-  it("places the footer after the Stage in the root layout", async () => {
+  it("places the footer after the heading in the root layout", async () => {
     const html = await layoutMarkup();
     const body = /<body>(.*)<\/body>/s.exec(html)?.[1] ?? "";
-    expect(body.indexOf('data-ceremony="scene"')).toBeLessThan(
-      body.indexOf("<footer"),
-    );
+    expect(body.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(body.indexOf("<h1")).toBeLessThan(body.indexOf("<footer"));
   });
 
   it("carries the How link as its only link, with no repository link", async () => {

@@ -1,0 +1,45 @@
+/* Open a letter (spec 22, design.md "Open a letter", mockups/open.png). */
+
+.heading {
+  margin: 48px 0 16px;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+/* The shell's buttons size to their words; here they fill the column. */
+.wide > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Sits at the foot of the window, under a hairline, as in the picture. */
+.noCard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: auto;
+  padding-block: 32px 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* Keeps the hairline clear of the button in a short window. */
+.form {
+  margin-bottom: 48px;
+}

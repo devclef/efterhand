@@ -6,9 +6,12 @@ import { describe, expect, it } from "vitest";
 
 import * as brandCopy from "./brand/copy";
 import * as ceremonyCopy from "./ceremony/copy";
+import * as homeCopy from "./home/copy";
 import * as howCopy from "./how/copy";
 import * as landingCopy from "./landing/copy";
+import * as lettersCopy from "./letters/copy";
 import * as liveCopy from "./live/copy";
+import * as notFoundCopy from "./not-found/copy";
 import * as deskCopy from "./live/desk/copy";
 import * as pressCopy from "./live/press/copy";
 import * as revealCopy from "./reveal/copy";
@@ -57,11 +60,14 @@ const COPY_MODULES: Record<string, Record<string, unknown>> = {
   "src/components/brand/copy.ts": brandCopy,
   "src/components/ceremony/copy.ts": ceremonyCopy,
   "src/components/ceremony/scene/copy.ts": sceneCopy,
+  "src/components/home/copy.ts": homeCopy,
   "src/components/how/copy.ts": howCopy,
   "src/components/landing/copy.ts": landingCopy,
+  "src/components/letters/copy.ts": lettersCopy,
   "src/components/live/copy.ts": liveCopy,
   "src/components/live/desk/copy.ts": deskCopy,
   "src/components/live/press/copy.ts": pressCopy,
+  "src/components/not-found/copy.ts": notFoundCopy,
   "src/components/reveal/copy.ts": revealCopy,
   "src/components/ui/copy.ts": uiCopy,
   "src/components/write/copy.ts": writeCopy,

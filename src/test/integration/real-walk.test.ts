@@ -6,7 +6,8 @@
  * Chromium with a virtual passkey. The walk goes Letter, Questions, then Press the
  * seal, then Keep. A second walk adds an official figure and a number of the writer's
  * own on Numbers, then opens the stored letter with its backup key and the server
- * secret from the database, to see what was sealed. It also checks the landing page's Accent button to /seal, and saves the QA_Shots
+ * secret from the database, to see what was sealed. It also checks Home's
+ * primary button to /seal, and saves the QA_Shots
  * under `qa-shots/real-walk/`.
  *
  * How to run by hand:
@@ -32,7 +33,7 @@ import { createPostgresFigureStore } from "../../../scripts/fetch-figures-store"
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
 import { PRESS_COPY } from "../../components/live/press/copy";
 import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
-import { LANDING_COPY } from "../../components/landing/copy";
+import { HOME_COPY } from "../../components/home/copy";
 import { WRITE_COPY } from "../../components/write/copy";
 import { openLetter, parseBackupKey } from "../../lib/crypto";
 
@@ -501,17 +502,17 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
   );
 
   it.each(LANDING_SIZES.map((size) => [`${size.width}x${size.height}`, size] as const))(
-    "shows the Accent button to /seal, and keeps the actions in order, at %s",
+    "shows the primary button to /seal, and keeps the actions in order, at %s",
     async (_label, size) => {
       if (!browser) throw new Error("The browser did not start.");
       const context = await browser.newContext({ viewport: size });
       try {
         const page = await context.newPage();
         await page.goto(`${BASE_URL}/`);
-        const button = page.locator('a[data-cta="primary"][href="/seal"]');
+        const button = page.locator('a[data-primary][href="/seal"]');
         await button.waitFor({ state: "visible" });
         expect(await button.count()).toBe(1);
-        const inside = checkRectInside("Accent button", await rectOf(button), {
+        const inside = checkRectInside("Primary button", await rectOf(button), {
           top: 0,
           right: size.width,
           bottom: Infinity,
@@ -529,7 +530,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
             })
             .map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()),
         );
-        expect(order).toContain(LANDING_COPY.primaryCta);
+        expect(order).toContain(HOME_COPY.write);
         if (landingOrder === null) {
           landingOrder = order;
         } else {

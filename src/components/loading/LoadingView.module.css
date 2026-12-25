@@ -1,0 +1,17 @@
+/*
+ * The loading state (LoadingView.tsx). Tokens of the new look only:
+ * --muted on --bg (about 8:1), WCAG 2.2 AA. Nothing moves.
+ */
+
+.status {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding-block: 48px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-align: center;
+}
