@@ -3351,6 +3351,19 @@ async function answerAll(page, answers, onQuestion = async () => {}) {
   }
   return "more than 20 questions";
 }
+
+// Answers every question on whichever Remember this build has, for the walks that only pass through
+// it. Returns null, or why it stopped. The caller then waits for the marks stage.
+export async function answerRemember(page, answers) {
+  if (pickScreenDriver(await readScreen(page)).kind === "old") return answerAll(page, answers);
+  try {
+    await walkScreens(page, { remember: answers });
+    return null;
+  } catch (error) {
+    return `the new Remember stopped: ${String(error.message ?? error).split("\n")[0]}`;
+  }
+}
+
 // The spec 09 checks every page and Stage gets.
 async function checkEveryPage(page, ctx, route, { fonts = false } = {}) {
   await lookGate(page, ctx);
@@ -3721,7 +3734,7 @@ async function openingWalk(page, ctx, p, letter, via) {
     return;
   }
   if (pickScreenDriver(await readScreen(page)).kind === "new") {
-    await newRememberToReveal(page, ctx, p, S);
+    await newRememberToReveal(page, ctx, p, S, via);
     return;
   }
   // The unlock step comes before recall, so there is no pick-up press.
@@ -3767,6 +3780,13 @@ async function openingWalk(page, ctx, p, letter, via) {
     ctx.rep.add("blocker", "walk", problem);
     return;
   }
+  await marksToClose(page, ctx, p, S, via);
+}
+
+// The old Reveal, from the marks stage ("Break the seal") to the close. Both an old Remember and
+// a new one (data-look="22") hand over to it, so it holds everything after the answers.
+async function marksToClose(page, ctx, p, S, via) {
+  const route = OPENING_ROUTE;
   // Marks: both answers recorded.
   ctx.rep.stage(S("marks"));
   if (!(await waitForStage(page, "marks"))) {
@@ -3934,15 +3954,17 @@ async function openingWalk(page, ctx, p, letter, via) {
 
 // The new Remember and Reveal screens: one name="remember" answer per question, then the
 // Reveal shows "You remembered" and "You wrote". Each screen is shot and measured on arrival.
-// A Remember followed by an old ceremony stage is a flow problem, so it stops the walk.
-async function newRememberToReveal(page, ctx, p, S) {
+// While the Reveal still has the old look, the new Remember hands over to its marks stage and the
+// old steps go on from there. Any other old stage is a flow problem, so it stops the walk.
+export async function newRememberToReveal(page, ctx, p, S, via, { walk = walkScreens, oldReveal = marksToClose } = {}) {
   ctx.rep.stage(S("recall"));
   ctx.rep.add("ok", "walk", "Remember reached after the backup key unlock");
   const route = OPENING_ROUTE;
   let questions = 0;
-  const r = await walkScreens(page, { remember: p.answers() }, {
+  const r = await walk(page, { remember: p.answers() }, {
     old: async () => {
-      throw new Error(`the page left the new look after Remember (data-ceremony is ${await stageOf(page)})`);
+      const stage = await stageOf(page);
+      if (stage !== "marks") throw new Error(`the page left the new look after Remember (data-ceremony is ${stage})`);
     },
     onScreen: async (screen) => {
       await sleep(500);
@@ -3960,6 +3982,13 @@ async function newRememberToReveal(page, ctx, p, S) {
       await checkEveryPage(page, ctx, route, { fonts: true });
     },
   });
+  if (r.ended === "old") {
+    ctx.rep.add("ok", "walk", `the old Break the seal follows ${questions} new Remember screens`);
+    // No old recall stage was measured, so marks is the first stage G2 can compare the rest with.
+    ctx.g2Ref = "marks";
+    await oldReveal(page, ctx, p, S, via);
+    return;
+  }
   if (r.ended !== "reveal") {
     ctx.rep.add("blocker", "walk", `the opening walk ended on data-screen "${r.ended}", not reveal`);
     return;
@@ -3981,7 +4010,7 @@ async function showAll(context, ctx) {
     const opened = await openToRecall(page, ctx, letter);
     if (opened) throw new Error(opened);
     await sleep(1500);
-    const problem = await answerAll(page, OPENING_WALKS[0].answers());
+    const problem = await answerRemember(page, OPENING_WALKS[0].answers());
     if (problem) throw new Error(problem);
     if (!(await waitForStage(page, "marks"))) throw new Error("marks not reached");
     await sleep(1500);
@@ -7129,7 +7158,7 @@ async function s16OpeningReceipts(page, base, p = OPENING_WALKS[0]) {
   const opened = await openToRecall(page, ctx, await qaLetter(ctx, p.fixture));
   if (opened) throw new Error(opened);
   await sleep(800);
-  const problem = await answerAll(page, p.answers());
+  const problem = await answerRemember(page, p.answers());
   if (problem) throw new Error(problem);
   if (!(await waitForStage(page, "marks"))) throw new Error("Break the seal not reached");
   await sleep(800);
