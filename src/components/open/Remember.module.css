@@ -18,6 +18,11 @@
   line-height: 1.45;
 }
 
+/* One sentence per line, as in remember.png. */
+.leadLine {
+  display: block;
+}
+
 .count {
   flex: none;
   margin: 0;

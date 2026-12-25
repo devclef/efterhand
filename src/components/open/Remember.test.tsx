@@ -33,7 +33,7 @@ import { runScreen, type Element } from "@/components/write/fake-hooks.test-data
 import type { Draft } from "@/lib/recall";
 
 import { OPEN_COPY } from "./copy";
-import { Remember, type RememberProps } from "./Remember";
+import { leadSentences, Remember, type RememberProps } from "./Remember";
 import { agoText } from "./remember-words";
 
 const HASH = "3b822e9397eb95aa508f64b74c65e32dba55c6ad9d63c79b1d42dd7e4b24d334";
@@ -199,6 +199,18 @@ describe("Remember with one question", () => {
     expect(words).not.toContain(OPEN_COPY.next);
     expect(words).not.toContain(OPEN_COPY.back);
     expect(words).not.toMatch(/\d of \d/);
+  });
+
+  it("puts each sentence of the lead on its own line, as in remember.png", () => {
+    expect(leadSentences(OPEN_COPY.stillUnbroken)).toEqual([
+      "Still unbroken.",
+      "Say what you remember first.",
+    ]);
+    const lead = markup.match(/<p class="[^"]*lead[^"]*">(.*?)<\/p>/)?.[1] ?? "";
+    expect(lead.match(/<span class="[^"]*leadLine[^"]*">/g)).toHaveLength(2);
+    expect(text(lead)).toBe(OPEN_COPY.stillUnbroken);
+    const css = readFileSync(new URL("./Remember.module.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.leadLine\s*\{\s*display:\s*block;/);
   });
 
   it("shows red wax for a letter with no colour", () => {

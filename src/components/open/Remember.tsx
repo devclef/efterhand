@@ -83,6 +83,14 @@ function fill(template: string, values: Record<string, string | number>): string
   return text;
 }
 
+/**
+ * The lead split after each full stop, so each sentence starts its own line
+ * as in remember.png, instead of wrapping wherever the column ends.
+ */
+export function leadSentences(lead: string): string[] {
+  return lead.split(/(?<=\.) +/).filter((sentence) => sentence !== "");
+}
+
 /** The sealing month in the reader's zone, as "YYYY-MM", or null for a bad instant. */
 function sealingMonth({ sealedAt, timeZone }: { sealedAt: string; timeZone: string }): string | null {
   const day = calendarDayIn(new Date(sealedAt), timeZone);
@@ -249,7 +257,14 @@ export function Remember({
     <Page screen="remember" layout="phone" fits>
       <div className={styles.top}>
         <Wax hash={envelopeHash} wax={wax ?? "red"} state="sealed" size={WAX_SIZE} alt="" />
-        <p className={styles.lead}>{OPEN_COPY.stillUnbroken}</p>
+        <p className={styles.lead}>
+          {leadSentences(OPEN_COPY.stillUnbroken).map((sentence, i) => (
+            <span key={i} className={styles.leadLine}>
+              {i > 0 ? " " : null}
+              {sentence}
+            </span>
+          ))}
+        </p>
         <p className={styles.count} aria-live="polite" aria-atomic="true">
           {total > 1 ? fill(OPEN_COPY.questionCount, { n: index + 1, total }) : ""}
         </p>

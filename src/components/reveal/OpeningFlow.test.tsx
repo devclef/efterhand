@@ -321,7 +321,8 @@ describe("OpeningFlow view selection", () => {
     });
     expect(html).toContain(OPENED.payload.recall_questions[0].text);
     expect(html).not.toContain("Pick up the letter");
-    expect(html).toContain(OPEN_COPY.stillUnbroken);
+    // The lead is split into one line per sentence, so read it without tags.
+    expect(html.replace(/<[^>]*>/g, "")).toContain(OPEN_COPY.stillUnbroken);
   });
 
   it.each([
