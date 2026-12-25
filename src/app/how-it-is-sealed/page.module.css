@@ -24,7 +24,9 @@
 .heading {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(2.875rem, 4.7vw, 3.75rem);
+  /* Capped at 52 px so "We keep your letter." holds one line on a desktop,
+     as in how.png. */
+  font-size: clamp(2.875rem, 4.7vw, 3.25rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.035em;

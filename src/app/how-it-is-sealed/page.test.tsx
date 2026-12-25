@@ -138,6 +138,13 @@ describe("How it is sealed drops the old look", () => {
       expect(px).toBeGreaterThanOrEqual(16);
     }
   });
+
+  it("caps the heading at 52 px so its first sentence holds one desktop line", () => {
+    const heading = cssSource.match(/\.heading\s*\{[^}]*\}/)?.[0] ?? "";
+    const clamp = heading.match(/font-size:\s*clamp\([^,]+,[^,]+,\s*(\d+(?:\.\d+)?)rem\)/);
+    expect(clamp).not.toBeNull();
+    expect(Number(clamp?.[1]) * 16).toBeLessThanOrEqual(52);
+  });
 });
 
 describe("How it is sealed imports (R18.7)", () => {
