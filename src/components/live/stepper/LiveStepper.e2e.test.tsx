@@ -29,6 +29,7 @@ import {
   type StepperAction,
   type StepperState,
 } from "./live-steps";
+import { questionValues } from "./question-fields.test-data";
 
 const { useFiguresSpy } = vi.hoisted(() => ({ useFiguresSpy: vi.fn() }));
 
@@ -79,12 +80,6 @@ function renderQuestions(state: StepperState): string {
       onNext: () => undefined,
     }),
   );
-}
-
-/** The text of every question field, in row order. */
-function rowValues(html: string): string[] {
-  const fields = html.match(/<input[^>]*name="question-\d"[^>]*>/g) ?? [];
-  return fields.map((field) => /value="([^"]*)"/.exec(field)?.[1] ?? "");
 }
 
 // The Questions step: Live_Prefill kept, one starter added, one row removed.
@@ -216,7 +211,7 @@ describe("Live_Stepper end to end: Write to Receipts (spec 10 C2, C9.2, C9.3)", 
     expect(WRITTEN.draft.questions).toEqual([DEFAULT_QUESTION, TYPED]);
 
     const html = renderQuestions(WRITTEN);
-    expect(rowValues(html)).toEqual([escaped(DEFAULT_QUESTION), TYPED]);
+    expect(questionValues(html)).toEqual([escaped(DEFAULT_QUESTION), TYPED]);
     expect(html).not.toContain(escaped(STARTER));
     expect(indexOfOrFail(html, escaped(DEFAULT_QUESTION))).toBeLessThan(
       indexOfOrFail(html, TYPED),

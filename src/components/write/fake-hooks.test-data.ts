@@ -89,6 +89,8 @@ export interface RunningScreen {
   fill(name: string, value: string): void;
   /** What took focus last: a field's name, or a control's accessible name or text. */
   focused(): unknown;
+  /** The height a script gave the field with this name, or undefined. */
+  heightOf(name: string): string | undefined;
   unmount(): void;
 }
 
@@ -103,6 +105,7 @@ export function runScreen(
   const slots: Slot[] = [];
   let elements: Element[] = [];
   let letGo: (() => void)[] = [];
+  const heights = new Map<unknown, { height?: string }>();
   let focused: unknown = null;
   let rendering = false;
   let again = false;
@@ -118,12 +121,13 @@ export function runScreen(
 
   function attach({ props }: Element) {
     const node = {
-      style: {},
+      style: {} as { height?: string },
       scrollHeight: 40,
       clientWidth: 300,
       focus: () => void (focused = props.name ?? props["aria-label"] ?? props.children),
       getBoundingClientRect: () => ({ top: 0, bottom: 40, height: 40 }),
     };
+    if (props.name) heights.set(props.name, node.style);
     const { ref } = props;
     if (typeof ref === "function") {
       ref(node);
@@ -180,6 +184,7 @@ export function runScreen(
       (onChange as (event: object) => void)({ target: { value } });
     },
     focused: () => focused,
+    heightOf: (name) => heights.get(name)?.height,
     unmount: () => slots.forEach((slot) => slot.cleanup?.()),
   };
 }

@@ -1,5 +1,5 @@
-// The letter field takes the height of its text, so the page scrolls and never
-// the field (spec 22, design.md "Letter"). The functions take fake elements in
+// A field takes the height of its text, so the page scrolls and never the field
+// (spec 22, design.md "Letter"). The letter and the questions use it. The functions take fake elements in
 // tests. The hook at the end puts them on the page.
 
 import { useEffect, useLayoutEffect, type RefObject } from "react";
@@ -93,8 +93,8 @@ export interface GrowingFieldRefs {
   holder: RefObject<HTMLElement | null>;
   /** As wide as the field, with a height of its own. */
   column: RefObject<HTMLElement | null>;
-  /** What is stuck to the bottom of the window. */
-  bar: RefObject<HTMLElement | null>;
+  /** What is stuck to the bottom of the window. Only a long text needs it. */
+  bar?: RefObject<HTMLElement | null>;
 }
 
 export function useGrowingField(
@@ -105,7 +105,7 @@ export function useGrowingField(
   useLayoutEffect(() => {
     if (!field.current || !holder.current) return;
     fitToText(field.current, holder.current);
-    if (bar.current && isTypingAtEnd(field.current, document.activeElement)) {
+    if (bar?.current && isTypingAtEnd(field.current, document.activeElement)) {
       keepAboveBar(field.current, bar.current, window);
     }
   }, [field, holder, bar, text]);

@@ -1,11 +1,13 @@
 // One question and its answer (spec 22, design.md "Questions").
 
-import type { Ref } from "react";
+import { useRef, type Ref, type RefCallback, type RefObject } from "react";
 
 import { TextArea } from "@/components/shell/TextArea";
 import { TextButton } from "@/components/shell/TextButton";
 
 import { WRITE_COPY } from "./copy";
+import { useGrowingField } from "./growing-field";
+import { oneLine } from "./questions-rules";
 import styles from "./QuestionsScreen.module.css";
 
 export interface QuestionPanelProps {
@@ -20,8 +22,10 @@ export interface QuestionPanelProps {
   onQuestionChange: (text: string) => void;
   onAnswerChange: (text: string) => void;
   onRemove: () => void;
-  questionRef?: Ref<HTMLInputElement>;
+  questionRef?: RefCallback<HTMLTextAreaElement>;
   answerRef?: Ref<HTMLTextAreaElement>;
+  /** As wide as the panels at every window size, with a height of its own. */
+  column: RefObject<HTMLElement | null>;
 }
 
 export function QuestionPanel({
@@ -36,23 +40,36 @@ export function QuestionPanel({
   onRemove,
   questionRef,
   answerRef,
+  column,
 }: QuestionPanelProps) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  useGrowingField({ field, holder, column }, question);
   const numbered = (words: string) => words.replace("{n}", String(number));
   return (
     <div role="group" aria-label={numbered(WRITE_COPY.questionLabel)} className={styles.panel}>
-      <div>
-        {/* No maxLength: it counts an emoji as two. Next has the limit. */}
-        <input
-          ref={questionRef}
+      <div ref={holder}>
+        {/* A textarea, so a long question wraps and can be read whole on a phone.
+            Enter adds no line. No maxLength: it counts an emoji as two. Next has
+            the limit. */}
+        <textarea
+          ref={(element) => {
+            field.current = element;
+            questionRef?.(element);
+          }}
           name={`question-${number}`}
-          type="text"
+          rows={1}
           autoComplete="off"
           aria-label={numbered(WRITE_COPY.questionLabel)}
           aria-invalid={questionProblem ? true : undefined}
           aria-describedby={questionProblem ? `${id}-problem` : undefined}
           placeholder={WRITE_COPY.questionPlaceholder}
           value={question}
-          onChange={(event) => onQuestionChange(event.target.value)}
+          onChange={(event) => onQuestionChange(oneLine(event.target.value))}
+          onKeyDown={(event) => {
+            // While composing, Enter picks a word.
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+          }}
           className={styles.question}
         />
         {questionProblem ? (

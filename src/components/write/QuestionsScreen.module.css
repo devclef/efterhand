@@ -51,12 +51,14 @@
   min-width: 0;
   min-height: 44px;
   margin: 0;
-  padding: 0;
+  /* One line of text sits in the middle of the 44 px. */
+  padding: calc((44px - 1.3em) / 2) 0;
   border: 0;
   border-radius: 0;
   background: none;
-  /* A long question on a phone ends in dots until it is typed in again. */
-  text-overflow: ellipsis;
+  /* The script sets the height to that of the text, so nothing is hidden here. */
+  overflow: hidden;
+  resize: none;
   color: var(--ink);
   font-size: clamp(20px, 2.5vw, 24px);
   font-weight: 500;

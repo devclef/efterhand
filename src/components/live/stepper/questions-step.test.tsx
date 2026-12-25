@@ -18,6 +18,7 @@ import {
   type StepperAction,
   type StepperState,
 } from "./live-steps";
+import { questionValues } from "./question-fields.test-data";
 
 const STARTER = "Who were you thinking about most when you wrote this?";
 
@@ -43,12 +44,6 @@ function renderQuestions(state: StepperState): string {
   );
 }
 
-/** The text of every question field, in row order. */
-function rowValues(html: string): string[] {
-  const fields = html.match(/<input[^>]*name="question-\d"[^>]*>/g) ?? [];
-  return fields.map((field) => /value="([^"]*)"/.exec(field)?.[1] ?? "");
-}
-
 describe("Questions: the Author_Question rows of the stepper's draft", () => {
   it("keeps the Live_Prefill row as the first row by default", () => {
     const state = initialStepperState("questions");
@@ -56,7 +51,7 @@ describe("Questions: the Author_Question rows of the stepper's draft", () => {
 
     const html = renderQuestions(state);
     // Static markup escapes the apostrophe in the prefill text.
-    expect(rowValues(html)).toEqual([
+    expect(questionValues(html)).toEqual([
       DEFAULT_QUESTION.replace(/'/g, "&#x27;"),
     ]);
     expect(html).toContain(LIVE_COPY.authorQuestionLabel.replace("{n}", "1"));
@@ -77,7 +72,7 @@ describe("Questions: the Author_Question rows of the stepper's draft", () => {
     expect(state.draft.questions).toEqual([DEFAULT_QUESTION, STARTER]);
 
     const html = renderQuestions(state);
-    expect(rowValues(html)).toEqual([
+    expect(questionValues(html)).toEqual([
       DEFAULT_QUESTION.replace(/'/g, "&#x27;"),
       STARTER.replace(/'/g, "&#x27;"),
     ]);
@@ -92,7 +87,7 @@ describe("Questions: the Author_Question rows of the stepper's draft", () => {
     expect(state.draft.questions).toEqual([]);
 
     const html = renderQuestions(state);
-    expect(rowValues(html)).toEqual([]);
+    expect(questionValues(html)).toEqual([]);
     expect(html).not.toContain(
       LIVE_COPY.authorQuestionLabel.replace("{n}", "1"),
     );
@@ -106,7 +101,7 @@ describe("Questions: the Author_Question rows of the stepper's draft", () => {
     expect(state.draft.questions).toEqual(["   "]);
 
     const html = renderQuestions(state);
-    expect(rowValues(html)).toEqual(["   "]);
+    expect(questionValues(html)).toEqual(["   "]);
   });
 
   it("leaves a removed or cleared row out of the sealed question list", () => {

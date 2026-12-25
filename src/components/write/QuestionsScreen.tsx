@@ -4,7 +4,7 @@
 // the seal breaks (spec 22, design.md "Questions"). The parent owns the draft,
 // so it survives a visit to another step. Nothing here is stored or sent.
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { AUTHOR_QUESTIONS_MAX, focusAfterRemove } from "@/components/live/author-questions";
@@ -70,6 +70,7 @@ export function QuestionsScreen({
   onNext,
 }: QuestionsScreenProps) {
   const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [controls] = useState(() => new Map<Control, HTMLElement>());
   /** The problem Next found, or null. */
   const [found, setFound] = useState<QuestionsProblem | null>(null);
@@ -164,7 +165,7 @@ export function QuestionsScreen({
         />
       }
     >
-      <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>
+      <h1 ref={heading} className={styles.heading} data-step-heading="" tabIndex={-1}>
         {WRITE_COPY.questionsHeading}
       </h1>
       <p className={styles.intro}>{WRITE_COPY.questionsIntro}</p>
@@ -183,6 +184,7 @@ export function QuestionsScreen({
             onRemove={() => removeQuestion(index)}
             questionRef={hold(`question-${index}`)}
             answerRef={hold(`answer-${index}`)}
+            column={heading}
           />
         ))}
         {nothingLeft ? (

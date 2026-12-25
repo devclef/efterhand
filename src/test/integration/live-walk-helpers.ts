@@ -9,6 +9,8 @@ import { randomBytes } from "node:crypto";
 
 import { chromium, type Browser, type Page } from "playwright-core";
 
+import { assertQaDatabaseUrl } from "../../../tools/qa/qa-letters.mjs";
+
 /** The app the browser walks drive: a local production build. */
 export const WALK_BASE_URL = "http://localhost:3000";
 
@@ -225,6 +227,26 @@ export async function removeTestPostgres(name: string): Promise<void> {
     if (error instanceof Error && /No such container/i.test(error.message)) return;
     throw error;
   }
+}
+
+/** A database for one walk, and how to let go of it. */
+export type WalkDatabase = { databaseUrl: string; stop: () => Promise<void> };
+
+/**
+ * The walk's own database: a new container, or the one `WALK_DATABASE_URL` names,
+ * for a machine without Docker. That one must be a throwaway: its name must
+ * contain "test" or "qa", or nothing starts. It is left as it is afterwards.
+ */
+export async function startWalkDatabase(
+  env: Record<string, string | undefined> = process.env,
+): Promise<WalkDatabase> {
+  const given = env.WALK_DATABASE_URL;
+  if (given) {
+    assertQaDatabaseUrl(given);
+    return { databaseUrl: given, stop: async () => undefined };
+  }
+  const { name, databaseUrl } = await startTestPostgres();
+  return { databaseUrl, stop: () => removeTestPostgres(name) };
 }
 
 /**

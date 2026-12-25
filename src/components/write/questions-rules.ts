@@ -86,6 +86,9 @@ export function isSameProblem(a: QuestionsProblem, b: QuestionsProblem): boolean
   return a.problem === b.problem && a.place === b.place && a.index === b.index;
 }
 
+/** A question is one line of text, however many lines it takes on the page. */
+export const oneLine = (text: string): string => text.replace(/[\r\n]+/g, " ");
+
 /** What is wrong with a number of the writer's own, or "" when nothing is. */
 function ownNumberWords(row: SelfReportedRow, sealingDay: string): string {
   const missing = missingSelfReportedFields(row);

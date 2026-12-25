@@ -248,7 +248,7 @@ describe("SealPage writing screens' wording (spec 11, L2.7 and L4.3)", () => {
     pageStub.step = step;
     // The question a new letter starts with is the one place "right now" may
     // appear (spec 15, 8.2).
-    const lower = render().replaceAll(`value="${DEFAULT_QUESTION}"`, "").toLowerCase();
+    const lower = render().replaceAll(`>${DEFAULT_QUESTION}</textarea>`, "").toLowerCase();
     for (const phrase of [
       "right now",
       "currently",

@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import type * as ReactModule from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-dom", async (original) =>
   (await import("./fake-hooks.test-data")).fakeReactDom(await original<object>()),
@@ -32,6 +34,17 @@ const RENT: SelfReportedRow = {
   region: "Gothenburg",
   period: "2026-12-24",
 };
+// What the hook that sizes the questions asks of the browser. Set here and not
+// in a hook, because a screen is also drawn while the tests are collected.
+vi.stubGlobal("ResizeObserver", class {
+  observe() {}
+  disconnect() {}
+});
+vi.stubGlobal("document", { fonts: new EventTarget(), activeElement: null });
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 const WORK_QUESTION = "What is on my mind about work right now?";
 const OFFER = `Add the question: ${WORK_QUESTION}`;
 const NONE: Partial<WriteDraft> = { questions: [], answers: [] };
@@ -106,14 +119,14 @@ describe("the screen", () => {
     );
   });
 
-  it("has an input with a name, and a textarea labelled Your answer today", () => {
-    const input = tag(html, /<input[^>]*>/);
+  it("has a question with a name, and an answer labelled Your answer today", () => {
+    const input = tag(html, /<textarea[^>]*name="question-1"[^>]*>[^<]*/);
     expect(input).toContain('aria-label="Question 1"');
-    expect(input).toContain(`value="${DEFAULT_QUESTION}"`);
+    expect(input).toMatch(new RegExp(`>\\s*${DEFAULT_QUESTION.replace("?", "\\?")}$`));
     expect(input).not.toMatch(/maxlength/i);
-    const id = / id="([^"]+)"/.exec(tag(html, /<textarea[^>]*>/))?.[1];
+    const id = / id="([^"]+)"/.exec(tag(html, /<textarea[^>]*name="answer-1"[^>]*>/))?.[1];
     expect(html).toMatch(new RegExp(`<label for="${id}"[^>]*>Your answer today</label>`));
-    expect(tag(html, /<textarea[^>]*>/)).not.toMatch(/maxlength/i);
+    expect(tag(html, /<textarea[^>]*name="answer-1"[^>]*>/)).not.toMatch(/maxlength/i);
   });
 
   it("marks Questions as the current step of the same three", () => {
@@ -137,6 +150,35 @@ describe("the screen", () => {
     expect(screen.onBack).toHaveBeenCalledTimes(1);
     expect(screen.onOpenNumbers).toHaveBeenCalledTimes(1);
     expect(screen.onNext).not.toHaveBeenCalled();
+  });
+});
+
+describe("a long question", () => {
+  const LONG = "What do I want to remember about this day? ".repeat(4).trim();
+  const field = (screen: ReturnType<typeof mount>) =>
+    screen.find("question-1", ({ props }) => props.name === "question-1");
+
+  it("takes the height of its text, so it can be read whole on a phone", () => {
+    const screen = mount({ questions: [LONG] });
+    // The stand-in for an element has text 40 px tall.
+    expect(screen.heightOf("question-1")).toBe("40px");
+  });
+
+  it("stays one line of text", () => {
+    const screen = mount();
+    screen.fill("question-1", "One\r\ntwo\nthree?");
+    expect(screen.draft().questions).toEqual(["One two three?"]);
+    const press = (key: string, isComposing: boolean) => {
+      const preventDefault = vi.fn();
+      (field(screen).onKeyDown as (event: object) => void)({ key, nativeEvent: { isComposing }, preventDefault });
+      return preventDefault.mock.calls.length;
+    };
+    expect([press("Enter", false), press("Enter", true), press("a", false)]).toEqual([1, 0, 0]);
+  });
+
+  it("is never cut off by the stylesheet", () => {
+    const css = readFileSync(new URL("./QuestionsScreen.module.css", import.meta.url), "utf8");
+    expect(css).not.toMatch(/text-overflow|white-space|line-clamp/);
   });
 });
 
