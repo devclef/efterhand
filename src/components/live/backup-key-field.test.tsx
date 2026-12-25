@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { OPEN_COPY } from "@/components/open/copy";
+
 import { LIVE_COPY } from "./copy";
 import { UnlockView } from "./UnlockView";
 
@@ -24,7 +26,7 @@ describe("key-field-only path (R17.10)", () => {
       />,
     );
     expect(html).toContain('id="unlock-backup-key"');
-    expect(html).toContain(LIVE_COPY.backupOnly);
+    expect(html).toContain(OPEN_COPY.unlockWithKey);
     expect(html).not.toContain(LIVE_COPY.unlockPasskey);
   });
 

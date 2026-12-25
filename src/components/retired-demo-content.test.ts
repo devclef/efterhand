@@ -14,6 +14,7 @@ import * as liveCopy from "./live/copy";
 import * as notFoundCopy from "./not-found/copy";
 import * as deskCopy from "./live/desk/copy";
 import * as pressCopy from "./live/press/copy";
+import * as openCopy from "./open/copy";
 import * as revealCopy from "./reveal/copy";
 import * as sceneCopy from "./ceremony/scene/copy";
 import * as uiCopy from "./ui/copy";
@@ -67,6 +68,7 @@ const COPY_MODULES: Record<string, Record<string, unknown>> = {
   "src/components/live/copy.ts": liveCopy,
   "src/components/live/desk/copy.ts": deskCopy,
   "src/components/live/press/copy.ts": pressCopy,
+  "src/components/open/copy.ts": openCopy,
   "src/components/not-found/copy.ts": notFoundCopy,
   "src/components/reveal/copy.ts": revealCopy,
   "src/components/ui/copy.ts": uiCopy,

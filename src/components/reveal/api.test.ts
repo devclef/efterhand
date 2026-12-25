@@ -147,6 +147,46 @@ describe("getLetter", () => {
     expect(result).toEqual({
       outcome: "sealed",
       opensAt: "2024-06-01T00:00:00.000Z",
+      wax: null,
+      envelopeHash: null,
+    });
+  });
+
+  it("reads the wax colour and envelope hash of a sealed letter (spec 22)", async () => {
+    arm({
+      kind: "json",
+      status: 200,
+      body: {
+        status: "sealed",
+        opensAt: "2024-06-01T00:00:00.000Z",
+        wax: "ochre",
+        envelopeHash: "ab12",
+      },
+    });
+    expect(await getLetter("id")).toEqual({
+      outcome: "sealed",
+      opensAt: "2024-06-01T00:00:00.000Z",
+      wax: "ochre",
+      envelopeHash: "ab12",
+    });
+  });
+
+  it("reads an unknown or wrong-typed wax and hash as null, not unreachable", async () => {
+    arm({
+      kind: "json",
+      status: 200,
+      body: {
+        status: "sealed",
+        opensAt: "2024-06-01T00:00:00.000Z",
+        wax: "purple",
+        envelopeHash: 7,
+      },
+    });
+    expect(await getLetter("id")).toEqual({
+      outcome: "sealed",
+      opensAt: "2024-06-01T00:00:00.000Z",
+      wax: null,
+      envelopeHash: null,
     });
   });
 
@@ -177,6 +217,7 @@ describe("getLetter", () => {
       outcome: "openable",
       envelope: { a: 1 },
       envelopeHash: "h",
+      wax: null,
     });
   });
 

@@ -1,10 +1,12 @@
-import { createElement } from "react";
+import { createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FlowError, type FlowErrorKind } from "./FlowError";
 import { REVEAL_COPY } from "./copy";
+import { Button } from "@/components/shell/Button";
 import { LIVE_COPY } from "@/components/live/copy";
+import { OPEN_COPY } from "@/components/open/copy";
 import { UI_COPY } from "@/components/ui/copy";
 
 /**
@@ -16,10 +18,11 @@ import { UI_COPY } from "@/components/ui/copy";
  * - render its own distinct copy string (no two kinds share a message);
  * - render NO sealed payload field (a failed or tampered open shows nothing
  *   from the letter, data-integrity.md);
- * - always offer the home page and /seal.
+ * - always offer the home page and /seal, with exactly one filled button.
  *
- * Only the transient `unreachable` kind offers a retry control; every other
- * kind is terminal and shows the links alone.
+ * Only the transient `unreachable` kind offers a retry control, as its filled
+ * button; every other kind is terminal and its filled button is the home page.
+ * The whole screen per flow state is tested in open/opening-ways-in.test.tsx.
  */
 
 const ALL_KINDS: FlowErrorKind[] = [
@@ -92,8 +95,18 @@ describe("FlowError markup", () => {
   it("always offers the home page and /seal", () => {
     for (const kind of ALL_KINDS) {
       const html = render(kind);
-      expect(html).toContain(`href="/">${UI_COPY.branded.homeLink}<`);
-      expect(html).toContain(`href="/seal">${UI_COPY.branded.sealLink}<`);
+      // The wordmark leads home on every kind; the filled button does too,
+      // except on `unreachable`, where it tries again.
+      expect(html).toMatch(new RegExp(`<a[^>]*href="/"[^>]*>${OPEN_COPY.wordmark}</a>`));
+      const homeButton = new RegExp(
+        `<a[^>]*data-primary=""[^>]*href="/"[^>]*>${UI_COPY.branded.homeLink}</a>`,
+      );
+      if (kind === "unreachable") expect(html).not.toMatch(homeButton);
+      else expect(html, kind).toMatch(homeButton);
+      expect(html.match(/data-primary/g), kind).toHaveLength(1);
+      expect(html).toMatch(
+        new RegExp(`<a[^>]*href="/seal"[^>]*>${UI_COPY.branded.sealLink}</a>`),
+      );
     }
   });
 
@@ -157,6 +170,36 @@ describe("FlowError markup", () => {
         ).toBe(false);
       }
     }
+  });
+
+  it("has a heading that can take focus, and announces the message", () => {
+    for (const kind of ALL_KINDS) {
+      const html = render(kind);
+      expect(html.match(/<h1/g), kind).toHaveLength(1);
+      expect(html, kind).toMatch(/<h1[^>]*tabindex="-1"/);
+      expect(html, kind).toContain(`role="alert">${esc(MESSAGE[kind])}</p>`);
+    }
+  });
+
+  it("calls onRetry from the retry button", () => {
+    // No DOM here: the button is found in the element tree the view returns.
+    const onRetry = vi.fn();
+    const buttons: Array<{ onClick?: () => void }> = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!isValidElement<{ children?: unknown; onClick?: () => void }>(node)) return;
+      if (node.type === Button) buttons.push(node.props);
+      walk(node.props.children);
+    };
+    const Probe = () => {
+      const tree = FlowError({ kind: "unreachable", onRetry });
+      walk(tree);
+      return tree;
+    };
+    renderToStaticMarkup(createElement(Probe));
+    expect(buttons).toHaveLength(1);
+    buttons[0].onClick?.();
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("renders no sealed payload field for any kind (R7.6-R7.9)", () => {

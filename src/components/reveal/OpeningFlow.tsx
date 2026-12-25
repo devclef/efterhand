@@ -1,126 +1,172 @@
 "use client";
 
 /**
- * The Opening_Flow view selector (design.md "Opening_Flow and Reveal",
- * Components table row `OpeningFlow.tsx`).
+ * The Opening_Flow view selector (design.md "Opening_Flow and Reveal").
  *
  * This client component is the single seam between the effect runner
- * (`useOpeningFlow`) and the views. It calls the hook once, reads the current
- * `state.tag`, and renders exactly one view for that tag, handing each view the
- * slice of state and the handlers it needs. It holds no flow state of its own:
- * everything lives in the reducer, so this file stays a pure switch over
- * `state.tag`.
+ * (`useOpeningFlow`) and the views. It calls the hook once, reads `state.tag`,
+ * and renders one view for it. It holds no flow state of its own apart from the
+ * typed backup key.
  *
- * View per tag (design.md state machine):
- * - `sealed`             -> `StillSealed` (the opening date and countdown).
- * - `loading` /
- *   `openable` /
- *   `awaiting_key` /
- *   `unlocking`          -> `EnvelopeView` (design.md "Envelope and seal"): the
- *                           envelope Stage carries the "Bringing the letter into
- *                           the light." statement (`loading`), the key step
- *                           (`awaiting_key`) and the "Checking the seal."
- *                           statement (`openable` / `unlocking`). There is no pick-up step:
- *                           a letter that opens goes straight to `recall`.
- * - `recall`             -> `RecallStep` (answer the sealed questions).
- * - `submitting` /
- *   `submit_failed`      -> `RecallStep`, with the submit control disabled while
- *                           posting (`submitting`) and the submit-failed notice
- *                           shown after a failed post (R8.7, R8.9).
- * - `reveal`             -> `Reveal` (the staged reveal, stage 1 onward).
- * - every error tag      -> `FlowError` with the matching kind.
+ * View per tag:
+ * - `loading`              -> "One moment" (spec 22, `open/OpeningStatus`), in
+ *                             the server HTML too.
+ * - `openable`             -> "One moment", while the secret and the Unlock
+ *                             screen load.
+ * - `sealed`               -> Still sealed (spec 22, `open/StillSealed`).
+ * - `awaiting_key` /
+ *   `unlocking`            -> Unlock (spec 22, `live/UnlockView`), with
+ *                             "Checking the seal." while `unlocking`. While its
+ *                             code loads: "One moment". If that load or the
+ *                             crypto load fails: a plain message and "Try
+ *                             again", which loads what failed again.
+ * - `not_placed`, `unreachable`, `verification_failed`, `open_failed`
+ *                          -> the error screen (spec 22, `FlowError`).
+ * - `recall`, `submitting`, `submit_failed`, `reveal`
+ *                          -> `CeremonyFlow`: Remember and the reveal, which
+ *                             keep the old look for now. While its code loads:
+ *                             Unlock stays, still "Checking the seal.". If that
+ *                             load fails: the same plain message and "Try
+ *                             again" as Unlock, then "One moment" while it
+ *                             loads again. The opened letter stays in
+ *                             memory, so the key is not asked for again.
  *
- * Focus (R9.6, accessibility): when the view or the Stage changes, focus moves
- * to the newest Stage heading (`<h1>`/`<h2>`) in the region, so a keyboard or
- * screen-reader user lands on the fresh content instead of a control that no
- * longer exists. A view with no heading (the loading and checking statements,
- * the envelope) takes focus on the region itself. The region is `CeremonyRoot`
- * (design.md "OpeningFlow changes"): it keeps the same `tabIndex={-1}`,
- * `role="region"` and `aria-label` as the old plain root `div`, owns the focus
- * effect, and additionally carries `data-ceremony` (the Stage) and
- * `data-ceremony-motion` (`full` or `calm`), announcing each new Stage in a
- * polite live region.
- *
- * Motion and skip contexts (design.md "Final state first"): the tree is wrapped
- * in `MotionProvider` and `SkipProvider` so `useMotion` and `useSequence`
- * resolve inside `CeremonyRoot` and the views. The providers resolve `full`
- * motion and no active sequence on the server and first render, so the static
- * render is unchanged.
+ * First load (design.md "Moving over without breaking main"): the Unlock screen
+ * and `CeremonyFlow` are each loaded with a plain `import()` when they are due,
+ * so the Scene, the ghost and the ceremony code are never loaded for a letter
+ * that is still sealed or waiting for its key. `next/dynamic` is not used,
+ * because it would add its own runtime. `CeremonyFlow` starts loading when a key
+ * is given, so it is usually there when Remember is due. If that early load
+ * fails, nothing shows until Remember is due, because the key may still be
+ * wrong. `FlowError` and `OpeningStatus` are imported statically, so an error
+ * can show when the network is down.
  *
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`, statically or
  * otherwise. Crypto is reached only through the dynamic `import()` inside
- * `useOpeningFlow`, so the letter page never pulls crypto into a static import
- * graph. The import-boundary test enforces this.
+ * `useOpeningFlow`. The import-boundary test enforces this.
  *
- * Every string comes from the copy modules (R15.1); this component holds no
- * inline user-facing literal.
+ * Focus (`open/heading-focus.ts`): when Still sealed, Unlock or an error
+ * replaces a screen already shown on this visit, its heading takes focus.
+ * Remember keeps its own focus, in the ceremony.
  */
 
-import { useContext, useEffect, useMemo, useState } from "react";
-import { SoundSlotContext } from "@/components/ceremony/scene/SoundSlotContext";
-import { CeremonyRoot } from "@/components/ceremony/CeremonyRoot";
-import { MotionProvider } from "@/components/ceremony/motion";
-import { SkipProvider } from "@/components/ceremony/skip";
-import {
-  EnvelopeView,
-  type EnvelopeViewVariant,
-} from "@/components/ceremony/envelope/EnvelopeView";
-import { useSealBreak, type SealController } from "@/components/ceremony/seal/useSealBreak";
-import { browserTimeZone } from "@/components/ui/letter-date";
-import { useOpeningFlow } from "./useOpeningFlow";
-import { LIVE_COPY } from "@/components/live/copy";
+import { createElement, useCallback, useEffect, useMemo, useState } from "react";
+import { StillSealed } from "@/components/open/StillSealed";
+import { envelopeLook } from "@/components/open/envelope-look";
+import { OPEN_COPY } from "@/components/open/copy";
+import { focusOnArrival, type OpeningScreen } from "@/components/open/heading-focus";
+import { OpeningStatus } from "@/components/open/OpeningStatus";
 import { onceOnly, type AuthenticatorPort } from "@/components/live/unlock";
-import { RecallStep } from "./RecallStep";
-import { StillSealed } from "./StillSealed";
-import { StepTrack } from "@/components/live/stepper/StepTrack";
-import { CEREMONY_COPY } from "@/components/ceremony/copy";
-import { REVEAL_COPY } from "./copy";
-import { letterTrackStep } from "./letter-track";
-import { Reveal } from "./Reveal";
+import { useOpeningFlow } from "./useOpeningFlow";
 import { FlowError, type FlowErrorKind } from "./FlowError";
 import type { FlowState, OpenFailedKind } from "./opening-machine";
-import styles from "./reveal.module.css";
 
 /** The key step's component type, from its own module. */
 type KeyStepComponent = typeof import("@/components/live/UnlockView").UnlockView;
+/** The states in which Unlock is on screen. */
+type KeyStepState = Extract<FlowState, { tag: "awaiting_key" | "unlocking" }>;
+/** The old-look part of the flow, from its own module. */
+type CeremonyComponent = typeof import("./CeremonyFlow").CeremonyFlow;
 
 /**
- * Load the key step on demand, so its chunk stays out of the first load. A plain
- * `import()` is used, because `next/dynamic` would add its own runtime.
+ * One module loaded on demand and kept once loaded, so a later mount (and a
+ * test that loads it first) gets it on its first render.
  */
-function useKeyStep(awaitingKey: boolean): KeyStepComponent | null {
-  const [keyStep, setKeyStep] = useState<KeyStepComponent | null>(null);
+interface LazyModule<T> {
+  /** Starts the load once and returns the same promise every time. */
+  load(): Promise<T>;
+  /** The loaded value, or null before it has loaded. */
+  loaded(): T | null;
+  /** True when the last load failed and no load has started since. */
+  failed(): boolean;
+}
+
+function lazyModule<T>(load: LazyModule<T>["load"]): LazyModule<T> {
+  let value: T | null = null;
+  let pending: ReturnType<LazyModule<T>["load"]> | null = null;
+  let failed = false;
+  return {
+    load: () => {
+      if (pending === null) failed = false;
+      pending ??= load().then(
+        (loaded) => {
+          value = loaded;
+          return loaded;
+        },
+        (error: unknown) => {
+          // A failed load may be tried again later.
+          pending = null;
+          failed = true;
+          throw error;
+        },
+      );
+      return pending;
+    },
+    loaded: () => value,
+    failed: () => failed,
+  };
+}
+
+const keyStepModule = lazyModule<KeyStepComponent>(() =>
+  import("@/components/live/UnlockView").then((mod) => mod.UnlockView),
+);
+const ceremonyModule = lazyModule<CeremonyComponent>(() =>
+  import("./CeremonyFlow").then((mod) => mod.CeremonyFlow),
+);
+
+/** Loads the Unlock screen. Exported for tests that render it statically. */
+export const loadKeyStep = keyStepModule.load;
+/** Loads the old-look part of the flow. Exported for tests that render it statically. */
+export const loadCeremonyFlow = ceremonyModule.load;
+
+/** A module from `useLazy`: its value once loaded, and whether the last load failed. */
+interface Lazy<T> {
+  value: T | null;
+  failed: boolean;
+  /** Loads it again after a failure. */
+  retry: () => void;
+}
+
+/** Returns the module once it has loaded, and loads it while `wanted` is true. */
+function useLazy<T>(module: LazyModule<T>, wanted: boolean): Lazy<T> {
+  const [value, setValue] = useState<T | null>(() => module.loaded());
+  // A load that already failed before this mount shows as failed at once.
+  const [failed, setFailed] = useState(() => module.failed());
   useEffect(() => {
-    if (!awaitingKey || keyStep !== null) return;
+    if (!wanted || value !== null || failed) return;
     let cancelled = false;
-    void import("@/components/live/UnlockView").then(
-      (mod) => {
-        if (!cancelled) setKeyStep(() => mod.UnlockView);
+    void module.load().then(
+      (loaded) => {
+        if (!cancelled) setValue(() => loaded);
       },
       () => {
-        // A failed load leaves the key step hidden. No secret is involved.
+        // No secret is involved. The page says the load failed and offers
+        // to try again.
+        if (!cancelled) setFailed(true);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [awaitingKey, keyStep]);
-  return keyStep;
+  }, [module, wanted, value, failed]);
+  // Clearing `failed` runs the effect again, which loads again.
+  const retry = useCallback(() => setFailed(false), []);
+  const loaded = value ?? module.loaded();
+  return { value: loaded, failed: loaded === null && failed, retry };
 }
 
-export type OpeningFlowProps = {
-  /**
-   * The letter's public ID, for the API calls and the record's AAD. Never read from the URL here.
-   */
-  letterId: string;
-  /** The authenticator port. Defaults to the browser's. */
-  port?: AuthenticatorPort;
-  /**
-   * The backup key read from the `#k=` fragment. It pre-fills
-   * the key field. The reader still submits it by hand (R21.6).
-   */
-  initialBackupKey?: string;
-};
+/** The tags drawn in the new look by this component. */
+const NEW_LOOK_TAGS: ReadonlySet<FlowState["tag"]> = new Set([
+  "loading",
+  "sealed",
+  "openable",
+  "awaiting_key",
+  "unlocking",
+  "not_placed",
+  "unreachable",
+  "verification_failed",
+  "open_failed",
+]);
 
 /**
  * Map an `open_failed` reducer kind (snake_case) to the `FlowError` kind
@@ -135,229 +181,226 @@ const OPEN_FAILED_KIND: Record<OpenFailedKind, FlowErrorKind> = {
   invalid_input: "invalidInput",
 };
 
+/** The old Stage name tools/qa waits for on a still-sealed letter. */
+export const STILL_SEALED_STAGE = "sealed";
+
+export type OpeningFlowProps = {
+  /**
+   * The letter's public ID, for the API calls and the record's AAD. Never read from the URL here.
+   */
+  letterId: string;
+  /** APP_ORIGIN without a trailing slash, for the link in the calendar file. */
+  appOrigin?: string;
+  /** The authenticator port. Defaults to the browser's. */
+  port?: AuthenticatorPort;
+  /**
+   * The backup key read from the `#k=` fragment. It pre-fills
+   * the key field. The reader still submits it by hand (R21.6).
+   */
+  initialBackupKey?: string;
+};
+
 export function OpeningFlow({
   letterId,
+  appOrigin = "",
   port,
   initialBackupKey,
 }: OpeningFlowProps) {
   const flow = useOpeningFlow(letterId, { port });
-  const { state, retry } = flow;
-  // Tells the plain Scene that this flow has mounted, so its Top_Bar sound slot
-  // shows (SoundSlotContext). Outside a plain Scene the default does nothing.
-  const reportSoundSlot = useContext(SoundSlotContext);
-  useEffect(() => {
-    reportSoundSlot();
-  }, [reportSoundSlot]);
-  const KeyStep = useKeyStep(state.tag === "awaiting_key");
+  const { state, retry, live } = flow;
+  const look = flow.look ?? { wax: null, envelopeHash: null };
 
-  // The Seal_Break controller (task 5). Called once here, in reveal stage 1, and
-  // passed to Reveal's SealBreak. Its ADVANCE and SHOW_ALL go through the flow.
-  const seal = useSealBreak({ onAdvance: flow.advance, onShowAll: flow.showAll });
+  const newLook = NEW_LOOK_TAGS.has(state.tag);
+  const keyStep = useLazy(
+    keyStepModule,
+    state.tag === "openable" || state.tag === "awaiting_key" || state.tag === "unlocking",
+  );
+  const KeyStep = keyStep.value;
+  const ceremony = useLazy(ceremonyModule, !newLook || state.tag === "unlocking");
 
   // The typed backup key lives here, not in the key step, so it survives the
-  // `unlocking` view (which unmounts the key step) and a wrong-key return to
-  // `awaiting_key` shows the same text again.
+  // move to `unlocking` and a wrong-key return to `awaiting_key` shows the same
+  // text again.
   const [keyText, setKeyText] = useState(initialBackupKey ?? "");
 
   // The still-sealed countdown reaches zero once per page load: one automatic
   // re-check (R17.4). `onceOnly` makes the second zero a no-op; the view then
-  // shows "Try again" (StillSealed). The memo keeps the guard for this mount.
+  // shows "Try again". The memo keeps the guard for this mount.
   const retryAtZero = useMemo(() => onceOnly(retry), [retry]);
 
-  // The root is `CeremonyRoot`: it keeps the region role, the label and the -1
-  // tab stop, owns the focus effect (the Stage heading), and derives
-  // `data-ceremony` / `data-ceremony-motion` plus the live-region announcement
-  // from the current flow state. It carries `controls="host"`, so the page's one
-  // Top_Bar holds the only Calm and Skip (spec X2).
-  // `MotionProvider` and `SkipProvider` wrap it so
-  // `useMotion` and `useSequence` resolve for the root and the views; both
-  // resolve `full` motion and no active sequence on the server and first
-  // render, so the static markup is unchanged (design.md "Final state first").
-  return (
-    <MotionProvider>
-      <SkipProvider>
-        <CeremonyRoot
-          state={state}
-          personaName={LIVE_COPY.regionLabel}
-          className={styles.flow}
-          controls="host"
-        >
-          {/* The three-step track of `/l/{id}` (spec 15, R10.1). The
-              still-sealed state draws none (R10.2). */}
-          {letterTrackStep(state.tag) !== null ? (
-            <StepTrack
-              steps={REVEAL_COPY.letterTrackSteps}
-              current={letterTrackStep(state.tag)}
-              label={CEREMONY_COPY.stepsLabel}
-              phoneTemplate={CEREMONY_COPY.stepTrackPhone}
-            />
-          ) : null}
-          <div className={styles.view}>
-            {selectView(state, flow, letterId, retryAtZero, KeyStep, {
-              keyText,
-              onKeyTextChange: setKeyText,
-            }, seal)}
-          </div>
-        </CeremonyRoot>
-      </SkipProvider>
-    </MotionProvider>
+  // What Unlock showed when the key was given. It stays on screen, still
+  // "Checking the seal.", while the code of Remember loads. After a failed load,
+  // "Try again" shows "One moment" instead of going back to Unlock.
+  const [givenKey, setGivenKey] = useState<KeyStepState | null>(null);
+  useEffect(() => {
+    if (state.tag === "unlocking") setGivenKey(state);
+    else if (ceremony.failed) setGivenKey(null);
+  }, [state, ceremony.failed]);
+
+  // Unlock needs two loads: its own code, and the crypto code the hook loads.
+  // Either one failing shows the failed-load page, and its one button loads
+  // again whichever failed. The typed key stays in `keyText` meanwhile.
+  const loadFailed = keyStep.failed || live.cryptoFailed;
+  function retryLoads(): void {
+    if (keyStep.failed) keyStep.retry();
+    if (live.cryptoFailed) live.retryCrypto();
+  }
+
+  // The last screen that waited for the reader on this visit. A screen that
+  // mounts after one focuses its heading (heading-focus.ts).
+  const screen = shownScreen(state.tag, KeyStep !== null, loadFailed, ceremony.failed);
+  const [lastScreen, setLastScreen] = useState<OpeningScreen | null>(null);
+  useEffect(() => {
+    setLastScreen((last) => nextLastScreen(last, screen));
+  }, [screen]);
+  const focusOnMount = focusOnArrival(lastScreen);
+
+  // The key makes it mount afresh after "One moment", which is the same
+  // component, so its heading can take focus.
+  const loadFailedPage = (onRetry: () => void) => (
+    <OpeningStatus
+      key="load-failed"
+      screen="unlock"
+      heading={OPEN_COPY.loadFailedHeading}
+      line={OPEN_COPY.loadFailed}
+      onRetry={onRetry}
+      focusOnMount={focusOnMount}
+    />
   );
-}
 
-/** The typed key text and its setter, owned by `OpeningFlow`. */
-type KeyEntry = {
-  keyText: string;
-  onKeyTextChange: (text: string) => void;
-};
-
-/**
- * The sealing instant and zone for the recall counter's "sealed on" day:
- * the letter names its sealing day in the browser's zone.
- */
-function writtenOnFor(sealedAt: string): { sealedAt: string; timeZone: string } {
-  return { sealedAt, timeZone: browserTimeZone() };
-}
-
-/** Render the one view that belongs to the current `state.tag`. */
-function selectView(
-  state: FlowState,
-  flow: ReturnType<typeof useOpeningFlow>,
-  letterId: string,
-  retryAtZero: () => void,
-  KeyStep: KeyStepComponent | null,
-  keyEntry: KeyEntry,
-  seal: SealController,
-): React.ReactNode {
-  const { live } = flow;
-
-  /** Render the shared EnvelopeView for one of the envelope-group variants. */
-  const envelopeView = (
-    variant: EnvelopeViewVariant,
-    children?: React.ReactNode,
-  ): React.ReactNode => (
-    <EnvelopeView variant={variant} frameWidth="min(84vw, 22rem)">
-      {children}
-    </EnvelopeView>
-  );
+  // The loaded module's own component, the same one every render, so
+  // createElement keeps its state across renders.
+  const unlockPage = (View: KeyStepComponent, step: KeyStepState, checking: boolean) => {
+    const header = envelopeLook(step.envelope);
+    return createElement(View, {
+      unlock: step.unlock,
+      notice: step.tag === "awaiting_key" ? step.notice : null,
+      controls: live.unlock,
+      keyText: keyText,
+      onKeyTextChange: setKeyText,
+      sealedAt: header.sealedAt,
+      wax: header.wax ?? look.wax,
+      envelopeHash: step.envelopeHash,
+      checking,
+      focusOnMount,
+    });
+  };
 
   switch (state.tag) {
     case "loading":
-      return envelopeView("loading");
-
-    case "sealed":
-      // The notice and the countdown alone. The countdown re-checks once at zero.
       return (
-        <StillSealed
-          opensAt={state.opensAt}
-          onRetry={flow.retry}
-          onZero={retryAtZero}
-        />
+        <OpeningStatus screen="waiting" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.lookingUp} />
       );
 
     case "openable":
-      // `openable` is a brief transition into checking the seal; it shows the
-      // same "Checking the seal." scene as `unlocking`.
-      return envelopeView("verifying");
+      return (
+        <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
+      );
+
+    case "sealed":
+      return (
+        <>
+          <StillSealed
+            letterId={letterId}
+            opensAt={state.opensAt}
+            wax={look.wax}
+            envelopeHash={look.envelopeHash}
+            appOrigin={appOrigin}
+            onRetry={retry}
+            onZero={retryAtZero}
+            focusOnMount={focusOnMount}
+          />
+          {/* The still-sealed walk in tools/qa may read the page before the
+              new look shows and then wait for data-ceremony="sealed". This
+              hidden marker keeps that wait working until the walk waits for
+              data-screen only. It has no box, no text and no role. */}
+          <span hidden data-ceremony={STILL_SEALED_STAGE} />
+        </>
+      );
 
     case "awaiting_key":
-      // The reader's key step: the passkey control, the key field or both,
-      // from the released envelope's wraps (R17.2, R17.10).
-      return envelopeView(
-        "unlock",
-        KeyStep === null ? null : (
-          <KeyStep
-            unlock={state.unlock}
-            notice={state.notice}
-            controls={live.unlock}
-            keyText={keyEntry.keyText}
-            onKeyTextChange={keyEntry.onKeyTextChange}
-          />
-        ),
-      );
-
-    case "unlocking":
-      // The key has been given and the letter is being checked.
-      return envelopeView("verifying");
-
-    case "recall":
-      // One RecallStep for recall, submitting and submit_failed, with the same
-      // key, so the pager (and its question index) stays mounted across a failed
-      // post.
-      return (
-        <RecallStep
-          key="recall"
-          opened={state.opened}
-          drafts={state.drafts}
-          invalid={state.invalid}
-          submitting={false}
-          onEdit={flow.editDraft}
-          onToggleNoAnswer={flow.toggleNoAnswer}
-          onSubmit={flow.submit}
-          writtenOn={writtenOnFor(state.opened.header.sealedAt)}
-        />
-      );
-
-    case "submitting":
-      return (
-        <RecallStep
-          key="recall"
-          opened={state.opened}
-          drafts={state.drafts}
-          invalid={[]}
-          submitting={true}
-          onEdit={flow.editDraft}
-          onToggleNoAnswer={flow.toggleNoAnswer}
-          onSubmit={flow.submit}
-          writtenOn={writtenOnFor(state.opened.header.sealedAt)}
-        />
-      );
-
-    case "submit_failed":
-      return (
-        <RecallStep
-          key="recall"
-          opened={state.opened}
-          drafts={state.drafts}
-          invalid={[]}
-          submitting={false}
-          onEdit={flow.editDraft}
-          onToggleNoAnswer={flow.toggleNoAnswer}
-          onSubmit={flow.retryPost}
-          failed={true}
-          writtenOn={writtenOnFor(state.opened.header.sealedAt)}
-        />
-      );
-
-    case "reveal":
-      return (
-        <Reveal
-          opened={state.opened}
-          record={state.record}
-          letterId={letterId}
-          stage={state.stage}
-          onAdvance={flow.advance}
-          onShowAll={flow.showAll}
-          seal={seal}
-        />
-      );
+    case "unlocking": {
+      if (loadFailed) return loadFailedPage(retryLoads);
+      if (KeyStep === null) {
+        return (
+          <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
+        );
+      }
+      return unlockPage(KeyStep, state, state.tag === "unlocking");
+    }
 
     case "not_placed":
-      return <FlowError kind="letterNotFound" onRetry={flow.retry} />;
+      return <FlowError kind="letterNotFound" onRetry={retry} focusOnMount={focusOnMount} />;
 
     case "unreachable":
-      return <FlowError kind="unreachable" onRetry={flow.retry} />;
+      return <FlowError kind="unreachable" onRetry={retry} focusOnMount={focusOnMount} />;
 
     case "verification_failed":
-      return <FlowError kind="verificationFailed" onRetry={flow.retry} />;
+      return <FlowError kind="verificationFailed" onRetry={retry} focusOnMount={focusOnMount} />;
 
     case "open_failed":
       return (
-        <FlowError kind={OPEN_FAILED_KIND[state.kind]} onRetry={flow.retry} />
+        <FlowError
+          kind={OPEN_FAILED_KIND[state.kind]}
+          onRetry={retry}
+          focusOnMount={focusOnMount}
+        />
       );
 
     default:
-      // Exhaustiveness guard: a new tag must add a case above. This path is
-      // unreachable for the FlowState union.
+      // The key was right and the letter is open, so this never asks for the
+      // key again, and it never leaves the page blank.
+      if (ceremony.failed) return loadFailedPage(ceremony.retry);
+      if (ceremony.value === null) {
+        if (KeyStep !== null && givenKey !== null) return unlockPage(KeyStep, givenKey, true);
+        return (
+          <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.checking} />
+        );
+      }
+      return createElement(ceremony.value, { flow, letterId });
+  }
+}
+
+/**
+ * The screen that waits for the reader in this state, or null for a status
+ * line ("One moment") and for Remember and the reveal, which keep their own
+ * focus. `loadFailed` is true when the Unlock screen's code or the crypto code
+ * did not load, and it hides an Unlock screen that has loaded. `ceremonyFailed`
+ * is true when the code of Remember and the reveal did not load. It counts only
+ * in the states that need that code, so it never hides Unlock.
+ */
+export function shownScreen(
+  tag: FlowState["tag"],
+  keyStepLoaded: boolean,
+  loadFailed: boolean,
+  ceremonyFailed: boolean,
+): OpeningScreen | null {
+  switch (tag) {
+    case "sealed":
+      return "waiting";
+    case "awaiting_key":
+    case "unlocking":
+      if (loadFailed) return "load-failed";
+      return keyStepLoaded ? "unlock" : null;
+    case "not_placed":
+    case "unreachable":
+    case "verification_failed":
+    case "open_failed":
+      return "error";
+    case "recall":
+    case "submitting":
+    case "submit_failed":
+    case "reveal":
+      return ceremonyFailed ? "load-failed" : null;
+    default:
       return null;
   }
+}
+
+/** The last screen shown, after `screen` has been drawn. A status line keeps the one before. */
+export function nextLastScreen(
+  last: OpeningScreen | null,
+  screen: OpeningScreen | null,
+): OpeningScreen | null {
+  return screen ?? last;
 }

@@ -1,0 +1,59 @@
+/* Still sealed (spec 22, design.md "Screens > Still sealed", mockups/waiting.png).
+   One centred column; the calendar button sits at the foot of the screen. */
+
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 32px;
+  text-align: center;
+}
+
+.wax {
+  margin-bottom: 40px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+/* The heading takes focus by script when this screen replaces another. It is
+   not a control, so it draws no focus ring. */
+.heading:focus {
+  outline: none;
+}
+
+.date {
+  margin: 16px 0 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.left {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.again {
+  margin-top: 4px;
+}
+
+/* The button runs the width of the column, as in the mockup. */
+.actions {
+  display: grid;
+  /* Clear of a phone's home bar when the page runs edge to edge. */
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}

@@ -38,6 +38,8 @@
 
 import { z } from "zod";
 
+import { WAX_COLOURS, type WaxColour } from "@/components/wax/params";
+
 /** The fixed relative route URLs. No origin, no query, no interpolation beyond
  * the letter ID the caller passes. */
 function letterUrl(id: string): string {
@@ -65,15 +67,26 @@ const BASE_INIT = {
 // but a missing or wrong-typed named field fails the parse and the call maps to
 // `unreachable`.
 
+// The wax colour and the envelope hash draw the letter's seal (spec 22). They
+// are read leniently: a colour that is missing, null or not one of the six
+// reads as null (red on screen), and a missing hash as null (the pressed
+// picture). Neither ever turns a good body into `unreachable`.
+const waxField = z.unknown().optional().transform((value): WaxColour | null =>
+  (WAX_COLOURS as readonly unknown[]).includes(value) ? (value as WaxColour) : null,
+);
+
 const letterSealedSchema = z.object({
   status: z.literal("sealed"),
   opensAt: z.string(),
+  wax: waxField,
+  envelopeHash: z.unknown().optional().transform((value) => (typeof value === "string" ? value : null)),
 });
 
 const letterOpenableSchema = z.object({
   status: z.literal("openable"),
   envelope: z.unknown(),
   envelopeHash: z.string(),
+  wax: waxField,
 });
 
 const letterBodySchema = z.discriminatedUnion("status", [
@@ -93,8 +106,18 @@ const secretForbiddenSchema = z.object({
 
 /** The outcome of reading a letter's public status. */
 export type GetLetterResult =
-  | { outcome: "sealed"; opensAt: string }
-  | { outcome: "openable"; envelope: unknown; envelopeHash: string }
+  | {
+      outcome: "sealed";
+      opensAt: string;
+      wax: WaxColour | null;
+      envelopeHash: string | null;
+    }
+  | {
+      outcome: "openable";
+      envelope: unknown;
+      envelopeHash: string;
+      wax: WaxColour | null;
+    }
   | { outcome: "not_placed" }
   | { outcome: "unreachable" };
 
@@ -132,12 +155,18 @@ export async function getLetter(id: string): Promise<GetLetterResult> {
   }
 
   if (parsed.data.status === "sealed") {
-    return { outcome: "sealed", opensAt: parsed.data.opensAt };
+    return {
+      outcome: "sealed",
+      opensAt: parsed.data.opensAt,
+      wax: parsed.data.wax,
+      envelopeHash: parsed.data.envelopeHash,
+    };
   }
   return {
     outcome: "openable",
     envelope: parsed.data.envelope,
     envelopeHash: parsed.data.envelopeHash,
+    wax: parsed.data.wax,
   };
 }
 

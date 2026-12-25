@@ -164,7 +164,17 @@ vi.mock("./skip", () => ({
 }));
 
 // Imported after the mocks (vi.mock is hoisted).
-import { OpeningFlow } from "../reveal/OpeningFlow";
+import { CeremonyRegion } from "../reveal/CeremonyFlow";
+import { useOpeningFlow } from "../reveal/useOpeningFlow";
+
+/**
+ * The Ceremony region of the letter page, as OpeningFlow renders it for
+ * Remember and the reveal (spec 22 moved Still sealed, Unlock and the errors
+ * out of it, so for those states only the region is drawn). The flow is the mocked hook's.
+ */
+function LetterRegion({ letterId }: { letterId: string }) {
+  return createElement(CeremonyRegion, { flow: useOpeningFlow(letterId), letterId });
+}
 import { SealBreak } from "./seal/SealBreak";
 import { FiguresFadeUp } from "./figures/FiguresFadeUp";
 import { LiveRegionProvider } from "./LiveRegion";
@@ -179,7 +189,7 @@ const LAYOUTS = [
 function renderFlow(state: FlowState): string {
   currentState = state;
   return renderToStaticMarkup(
-    createElement(OpeningFlow, { letterId: "letter-1" }),
+    createElement(LetterRegion, { letterId: "letter-1" }),
   );
 }
 

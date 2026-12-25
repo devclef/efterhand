@@ -206,7 +206,7 @@ describe("the sound control on a plain page (spec 09 sound placement)", () => {
 
   it("reports the Opening_Flow mount through SoundSlotContext, which the shell listens to", () => {
     const flow = readFileSync(
-      resolve(__dirname, "..", "..", "reveal", "OpeningFlow.tsx"),
+      resolve(__dirname, "..", "..", "reveal", "CeremonyFlow.tsx"),
       "utf8",
     );
     const shell = readFileSync(resolve(__dirname, "SceneShell.tsx"), "utf8");
@@ -215,8 +215,10 @@ describe("the sound control on a plain page (spec 09 sound placement)", () => {
     expect(shell).toMatch(/setSoundSlotReady\(true\)/);
   });
 
-  it("passes sound to the plain Scene on the letter page", () => {
-    const letter = readFileSync(resolve(__dirname, "..", "..", "..", "app", "l", "[id]", "page.tsx"), "utf8");
+  it("passes sound to the plain Scene of the letter page's Remember and reveal", () => {
+    // The letter page's Scene moved into CeremonyFlow (spec 22): Still sealed
+    // and Unlock have the new look and load no Scene.
+    const letter = readFileSync(resolve(__dirname, "..", "..", "reveal", "CeremonyFlow.tsx"), "utf8");
     expect(letter).toMatch(/variant="plain"[^>]*\bsound\b/);
   });
 });
