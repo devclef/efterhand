@@ -4,28 +4,27 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import Home from "./page";
+import Home, { dynamic, metadata } from "./page";
 import { Footer } from "@/components/ui/Footer";
 import { BRAND_COPY } from "@/components/brand/copy";
-import { LANDING_COPY } from "@/components/landing/copy";
+import { HOME_COPY } from "@/components/home/copy";
+import { pageMetadata } from "@/lib/page-metadata";
 
 /**
- * Markup tests for the landing hero. Renders with
- * `renderToStaticMarkup` and `createElement`, no DOM library and no JSX.
+ * Markup tests for `/`. Renders with `renderToStaticMarkup` and
+ * `createElement`, no DOM library and no JSX.
  *
- * The How_Page link lives in the site footer, which the root layout renders
- * after the page. To check it "exactly once" on `/`, the page markup is joined
- * with the footer markup, as the layout would output them.
+ * Home has its own footer. The shared footer from the root layout is hidden on
+ * it (globals.css), but stays on the pages that have not moved to the new look,
+ * so its links are checked here too.
  */
 
 const HOW_HREF = "/how-it-is-sealed";
+const SOURCE_HREF = "https://github.com/devclef/efterhand";
 
-/** Page markup followed by the footer the root layout adds to it. */
-function render(): string {
-  return (
-    renderToStaticMarkup(createElement(Home)) +
-    renderToStaticMarkup(createElement(Footer))
-  );
+/** Markup of the page alone, without the footer the root layout adds. */
+function renderPage(): string {
+  return renderToStaticMarkup(createElement(Home));
 }
 
 /** Text content of the markup, tags removed and whitespace collapsed. */
@@ -42,7 +41,14 @@ function countOf(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
 
-describe("landing page hero markup (B1)", () => {
+describe("home page settings", () => {
+  it("keeps the site title and description, and renders per request", () => {
+    expect(metadata).toEqual(pageMetadata(null, "/"));
+    expect(dynamic).toBe("force-dynamic");
+  });
+});
+
+describe("home page markup (B1)", () => {
   beforeEach(() => {
     vi.stubEnv("RP_ID", "localhost");
     vi.stubEnv("REAL_SEALING", "");
@@ -52,152 +58,62 @@ describe("landing page hero markup (B1)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders the Tagline as the one h1 and the hero sentence, with no eyebrow", () => {
-    const html = render();
+  it("renders the Tagline as the one h1 and the paragraph, with no eyebrow", () => {
+    const html = renderPage();
     expect(textOf(html)).not.toContain(BRAND_COPY.eyebrow);
     expect(countOf(html, "<h1")).toBe(1);
 
     const headline = /<h1[^>]*>(.*?)<\/h1>/s.exec(html);
     expect(textOf(headline?.[1] ?? "")).toBe(BRAND_COPY.tagline);
-    expect(textOf(html)).toContain(BRAND_COPY.heroSentence);
+    expect(textOf(html)).toContain(HOME_COPY.text);
   });
 
-  it("renders exactly one shared primary button, and it links to /seal", () => {
-    const html = render();
-    const primaries = html.match(/class="[^"]*primary[^"]*"/g) ?? [];
-    expect(primaries).toHaveLength(1);
-    expect(html).not.toMatch(/class="[^"]*accent[^"]*"/);
+  it("renders exactly one primary button, and it links to /seal", () => {
+    const html = renderPage();
+    expect(html.match(/<[^>]*\sdata-primary[^>]*>/g)).toHaveLength(1);
 
     const links = html.match(/<a [^>]*href="\/seal"[^>]*>/g) ?? [];
     expect(links).toHaveLength(1);
-    expect(links[0]).toContain('data-cta="primary"');
-    expect(links[0]).toMatch(/class="[^"]*primary[^"]*"/);
+    expect(links[0]).toContain("data-primary");
 
     const anchor = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
-    expect(textOf(anchor?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
+    expect(textOf(anchor?.[1] ?? "")).toBe(HOME_COPY.write);
   });
 
   it("links to no demo page", () => {
-    const html = render();
-    expect(html).not.toContain('href="/demo');
+    expect(renderPage()).not.toContain('href="/demo');
   });
 
-  it("renders no Ghost Envelope and no ghost-envelope marker", () => {
-    // The hero now draws the shared Envelope, which carries
-    // data-envelope-state, so only the retired ghost marker is checked here.
-    const html = render();
-    expect(html).not.toContain("data-ghost-envelope");
-    expect(html).not.toMatch(/ghost[- ]envelope/i);
-  });
-
-  it("draws exactly one ghost, the backdrop Landing_Ghost", () => {
-    // The backdrop ghost is the only ghost on `/`. HeroEnvelope draws none, so
-    // the page has one ghost pit, in the Ghost layer before the hero.
+  it("renders no hackathon section", () => {
     const html = renderPage();
-    expect(countOf(html, "data-ghost-pit")).toBe(1);
-    expect(countOf(html, 'id="ghost-body-landing"')).toBe(1);
-    expect(countOf(html, 'id="ghost-body-hero"')).toBe(0);
-    expect(html).not.toContain("data-hero-pit");
-
-    const layerAt = html.indexOf("data-ghost-layer");
-    const ghostAt = html.indexOf("data-ghost-pit");
-    expect(layerAt).toBeGreaterThan(-1);
-    expect(ghostAt).toBeGreaterThan(layerAt);
-    expect(ghostAt).toBeLessThan(html.indexOf("data-landing-hero"));
-  });
-
-  it("links the How_Page exactly once", () => {
-    expect(countOf(render(), `href="${HOW_HREF}"`)).toBe(1);
-  });
-
-  it("holds the one ghost pit with the LandingGhost, marked data-landing-ghost-holds", () => {
-    const html = renderPage();
-    expect(countOf(html, "data-ghost-pit")).toBe(1);
-    expect(countOf(html, "data-landing-ghost-holds")).toBe(1);
-    const pitAt = html.indexOf("data-ghost-pit");
-    const heldAt = html.indexOf("data-landing-ghost-holds");
-    const heldSealAt = html.indexOf("data-landing-seal", pitAt);
-    expect(heldAt).toBeGreaterThan(-1);
-    expect(heldSealAt).toBeGreaterThan(pitAt);
-    expect(heldSealAt).toBeLessThan(html.indexOf("data-landing-hero"));
-  });
-
-  it("keeps the noscript rule that stops the Ghost's rise and bob", () => {
-    const noscript = /<noscript>(.*?)<\/noscript>/s.exec(renderPage())?.[1] ?? "";
-    expect(noscript).toContain("[data-ghost-rise],[data-ghost-bob]{animation:none}");
-  });
-
-  it("links to no source repository, on the page or in the footer", () => {
-    expect(render()).not.toContain("github.com");
-  });
-});
-
-/** Markup of the page alone, without the footer the root layout adds. */
-function renderPage(): string {
-  return renderToStaticMarkup(createElement(Home));
-}
-
-describe("landing page render on / (H1)", () => {
-  beforeEach(() => {
-    vi.stubEnv("RP_ID", "");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("renders the hero, then the ritual, and no hackathon section", () => {
-    const html = renderPage();
-    const heroAt = html.indexOf("data-landing-hero");
-    const ritualAt = html.indexOf('id="ritual-title"');
-    expect(heroAt).toBeGreaterThan(-1);
-    expect(ritualAt).toBeGreaterThan(heroAt);
     expect(html).not.toContain('id="resurrected-title"');
     expect(html).not.toContain('id="coven-title"');
     expect(html).not.toContain("Why I built it");
   });
 
-  it("renders the hero and the ritual section exactly once", () => {
+  it("links the How_Page exactly once, in its own footer", () => {
     const html = renderPage();
-    expect(countOf(html, "data-landing-hero")).toBe(1);
-    expect(countOf(html, 'id="ritual-title"')).toBe(1);
-    expect(countOf(html, "<section")).toBe(2);
+    expect(countOf(html, `href="${HOW_HREF}"`)).toBe(1);
+    const footer = /<footer[\s>].*<\/footer>/s.exec(html)?.[0] ?? "";
+    expect(countOf(footer, `href="${HOW_HREF}"`)).toBe(1);
   });
 
-  it("keeps the How_Page link out of the page body", () => {
-    expect(countOf(renderPage(), `href="${HOW_HREF}"`)).toBe(0);
+  it("links to one outside page, the source code (design.md Controls)", () => {
+    const outside = [...renderPage().matchAll(/href="((?:https?:)?\/\/[^"]*)"/g)];
+    expect(outside.map((match) => match[1])).toEqual([SOURCE_HREF]);
   });
+});
 
-  it("renders the How_Page link exactly once, in the footer, as its only link", () => {
-    const footer = renderToStaticMarkup(createElement(Footer));
+describe("the shared footer on the pages that have not moved", () => {
+  const footer = renderToStaticMarkup(createElement(Footer));
+
+  it("has the How_Page link exactly once, as its only link", () => {
     expect(countOf(footer, `href="${HOW_HREF}"`)).toBe(1);
     expect(countOf(footer, "<a ")).toBe(1);
   });
 
-  it("links to no outside site from the page body", () => {
-    expect(renderPage()).not.toMatch(/href="https?:/);
-  });
-});
-
-// The describe was called "wrapper" when the sections sat in a
-// `landingBelow` div. They now go through SceneShell `below`, so it is renamed.
-describe("landing sections below the hero and heading colour (H1)", () => {
-  beforeEach(() => {
-    vi.stubEnv("RP_ID", "");
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("renders the ritual section after the hero, with no landingBelow wrapper", () => {
-    const html = renderPage();
-    // The section is passed as SceneShell `below`, not wrapped in a page div.
-    expect(countOf(html, 'class="landingBelow"')).toBe(0);
-
-    const heroStart = html.indexOf("data-landing-hero");
-    expect(heroStart).toBeGreaterThan(-1);
-    expect(html.indexOf('id="ritual-title"')).toBeGreaterThan(heroStart);
+  it("links to no source repository", () => {
+    expect(footer).not.toContain("github.com");
   });
 });
 
@@ -279,7 +195,7 @@ describe("landing A4 integration in globals.css", () => {
   });
 });
 
-describe("landing page Accent button does not depend on the settings", () => {
+describe("home page button does not depend on the settings", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -288,8 +204,8 @@ describe("landing page Accent button does not depend on the settings", () => {
     vi.stubEnv("REAL_SEALING", value);
     const html = renderPage();
     const link = /<a [^>]*href="\/seal"[^>]*>(.*?)<\/a>/s.exec(html);
-    expect(link?.[0]).toContain('data-cta="primary"');
-    expect(textOf(link?.[1] ?? "")).toBe(LANDING_COPY.primaryCta);
+    expect(link?.[0]).toContain("data-primary");
+    expect(textOf(link?.[1] ?? "")).toBe(HOME_COPY.write);
     expect(countOf(html, 'href="/seal"')).toBe(1);
     expect(html).not.toContain("data-real-seal");
   });
