@@ -14,7 +14,7 @@
   max-width: none;
 }
 
-/* One centred column: the hero and the close. */
+/* One centred column: the hero, the gap and the close. */
 .centred {
   display: flex;
   flex-direction: column;
@@ -75,6 +75,119 @@
   text-wrap: balance;
 }
 
+.heading {
+  margin: 0 0 40px;
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* One column on a phone. The children may shrink, so a long word cannot push
+   the page sideways. */
+.columns {
+  display: grid;
+  gap: 28px;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.gap {
+  gap: 16px;
+}
+
+/* With the gap, 40 px below it. */
+.gap .heading {
+  margin-bottom: 24px;
+}
+
+/* The whole column, not the 640 px of centred text. */
+.exchange {
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  text-align: left;
+}
+
+.label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* What was remembered and what was written, always the same. */
+.answer {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Width and ratio fix the box before the picture has loaded. */
+.broken {
+  display: block;
+  justify-self: center;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* The example's note and the text of a step. */
+.detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.steps,
+.things {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+
+.why .heading {
+  margin-bottom: 16px;
+}
+
+.reason {
+  max-width: 500px;
+}
+
+.things li {
+  padding-block: 14px;
+  color: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.things li + li {
+  border-top: 1px solid var(--line);
+}
+
 .tagline {
   margin: 0;
   color: var(--ink);
@@ -99,6 +212,30 @@
 
   .headline br {
     display: inline;
+  }
+
+  .heading {
+    font-size: 2.125rem;
+    line-height: 1.1;
+  }
+
+  .exchange,
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .answer {
+    font-size: 2.5rem;
+  }
+
+  .broken {
+    max-width: 330px;
+  }
+
+  .why {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 64px;
   }
 
   .tagline {

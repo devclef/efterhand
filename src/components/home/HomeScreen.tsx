@@ -64,6 +64,56 @@ export function HomeScreen() {
         </Button>
         <p className={styles.facts}>{HOME_COPY.facts}</p>
       </section>
+      {/* In the order of the Reveal: remembered, the broken wax, wrote. Both
+          answers share one class, so neither stands out. */}
+      <section className={`${styles.section} ${styles.centred} ${styles.gap}`}>
+        <h2 className={styles.heading}>{HOME_COPY.gap.heading}</h2>
+        <p className={styles.text}>{HOME_COPY.gap.question}</p>
+        <div className={`${styles.columns} ${styles.exchange}`}>
+          <div>
+            <p className={styles.label}>{HOME_COPY.gap.rememberedLabel}</p>
+            <p className={styles.answer}>{HOME_COPY.gap.remembered}</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/wax/home-red-broken.webp"
+            width={760}
+            height={760}
+            alt=""
+            data-wax="broken"
+            loading="lazy"
+            className={styles.broken}
+          />
+          <div>
+            <p className={styles.label}>{HOME_COPY.gap.wroteLabel}</p>
+            <p className={styles.answer}>{HOME_COPY.gap.wrote}</p>
+          </div>
+        </div>
+        <p className={styles.detail}>{HOME_COPY.gap.note}</p>
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.heading}>{HOME_COPY.how.heading}</h2>
+        {/* Safari drops the list role when the markers are hidden. */}
+        <ol role="list" className={`${styles.columns} ${styles.steps}`}>
+          {HOME_COPY.how.steps.map((step) => (
+            <li key={step.heading}>
+              <h3 className={styles.step}>{step.heading}</h3>
+              <p className={styles.detail}>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className={`${styles.section} ${styles.columns} ${styles.why}`}>
+        <div>
+          <h2 className={styles.heading}>{HOME_COPY.why.heading}</h2>
+          <p className={`${styles.text} ${styles.reason}`}>{HOME_COPY.why.text}</p>
+        </div>
+        <ul role="list" className={styles.things}>
+          {HOME_COPY.why.things.map((thing) => (
+            <li key={thing}>{thing}</li>
+          ))}
+        </ul>
+      </section>
       <section className={`${styles.section} ${styles.centred}`}>
         <h2 className={styles.tagline}>
           {HOME_COPY.tagline[0]} <br />
