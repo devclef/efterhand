@@ -107,7 +107,7 @@ Centred text is at most 640 px wide. The reason under "Why seal a belief?" is at
 | Picture | Where from |
 |---|---|
 | `public/wax/home-red.webp` | Already there |
-| `public/wax/home-red-broken.webp` | Copy it from [assets/home-red-broken.webp](assets/home-red-broken.webp). 760 by 760, the same red wax parted along the crack in spec 22, "Breaking" |
+| `public/wax/home-red-broken.webp` | Already there, added with this spec. 760 by 760, the same red wax parted along the crack in spec 22, "Breaking" |
 
 Both are plain `<img>` elements with `alt=""`, `width` and `height` set, and `data-wax="sealed"` or `data-wax="broken"`. The words beside the broken wax already say what it shows. The broken one is below the first screen, so it has `loading="lazy"`.
 

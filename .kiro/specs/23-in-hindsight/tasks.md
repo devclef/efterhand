@@ -16,6 +16,7 @@ Spec 22 is still being built. These tasks need only its Home and its shared piec
 
 - Spec 22's task 25 (#141) deletes the old landing components. Nothing here uses them.
 - The dispatcher takes the lowest-numbered ready issue, so spec 22's open tickets normally go first.
+- Spec 22's last task (#144), the walk through the whole product, waits for tasks 2 and 3, so it checks this Home.
 - Spec 22's rule on releases holds: don't cut a `v*` release until its task 28 (#144) is done.
 
 ## Rules for every task
