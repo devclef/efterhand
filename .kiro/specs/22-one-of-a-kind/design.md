@@ -155,6 +155,8 @@ Example text in the pictures (the Gothenburg job, 24 December) is sample content
 
 ### Home
 
+Replaced by [23-in-hindsight](../23-in-hindsight/design.md). This is the record of the first version.
+
 [desktop](mockups/home.png) · [phone](mockups/home-phone.png)
 
 - Five waxes in a row, the middle one largest. On a phone three show and the outer two are cut by the screen edge. They are decorative (`alt=""`) and don't move.

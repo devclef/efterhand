@@ -33,7 +33,7 @@ Every task also depends on #116, which closes when this spec merges. After that 
 | 25 | #141 | Delete the old look's components | frontend-dev | 9 to 24 |
 | 26 | #142 | Delete the old look's checks, tokens and fonts | platform-dev | 25 |
 | 27 | #143 | Accept only format 3 for new letters | crypto-dev | 25 |
-| 28 | #144 | Walk the whole product and report | platform-dev | 26, 27, 29 |
+| 28 | #144 | Walk the whole product and report | platform-dev | 26, 27, 29, and #170 and #171 of [spec 23](../23-in-hindsight/tasks.md) |
 | 29 | #145 | Delete the old font files | frontend-dev | 26 |
 
 ```mermaid

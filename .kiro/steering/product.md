@@ -6,7 +6,7 @@ inclusion: always
 
 Efterhand seals what you believe now, in any part of life: goals for the year, a worry at work, family, a decision. You open it on the date you chose, and before you read it you write what you remember. Prices are one example of a receipt, never a requirement.
 
-*Efterhand* is Swedish for "afterwards, in hindsight". The model is the wax seal: the plis cachetés the French Académie des sciences has kept since 1735, sealed envelopes that prove what someone knew, and when. A classroom time capsule, a letter to your future self that a teacher mails back years later, works the same way.
+The name is from the Swedish *i efterhand*: "in hindsight". Always explain it with the whole phrase, because the bare word can also mean "gradually". Never translate it as "afterthought". The model is the wax seal: the plis cachetés the French Académie des sciences has kept since 1735, sealed envelopes that prove what someone knew, and when. A classroom time capsule, a letter to your future self that a teacher mails back years later, works the same way.
 
 The code began as Revenant, a hackathon project. That repository is frozen. Efterhand is the product from here on, and its own installation starts with an empty database. Where this repository still says "Revenant" in user-facing text, that is a leftover to remove. A few stored and cryptographic identifiers keep the old name on purpose; see "Frozen identifiers" in `crypto.md`.
 
@@ -14,7 +14,7 @@ The code began as Revenant, a hackathon project. That repository is frozen. Efte
 
 - **Host:** `efterhand.com`, with an exact-host RP ID (`RP_ID` equals the host). It appears only as the Helm chart's defaults (issue 27) and in the README (issue 30). Never write a host name into application source, tests or copy: there the host comes from `RP_ID` and `APP_ORIGIN`.
 - **Look:** the quiet charcoal look with one-of-a-kind wax seals in `.kiro/specs/22-one-of-a-kind/`, picked by the owner on 24 December 2026. It replaces the earlier decision to keep the ghost, the ceremony and the purple palette.
-- **Tagline:** "Memory drifts with time. A sealed letter doesn't." The description is "Seal what you believe today. When it opens, say what you remember before you read a word." The eyebrow "The wax seal, resurrected." goes.
+- **Tagline:** "Memory drifts with time. A sealed letter doesn't." It closes Home and is on the sharing picture. Home's headline is "Read what you believed, in hindsight." The description is "Write a letter to yourself about what is true today. Seal it, and open it on a date you choose." The owner picked both on 25 December 2026 (`.kiro/specs/23-in-hindsight/`). The eyebrow "The wax seal, resurrected." goes.
 - **Regions and data:** United States and European Union, English only. Sweden is out of scope and no new series are planned; figures stay a small optional extra.
 
 ## The problem
@@ -85,6 +85,8 @@ The gap between memory and record is the product. Efterhand does not interpret t
 ## The demos are being removed
 
 The code was built for hackathon judges and has two demos: example (persona) letters at `/demo` and `/demo/personas/*`, and a 30-second rehearsal at `/demo/live` with a simulated passkey. Efterhand is a production installation, so both go, with the published demo key, the persona sealing script, the demo tables and the `REAL_SEALING` flag (issue 38; the removal tickets are 39, 32, 25, 41 and 42).
+
+Home shows one invented question with two short answers, labelled "An example" (spec 23). It is text on the page, not a letter, and the one exception to this section.
 
 Until those tickets land the code still contains them. Meanwhile:
 

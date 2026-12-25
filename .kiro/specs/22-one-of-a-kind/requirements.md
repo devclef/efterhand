@@ -46,6 +46,8 @@ Read this file for what must hold, [design.md](design.md) for how, and [tasks.md
 
 ## Requirement 3: Home
 
+Spec 23 replaces point 1. See [23-in-hindsight](../23-in-hindsight/requirements.md).
+
 1. Home SHALL say what Efterhand is in one headline and one paragraph, with one filled button, "Write a letter".
 2. Home SHALL link to "Your letters", "Open a letter" and "How it is sealed".
 3. Nothing on the site SHALL say "Seal a real letter", "real letter" or "demo". The `DEMO` chip SHALL be gone from every page.
