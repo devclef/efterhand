@@ -1,5 +1,6 @@
-// The words and addresses of the two not-found pages (spec 22, design.md
-// "No letter here"). The words quoted there are final. Pure module: no React.
+// The words and addresses of the two not-found pages and the two error pages
+// (spec 22, design.md "No letter here"). The words quoted there are final.
+// Pure module: no React.
 
 import { BRAND } from "@/lib/brand";
 
@@ -41,6 +42,35 @@ export const NOT_FOUND_COPY = {
     home: "Go to the home page",
   },
 } as const;
+
+/**
+ * The two error boundaries. They say what happened and what to do next, and
+ * never show the error itself. The home page is the only address they name.
+ */
+export const ERROR_COPY = {
+  /** app/error.tsx: a page below the root layout failed. */
+  page: {
+    heading: "This page could not be shown",
+    body: "Something failed while the page was loading. Try again in a moment, or go to the home page.",
+    retry: "Try again",
+    home: "Go to the home page",
+  },
+
+  /** app/global-error.tsx: the root layout failed. It sets its own title. */
+  global: {
+    title: "Something failed",
+    heading: "This page could not be shown",
+    body: "Something failed before the page could load. Try again in a moment, or go to the home page.",
+    retry: "Try again",
+    home: "Go to the home page",
+  },
+} as const;
+
+/** A filled button that asks the page to render again. */
+export interface RetryAction {
+  label: string;
+  onClick: () => void;
+}
 
 export interface NotFoundAction {
   label: string;

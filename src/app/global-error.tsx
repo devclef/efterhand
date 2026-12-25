@@ -1,53 +1,50 @@
 "use client";
 
-// The root error boundary (issue #31). Next.js renders it when the root layout
-// itself throws, so it replaces that layout and carries its own <html> and
-// <body>. It is kept small on purpose: the scene's near-black background, white
-// text, one primary retry button and plain links to / and /seal. It imports no
-// Scene shell, Soil_Canvas, crypto or other browser-only module, so it renders
-// even when those fail. It never shows the error message or the digest.
+// The root error boundary, in the new look (spec 22, design.md "No letter
+// here": errors get the not-found layout). Next.js renders it when the root
+// layout itself throws, so it replaces that layout and carries its own <html>
+// and <body>. It loads Geist and the tokens itself: the tokens through
+// globals.css, the font through next/font/local, as the root layout does.
+//
+// It imports no ghost, scene, crypto or other browser-only module, so it
+// renders even when those fail. It never shows the error message or the digest.
 
 import "./globals.css";
-import "@/components/ceremony/scene/tokens.css";
 
-import Link from "next/link";
+import localFont from "next/font/local";
 
-import buttons from "@/components/ui/buttons.module.css";
-import { UI_COPY } from "@/components/ui/copy";
+import { ERROR_COPY, ROUTES } from "@/components/not-found/copy";
+import { NotFoundView } from "@/components/not-found/NotFoundView";
 import { BRAND } from "@/lib/brand";
 
 import styles from "./global-error.module.css";
+
+const geist = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  variable: "--font-geist",
+  weight: "100 900",
+  display: "swap",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+});
 
 export type GlobalErrorProps = {
   error: Error & { digest?: string };
   reset: () => void;
 };
 
+const copy = ERROR_COPY.global;
+
 export default function GlobalError({ reset }: GlobalErrorProps) {
-  const copy = UI_COPY.globalError;
   return (
-    <html lang="en">
+    <html lang="en" className={geist.variable}>
       <body className={styles.body}>
         <title>{`${copy.title} · ${BRAND.name}`}</title>
-        <main className={styles.page}>
-          <h1 className={styles.heading}>{copy.heading}</h1>
-          <p className={styles.text}>{copy.body}</p>
-          <div>
-            <button type="button" className={buttons.primary} onClick={() => reset()}>
-              {copy.retry}
-            </button>
-          </div>
-          <p className={styles.text}>
-            <Link href="/seal" className={styles.link}>
-              {UI_COPY.branded.sealLink}
-            </Link>
-          </p>
-          <p className={styles.text}>
-            <Link href="/" className={styles.link}>
-              {UI_COPY.branded.homeLink}
-            </Link>
-          </p>
-        </main>
+        <NotFoundView
+          heading={copy.heading}
+          body={copy.body}
+          primary={{ label: copy.retry, onClick: () => reset() }}
+          secondary={{ label: copy.home, href: ROUTES.home }}
+        />
       </body>
     </html>
   );

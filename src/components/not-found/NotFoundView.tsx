@@ -2,22 +2,25 @@
 // mockups/not-found.png): the wordmark, one heading and one line in the middle
 // of a 420 px column, and the way on at the bottom.
 //
-// A server component with no state and no data access. It knows no words or
-// addresses of its own: the pages pass them in from copy.ts.
+// The error pages use it too (design.md "No letter here": errors "get this
+// layout"), with a button that tries again in place of the link.
+//
+// No state and no data access. It knows no words or addresses of its own: the
+// pages pass them in from copy.ts.
 
 import { Button } from "@/components/shell/Button";
 import { Header } from "@/components/shell/Header";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
 
-import { NOT_FOUND_COPY, ROUTES, type NotFoundAction } from "./copy";
+import { NOT_FOUND_COPY, ROUTES, type NotFoundAction, type RetryAction } from "./copy";
 import styles from "./NotFoundView.module.css";
 
 export interface NotFoundViewProps {
   heading: string;
   body: string;
-  /** The one filled button. */
-  primary: NotFoundAction;
+  /** The one filled button: a link, or a button that tries again. */
+  primary: NotFoundAction | RetryAction;
   /** An underlined link below it, if the page has one. */
   secondary?: NotFoundAction;
 }
@@ -34,9 +37,15 @@ export function NotFoundView({ heading, body, primary, secondary }: NotFoundView
         <p className={styles.body}>{body}</p>
       </div>
       <div className={styles.actions}>
-        <Button variant="filled" href={primary.href}>
-          {primary.label}
-        </Button>
+        {"href" in primary ? (
+          <Button variant="filled" href={primary.href}>
+            {primary.label}
+          </Button>
+        ) : (
+          <Button variant="filled" onClick={primary.onClick}>
+            {primary.label}
+          </Button>
+        )}
         {secondary ? <TextButton href={secondary.href}>{secondary.label}</TextButton> : null}
       </div>
     </Page>
