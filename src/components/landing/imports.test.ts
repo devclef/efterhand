@@ -18,10 +18,19 @@ const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"];
 
 /**
  * Temporary exemptions, keyed by the file name under src/components/landing/.
- * Empty: every landing file is rendered by a route. Add an entry only for a
- * file that is written ahead of its route, and remove it once the route uses it.
+ * `/` now renders src/components/home, so the old landing files wait here until
+ * spec 22 task 25 deletes them. Never add a new file.
  */
-const TEMPORARY_EXEMPTIONS: Record<string, string> = {};
+const OLD_LANDING = "old landing page, deleted by spec 22 task 25";
+const TEMPORARY_EXEMPTIONS: Record<string, string> = {
+  "HeroEnvelope.tsx": OLD_LANDING,
+  "LandingGhost.tsx": OLD_LANDING,
+  "LandingHero.tsx": OLD_LANDING,
+  "RitualSection.tsx": OLD_LANDING,
+  "constants.ts": OLD_LANDING,
+  "copy.ts": OLD_LANDING,
+  "landing.module.css": OLD_LANDING,
+};
 
 function isTestFile(path: string): boolean {
   return /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(path);
@@ -133,5 +142,13 @@ describe("landing components are rendered by a route", () => {
       unreached,
       `Landing files no rendered route imports: ${unreached.join(", ")}`,
     ).toEqual([]);
+  });
+
+  it("exempts only files that exist and that no route imports", () => {
+    const reachable = reachableFromRoutes();
+    const waiting = landingFiles()
+      .filter((path) => !reachable.has(path))
+      .map((path) => basename(path));
+    expect(Object.keys(TEMPORARY_EXEMPTIONS).sort()).toEqual(waiting.sort());
   });
 });
