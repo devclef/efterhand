@@ -1,78 +1,53 @@
-// Nothing typed on the Letter screen is stored or sent (spec 22, Requirements
-// 4.6 and 12.4). First the screen's own handlers run with recorders in place of
-// everything that could store or send. Then its source is searched for them.
-//
-// The repo has no DOM test environment, so React's hooks are small stand-ins
-// while the screen runs, and the handlers are read from the elements it returns.
+// Nothing typed on the Letter, Questions and Numbers screens is stored or sent (spec 22,
+// Requirements 4.6 and 12.4). First the screens' own handlers run, without a
+// DOM (`fake-hooks.test-data.ts`), with recorders in place of everything that
+// could store or send. Then their source is searched for them.
 
 import ts from "@typescript/typescript6";
 import type * as ReactModule from "react";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-interface Slot {
-  value?: unknown;
-  deps?: readonly unknown[];
-  effect?: () => void | (() => void);
-  cleanup?: void | (() => void);
-  due?: boolean;
-}
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
-const fake = vi.hoisted(() => ({
-  slots: null as Slot[] | null,
-  at: 0,
-  render: () => {},
-  router: { push: vi.fn(), replace: vi.fn() },
-}));
-
-vi.mock("next/navigation", () => ({ useRouter: () => fake.router }));
-vi.mock("react-dom", async (original) => ({
-  ...(await original<object>()),
-  flushSync: (change: () => void) => change(),
-}));
-vi.mock("react", async (original) => {
-  const actual = await original<typeof ReactModule>();
-  const next = (slots: Slot[], first: () => unknown) => (slots[fake.at++] ??= { value: first() });
-  const effectLike = (real: typeof actual.useEffect): typeof actual.useEffect => (effect, deps) => {
-    if (!fake.slots) return real(effect, deps);
-    const slot = next(fake.slots, () => undefined);
-    slot.due = !deps || !slot.deps?.every((dep, i) => Object.is(dep, deps[i]));
-    if (slot.due) Object.assign(slot, { effect, deps });
-  };
-  return {
-    ...actual,
-    useId: () => (fake.slots ? "id" : actual.useId()),
-    useRef: (first: unknown) =>
-      fake.slots ? next(fake.slots, () => ({ current: first })).value : actual.useRef(first),
-    useState: (first: unknown) => {
-      if (!fake.slots) return actual.useState(first);
-      const slot = next(fake.slots, () => first);
-      const set = (value: unknown) => {
-        if (Object.is(slot.value, value)) return;
-        slot.value = value;
-        fake.render();
-      };
-      return [slot.value, set];
-    },
-    useEffect: effectLike(actual.useEffect),
-    useLayoutEffect: effectLike(actual.useLayoutEffect),
-  };
-});
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("react-dom", async (original) =>
+  (await import("./fake-hooks.test-data")).fakeReactDom(await original<object>()),
+);
+vi.mock("react", async (original) =>
+  (await import("./fake-hooks.test-data")).fakeReact(await original<typeof ReactModule>()),
+);
 
 import { OCCASIONS } from "@/components/live/occasions";
+import { listPickableSeries } from "@/components/live/catalogue-list";
+import { catalogueMetric, makeFigures } from "@/components/live/test-figures.test-data";
 import { INITIAL_WRITE_DRAFT, reduceWriteDraft } from "@/components/live/write-draft";
 import { LeaveDialog, type LeaveDialogProps } from "@/components/shell/LeaveDialog";
 
 import { WRITE_COPY } from "./copy";
+import { runScreen } from "./fake-hooks.test-data";
 import { fakePage, type FakePage } from "./fake-page";
 import { LetterField } from "./LetterField";
-import { INITIAL_PROMPT_MEMORY } from "./letter-rules";
-import { LetterScreen, type LetterScreenProps } from "./LetterScreen";
+import { INITIAL_PROMPT_MEMORY, hasAnythingTyped } from "./letter-rules";
+import { LetterScreen } from "./LetterScreen";
+import { NumberList } from "./NumberList";
+import { NumbersScreen } from "./NumbersScreen";
+import { OfficialFigures } from "./OfficialFigures";
+import { OwnNumber } from "./OwnNumber";
+import { QuestionPanel } from "./QuestionPanel";
+import { QuestionsScreen } from "./QuestionsScreen";
 import { WRITE_SOURCES, parse, reachedFrom, read, visitAll } from "./source-files.test-data";
+import { useLeaving } from "./use-leaving";
 
 const NAME = "Zanzibar";
 const LETTER = "Quokkas and marzipan";
+const QUESTION = "Which otter juggles?";
+const ANSWER = "Bartholomew probably";
+const OWN = { name: "Umbrellas", value: "7654321", unit: "handfuls", region: "Trondheim", period: "2026-11" };
+const loaded = makeFigures([
+  { metric: catalogueMetric("us-diesel"), figures: [{ period: "2026-12-21", value: "2.222" }] },
+]);
 
 /** Every use of something that stores or sends. */
 let used: string[];
@@ -139,117 +114,120 @@ beforeEach(() => {
   for (const method of CONSOLE) {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logged.push(...args));
   }
-  fake.router.push.mockReset();
-  fake.router.replace.mockReset();
+  router.push.mockReset();
+  router.replace.mockReset();
 });
 
 afterEach(() => {
-  fake.slots = null;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-type Props = Record<string, unknown>;
-
-/** Every element in `value`: in children, and in props such as `bottomBar`. */
-function elementsIn(value: unknown): ReactElement<Props>[] {
-  if (Array.isArray(value)) return value.flatMap(elementsIn);
-  if (!isValidElement<Props>(value)) return [];
-  if (value.type === LetterField) return elementsIn(LetterField(value.props as never));
-  return [value, ...Object.values(value.props).flatMap(elementsIn)];
-}
+type ScreenName = "letter" | "questions" | "numbers";
 
 function mount() {
-  const slots: Slot[] = [];
   const onNext = vi.fn();
+  let shown: ScreenName = "letter";
   let draft = INITIAL_WRITE_DRAFT;
   let promptMemory = INITIAL_PROMPT_MEMORY;
-  let elements: ReactElement<Props>[] = [];
-  let rendering = false;
-  let again = false;
 
-  const props = (): LetterScreenProps => ({
-    draft,
-    promptMemory,
-    onNext,
-    onDraftChange(event) {
-      draft = reduceWriteDraft(draft, event);
-      render();
-    },
-    onPromptMemoryChange(memory) {
-      promptMemory = memory;
-      render();
-    },
-  });
-
-  /** A component that only runs the screen's hooks. */
-  const Screen = LetterScreen as (props: LetterScreenProps) => ReactNode;
-
-  function render() {
-    // The screen sets state while it renders: then it renders once more.
-    again = true;
-    if (rendering) return;
-    while (again) {
-      again = false;
-      rendering = true;
-      fake.slots = slots;
-      fake.at = 0;
-      elements = elementsIn(Screen(props()));
-      fake.slots = null;
-      rendering = false;
-    }
-    for (const { type, props: its } of elements) {
-      if (typeof type !== "string" || !its.ref) continue;
-      (its.ref as { current: unknown }).current ??= {
-        style: {},
-        scrollHeight: 40,
-        clientWidth: 300,
-        focus() {},
-        getBoundingClientRect: () => ({ top: 0, bottom: 40, height: 40 }),
-      };
-    }
-    const due = slots.filter((slot) => slot.due);
-    for (const slot of due) slot.cleanup?.();
-    for (const slot of due) {
-      slot.due = false;
-      slot.cleanup = slot.effect?.();
-    }
+  // A parent as `useLeaving` wants it: it stays while the screens change.
+  // Under it, the screens run as plain functions, so each has its own hooks.
+  function Parent(call: boolean): ReactNode {
+    const leaving = useLeaving(hasAnythingTyped(draft));
+    const shared = {
+      draft,
+      leaving,
+      onNext,
+      onDraftChange(event: Parameters<typeof reduceWriteDraft>[1]) {
+        draft = reduceWriteDraft(draft, event);
+        running?.render();
+      },
+    };
+    const letter = {
+      ...shared,
+      promptMemory,
+      onPromptMemoryChange(memory: typeof promptMemory) {
+        promptMemory = memory;
+        running?.render();
+      },
+    };
+    const questions = {
+      ...shared,
+      occasion: promptMemory.occasion,
+      figures: null,
+      sealingDay: "2026-12-24",
+      onOpenNumbers() {},
+      onBack() {},
+    };
+    const numbers = {
+      ...shared,
+      figures: { status: "ready" as const, pickable: listPickableSeries(loaded), figures: loaded },
+      sealingDay: "2026-12-24",
+      onDone: onNext,
+    };
+    if (shown === "letter") return call ? LetterScreen(letter) : <LetterScreen {...letter} />;
+    if (shown === "numbers") return call ? NumbersScreen(numbers) : <NumbersScreen {...numbers} />;
+    return call ? QuestionsScreen(questions) : <QuestionsScreen {...questions} />;
   }
-  fake.render = render;
-  render();
 
-  const find = (what: string, match: (element: ReactElement<Props>) => boolean): Props => {
-    const element = elements.find(match);
-    if (!element) throw new Error(`the screen has no ${what}`);
-    return element.props;
-  };
-  const press = (label: string) =>
-    (find(label, ({ props: { children, onClick } }) => children === label && !!onClick).onClick as () => void)();
-  const header = () => find("header", ({ props: its }) => "wordmark" in its) as never as {
+  let running: ReturnType<typeof runScreen> | undefined;
+  const run = () => runScreen(() => Parent(true), [
+    LetterField,
+    QuestionPanel,
+    NumberList,
+    OfficialFigures,
+    OwnNumber,
+  ]);
+  running = run();
+  const screen = () => running as ReturnType<typeof runScreen>;
+
+  const header = () => screen().find("header", ({ props: its }) => "wordmark" in its) as never as {
     wordmark: { onClick(event: object): void };
     action: { onClick(): void };
   };
+  const unmount = () => screen().unmount();
 
   return {
     onNext,
     draft: () => draft,
-    press,
+    press: (label: string) => screen().press(label),
+    fill: (field: string, value: string) => screen().fill(field, value),
     /** One character at a time, as a keyboard does. */
-    type(field: "letter-name" | "letter", text: string) {
-      for (let end = 1; end <= text.length; end++) this.fill(field, text.slice(0, end));
+    type(field: string, text: string) {
+      for (let end = 1; end <= text.length; end++) screen().fill(field, text.slice(0, end));
     },
-    fill(field: "letter-name" | "letter", value: string) {
-      const { onChange } = find(field, ({ props: its }) => its.name === field);
-      (onChange as (event: object) => void)({ target: { value } });
+    /** The other screen, with the same draft. */
+    goTo(next: ScreenName) {
+      unmount();
+      shown = next;
+      running = undefined;
+      running = run();
     },
     pressLeave: () => header().action.onClick(),
     pressWordmark: () => header().wordmark.onClick({ button: 0, preventDefault() {} }),
-    dialog: () => find("dialog", ({ type }) => type === LeaveDialog) as never as LeaveDialogProps,
+    dialog: () =>
+      screen().find("dialog", ({ type }) => type === LeaveDialog) as never as LeaveDialogProps,
     /** What the writer sees now, by React's own renderer. */
-    html: () => renderToStaticMarkup(<LetterScreen {...props()} />),
-    showsProblem: () => elements.some(({ props: its }) => its["aria-invalid"] === true),
-    unmount: () => slots.forEach((slot) => slot.cleanup?.()),
+    html: () => {
+      const Shown = () => Parent(false);
+      return renderToStaticMarkup(<Shown />);
+    },
+    showsProblem: () =>
+      screen().has(({ props: its }) => its["aria-invalid"] === true || !!its.error),
+    unmount,
   };
+}
+
+/** Each way out asks, and the writer stays. */
+function askedAtEveryExit(screen: ReturnType<typeof mount>) {
+  for (const exit of [screen.pressLeave, screen.pressWordmark, page.pressBack]) {
+    exit();
+    expect(screen.dialog().open).toBe(true);
+    screen.dialog().onKeep();
+    expect(screen.dialog().open).toBe(false);
+  }
+  page.fire(new Event("beforeunload", { cancelable: true }));
 }
 
 /** What a writer may do, and leave in the end. */
@@ -279,15 +257,44 @@ function writeAndLeave() {
   screen.press(WRITE_COPY.next);
   expect(screen.onNext.mock.calls).toEqual([[]]);
 
-  for (const exit of [screen.pressLeave, screen.pressWordmark, page.pressBack]) {
-    exit();
-    expect(screen.dialog().open).toBe(true);
-    screen.dialog().onKeep();
-    expect(screen.dialog().open).toBe(false);
-  }
-  page.fire(new Event("beforeunload", { cancelable: true }));
+  askedAtEveryExit(screen);
   expect(screen.draft()).toMatchObject({ name: NAME, text: LETTER });
   expect(screen.html()).toContain(LETTER);
+
+  screen.goTo("questions");
+  screen.press(WRITE_COPY.next);
+  expect(screen.showsProblem()).toBe(true);
+  screen.type("question-1", QUESTION);
+  screen.type("answer-1", ANSWER);
+  expect(screen.showsProblem()).toBe(false);
+  screen.press(WRITE_COPY.addQuestion);
+  screen.fill("question-2", QUESTION.repeat(20));
+  screen.press(WRITE_COPY.next);
+  expect(screen.showsProblem()).toBe(true);
+  expect(screen.onNext).toHaveBeenCalledTimes(1);
+  screen.press("Remove question 2");
+  screen.press(WRITE_COPY.next);
+  expect(screen.onNext.mock.calls).toEqual([[], []]);
+  askedAtEveryExit(screen);
+  expect(screen.draft()).toMatchObject({ questions: [QUESTION], answers: [ANSWER] });
+  expect(screen.html()).toContain(ANSWER);
+
+  screen.goTo("numbers");
+  screen.fill("figure-us-diesel", "on");
+  screen.type("own-name", OWN.name);
+  screen.press(WRITE_COPY.done);
+  expect(screen.showsProblem()).toBe(true);
+  expect(screen.onNext).toHaveBeenCalledTimes(2);
+  screen.type("own-value", OWN.value);
+  screen.type("own-unit", OWN.unit);
+  screen.type("own-region", OWN.region);
+  screen.type("own-period", OWN.period);
+  expect(screen.showsProblem()).toBe(false);
+  screen.press(WRITE_COPY.done);
+  expect(screen.onNext).toHaveBeenCalledTimes(3);
+  askedAtEveryExit(screen);
+  expect(screen.draft()).toMatchObject({ metricIds: ["us-diesel"], selfReported: [OWN] });
+  expect(screen.html()).toContain(OWN.name);
   return screen;
 }
 
@@ -301,7 +308,7 @@ describe("while a letter is written", () => {
     screen.unmount();
 
     // It did leave.
-    if (way === "home") expect(fake.router.replace.mock.calls).toEqual([["/"]]);
+    if (way === "home") expect(router.replace.mock.calls).toEqual([["/"]]);
     else expect(page.index()).toBe(0);
     expect(used).toEqual([]);
     expect(logged).toEqual([]);
@@ -310,18 +317,27 @@ describe("while a letter is written", () => {
     const traces = JSON.stringify([
       page.entries,
       page.pushes,
-      fake.router.push.mock.calls,
-      fake.router.replace.mock.calls,
+      router.push.mock.calls,
+      router.replace.mock.calls,
     ]);
-    for (const word of [NAME, ...LETTER.split(" ").filter((part) => part.length > 3)]) {
+    const typed = [NAME, LETTER, QUESTION, ANSWER, ...Object.values(OWN)].join(" ").split(/\W+/);
+    for (const word of typed.filter((part) => part.length > 5)) {
       expect(decodeURIComponent(traces)).not.toContain(word);
     }
   });
 
   it("has no form around the fields, and no button that submits", () => {
-    const html = mount().html();
-    expect(html).toContain('name="letter-name"');
-    expect(html).toContain('name="letter"');
+    const screen = mount();
+    const letter = screen.html();
+    expect(letter).toContain('name="letter-name"');
+    expect(letter).toContain('name="letter"');
+    screen.goTo("questions");
+    const questions = screen.html();
+    screen.goTo("numbers");
+    const html = letter + questions + screen.html();
+    expect(html).toContain('name="own-name"');
+    expect(html).toContain('name="question-1"');
+    expect(html).toContain('name="answer-1"');
     expect(html).not.toMatch(/<form|\sform(?:action)?=/i);
     const buttons = html.match(/<button[^>]*>/g) ?? [];
     expect(buttons.length).toBeGreaterThan(0);
@@ -378,8 +394,9 @@ function waysOut(source: string): string[] {
 }
 
 describe("the source", () => {
-  /** This folder, and what the screen brings in from others. */
-  const files = [...new Set([...WRITE_SOURCES, ...reachedFrom("components/write/LetterScreen.tsx")])]
+  /** This folder, and what the screens bring in from others. */
+  const screens = ["LetterScreen", "QuestionsScreen", "NumbersScreen"].map((name) => `components/write/${name}.tsx`);
+  const files = [...new Set([...WRITE_SOURCES, ...screens.flatMap((path) => [...reachedFrom(path)])])]
     .filter((path) => !path.endsWith(".css"));
 
   it("is read from this folder and the ones it uses", () => {
@@ -387,6 +404,13 @@ describe("the source", () => {
       expect.arrayContaining([
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
+        "components/write/NumberList.tsx",
+        "components/write/NumbersScreen.tsx",
+        "components/write/OfficialFigures.tsx",
+        "components/write/OwnNumber.tsx",
+        "components/write/QuestionPanel.tsx",
+        "components/write/QuestionsScreen.tsx",
+        "components/write/questions-rules.ts",
         "components/write/growing-field.ts",
         "components/write/leaving.ts",
         "components/write/use-leaving.ts",

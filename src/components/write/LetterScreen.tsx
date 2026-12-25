@@ -19,21 +19,11 @@ import { TextButton } from "@/components/shell/TextButton";
 import { WRITE_COPY } from "./copy";
 import { keepAboveBar, useGrowingField } from "./growing-field";
 import { LetterField } from "./LetterField";
-import {
-  choosePrompt,
-  hasAnythingTyped,
-  letterProblem,
-  type PromptMemory,
-} from "./letter-rules";
+import { choosePrompt, letterProblem, type PromptMemory } from "./letter-rules";
 import { onEscape, pressNext } from "./letter-screen-control";
 import styles from "./LetterScreen.module.css";
-import { useLeaving } from "./use-leaving";
-
-const STEPS = [
-  { id: "letter", label: WRITE_COPY.stepLetter },
-  { id: "questions", label: WRITE_COPY.stepQuestions },
-  { id: "seal", label: WRITE_COPY.stepSeal },
-] as const;
+import { WRITE_STEPS } from "./steps";
+import type { Leaving } from "./use-leaving";
 
 export interface LetterScreenProps {
   draft: WriteDraft;
@@ -41,6 +31,8 @@ export interface LetterScreenProps {
   onDraftChange: (event: WriteDraftEvent) => void;
   promptMemory: PromptMemory;
   onPromptMemoryChange: (memory: PromptMemory) => void;
+  /** From `useLeaving`, in the parent that stays through all the steps. */
+  leaving: Leaving;
   /** Called only when the letter has no problem. */
   onNext: () => void;
 }
@@ -50,6 +42,7 @@ export function LetterScreen({
   onDraftChange,
   promptMemory,
   onPromptMemoryChange,
+  leaving,
   onNext,
 }: LetterScreenProps) {
   const id = useId();
@@ -63,8 +56,6 @@ export function LetterScreen({
 
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [showProblem, setShowProblem] = useState(false);
-
-  const leaving = useLeaving(hasAnythingTyped(draft));
 
   const problem = letterProblem(draft.text);
   // Once fixed, a new problem waits for the next press of Next.
@@ -131,7 +122,7 @@ export function LetterScreen({
             ))}
           </ul>
           <BottomBar
-            steps={STEPS}
+            steps={WRITE_STEPS}
             current="letter"
             stepsLabel={WRITE_COPY.stepsLabel}
             action={

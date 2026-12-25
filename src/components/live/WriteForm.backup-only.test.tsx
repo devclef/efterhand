@@ -35,7 +35,6 @@ const SEAL_FORM_TAGS = [
 
 function render(extra: Partial<WriteFormProps> = {}): string {
   const props: WriteFormProps = {
-    section: "seal",
     series: [SERIES],
     state: { tag: "write" } as unknown as SealState,
     cryptoLoaded: true,
@@ -45,10 +44,6 @@ function render(extra: Partial<WriteFormProps> = {}): string {
     backupCardTicked: false,
     backupChoice: "card",
     onBackupStart: () => undefined,
-    onTextChange: () => undefined,
-    onToggleFigure: () => undefined,
-    onWarningChange: () => undefined,
-    onBackupCardChange: () => undefined,
     onCreatePress: () => undefined,
     onConfirmPress: () => undefined,
     realDate: {

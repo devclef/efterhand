@@ -320,8 +320,8 @@ describe("the warning gate before the first press (R15.11, R22.7)", () => {
 // X2.4, X2.8). Each case runs the real loadFigures with one failing fetch, walks
 // the stepper reducer to the "Press the seal" step, then seals through the real
 // runner with the draft the stepper holds. The page's own React tree is not
-// mounted here (the project has no DOM library); WriteForm.test.tsx covers its
-// markup.
+// mounted here (the project has no DOM library); SealPage.flow.test.tsx walks its
+// screens.
 
 const FIGURES_LETTER = "A letter sealed while the receipts could not load.";
 
@@ -350,16 +350,16 @@ const neverAnsweringFetch = ((_url: string, init?: RequestInit) =>
   })) as typeof fetch;
 
 /**
- * The stepper as the visitor leaves the Write step: the default question
- * kept and the letter typed. The Write step has no figures step any more (L1.6),
- * so the next step is Press the seal.
+ * The stepper as the visitor leaves the writing screens: the default question
+ * kept and the letter typed. Next from Questions is Press the seal.
  */
 function stepperAtPressTheSeal(): StepperState {
   const actions: StepperAction[] = [
     { type: "DRAFT", event: { type: "QUESTION_CHANGED", index: 0, text: FIGURES_LETTER } },
-    { type: "GOTO", step: "seal" },
+    { type: "NEXT" },
+    { type: "NEXT" },
   ];
-  return actions.reduce(reduceStepper, initialStepperState("write"));
+  return actions.reduce(reduceStepper, initialStepperState());
 }
 
 describe("the figures copy the reader sees while the request is in flight or failed", () => {

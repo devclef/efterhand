@@ -142,6 +142,14 @@ export type WriteDraftEvent =
       text: string;
       /** The local sealing day, YYYY-MM-DD. Used only when the row is in use. */
       sealingDay: string;
+    }
+  | {
+      /** The Numbers screen, where the period can be edited (spec 22). */
+      type: "OWN_NUMBER_TYPED";
+      /** The whole row as the screen shows it, after the change. */
+      row: SelfReportedRow;
+      /** The local sealing day, YYYY-MM-DD, which the period is filled with. */
+      sealingDay: string;
     };
 
 /**
@@ -296,6 +304,21 @@ export function reduceWriteDraft(
       return {
         ...state,
         selfReported: [{ ...row, period: used ? event.sealingDay : "" }],
+      };
+    }
+    case "OWN_NUMBER_TYPED": {
+      // The row comes with the period the writer sees, so an edited or emptied
+      // one is never filled in again. The sealing day on its own is only the
+      // prefill: it is not kept, so the row stays blank and seals nothing.
+      const { row, sealingDay } = event;
+      const used = OWN_NUMBER_FIELDS.some((field) => row[field].trim() !== "");
+      const onlyPrefill = !used && row.period.trim() === sealingDay;
+      return {
+        ...state,
+        selfReported: [
+          onlyPrefill ? { ...row, period: "" } : row,
+          ...state.selfReported.slice(1),
+        ],
       };
     }
     case "FIGURE_TOGGLED": {

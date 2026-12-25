@@ -1,6 +1,7 @@
-// The real /seal route's question rows (spec 15, R7.1, R7.4). The Write step
-// renders the answer field and its message; on the Seal step a blank answer
-// blocks the press, and a filled answer lets the press through. Static markup only: the project has no DOM test library.
+// The answers on the Seal step (spec 15, R7.4): a blank answer blocks the press,
+// and a filled answer lets it through. The answer field itself is on the
+// Questions screen (write/QuestionsScreen.test.tsx). Static markup only: the
+// project has no DOM test library.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,7 +11,6 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import { listPickableSeries } from "./catalogue-list";
 import { buildLivePayload } from "./build-payload";
-import { DESK_COPY } from "./desk/copy";
 import { DEFAULT_QUESTION } from "./occasions";
 import type { SealState } from "./seal-machine";
 import { INITIAL_TOUCHED, type TouchedState } from "./touched";
@@ -32,12 +32,10 @@ const REAL_DATE = {
 };
 
 function realForm(
-  section: WriteFormProps["section"],
   answers: string[],
   touched: TouchedState = INITIAL_TOUCHED,
 ): string {
   const props: WriteFormProps = {
-    section,
     backupChoice: "card",
     series: SERIES,
     state: { tag: "write" } as SealState,
@@ -49,10 +47,6 @@ function realForm(
     warningTicked: true,
     backupCardTicked: true,
     touched,
-    onTextChange: () => {},
-    onToggleFigure: () => {},
-    onWarningChange: () => {},
-    onBackupCardChange: () => {},
     realDate: REAL_DATE,
     sealingDay: SEALING_DAY,
     questions: [DEFAULT_QUESTION],
@@ -67,19 +61,13 @@ function pressTag(html: string): string {
 }
 
 describe("/seal question rows: the answer gates the press", () => {
-  it("renders an answer field for the default question", () => {
-    const html = realForm("write", [""]);
-    expect(html).toContain(`Answer to question 1`);
-    expect(html).toContain(DESK_COPY.answerPlaceholder);
-  });
-
   it("blocks the press while the answer is blank", () => {
-    const html = realForm("seal", [""]);
+    const html = realForm([""]);
     expect(pressTag(html)).toContain('aria-disabled="true"');
   });
 
   it("lets the press through once the answer is filled in", () => {
-    const html = realForm("seal", ["I was at the coast with my sister."]);
+    const html = realForm(["I was at the coast with my sister."]);
     expect(pressTag(html)).toContain("data-seal-button");
     expect(pressTag(html)).not.toContain('aria-disabled="true"');
   });

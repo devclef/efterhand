@@ -75,7 +75,6 @@ const SERIES: PickableSeries[] = [
 
 function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
   return {
-    section: "seal",
     series: SERIES,
     state: { tag: "write" } satisfies SealState,
     cryptoLoaded: true,
@@ -83,10 +82,6 @@ function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
     metricIds: ["us-gasoline-regular"],
     warningTicked: true,
     backupCardTicked: false,
-    onTextChange: () => {},
-    onToggleFigure: () => {},
-    onWarningChange: () => {},
-    onBackupCardChange: () => {},
     onCreatePress: () => {},
     onConfirmPress: () => {},
     realDate: REAL_DATE,
@@ -142,7 +137,7 @@ describe("X1.1 to X1.4: exact wording", () => {
   });
 });
 
-describe("X1.5: WriteForm keys by section", () => {
+describe("X1.5: WriteForm keys", () => {
   it("the four X1.5 keys still in LIVE_COPY are all present", () => {
     expect(X1_5_KEYS).toHaveLength(4);
     for (const key of X1_5_KEYS) {
@@ -160,14 +155,12 @@ describe("X1.5: WriteForm keys by section", () => {
     expect(LIVE_COPY.passkeySteps).toBe(BA2CD6C_ALL_KEYS.passkeySteps);
   });
 
-  for (const section of ["write", "seal"] as const) {
-    it(`section ${section} renders none of the keys`, () => {
-      const html = render({ section, onNext: () => {} });
-      for (const key of X1_5_KEYS) {
-        expect(hasTextNode(html, X1_5_VALUES[key]), key).toBe(false);
-      }
-    });
-  }
+  it("the Seal step renders none of the keys", () => {
+    const html = render();
+    for (const key of X1_5_KEYS) {
+      expect(hasTextNode(html, X1_5_VALUES[key]), key).toBe(false);
+    }
+  });
 });
 
 describe("X1.6: no Demo 1 or Demo 2 in Our_Copy", () => {

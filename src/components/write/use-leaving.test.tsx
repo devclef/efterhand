@@ -59,7 +59,7 @@ import {
   type WriteDraft,
 } from "@/components/live/write-draft";
 
-import { fakePage, type FakePage } from "./fake-page";
+import { fakePage, linkPress, type FakePage } from "./fake-page";
 import { hasAnythingTyped } from "./letter-rules";
 import { useLeaving, type Leaving } from "./use-leaving";
 
@@ -70,9 +70,9 @@ const TYPED: Partial<WriteDraft> = { text: SECRET };
 let page: FakePage;
 
 /** A component that only runs the hook. */
-const Probe = (typed: boolean) => useLeaving(typed);
+const Probe = (typed: boolean, oldStep: boolean) => useLeaving(typed, oldStep);
 
-function mount(draft: Partial<WriteDraft>, { strict = false } = {}) {
+function mount(draft: Partial<WriteDraft>, { strict = false, oldStep = false } = {}) {
   const slots: Slot[] = [];
   let shown = draft;
   let result = undefined as unknown as Leaving;
@@ -80,7 +80,7 @@ function mount(draft: Partial<WriteDraft>, { strict = false } = {}) {
   function render() {
     fake.slots = slots;
     fake.at = 0;
-    result = Probe(hasAnythingTyped({ ...INITIAL_WRITE_DRAFT, ...shown }));
+    result = Probe(hasAnythingTyped({ ...INITIAL_WRITE_DRAFT, ...shown }), oldStep);
     fake.slots = null;
     const due = slots.filter((slot) => slot.due);
     // As React does: every clean-up first, then every effect.
@@ -337,4 +337,32 @@ it.each([
   expect(page.listening).not.toEqual([]);
   screen.unmount();
   expect(page.listening).toEqual([]);
+});
+
+describe("a step in the old look", () => {
+  const wordmark = () => linkPress("https://letters.test/", { wordmark: true });
+
+  it("asks when its own wordmark is pressed, then keeps or leaves", () => {
+    const screen = mount(TYPED, { oldStep: true });
+    page.fire(wordmark());
+    expect(screen.asks()).toBe(true);
+    screen.keep();
+    expect(screen.asks()).toBe(false);
+    expect(wentHome()).toEqual([]);
+    page.fire(wordmark());
+    screen.leave();
+    expect(wentHome()).toEqual([["/"]]);
+    expect(page.listening).not.toContain("click");
+  });
+
+  it.each([
+    ["nothing is typed", EMPTY, true],
+    ["the new look shows", TYPED, false],
+  ])("leaves its links alone while %s", (_when, draft, oldStep) => {
+    const screen = mount(draft, { oldStep });
+    const event = wordmark();
+    page.fire(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.asks()).toBe(false);
+  });
 });

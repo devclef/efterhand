@@ -9,21 +9,23 @@ import {
   LIVE_STEPS,
   LIVE_STEP_NAMES,
   canGoBack,
-  hasPrimaryCard,
   initialStepperState,
+  isWritingStep,
   movesFocus,
   reduceStepper,
   stepIndex,
   stepName,
   stepTrackStates,
+  type StepperState,
 } from "./live-steps";
 
 describe("step order and names (spec 19)", () => {
-  it("lists the three steps in the order write, seal, sealed", () => {
-    expect([...LIVE_STEPS]).toEqual(["write", "seal", "sealed"]);
+  it("lists the writing steps, then seal and sealed", () => {
+    expect([...LIVE_STEPS]).toEqual(["letter", "questions", "numbers", "seal", "sealed"]);
+    expect(LIVE_STEPS.filter(isWritingStep)).toEqual(["letter", "questions", "numbers"]);
   });
 
-  it("names the steps Write, Press the seal and Keep", () => {
+  it("names the steps of the track Write, Press the seal and Keep", () => {
     expect([...LIVE_STEP_NAMES]).toEqual(["Write", "Press the seal", "Keep"]);
   });
 
@@ -40,15 +42,17 @@ describe("step order and names (spec 19)", () => {
     expect(stepTrackStates(2, 3)).toEqual(["done", "done", "current"]);
   });
 
-  it("gives each step its position and its name", () => {
-    expect(LIVE_STEPS.map(stepIndex)).toEqual([0, 1, 2]);
-    expect(LIVE_STEPS.map(stepName)).toEqual([...LIVE_STEP_NAMES]);
+  it("gives each step its place on the track, where all writing is Write", () => {
+    expect(LIVE_STEPS.map(stepIndex)).toEqual([0, 0, 0, 1, 2]);
+    expect(LIVE_STEPS.map(stepName)).toEqual(["Write", "Write", "Write", "Press the seal", "Keep"]);
   });
 });
 
 describe("canGoBack", () => {
-  it("offers Back only on the seal step before sealing", () => {
-    expect(canGoBack("write", false)).toBe(false);
+  it("offers Back on every step between the first and the last before sealing", () => {
+    expect(canGoBack("letter", false)).toBe(false);
+    expect(canGoBack("questions", false)).toBe(true);
+    expect(canGoBack("numbers", false)).toBe(true);
     expect(canGoBack("seal", false)).toBe(true);
     expect(canGoBack("sealed", false)).toBe(false);
   });
@@ -62,15 +66,15 @@ describe("canGoBack", () => {
 
 describe("movesFocus", () => {
   it("moves focus only when the step changes", () => {
-    expect(movesFocus("write", "seal")).toBe(true);
+    expect(movesFocus("questions", "seal")).toBe(true);
     expect(movesFocus("seal", "seal")).toBe(false);
   });
 });
 
 describe("reduceStepper", () => {
-  it("starts on Write with an empty draft", () => {
+  it("starts on Letter with an empty draft", () => {
     const state = initialStepperState();
-    expect(state.step).toBe("write");
+    expect(state.step).toBe("letter");
     expect(state.draft).toEqual(INITIAL_WRITE_DRAFT);
     expect(state.sealed).toBe(false);
   });
@@ -89,9 +93,8 @@ describe("reduceStepper", () => {
     expect(state.step).toBe("seal");
   });
 
-  // There is no figures step, so Back from the seal step
-  // reaches Write in one press. The draft (text, receipts and backup decision)
-  // must survive the round trip.
+  // Back from the seal step reaches Questions in one press. The draft (text,
+  // figures and backup decision) must survive the round trip.
   it("keeps the text, figures and backup decision across Back", () => {
     const initialQuestions = initialStepperState().draft.questions;
     let state = initialStepperState();
@@ -108,11 +111,12 @@ describe("reduceStepper", () => {
       event: { type: "BACKUP_CARD_CHANGED", ticked: true },
     });
     state = reduceStepper(state, { type: "NEXT" });
+    state = reduceStepper(state, { type: "NEXT" });
     expect(state.step).toBe("seal");
 
     state = reduceStepper(state, { type: "BACK" });
 
-    expect(state.step).toBe("write");
+    expect(state.step).toBe("questions");
     expect(state.draft).toMatchObject({
       text: "Dear me",
       metricIds: ["us-gasoline-regular"],
@@ -152,59 +156,57 @@ describe("reduceStepper", () => {
   });
 });
 
-describe("hasPrimaryCard (X1)", () => {
-  it("is true for write only", () => {
-    expect(hasPrimaryCard("write")).toBe(true);
-  });
+describe("moving between the steps (spec 22)", () => {
+  const letter = initialStepperState();
+  const go = (state: StepperState, ...types: ("NEXT" | "BACK" | "OPEN_NUMBERS")[]) =>
+    types.reduce((now, type) => reduceStepper(now, { type }), state);
 
-  it("is false for seal and sealed", () => {
-    expect(hasPrimaryCard("seal")).toBe(false);
-    expect(hasPrimaryCard("sealed")).toBe(false);
-  });
-});
-
-describe("moving between the three steps (spec 19)", () => {
-  // Back from seal goes to write and keeps the draft.
-  it("moves seal back to write and keeps the draft", () => {
-    let state = initialStepperState("write");
-    state = reduceStepper(state, {
+  it("goes Letter, Questions, seal, and back the same way with the draft", () => {
+    const typed = reduceStepper(letter, {
       type: "DRAFT",
       event: { type: "TEXT_CHANGED", text: "Dear me" },
     });
-    state = reduceStepper(state, { type: "NEXT" });
-    const back = reduceStepper(state, { type: "BACK" });
-    expect(back.step).toBe("write");
-    expect(back.draft).toEqual(state.draft);
-    expect(back.draft.text).toBe("Dear me");
+    const seal = go(typed, "NEXT", "NEXT");
+    expect(go(typed, "NEXT").step).toBe("questions");
+    expect(seal.step).toBe("seal");
+    expect(go(seal, "BACK").step).toBe("questions");
+    expect(go(seal, "BACK", "BACK").step).toBe("letter");
+    expect(go(seal, "BACK", "BACK").draft).toEqual(typed.draft);
+  });
+
+  it("opens Numbers from Questions only, and Back returns there", () => {
+    const questions = go(letter, "NEXT");
+    const numbers = go(questions, "OPEN_NUMBERS");
+    expect(numbers.step).toBe("numbers");
+    expect(go(numbers, "BACK").step).toBe("questions");
+    // Numbers is no step of the flow: Next does not leave it, or lead to it.
+    expect(go(numbers, "NEXT")).toBe(numbers);
+    expect(go(letter, "OPEN_NUMBERS")).toBe(letter);
+    const seal = go(questions, "NEXT");
+    expect(go(seal, "OPEN_NUMBERS")).toBe(seal);
   });
 
   it("returns the same state for a Back that is not offered", () => {
-    const write = initialStepperState("write");
-    expect(reduceStepper(write, { type: "BACK" })).toBe(write);
+    expect(go(letter, "BACK")).toBe(letter);
   });
 
-  // NEXT moves write to seal, and seal to sealed only once sealed.
-  it("moves write to seal on NEXT, and seal to sealed only once the seal is stored", () => {
-    const write = initialStepperState("write");
-    const seal = reduceStepper(write, { type: "NEXT" });
-    expect(seal.step).toBe("seal");
-    expect(reduceStepper(seal, { type: "NEXT" })).toBe(seal);
-
+  it("moves seal to sealed on NEXT only once the seal is stored", () => {
+    const seal = go(letter, "NEXT", "NEXT");
+    expect(go(seal, "NEXT")).toBe(seal);
     const sealed = reduceStepper(seal, { type: "SEALED" });
-    expect(reduceStepper(sealed, { type: "NEXT" }).step).toBe("sealed");
+    expect(go(sealed, "NEXT").step).toBe("sealed");
   });
 
   it("returns the same state for NEXT on sealed", () => {
     const done = initialStepperState("sealed");
-    expect(reduceStepper(done, { type: "NEXT" })).toBe(done);
+    expect(go(done, "NEXT")).toBe(done);
   });
 
   // A GOTO that is not allowed returns the same state.
   it("returns the same state for a GOTO that is not allowed", () => {
-    const write = initialStepperState("write");
-    const seal = reduceStepper(write, { type: "NEXT" });
-    expect(reduceStepper(write, { type: "GOTO", step: "sealed" })).toBe(write);
-    expect(reduceStepper(seal, { type: "GOTO", step: "write" })).toBe(seal);
+    const seal = go(letter, "NEXT", "NEXT");
+    expect(reduceStepper(letter, { type: "GOTO", step: "sealed" })).toBe(letter);
+    expect(reduceStepper(seal, { type: "GOTO", step: "letter" })).toBe(seal);
     expect(reduceStepper(seal, { type: "GOTO", step: "seal" })).toBe(seal);
     expect(reduceStepper(seal, { type: "GOTO", step: "sealed" })).toBe(seal);
   });

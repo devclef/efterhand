@@ -11,8 +11,9 @@ export const metadata = pageMetadata(UI_COPY.pageMeta.seal, "/seal");
  * component. It reads RP_ID and APP_ORIGIN at request time. When RP_ID is empty
  * it shows the Unavailable state with no seal control.
  *
- * The page sits on the plain Scene shell with no Demo chip: a Real_Letter is
- * not a demo.
+ * SealPage brings its own frame: the writing screens are pages of the new look,
+ * and the older steps sit on the Scene shell. Here only the Unavailable state
+ * needs one: the plain shell with no Demo chip, as a Real_Letter is not a demo.
  *
  * This page imports no letter-store module and holds no letter data.
  */
@@ -22,13 +23,12 @@ export default function RealSealPage() {
   const rpId = (process.env.RP_ID ?? "").trim();
   const appOrigin = (process.env.APP_ORIGIN ?? "").trim().replace(/\/+$/, "");
 
-  return (
-    <SceneShell variant="plain" demo={false} backdrop>
-      {rpId === "" ? (
+  if (rpId === "") {
+    return (
+      <SceneShell variant="plain" demo={false} backdrop>
         <Unavailable />
-      ) : (
-        <SealPage rpId={rpId} appOrigin={appOrigin} />
-      )}
-    </SceneShell>
-  );
+      </SceneShell>
+    );
+  }
+  return <SealPage rpId={rpId} appOrigin={appOrigin} />;
 }
