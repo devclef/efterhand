@@ -1,215 +1,102 @@
 /**
- * Part A QA walk for the backup-only seal (spec 20, task 10; design "QA browser
- * steps, Part A"). Skipped unless WALK=1 and DATABASE_URL is set, and skipped
- * per test when the app or a Chromium browser cannot be reached.
+ * QA walk for sealing with the backup key only (spec 20, Part A; spec 22).
+ * Skipped unless WALK=1 and DATABASE_URL is set, and skipped per test when the
+ * app or a Chromium browser cannot be reached.
  *
- * It runs on /seal. Each check loads the page afresh, writes a letter with one
- * question and answer, folds to the Seal_Step and picks an opening date. The QA stub
- * (`window.__qa`) refuses every passkey prompt and counts them, and it logs each
- * fetch the page makes after the stub is installed.
+ * The screen is reached the way a writer reaches it: the device makes a passkey
+ * that can't lock a letter, so after the hold and Confirm the page says so and
+ * offers the backup key. Each check loads /seal afresh.
  *
  * The checks are:
- *   a      after Backup_Only_Start: no passkey prompt, no request to a letter route
- *   b      after "Not now": the Seal_Step heading has focus and the letter text is kept
- *   c      after a second start, the tick and "Seal with this key": no passkey prompt,
- *          and the requests are the real prepare and seal routes only
- *   d      the backup key card shows the key from the Backup_Fallback screen
+ *   a      starting the backup key opens no more prompts and calls no letter route
+ *   b      "Not now" goes back to the failure screen, with focus on its heading
+ *   c      after a second start, the tick and "Seal with this key": no more prompts,
+ *          the prepare and seal routes only, no pattern before the server's answer,
+ *          and the stored letter opens to what was written
+ *   d      the backup key card shows the key from the backup key screen
  *   real   the letter link shows the still-sealed state and no letter content
  *
- * Product failures fail the test, so each failing check shows its route,
- * expected and observed value.
- *
- * How to run by hand, against a production build with a database:
- *   WALK=1 DATABASE_URL=<url> RP_ID=localhost APP_ORIGIN=http://localhost:3000 \
- *     npx vitest run src/test/integration/backup-only-walk.test.ts
- * The app needs only RP_ID, APP_ORIGIN and the database: the prepare and seal
- * routes have no feature switch.
+ * How to run by hand, against a production build with a throwaway database:
+ *   WALK=1 DATABASE_URL=<url> npx vitest run src/test/integration/backup-only-walk.test.ts
+ * The app runs at WALK_BASE_URL with that DATABASE_URL, RP_ID=localhost and
+ * APP_ORIGIN=http://localhost:3000.
  */
 import type { Browser, Page } from "playwright-core";
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  type TestContext,
-} from "vitest";
+import { afterAll, beforeAll, describe, expect, it, type TestContext } from "vitest";
 
 import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
-import { launchWalkBrowser, WALK_BASE_URL } from "./live-walk-helpers";
+import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
+import { WRITE_COPY } from "../../components/write/copy";
+import {
+  PASSKEY_INIT_SCRIPT,
+  SEAL_ORDER_INIT_SCRIPT,
+  WALK_BASE_URL,
+  asOwnClient,
+  attachPrfAuthenticator,
+  launchWalkBrowser,
+  openStoredLetter,
+  passkeyCalls,
+  sealOrder,
+} from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
-import { PRESS_HOLD_MS } from "./press-test-helpers";
 
-const WALK_LETTER =
-  "Backup walk letter: I will check the bus fare again next autumn.";
-const WALK_QUESTION =
-  "What did you hope for the year ahead, the day you sealed this?";
-const WALK_ANSWER =
-  "Backup walk answer: a quieter year and more time outdoors.";
-
-/** The spec 06 QA stub, installed after the page has loaded. Prompts are refused at once. */
-const QA_STUB = `(() => {
-  const S = (window.__qa = { log: [], creates: 0, gets: 0 });
-  const refuse = () => Promise.reject(new DOMException("QA stub: no passkey prompt", "NotAllowedError"));
-  navigator.credentials.create = () => { S.log.push(["create", performance.now()]); S.creates++; return refuse(); };
-  navigator.credentials.get = () => { S.log.push(["get", performance.now()]); S.gets++; return refuse(); };
-  const real = window.fetch;
-  window.fetch = (input, init) => {
-    const url = new URL(String(input instanceof Request ? input.url : input), location.href).pathname;
-    S.log.push(["fetch " + url, performance.now()]);
-    return real(input, init);
-  };
-})()`;
-
-type QaState = { creates: number; gets: number; log: string[] };
-
-type Mode = {
-  route: "/seal";
-  prepare: string;
-  seal: string;
-  otherPrepare: string;
-  otherSeal: string;
-};
-
-const REAL: Mode = {
-  route: "/seal",
-  prepare: "/api/letters/prepare",
-  seal: "/api/letters/seal",
-  otherPrepare: "/api/letters/demo/prepare",
-  otherSeal: "/api/letters/demo/seal",
-};
-
-/** The opening date the walk picks: one year from today, past the three-month minimum. */
-function openingDateOneYearAhead(): string {
-  const date = new Date();
-  date.setUTCFullYear(date.getUTCFullYear() + 1);
-  return date.toISOString().slice(0, 10);
-}
+const WALK_LETTER = "Backup walk letter: I will check the bus fare again next autumn.";
+const WALK_QUESTION = "What did you hope for the year ahead, the day you sealed this?";
+const WALK_ANSWER = "Backup walk answer: a quieter year and more time outdoors.";
 
 const VIEWPORT = { width: 1440, height: 900 };
-
-/** The letter routes that a seal may call. Any of them in the log is a request. */
-function isLetterRequest(entry: string): boolean {
-  return entry.startsWith("fetch /api/letters");
-}
+const FAILURE = '[data-live-failure="cannot_lock"]';
+const FALLBACK = '[data-live-fallback="backup"]';
+/** The prompts of the hold and of Confirm. Nothing after them may open one. */
+const PROMPTS = ["create", "get"];
 
 /** Key text as the user sees it, with spaces and hyphens removed, for comparing. */
 function normaliseKey(text: string): string {
   return text.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }
 
-async function qaState(page: Page): Promise<QaState> {
-  return page.evaluate(() => {
-    const qa = (
-      window as unknown as {
-        __qa: { creates: number; gets: number; log: [string, number][] };
-      }
-    ).__qa;
-    return {
-      creates: qa.creates,
-      gets: qa.gets,
-      log: qa.log.map((entry) => entry[0]),
-    };
-  });
-}
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** Open the page, write a letter with one question and answer, and fold to the Seal_Step. */
-async function openSealStep(page: Page, mode: Mode): Promise<void> {
-  await page.goto(`${WALK_BASE_URL}${mode.route}`);
-  await page
-    .locator('[data-live-step="write"]')
-    .waitFor({ state: "visible", timeout: 30_000 });
-  await page.evaluate(QA_STUB);
+/** Write a letter, press the seal and confirm, up to "this device cannot lock". */
+async function openFailure(page: Page): Promise<void> {
+  await page.goto(`${WALK_BASE_URL}/seal`);
+  await page.locator('[name="letter"]').fill(WALK_LETTER);
+  await button(page, WRITE_COPY.next).click();
+  await page.locator('[name="question-1"]').fill(WALK_QUESTION);
+  await page.locator('[name="answer-1"]').fill(WALK_ANSWER);
+  await button(page, WRITE_COPY.next).click();
 
-  await page.locator("#live-letter").fill(WALK_LETTER);
-  const question = page
-    .locator("[data-question-row]")
-    .last()
-    .locator("textarea:not([data-answer-input])");
-  if ((await question.count()) > 0 && (await question.inputValue()) === "") {
-    await question.fill(WALK_QUESTION);
-  }
-  const answers = page.locator("[data-answer-input]");
-  for (let i = 0; i < (await answers.count()); i += 1) {
-    if ((await answers.nth(i).inputValue()) === "") {
-      await answers.nth(i).fill(WALK_ANSWER);
-    }
-  }
-
-  // Fold with a hold on the Fold_Button, as the Press_Test does.
-  const fold = page.locator("[data-fold-button]").first();
-  await fold.scrollIntoViewIfNeeded();
-  const box = await fold.boundingBox();
-  if (!box) throw new Error("the Fold_Button has no size on screen");
+  const press = page.locator('[data-screen="seal"] [data-press]');
+  await press.scrollIntoViewIfNeeded();
+  const box = await press.boundingBox();
+  if (!box) throw new Error("the wax has no size on screen");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(PRESS_HOLD_MS);
+  await page.waitForTimeout(SEAL_PRESS_HOLD_MS + 200);
   await page.mouse.up();
-
-  await page
-    .locator("[data-seal-step]")
-    .waitFor({ state: "visible", timeout: 10_000 });
-  // The backup-only start stays blocked until an opening date is picked.
-  await page.locator("#real-opens-on").fill(openingDateOneYearAhead());
+  await button(page, WRITE_COPY.confirmPasskey).click();
+  await page.locator(FAILURE).waitFor({ state: "visible", timeout: 10_000 });
 }
 
+/** From the failure screen to the backup key screen. */
 async function startBackupOnly(page: Page): Promise<void> {
-  await page.locator("[data-backup-only-start]").first().click();
-  await page
-    .locator('[data-live-fallback="backup"]')
-    .waitFor({ state: "visible", timeout: 10_000 });
+  await button(page, LIVE_COPY.fallbackButton).click();
+  await page.locator(FALLBACK).waitFor({ state: "visible", timeout: 10_000 });
 }
 
-async function fallbackKey(page: Page): Promise<string> {
-  const text = await page.locator("[data-live-key]").first().textContent();
-  return normaliseKey(text ?? "");
-}
-
-async function sealWithKey(page: Page): Promise<void> {
-  await page
-    .locator('[data-live-fallback="backup"] input[type="checkbox"]')
-    .first()
-    .check();
-  await page
-    .getByRole("button", { name: LIVE_COPY.sealWithKey, exact: true })
-    .first()
-    .click();
-  await page
-    .locator("[data-live-countdown], [data-live-sealed]")
-    .first()
-    .waitFor({ state: "visible", timeout: 60_000 });
-}
-
-/** Open the backup key card (from the offer when it is shown) and return its key, normalised. */
-async function backupCardKey(page: Page): Promise<string> {
-  const offer = page.locator("[data-live-backup-offer]").first();
-  if ((await offer.count()) > 0) await offer.click();
-  const card = page.locator("[data-live-backup-card]").first();
-  await card.waitFor({ state: "visible", timeout: 10_000 });
-  return normaliseKey((await card.textContent()) ?? "");
-}
-
-/** Run one check in a fresh browser context. The context is closed afterwards. */
-async function withPage<T>(
-  browser: Browser,
-  run: (page: Page) => Promise<T>,
-): Promise<T> {
-  const context = await browser.newContext({ viewport: VIEWPORT });
-  try {
-    return await run(await context.newPage());
-  } finally {
-    await context.close();
-  }
-}
-
-function describeCheck(
-  mode: Mode,
-  id: string,
-  expected: string,
-  observed: string,
-  ok: boolean,
-): string {
-  return `Part A walk | ${mode.route} | ${VIEWPORT.width}x${VIEWPORT.height} | check ${id} | expected ${expected} | observed ${observed} | ${ok ? "PASS" : "FAIL"}`;
+/** Tick, seal, and go on to Keep. Returns the letter's ID from its link. */
+async function sealWithKey(page: Page): Promise<string> {
+  await page.locator(`${FALLBACK} input[type="checkbox"]`).check();
+  await button(page, LIVE_COPY.sealWithKey).click();
+  // The pattern is drawn a moment after the server's answer.
+  await page.locator('[data-screen="seal"] [data-wax="sealed"]').waitFor({ state: "visible", timeout: 60_000 });
+  await button(page, WRITE_COPY.continueOn).click();
+  // Read from the link's own element: in the whole page's text the link runs
+  // straight into the "Copy link" button, which would lengthen the letter ID.
+  const link = (await page.locator("[data-live-link]").first().textContent()) ?? "";
+  const match = /\/l\/([A-Za-z0-9_-]+)$/.exec(link.trim());
+  if (!match) throw new Error("no letter link is shown after the seal");
+  return match[1] as string;
 }
 
 const WALK_ON = walkEnabled(process.env) && Boolean(process.env.DATABASE_URL);
@@ -219,199 +106,110 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
   let appUp = false;
 
   beforeAll(async () => {
-    try {
-      const response = await fetch(`${WALK_BASE_URL}/api/health`);
-      appUp = response.ok;
-    } catch {
-      appUp = false;
-    }
-    try {
-      browser = await launchWalkBrowser();
-    } catch {
-      browser = null;
-    }
+    appUp = await fetch(`${WALK_BASE_URL}/api/health`).then((response) => response.ok, () => false);
+    browser = await launchWalkBrowser().catch(() => null);
   }, 60_000);
 
   afterAll(async () => {
     await browser?.close();
   });
 
-  /** Skip the current test when the app or the browser is missing. */
-  function requireWalk(ctx: TestContext): Browser {
-    if (browser === null || !appUp) ctx.skip();
-    return browser as Browser;
+  /**
+   * Run one check on the failure screen in a fresh context. `requests` holds the
+   * letter routes the page has called since it loaded.
+   */
+  async function onFailure(
+    ctx: TestContext,
+    run: (page: Page, requests: string[]) => Promise<void>,
+  ): Promise<void> {
+    if (browser === null || !appUp) return ctx.skip();
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    try {
+      await asOwnClient(context);
+      await context.addInitScript(PASSKEY_INIT_SCRIPT);
+      await context.addInitScript(SEAL_ORDER_INIT_SCRIPT);
+      const page = await context.newPage();
+      await attachPrfAuthenticator(page, false);
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith("/api/letters")) requests.push(pathname);
+      });
+      await openFailure(page);
+      await run(page, requests);
+    } finally {
+      await context.close();
+    }
   }
 
-  for (const mode of [REAL]) {
-    describe(mode.route, () => {
-      it(`check a: Backup_Only_Start makes no prompt and no letter request`, async (ctx) => {
-        const b = requireWalk(ctx);
-        await withPage(b, async (page) => {
-          await openSealStep(page, mode);
-          const before = await qaState(page);
-          await startBackupOnly(page);
-          await page.waitForTimeout(1_000);
-          const after = await qaState(page);
-          const newEntries = after.log.slice(before.log.length);
-          const letterRequests = newEntries.filter(isLetterRequest);
-          const ok =
-            after.creates === 0 &&
-            after.gets === 0 &&
-            letterRequests.length === 0;
-          const message = describeCheck(
-            mode,
-            "a",
-            "creates 0, gets 0, no letter request after the start",
-            `creates ${after.creates}, gets ${after.gets}, letter requests ${letterRequests.length}`,
-            ok,
-          );
-          console.log(message);
-          expect(ok, message).toBe(true);
-        });
-      }, 120_000);
-
-      it(`check b: Not now returns to the Seal_Step with focus and keeps the letter`, async (ctx) => {
-        const b = requireWalk(ctx);
-        await withPage(b, async (page) => {
-          await openSealStep(page, mode);
-          await startBackupOnly(page);
-          await page
-            .getByRole("button", { name: LIVE_COPY.notNow, exact: true })
-            .first()
-            .click();
-          await page
-            .locator("[data-seal-step]")
-            .waitFor({ state: "visible", timeout: 10_000 });
-          await page.waitForTimeout(300);
-          const focusedHeading = await page.evaluate(
-            () =>
-              document.activeElement?.hasAttribute("data-step-heading") ??
-              false,
-          );
-          const letter = await page.locator("#live-letter").inputValue();
-          const ok = focusedHeading && letter === WALK_LETTER;
-          const message = describeCheck(
-            mode,
-            "b",
-            "Seal_Step heading focused and the letter text kept",
-            `heading focused ${focusedHeading}, letter kept ${letter === WALK_LETTER}`,
-            ok,
-          );
-          console.log(message);
-          expect(ok, message).toBe(true);
-        });
-      }, 120_000);
-
-      it(`check c: the second start seals with the real routes only and no prompt`, async (ctx) => {
-        const b = requireWalk(ctx);
-        await withPage(b, async (page) => {
-          await openSealStep(page, mode);
-          await startBackupOnly(page);
-          await page
-            .getByRole("button", { name: LIVE_COPY.notNow, exact: true })
-            .first()
-            .click();
-          await page
-            .locator("[data-seal-step]")
-            .waitFor({ state: "visible", timeout: 10_000 });
-          const startIndex = (await qaState(page)).log.length;
-          await startBackupOnly(page);
-          await sealWithKey(page);
-          const state = await qaState(page);
-          const requests = state.log.slice(startIndex).filter(isLetterRequest);
-          const usedOwnRoutes =
-            requests.includes(`fetch ${mode.prepare}`) &&
-            requests.includes(`fetch ${mode.seal}`);
-          const usedOtherRoutes =
-            requests.includes(`fetch ${mode.otherPrepare}`) ||
-            requests.includes(`fetch ${mode.otherSeal}`);
-          const ok =
-            state.creates === 0 &&
-            state.gets === 0 &&
-            usedOwnRoutes &&
-            !usedOtherRoutes;
-          const message = describeCheck(
-            mode,
-            "c",
-            `creates 0, gets 0, requests ${mode.prepare} and ${mode.seal} only`,
-            `creates ${state.creates}, gets ${state.gets}, requests [${requests.join(", ")}]`,
-            ok,
-          );
-          console.log(message);
-          expect(ok, message).toBe(true);
-        });
-      }, 150_000);
-
-      it(`check d: the backup key card shows the key from the Backup_Fallback screen`, async (ctx) => {
-        const b = requireWalk(ctx);
-        await withPage(b, async (page) => {
-          await openSealStep(page, mode);
-          await startBackupOnly(page);
-          const shownKey = await fallbackKey(page);
-          await sealWithKey(page);
-          const cardKey = await backupCardKey(page);
-          const ok = shownKey.length > 0 && cardKey.includes(shownKey);
-          const message = describeCheck(
-            mode,
-            "d",
-            "backup key card contains the key shown on the Backup_Fallback screen",
-            `key length ${shownKey.length}, card contains it ${cardKey.includes(shownKey)}`,
-            ok,
-          );
-          console.log(message);
-          expect(ok, message).toBe(true);
-        });
-      }, 150_000);
+  it("check a: starting the backup key makes no prompt and no letter request", async (ctx) => {
+    await onFailure(ctx, async (page, requests) => {
+      await startBackupOnly(page);
+      await page.waitForTimeout(1_000);
+      expect(await passkeyCalls(page), "passkey prompts").toEqual(PROMPTS);
+      expect(requests, "letter requests").toEqual([]);
     });
-  }
+  }, 120_000);
+
+  it("check b: Not now returns to the failure screen with focus on its heading", async (ctx) => {
+    await onFailure(ctx, async (page, requests) => {
+      await startBackupOnly(page);
+      await button(page, LIVE_COPY.notNow).click();
+      await page.locator(FAILURE).waitFor({ state: "visible", timeout: 10_000 });
+      await page.waitForFunction(
+        () => document.activeElement?.hasAttribute("data-step-heading") === true,
+        undefined,
+        { timeout: 5_000 },
+      );
+      expect(requests, "letter requests").toEqual([]);
+    });
+  }, 120_000);
+
+  it("check c: a second start seals what was written, with no more prompts", async (ctx) => {
+    await onFailure(ctx, async (page, requests) => {
+      await startBackupOnly(page);
+      await button(page, LIVE_COPY.notNow).click();
+      await startBackupOnly(page);
+      const key = (await page.locator("[data-live-key]").textContent()) ?? "";
+      const groups = await page.locator("[data-live-key] > span").allTextContents();
+      expect(groups.join(""), "the key in its groups").toBe(key);
+      const letterId = await sealWithKey(page);
+      expect(await passkeyCalls(page), "passkey prompts").toEqual(PROMPTS);
+      expect(requests, "letter requests").toEqual(["/api/letters/prepare", "/api/letters/seal"]);
+      expect(await sealOrder(page), "the server's answer, then the pattern").toEqual(["stored", "sealed"]);
+
+      // Neither the failure nor "Not now" lost what was written.
+      const { payload, envelope } = await openStoredLetter(process.env.DATABASE_URL ?? "", letterId, groups.join("-"));
+      expect(payload.letter_text).toBe(WALK_LETTER);
+      expect(payload.recall_questions).toMatchObject([{ text: WALK_QUESTION, sealed_answer: WALK_ANSWER }]);
+      const factors = JSON.parse(envelope).wrappedDeks.map((wrap: { factor: string }) => wrap.factor);
+      expect(factors, "the keys").toEqual(["backup"]);
+    });
+  }, 150_000);
+
+  it("check d: the backup key card shows the key from the backup key screen", async (ctx) => {
+    await onFailure(ctx, async (page) => {
+      await startBackupOnly(page);
+      const shownKey = normaliseKey((await page.locator("[data-live-key]").textContent()) ?? "");
+      expect(shownKey.length, "the key's length").toBeGreaterThan(0);
+      await sealWithKey(page);
+      await page.locator("[data-live-backup-offer]").click();
+      const card = (await page.locator("[data-live-backup-card]").textContent()) ?? "";
+      expect(normaliseKey(card).includes(shownKey), "the card holds the key").toBe(true);
+    });
+  }, 150_000);
 
   it("real: the letter link shows the still-sealed state and no letter content", async (ctx) => {
-    const b = requireWalk(ctx);
-    const mode = REAL;
-    await withPage(b, async (page) => {
-      await openSealStep(page, mode);
+    await onFailure(ctx, async (page) => {
       await startBackupOnly(page);
-      await sealWithKey(page);
-      await backupCardKey(page).catch(() => "");
-
-      // Read from the link's own element: in the whole page's text the link runs
-      // straight into the "Copy link" button, which would lengthen the letter ID.
-      const link = page.locator("[data-live-link]");
-      const linkText = (await link.count()) > 0 ? await link.first().textContent() : "";
-      const match = /\/l\/([A-Za-z0-9_-]+)$/.exec((linkText ?? "").trim());
-      if (match === null) {
-        const message = describeCheck(
-          mode,
-          "real",
-          "a letter link is shown after the seal",
-          "no /l/ link found",
-          false,
-        );
-        console.log(message);
-        expect(false, message).toBe(true);
-        return;
+      const letterId = await sealWithKey(page);
+      await page.goto(`${WALK_BASE_URL}/l/${letterId}`);
+      await page.getByText(REAL_COPY.stillSealed).first().waitFor({ state: "visible", timeout: 30_000 });
+      const text = (await page.locator("body").textContent()) ?? "";
+      expect(text).toMatch(/\b\d+\s*(months?|days?|hours?|minutes?|seconds?)\b/i);
+      for (const secret of [WALK_LETTER, WALK_ANSWER]) {
+        expect(text.includes(secret), "letter content on the page").toBe(false);
       }
-
-      await page.goto(`${WALK_BASE_URL}/l/${match[1]}`);
-      await page
-        .getByText(REAL_COPY.stillSealed)
-        .first()
-        .waitFor({ state: "visible", timeout: 30_000 });
-      const letterText = (await page.locator("body").textContent()) ?? "";
-      const hasCountdown =
-        /\b\d+\s*(months?|days?|hours?|minutes?|seconds?)\b/i.test(letterText);
-      const leaksLetter =
-        letterText.includes(WALK_LETTER) || letterText.includes(WALK_ANSWER);
-      const ok = hasCountdown && !leaksLetter;
-      const message = describeCheck(
-        mode,
-        "real",
-        "still-sealed state with a countdown and no letter content",
-        `countdown ${hasCountdown}, letter content shown ${leaksLetter}`,
-        ok,
-      );
-      console.log(message);
-      expect(ok, message).toBe(true);
     });
   }, 240_000);
 });

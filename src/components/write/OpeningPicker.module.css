@@ -61,6 +61,8 @@
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.035em;
+  /* The page's tabular 1 leaves a gap at this size. */
+  font-variant-numeric: normal;
 }
 
 .date {

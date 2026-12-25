@@ -7,9 +7,11 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import postgres from "postgres";
 
 import { assertQaDatabaseUrl } from "../../../tools/qa/qa-letters.mjs";
+import { openLetter, parseBackupKey } from "../../lib/crypto";
 
 /** The app the browser walks drive: a local production build. */
 export const WALK_BASE_URL = "http://localhost:3000";
@@ -53,6 +55,36 @@ export const PASSKEY_INIT_SCRIPT = `(function () {
   });
 })();`;
 
+/** The prompts this page has opened since it loaded, as `PASSKEY_INIT_SCRIPT` counted them. */
+export async function passkeyCalls(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __passkeyCalls: string[] }).__passkeyCalls);
+}
+
+/**
+ * Init script that records, in order, when the seal route's good answer reached
+ * the page ("stored") and when wax with a pattern first showed ("sealed"). A
+ * pattern before the answer would claim a seal that may not exist.
+ */
+export const SEAL_ORDER_INIT_SCRIPT = `(function () {
+  var order = (window.__sealOrder = []);
+  var real = window.fetch;
+  window.fetch = function (input) {
+    var url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    return real.apply(this, arguments).then(function (response) {
+      if (url.pathname === "/api/letters/seal" && response.ok) order.push("stored");
+      return response;
+    });
+  };
+  new MutationObserver(function () {
+    if (order.indexOf("sealed") < 0 && document.querySelector('[data-wax="sealed"]')) order.push("sealed");
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-wax"] });
+})();`;
+
+/** What `SEAL_ORDER_INIT_SCRIPT` recorded since the page loaded. */
+export async function sealOrder(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __sealOrder: string[] }).__sealOrder);
+}
+
 /** A box in CSS pixels, as `getBoundingClientRect` reports it. */
 export type BoxRect = {
   top: number;
@@ -76,13 +108,25 @@ export async function launchWalkBrowser(): Promise<Browser> {
   });
 }
 
+let walkClients = 0;
+
+/**
+ * Give this context its own client address, so walks that run together don't
+ * meet the limit on letters from one address.
+ */
+export async function asOwnClient(context: BrowserContext): Promise<void> {
+  walkClients += 1;
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${walkClients}` });
+}
+
 /**
  * Attach a virtual WebAuthn authenticator to the page's target. It is an internal
  * CTAP2 platform authenticator with resident keys, user verification and the PRF
  * extension, so `navigator.credentials` calls complete without a real device.
+ * Without `hasPrf` it is a device whose passkey can't lock a letter.
  * Returns the authenticator id that the CDP session reports.
  */
-export async function attachPrfAuthenticator(page: Page): Promise<string> {
+export async function attachPrfAuthenticator(page: Page, hasPrf = true): Promise<string> {
   const session = await page.context().newCDPSession(page);
   await session.send("WebAuthn.enable", { enableUI: false });
   const result = (await session.send("WebAuthn.addVirtualAuthenticator", {
@@ -92,7 +136,7 @@ export async function attachPrfAuthenticator(page: Page): Promise<string> {
       hasResidentKey: true,
       hasUserVerification: true,
       isUserVerified: true,
-      hasPrf: true,
+      hasPrf,
       automaticPresenceSimulation: true,
     },
   })) as { authenticatorId: string };
@@ -247,6 +291,40 @@ export async function startWalkDatabase(
   }
   const { name, databaseUrl } = await startTestPostgres();
   return { databaseUrl, stop: () => removeTestPostgres(name) };
+}
+
+/** The stored envelope of a letter, as text. */
+export async function storedEnvelope(databaseUrl: string, letterId: string): Promise<string> {
+  const sql = postgres(databaseUrl, { max: 1 });
+  try {
+    const [row] = await sql<{ envelope: string }[]>`SELECT envelope FROM letters WHERE id = ${letterId}`;
+    if (!row) throw new Error("The sealed letter is not in the database.");
+    return row.envelope;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/** Open the stored letter as its writer could after the date, and return what was sealed. */
+export async function openStoredLetter(databaseUrl: string, letterId: string, keyText: string) {
+  const sql = postgres(databaseUrl, { max: 1 });
+  try {
+    const [row] = await sql<{ envelope: string; envelope_hash: string; server_secret: Buffer }[]>`
+      SELECT envelope, envelope_hash, server_secret FROM letters WHERE id = ${letterId}`;
+    if (!row) throw new Error("The sealed letter is not in the database.");
+    const key = parseBackupKey(keyText);
+    if (!key.ok) throw new Error("The key on the backup card does not parse.");
+    const opened = await openLetter({
+      envelope: JSON.parse(row.envelope),
+      envelopeHash: row.envelope_hash,
+      serverSecret: new Uint8Array(row.server_secret),
+      backupKey: key.key,
+    });
+    if (!opened.ok) throw new Error(`The sealed letter did not open: ${opened.error.kind}.`);
+    return { payload: opened.payload, envelope: row.envelope };
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
 }
 
 /**
