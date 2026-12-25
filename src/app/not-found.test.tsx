@@ -1,6 +1,9 @@
 // The app-level not-found page in the new look (spec 22, design.md "No letter
 // here"): the hooks, the final words, one link home, and no ghost.
 
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -48,4 +51,18 @@ describe("app not-found page", () => {
   it("exports the shared Not found title", () => {
     expect(metadata.title).toBe(UI_COPY.pageMeta.notFound.title);
   });
+});
+
+// A loading.tsx above a route makes Next.js stream the page with status 200
+// before notFound() runs, so /l/nope answered 200. With none of these files,
+// the built app answers 404 for /l/nope and /l/%25%25bad (checked with curl).
+describe("not-found status", () => {
+  const app = dirname(fileURLToPath(import.meta.url));
+
+  it.each(["loading.tsx", "l/loading.tsx", "l/[id]/loading.tsx"])(
+    "has no %s above the not-found routes",
+    (file) => {
+      expect(existsSync(join(app, file))).toBe(false);
+    },
+  );
 });
