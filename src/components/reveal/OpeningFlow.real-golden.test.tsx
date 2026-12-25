@@ -166,10 +166,6 @@ function openedLetter(withFigures: boolean): Opened {
 
 const OPENED = openedLetter(true);
 const OPENED_WORDS = openedLetter(false);
-const DRAFTS = {
-  "q-text": { text: "The car.", noAnswer: false },
-  "q-number": { text: "3.5", noAnswer: false },
-};
 const RECORD = {
   version: 2,
   answers: [
@@ -177,7 +173,6 @@ const RECORD = {
     { question_id: "q-number", kind: "number", value: "3.5" },
   ],
 } as unknown as RecallRecordV2;
-const SEALED = { ciphertext: "x", nonce: "y" };
 const reveal = (opened: Opened, stage: 1 | 2 | 3): FlowState => ({
   tag: "reveal",
   opened,
@@ -185,25 +180,13 @@ const reveal = (opened: Opened, stage: 1 | 2 | 3): FlowState => ({
   stage,
 });
 
+// Remember (recall, submitting, submit_failed) has the new look and its own
+// tests (open/Remember.test.tsx, remember-retry.flow.test.tsx), so only the
+// reveal, still in the old look, is compared here.
 const REAL: Record<string, FlowState> = {
-  recall: { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] },
   "reveal-1": reveal(OPENED, 1),
   "reveal-2": reveal(OPENED, 2),
   "reveal-3": reveal(OPENED, 3),
-  submitting: {
-    tag: "submitting",
-    opened: OPENED,
-    drafts: DRAFTS,
-    record: RECORD,
-    sealed: SEALED,
-  },
-  submit_failed: {
-    tag: "submit_failed",
-    opened: OPENED,
-    drafts: DRAFTS,
-    record: RECORD,
-    sealed: SEALED,
-  },
   "words-reveal-1": reveal(OPENED_WORDS, 1),
   "words-reveal-2": reveal(OPENED_WORDS, 2),
 };

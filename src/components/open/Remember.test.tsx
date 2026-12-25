@@ -298,6 +298,19 @@ describe("Remember with a number question", () => {
     expect(words).not.toContain("What did you answer");
   });
 
+  it("names the sealing month, never the sealed figure's period or value", () => {
+    const july = {
+      ...numberPayload,
+      figures: numberPayload.figures.map((figure) => ({ ...figure, period: "2025-07" })),
+    } as unknown as Payload;
+    const words = text(html(july));
+    expect(words).toContain("U.S. city average, Dec 2025");
+    expect(words).not.toContain("Jul 2025");
+    expect(words).not.toContain("2025-07");
+    expect(words).not.toContain("9.876");
+    expect(words).not.toContain("U.S. EIA");
+  });
+
   it("has no recall scale, hint or sample answer", () => {
     expect(markup).not.toMatch(/type="range"|role="slider"|data-recall-scale|placeholder=/);
     expect(markup).not.toContain("9.876");
