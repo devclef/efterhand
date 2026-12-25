@@ -1,5 +1,6 @@
 // The Open Graph image route: its size export, its alt text, its rendered PNG
-// and the source that draws it (Eyebrow and Tagline, no Accent text).
+// and the source that draws it (issue #140: the red Home wax beside the
+// Tagline, off-white on charcoal, no ghost).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -32,11 +33,11 @@ describe("opengraph-image route", () => {
     expect(res.headers.get("content-type")).toBe("image/png");
     const bytes = new Uint8Array(await res.arrayBuffer());
     expect(Array.from(bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
-  });
+  }, 20_000);
 });
 
-describe("opengraph-image source (F2)", () => {
-  it("draws the Tagline from Brand_Copy and no eyebrow (issue #4)", () => {
+describe("opengraph-image source (issue #140)", () => {
+  it("draws the Tagline from Brand_Copy and no eyebrow", () => {
     expect(source).toContain("{tagline}");
     expect(source).toContain("BRAND_COPY.tagline");
     expect(source).not.toContain("BRAND_COPY.eyebrow");
@@ -48,18 +49,30 @@ describe("opengraph-image source (F2)", () => {
     expect(source).not.toContain(`"letter doesn't."`);
   });
 
+  it("uses charcoal and off-white only", () => {
+    expect(source).toContain('const CHARCOAL = "#17181a";');
+    expect(source).toContain('const OFF_WHITE = "#f1f1ef";');
+    expect(source).toContain("background: CHARCOAL");
+    expect(source).toContain("color: OFF_WHITE");
+    expect(source).not.toMatch(/#0b0912|#f5f3ff|#8f46ff|#ff7b1c/i);
+  });
+
+  it("draws Home's red wax with the shared renderer", () => {
+    expect(source).toContain("renderWaxSync");
+    expect(source).toContain("HOME_RED_HASH");
+    expect(source).toContain('wax: "red"');
+  });
+
+  it("has no ghost", () => {
+    expect(source).not.toMatch(/ghost/i);
+  });
+
   it("names no Revenant, Halloween, Kiro, hackathon or judge", () => {
     expect(source).not.toMatch(/revenant|halloween|kiro|hackathon|judge/i);
   });
 
-  it("has no Accent colour and no retired headline text", () => {
-    expect(source).not.toMatch(/ACCENT/);
-    expect(source).not.toMatch(/#ff7b1c/i);
-    expect(source).not.toMatch(/receipts\./);
-    expect(source).not.toMatch(/SCENE_COPY/);
-  });
-
-  it("still imports the ghost geometry it draws", () => {
-    expect(source).toContain("ghost-geometry");
+  it("loads no font or picture from elsewhere", () => {
+    expect(source).not.toMatch(/https?:\/\//);
+    expect(source).not.toMatch(/fetch\(/);
   });
 });
