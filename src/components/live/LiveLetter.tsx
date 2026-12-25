@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import "@/components/ceremony/scene/tokens.css";
 import { OpeningFlow } from "@/components/reveal/OpeningFlow";
 import { takeBackupKeyFromLocation } from "@/lib/cards";
-import styles from "./live.module.css";
 
 /**
  * The letter view on the Letter_Page (spec 06, design.md "Letter_Page").
@@ -15,10 +13,20 @@ import styles from "./live.module.css";
  * checked its shape with `isLetterId`. The region label is the live copy's
  * `regionLabel`.
  *
+ * The Still sealed and Unlock screens have the new look (spec 22). The rest of
+ * the flow brings its own Scene when it is due, so this module loads none.
+ *
  * This module imports no crypto module. The Opening_Flow loads crypto only
  * through its dynamic import.
  */
-export function LiveLetter({ letterId }: { letterId: string }) {
+export function LiveLetter({
+  letterId,
+  appOrigin = "",
+}: {
+  letterId: string;
+  /** APP_ORIGIN without a trailing slash, for the calendar file. */
+  appOrigin?: string;
+}) {
   // The backup key from the `#k=` fragment (R21.6). It is read and removed
   // from the address bar in the mount effect, before the flow renders, so no
   // request starts while the key is still in the URL. `undefined` means the
@@ -38,11 +46,10 @@ export function LiveLetter({ letterId }: { letterId: string }) {
   }
 
   return (
-    <div className={styles.letterColumn}>
-      <OpeningFlow
-        letterId={letterId}
-        initialBackupKey={backupKey ?? undefined}
-      />
-    </div>
+    <OpeningFlow
+      letterId={letterId}
+      appOrigin={appOrigin}
+      initialBackupKey={backupKey ?? undefined}
+    />
   );
 }

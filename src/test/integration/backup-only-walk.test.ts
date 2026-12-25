@@ -24,8 +24,9 @@
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from "vitest";
 
-import { LIVE_COPY, REAL_COPY } from "../../components/live/copy";
+import { LIVE_COPY } from "../../components/live/copy";
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
+import { OPEN_COPY } from "../../components/open/copy";
 import { WRITE_COPY } from "../../components/write/copy";
 import {
   PASSKEY_INIT_SCRIPT,
@@ -204,7 +205,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
       await startBackupOnly(page);
       const letterId = await sealWithKey(page);
       await page.goto(`${WALK_BASE_URL}/l/${letterId}`);
-      await page.getByText(REAL_COPY.stillSealed).first().waitFor({ state: "visible", timeout: 30_000 });
+      await page.getByText(OPEN_COPY.stillSealed, { exact: true }).first().waitFor({ state: "visible", timeout: 30_000 });
       const text = (await page.locator("body").textContent()) ?? "";
       expect(text).toMatch(/\b\d+\s*(months?|days?|hours?|minutes?|seconds?)\b/i);
       for (const secret of [WALK_LETTER, WALK_ANSWER]) {

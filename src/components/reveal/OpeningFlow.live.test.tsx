@@ -6,20 +6,25 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_COPY } from "@/components/live/copy";
-import { REVEAL_COPY } from "./copy";
 import type { FlowState, UnlockInfo } from "./opening-machine";
-import { OpeningFlow } from "./OpeningFlow";
+import { REVEAL_COPY } from "./copy";
+import { OPEN_COPY } from "@/components/open/copy";
+import { OpeningFlow, loadCeremonyFlow, loadKeyStep } from "./OpeningFlow";
 import { stageFor, stageListFor } from "@/components/ceremony/stages";
 
 /**
  * Markup tests for the live mode of `OpeningFlow`. The hook is mocked, so each `FlowState` is rendered
  * without effects or network. The fetch guard fails any call during render.
  *
- * Covered: no Demo label drawn by the flow, the key step only in
- * `awaiting_key`, the verifying scene in `unlocking`, the still-sealed view for
- * a live letter with the precise countdown, and that a persona route shows no
- * passkey control.
+ * Covered: no Demo label drawn by the flow, the Unlock screen (spec 22) in
+ * `awaiting_key` and `unlocking`, the Still sealed screen (spec 22), and no
+ * passkey control before the secret is released.
+ *
+ * The Unlock screen and the old-look part (CeremonyFlow) are loaded on demand.
+ * They are loaded first here, so a static render shows them.
  */
+
+await Promise.all([loadCeremonyFlow(), loadKeyStep()]);
 
 let currentState: FlowState;
 let currentLive: unknown;
@@ -97,109 +102,104 @@ describe("OpeningFlow live mode: options to the hook", () => {
 
 describe("OpeningFlow live mode: the Demo label", () => {
   it("shows no Demo label for a real letter", () => {
-    const markup = renderLive({ tag: "loading" });
-    expect(markup).not.toContain("data-demo-label");
-    expect(markup).not.toMatch(/\bdemo\b/i);
-    expect(markup).toContain(esc(REVEAL_COPY.loading));
+    for (const state of [
+      { tag: "sealed", opensAt: OPENS_AT },
+      { tag: "unreachable" },
+    ] as FlowState[]) {
+      const markup = renderLive(state);
+      expect(markup).not.toContain("data-demo-label");
+      expect(markup).not.toMatch(/\bdemo\b/i);
+    }
   });
 });
 
+const AWAITING: FlowState = {
+  tag: "awaiting_key",
+  envelope: { sealedAt: "2019-06-01T12:00:00.000Z", wax: "green" },
+  envelopeHash: "h",
+  unlock: PASSKEY_AND_BACKUP,
+  notice: null,
+};
+
 describe("OpeningFlow live mode: the key step", () => {
-  it("renders the envelope in awaiting_key, with no key controls in the first render", () => {
-    // The key step is loaded after mount (`useKeyStep`), so the server render
-    // shows the envelope alone. Its controls are tested in UnlockView.test.tsx.
-    const markup = renderLive({
-      tag: "awaiting_key",
-      envelope: {},
-      envelopeHash: "h",
-      unlock: PASSKEY_AND_BACKUP,
-      notice: null,
-    });
-    expect(markup).toContain('data-ceremony="envelope"');
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
+  it("renders the new Unlock screen in awaiting_key, with no Scene and no track", () => {
+    const markup = renderLive(AWAITING);
+    expect(markup).toContain('data-look="22"');
+    expect(markup).toContain('data-screen="unlock"');
+    expect(markup).toContain(esc(OPEN_COPY.readyToOpen));
+    expect(markup).toContain(esc(OPEN_COPY.unlockPasskey));
+    expect(markup).toContain(esc(OPEN_COPY.useBackupKey));
+    expect(markup).toMatch(/data-wax="/);
+    expect(markup).not.toContain("data-ceremony");
+    expect(markup).not.toContain("data-topbar");
+    expect(markup).not.toContain("data-step-track");
   });
+
+  it("shows the sealing date from the envelope header", () => {
+    const markup = renderLive(AWAITING);
+    expect(markup).toContain(esc(OPEN_COPY.sealedLead.split("{date}")[0]));
+    expect(markup).toContain("2019");
+  });
+
   it("shows the live not-found copy for not_placed (live route)", () => {
     const markup = renderLive({ tag: "not_placed" });
     expect(markup).toContain(esc(LIVE_COPY.letterNotFound));
   });
-  it("shows the verifying scene while unlocking, with no key control", () => {
+
+  it("shows Checking the seal. while unlocking, with the controls off", () => {
     const markup = renderLive({
       tag: "unlocking",
       envelope: {},
       envelopeHash: "h",
       unlock: PASSKEY_AND_BACKUP,
     });
-    expect(markup).toContain(esc(REVEAL_COPY.verifying));
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
+    expect(markup).toContain('data-screen="unlock"');
+    expect(markup).toContain(esc(OPEN_COPY.checking));
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Unlock with your passkey/);
   });
 
   it("shows no passkey control while the secret has not been released (openable)", () => {
     const markup = renderLive({ tag: "openable", envelope: {}, envelopeHash: "h" });
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
+    expect(markup).not.toContain(esc(OPEN_COPY.unlockPasskey));
     expect(markup).not.toContain(esc(LIVE_COPY.unlockTitle));
   });
 });
 
 describe("OpeningFlow live mode: the still-sealed view", () => {
-  it("shows the still-sealed view with the Try again control at zero", () => {
+  it("shows the new Still sealed screen with Try again at zero", () => {
     const markup = renderLive({ tag: "sealed", opensAt: OPENS_AT });
-    expect(markup).toContain(esc(REVEAL_COPY.sealedTitle));
-    expect(markup).toContain(esc(REVEAL_COPY.sealedRetry));
-    expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
+    expect(markup).toContain('data-screen="waiting"');
+    expect(markup).toContain(esc(OPEN_COPY.stillSealed));
+    expect(markup).toContain(esc(OPEN_COPY.askAgain));
+    expect(markup).not.toContain(esc(OPEN_COPY.unlockPasskey));
   });
 
-  it("shows only the notice and countdown, with no envelope frame and no track (R10.2)", () => {
+  it("shows no envelope frame, no Scene and no track (R10.2)", () => {
     const markup = renderLive({ tag: "sealed", opensAt: OPENS_AT });
-    // The inline envelope frame is the only element at this width.
     expect(markup).not.toContain("min(84vw, 22rem)");
-    expect(markup).not.toContain('data-ceremony="envelope"');
+    // No Ceremony root: only the hidden marker tools/qa waits for.
+    expect(markup).not.toContain("data-ceremony-motion");
+    expect(markup).not.toContain('role="region"');
+    expect(markup.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="sealed"']);
+    expect(markup).toContain('<span hidden="" data-ceremony="sealed"></span>');
     expect(markup).not.toContain("data-step-track");
   });
 });
 
-describe("OpeningFlow live mode: the three-step track (R10.1)", () => {
-  it("shows Unlock, Remember and Receipts, with Unlock current at the key step", () => {
-    const markup = renderLive({
-      tag: "awaiting_key",
-      envelope: {},
-      envelopeHash: "h",
-      unlock: PASSKEY_AND_BACKUP,
-      notice: null,
-    });
-    expect(markup).toContain("data-step-track");
-    for (const name of REVEAL_COPY.letterTrackSteps) {
-      expect(markup).toContain(esc(name));
-    }
-    expect(markup).toMatch(/data-state="current"[^>]*>[\s\S]*?Unlock/);
-  });
-
-});
-
 describe("OpeningFlow live mode: the typed key is owned by the parent", () => {
-  // The key step is loaded after mount, so a server render never shows the
-  // field. A DOM round trip (type, submit, KEY_REJECTED, field still holds the
-  // text) needs a DOM environment, which this repo does not have. These source
+  // A DOM round trip (type, submit, KEY_REJECTED, field still holds the text)
+  // needs a DOM environment, which this repo does not have. These source
   // checks pin the ownership that makes the round trip work.
   it("holds the key text in OpeningFlow, which stays mounted through unlocking", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(resolve(here, "OpeningFlow.tsx"), "utf8");
     expect(source).toMatch(/const \[keyText, setKeyText\] = useState\(initialBackupKey \?\? ""\);/);
-    expect(source).toMatch(/keyText=\{keyEntry\.keyText\}/);
-    expect(source).toMatch(/onKeyTextChange=\{keyEntry\.onKeyTextChange\}/);
+    expect(source).toMatch(/keyText: keyText,/);
+    expect(source).toMatch(/onKeyTextChange: setKeyText,/);
   });
 });
 
 describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
-  // The five live screens and the Stage each one renders in. The
-  // still-sealed, emergence and unlock screens are asserted on the markup; the
-  // unlock-backup and unlock-error copy render inside UnlockView after its
-  // lazy load, so UnlockView.test.tsx covers their controls and notices.
-  const FLOW_STAGE_CASES = [
-    { screen: "emergence", tag: "loading", stage: "emerging" },
-    { screen: "still-sealed", tag: "sealed", stage: "sealed" },
-    { screen: "unlock", tag: "awaiting_key", stage: "envelope" },
-  ] as const;
-
   it("maps each screen's state to its Stage through stageFor", () => {
     const local = { emergence: "done", sealing: false, figures: "settled" } as const;
     expect(stageFor({ tag: "loading" }, local)).toBe("emerging");
@@ -214,23 +214,17 @@ describe("OpeningFlow five screens and step order (spec 15 task 10.1)", () => {
     expect(stageFor({ tag: "recall" } as unknown as FlowState, local)).toBe("recall");
   });
 
-  it("renders the Stage of each screen in the markup", () => {
-    for (const { tag, stage } of FLOW_STAGE_CASES) {
-      const state = (
-        tag === "loading"
-          ? { tag }
-          : tag === "sealed"
-              ? { tag, opensAt: OPENS_AT }
-              : { tag, envelope: {}, envelopeHash: "h", unlock: PASSKEY_AND_BACKUP, notice: null }
-      ) as FlowState;
-      const markup = renderLive(state);
-      expect(markup, `${tag} must render as ${stage}`).toContain(`data-ceremony="${stage}"`);
-    }
+  it("renders Still sealed and Unlock as new-look screens, not ceremony Stages", () => {
+    expect(renderLive({ tag: "sealed", opensAt: OPENS_AT })).toContain('data-screen="waiting"');
+    expect(renderLive(AWAITING)).toContain('data-screen="unlock"');
+    expect(renderLive(AWAITING)).not.toContain("data-ceremony");
   });
 
   it("shows the unlock-error copy for a failed open, with no letter text", () => {
     const markup = renderLive({ tag: "open_failed", kind: "wrong_key" } as FlowState);
-    expect(markup).toContain('data-ceremony="error"');
+    expect(markup).toContain('data-screen="not-found"');
+    expect(markup).toContain(esc(REVEAL_COPY.wrongKey));
+    expect(markup).not.toContain("data-ceremony");
     expect(markup).not.toContain(esc(LIVE_COPY.unlockPasskey));
   });
 

@@ -62,6 +62,7 @@ import {
   type OpenFailedKind,
 } from "./opening-machine";
 import { getLetter, getSecret, postOpening } from "./api";
+import type { WaxColour } from "@/components/wax/params";
 import {
   noticeForAssertFailure,
   readBackupKeyField,
@@ -88,6 +89,10 @@ export type OpeningFlowOptions = {
 export type LiveFlow = {
   /** The key-step controls. */
   unlock: UnlockControls;
+  /** True when the crypto code did not load, so no key can be used yet. */
+  cryptoFailed: boolean;
+  /** Loads the crypto code again after a failure. */
+  retryCrypto: () => void;
 };
 
 /** The one unlock factor the reader has supplied for the next `unlocking` run. */
@@ -95,10 +100,19 @@ type UnlockFactor =
   | { kind: "passkey"; prfOutput: Uint8Array }
   | { kind: "backup"; backupKey: BackupKeyBytes };
 
+/**
+ * What the letter's seal looks like, from the last `GET /api/letters/{id}`:
+ * the wax colour (null for formats 1 and 2, or not read yet) and the envelope
+ * hash its pattern is drawn from. Display only. It never decides anything.
+ */
+export type SealLook = { wax: WaxColour | null; envelopeHash: string | null };
+
 /** What the hook returns: the current state plus the handlers the views call. */
 export type OpeningFlow = {
   /** The current Opening_Flow state; views select a screen by `state.tag`. */
   state: FlowState;
+  /** The letter's wax and envelope hash, for the Still sealed and Unlock screens. */
+  look?: SealLook;
   /** Retry from the start (sealed countdown finished, or an unreachable error). */
   retry: () => void;
   /** The reader edited one recall answer's text. */
@@ -129,9 +143,12 @@ export function useOpeningFlow(
 ): OpeningFlow {
   const [state, dispatch] = useReducer(reduce, INITIAL_STATE);
   const port = options.port;
+  const [look, setLook] = useState<SealLook>({ wax: null, envelopeHash: null });
 
   // `cryptoReady` turns the key controls on once the barrel has loaded.
   const [cryptoReady, setCryptoReady] = useState(false);
+  // True after that load failed, until `retryCrypto` asks for it again.
+  const [cryptoFailed, setCryptoFailed] = useState(false);
   // Memory-only refs (R7.10): the released secret, the passkey header bytes,
   // the loaded barrel and the one factor for the next unlock. None is in state.
   const cryptoRef = useRef<CryptoModule | null>(null);
@@ -195,6 +212,9 @@ export function useOpeningFlow(
     }
     void (async () => {
       const result = await getLetter(letterId);
+      if (mounted.current && (result.outcome === "sealed" || result.outcome === "openable")) {
+        setLook({ wax: result.wax, envelopeHash: result.envelopeHash });
+      }
       switch (result.outcome) {
         case "sealed":
           safeDispatch({ type: "LETTER_SEALED", opensAt: result.opensAt });
@@ -254,22 +274,29 @@ export function useOpeningFlow(
   //
   // The passkey prompt must start in the same tick as its click, so the barrel
   // is loaded before the reader can press anything. The controls stay disabled
-  // until `cryptoReady`.
+  // until `cryptoReady`. A failed load is recorded and waits for the reader to
+  // try again: clearing `cryptoFailed` runs this effect, and so the import, once
+  // more. No payload or key is involved.
   const awaitingKey = state.tag === "awaiting_key";
   useEffect(() => {
-    if (!awaitingKey || cryptoRef.current !== null) {
+    if (!awaitingKey || cryptoFailed || cryptoRef.current !== null) {
       return;
     }
+    let cancelled = false;
     void import("@/lib/crypto").then(
       (module) => {
         cryptoRef.current = module;
         if (mounted.current) setCryptoReady(true);
       },
       () => {
-        // A failed load leaves the controls disabled. No payload is involved.
+        if (!cancelled) setCryptoFailed(true);
       },
     );
-  }, [awaitingKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [awaitingKey, cryptoFailed]);
+  const retryCrypto = useCallback(() => setCryptoFailed(false), []);
 
   // --- unlocking: open with the factor the reader supplied ------------------
   const unlockState = state.tag === "unlocking" ? state : null;
@@ -428,6 +455,8 @@ export function useOpeningFlow(
 
   const live: LiveFlow = {
     unlock: { ready: cryptoReady, passkey: passkeyUnlock, backup: backupUnlock },
+    cryptoFailed,
+    retryCrypto,
   };
 
   // Submit validates then encrypts (R3.4, R8.3, R8.4). It reads the live state
@@ -465,6 +494,7 @@ export function useOpeningFlow(
 
   return {
     state,
+    look,
     retry,
     editDraft,
     toggleNoAnswer,

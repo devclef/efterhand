@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { LiveLetter } from "@/components/live/LiveLetter";
 import { isLetterId } from "@/lib/seal-format";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -26,10 +25,11 @@ export async function generateMetadata({
  * "Letter_Page").
  *
  * A server component. It awaits `params`, and calls `notFound()` unless the
- * segment is a letter ID (`isLetterId`). It renders the plain Scene shell with
- * no Demo chip and no shell controls, so the region's own Calm, Skip and sound
- * controls (CeremonyRoot) are the only ones on the page. The wordmark links
- * home.
+ * segment is a letter ID (`isLetterId`). It renders the letter flow and passes
+ * it APP_ORIGIN for the calendar file. Still sealed and Unlock have the new
+ * look (spec 22) and draw their own header. Remember and the reveal bring the
+ * plain Scene shell with them (`CeremonyFlow`), so the page loads no Scene code
+ * for a letter that is still sealed.
  *
  * It imports no crypto module and no database module. The letter ID comes only
  * from this URL segment, after its shape is checked. The client flow fetches
@@ -45,9 +45,6 @@ export default async function LetterPage({
     notFound();
   }
 
-  return (
-    <SceneShell variant="plain" demo={false} controls="calm" sound>
-      <LiveLetter letterId={id} />
-    </SceneShell>
-  );
+  const appOrigin = (process.env.APP_ORIGIN ?? "").trim().replace(/\/+$/, "");
+  return <LiveLetter letterId={id} appOrigin={appOrigin} />;
 }
