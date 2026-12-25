@@ -3,6 +3,10 @@ import { BRAND_COPY } from "../components/brand/copy";
 import { BRAND } from "./brand";
 import { HOME_DESCRIPTION, SITE_NAME, pageMetadata } from "./page-metadata";
 
+/** Spec 23's site description (.kiro/specs/23-in-hindsight/design.md). */
+const NEW_DESCRIPTION =
+  "Write a letter to yourself about what is true today. Seal it, and open it on a date you choose.";
+
 describe("pageMetadata", () => {
   const page = {
     title: "How it is sealed",
@@ -27,8 +31,9 @@ describe("pageMetadata", () => {
     });
   });
 
-  it("uses the owner's description for the landing page (issue 4)", () => {
-    expect(HOME_DESCRIPTION).toBe(
+  it("uses spec 23's site description for the landing page (23-in-hindsight)", () => {
+    expect(HOME_DESCRIPTION).toBe(NEW_DESCRIPTION);
+    expect(HOME_DESCRIPTION).not.toBe(
       "Seal what you believe today. When it opens, say what you remember before you read a word.",
     );
     expect(HOME_DESCRIPTION).not.toContain("Your past self returns with the receipts.");
@@ -43,6 +48,8 @@ describe("pageMetadata", () => {
     const meta = pageMetadata(null, "/");
     expect(meta.description).toBe(HOME_DESCRIPTION);
     expect(meta.openGraph?.description).toBe(HOME_DESCRIPTION);
+    expect(meta.description).toBe(NEW_DESCRIPTION);
+    expect(meta.openGraph?.description).toBe(NEW_DESCRIPTION);
     expect(meta.title).toBeUndefined();
   });
 
