@@ -392,6 +392,59 @@ describe("Remember while storing and after a failure", () => {
   });
 });
 
+describe("Remember keeps what was answered", () => {
+  it("marks I don't remember and No answer the same way, and typing clears it", () => {
+    const text1 = mount(textPayload(1));
+    text1.fill("remember", "Half a thought");
+    text1.press(OPEN_COPY.dontRemember);
+    const number1 = mount(numberPayload);
+    number1.fill("remember", "3.5");
+    number1.press(OPEN_COPY.noAnswer);
+    // Both are the same mark on the draft, so both become the same no_answer entry.
+    expect(text1.drafts().a1.noAnswer).toBe(true);
+    expect(number1.drafts().q1.noAnswer).toBe(true);
+    const pressed = (screen: ReturnType<typeof mount>, label: string) =>
+      screen.find(label, ({ props: p }) => p.children === label)["aria-pressed"];
+    expect(pressed(text1, OPEN_COPY.dontRemember)).toBe(true);
+    expect(pressed(number1, OPEN_COPY.noAnswer)).toBe(true);
+    text1.fill("remember", "Now I do");
+    expect(text1.drafts().a1).toEqual({ text: "Now I do", noAnswer: false });
+  });
+
+  it("has no hint or sample answer on a text question either", () => {
+    for (const markup of [html(textPayload(1)), html(textPayload(3))]) {
+      expect(markup).not.toMatch(/type="range"|role="slider"|data-recall-scale|placeholder=/);
+    }
+  });
+
+  it("after a failed post on the last of three, keeps every answer and only tries again", () => {
+    const screen = mount(textPayload(3));
+    screen.fill("remember", "One");
+    screen.press(OPEN_COPY.next);
+    screen.press(OPEN_COPY.dontRemember);
+    screen.press(OPEN_COPY.next);
+    screen.fill("remember", "Three");
+    screen.press(OPEN_COPY.breakTheSeal);
+    const kept = screen.drafts();
+    const onSubmit = vi.fn();
+    const failed = mount(textPayload(3), { failed: true, drafts: kept, onSubmit });
+    failed.press(OPEN_COPY.tryAgain);
+    failed.press(OPEN_COPY.tryAgain);
+    // Try again only stores the same record again: no check, no move, no edit.
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(failed.heading()).toBe(QUESTIONS[0]);
+    expect(failed.drafts()).toEqual({});
+    expect(kept).toEqual({
+      a1: { text: "One", noAnswer: false },
+      a2: { text: "", noAnswer: true },
+      a3: { text: "Three", noAnswer: false },
+    });
+    const field = failed.find("field", ({ props: p }) => p.name === "remember");
+    expect(field.value).toBe("One");
+    expect(field.disabled).toBe(true);
+  });
+});
+
 describe("what Remember never shows", () => {
   it("leaves out the sealed answers, the letter text and the name", () => {
     for (const markup of [html(textPayload(3)), html(numberPayload), html(textPayload(3), { failed: true })]) {
