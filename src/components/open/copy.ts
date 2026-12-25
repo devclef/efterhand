@@ -55,7 +55,7 @@ export const OPEN_COPY = {
   recording: "Recording your answers.",
   recordFailed: "Your answers could not be recorded. Nothing has been revealed yet.",
   tryAgain: "Try again",
-  /** The region and sealing month of a number question: "U.S. city average, Dec 2026". */
+  /** The region and period of a number question: "U.S. city average, Dec 2026". */
   regionPeriod: "{region}, {period}",
   /** Shown when an author question is moved on from with nothing written. */
   writeOrDontRemember: "Write what you remember, or choose I don't remember.",

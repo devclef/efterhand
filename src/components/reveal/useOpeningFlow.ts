@@ -187,9 +187,6 @@ export function useOpeningFlow(
   // Counts entries into `unlocking`, so a second unlock (after a wrong key) is a
   // new occurrence and its effect runs again.
   const unlockCount = useRef(0);
-  // Counts entries into `submitting`, so "Try again" after a failed post is a
-  // new occurrence and the same sealed bytes are posted again (R8.7).
-  const postCount = useRef(0);
 
   if (state.tag === "loading" && prevTag.current !== "loading") {
     attempt.current += 1;
@@ -197,12 +194,9 @@ export function useOpeningFlow(
   if (state.tag === "unlocking" && prevTag.current !== "unlocking") {
     unlockCount.current += 1;
   }
-  if (state.tag === "submitting" && prevTag.current !== "submitting") {
-    postCount.current += 1;
-  }
   prevTag.current = state.tag;
 
-  const occurrence = `${attempt.current}:${unlockCount.current}:${postCount.current}:${state.tag}`;
+  const occurrence = `${attempt.current}:${unlockCount.current}:${state.tag}`;
   const claimOccurrence = (): boolean => {
     if (started.current.has(occurrence)) {
       return false;

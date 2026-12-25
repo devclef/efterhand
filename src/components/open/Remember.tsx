@@ -38,7 +38,6 @@ import type { Opened } from "@/components/reveal/opening-machine";
 import { Button } from "@/components/shell/Button";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
-import { calendarDayIn } from "@/components/ui/letter-date";
 import type { WaxColour } from "@/components/wax/params";
 import { Wax } from "@/components/wax/Wax";
 import { formatPeriod } from "@/lib/figures/format-change";
@@ -81,12 +80,6 @@ function fill(template: string, values: Record<string, string | number>): string
     text = text.split(`{${name}}`).join(String(value));
   }
   return text;
-}
-
-/** The sealing month in the reader's zone, as "YYYY-MM", or null for a bad instant. */
-function sealingMonth({ sealedAt, timeZone }: { sealedAt: string; timeZone: string }): string | null {
-  const day = calendarDayIn(new Date(sealedAt), timeZone);
-  return day === "" ? null : day.slice(0, 7);
 }
 
 export function Remember({
@@ -196,20 +189,20 @@ export function Remember({
   };
 
   // The line under the question: how long ago for an author question, the
-  // region and the sealing month for a number question. The month is the
-  // header's sealing instant, never the sealed figure's period: that period is
-  // part of the record and shows only in the reveal.
+  // region and period of the figure for a number question.
   let line: string;
   let unit: string | null = null;
   let note: string | null = null;
   if (question.answer_type === "number") {
     const metric = payload.metrics.find((one) => one.id === question.metric_id);
-    const region = metric?.region ?? "";
-    const month = writtenOn === undefined ? null : sealingMonth(writtenOn);
+    const figure =
+      payload.figures.find((one) => one.metric_id === question.metric_id && one.kind === "official") ??
+      payload.figures.find((one) => one.metric_id === question.metric_id);
+    const region = figure?.region ?? metric?.region ?? "";
     line =
-      month === null
+      figure === undefined
         ? region
-        : fill(OPEN_COPY.regionPeriod, { region, period: formatPeriod(month, region) });
+        : fill(OPEN_COPY.regionPeriod, { region, period: formatPeriod(figure.period, region) });
     if (metric !== undefined) {
       unit = displayUnitFor(metric.unit);
       note = rescaleNoteFor(metric.unit);
