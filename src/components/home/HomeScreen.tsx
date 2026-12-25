@@ -1,5 +1,5 @@
-// Home in the new look (spec 22, design.md "Home"). A server component: the
-// waxes are ready-made pictures, so nothing is drawn in the browser.
+// Home (spec 23, design.md), in the look of spec 22. A server component: the
+// wax is a ready-made picture, so nothing is drawn in the browser.
 
 import { Button } from "@/components/shell/Button";
 import { Footer } from "@/components/shell/Footer";
@@ -12,29 +12,23 @@ import styles from "./HomeScreen.module.css";
 
 const SOURCE_URL = "https://github.com/devclef/efterhand";
 
-/** Left to right. A phone leaves out the small ones. */
-const WAXES = [
-  { colour: "green", size: "small" },
-  { colour: "ochre", size: "medium" },
-  { colour: "red", size: "large" },
-  { colour: "blue", size: "medium" },
-  { colour: "bone", size: "small" },
-] as const;
-
 export function HomeScreen() {
   return (
     <Page
       screen="home"
       layout="home"
       header={
-        <Header
-          wordmark={{ label: HOME_COPY.wordmark, href: "/" }}
-          navLabel={HOME_COPY.header.navLabel}
-          links={[
-            { label: HOME_COPY.header.letters, href: LETTERS_HREF },
-            { label: HOME_COPY.header.open, href: OPEN_LETTER_HREF },
-          ]}
-        />
+        <div className={styles.top}>
+          <Header
+            wordmark={{ label: HOME_COPY.wordmark, href: "/" }}
+            note={HOME_COPY.note}
+            navLabel={HOME_COPY.header.navLabel}
+            links={[
+              { label: HOME_COPY.header.letters, href: LETTERS_HREF },
+              { label: HOME_COPY.header.open, href: OPEN_LETTER_HREF },
+            ]}
+          />
+        </div>
       }
       footer={
         <Footer
@@ -47,27 +41,20 @@ export function HomeScreen() {
         />
       }
     >
-      <div className={styles.waxes}>
-        {WAXES.map(({ colour, size }) => (
-          // A plain <img>: it must show without JavaScript.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={colour}
-            src={`/wax/home-${colour}.webp`}
-            width={640}
-            height={640}
-            alt=""
-            // A phone hides the small ones, so it does not fetch them.
-            loading={size === "small" ? "lazy" : undefined}
-            data-wax="sealed"
-            className={`${styles.wax} ${styles[size]}`}
-          />
-        ))}
-      </div>
-      <div className={styles.words}>
+      <section className={`${styles.section} ${styles.centred} ${styles.hero}`}>
+        {/* A plain <img>: it must show without JavaScript. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/wax/home-red.webp"
+          width={640}
+          height={640}
+          alt=""
+          data-wax="sealed"
+          className={styles.wax}
+        />
         <h1 className={styles.headline}>
-          {/* One block with a break, so the lines are balanced together. The
-              space keeps the sentences apart when read aloud or copied. */}
+          {/* The space keeps the words apart where the break is hidden, and
+              when the line is read aloud or copied. */}
           {HOME_COPY.headline[0]} <br />
           {HOME_COPY.headline[1]}
         </h1>
@@ -75,7 +62,67 @@ export function HomeScreen() {
         <Button variant="filled" href="/seal">
           {HOME_COPY.write}
         </Button>
-      </div>
+        <p className={styles.facts}>{HOME_COPY.facts}</p>
+      </section>
+      {/* In the order of the Reveal: remembered, the broken wax, wrote. Both
+          answers share one class, so neither stands out. */}
+      <section className={`${styles.section} ${styles.centred} ${styles.gap}`}>
+        <h2 className={styles.heading}>{HOME_COPY.gap.heading}</h2>
+        <p className={styles.text}>{HOME_COPY.gap.question}</p>
+        <div className={`${styles.columns} ${styles.exchange}`}>
+          <div>
+            <p className={styles.label}>{HOME_COPY.gap.rememberedLabel}</p>
+            <p className={styles.answer}>{HOME_COPY.gap.remembered}</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/wax/home-red-broken.webp"
+            width={760}
+            height={760}
+            alt=""
+            data-wax="broken"
+            loading="lazy"
+            className={styles.broken}
+          />
+          <div>
+            <p className={styles.label}>{HOME_COPY.gap.wroteLabel}</p>
+            <p className={styles.answer}>{HOME_COPY.gap.wrote}</p>
+          </div>
+        </div>
+        <p className={styles.detail}>{HOME_COPY.gap.note}</p>
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.heading}>{HOME_COPY.how.heading}</h2>
+        {/* Safari drops the list role when the markers are hidden. */}
+        <ol role="list" className={`${styles.columns} ${styles.steps}`}>
+          {HOME_COPY.how.steps.map((step) => (
+            <li key={step.heading}>
+              <h3 className={styles.step}>{step.heading}</h3>
+              <p className={styles.detail}>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className={`${styles.section} ${styles.columns} ${styles.why}`}>
+        <div>
+          <h2 className={styles.heading}>{HOME_COPY.why.heading}</h2>
+          <p className={`${styles.text} ${styles.reason}`}>{HOME_COPY.why.text}</p>
+        </div>
+        <ul role="list" className={styles.things}>
+          {HOME_COPY.why.things.map((thing) => (
+            <li key={thing}>{thing}</li>
+          ))}
+        </ul>
+      </section>
+      <section className={`${styles.section} ${styles.centred}`}>
+        <h2 className={styles.tagline}>
+          {HOME_COPY.tagline[0]} <br />
+          {HOME_COPY.tagline[1]}
+        </h2>
+        <Button variant="outlined" href="/seal">
+          {HOME_COPY.write}
+        </Button>
+      </section>
     </Page>
   );
 }

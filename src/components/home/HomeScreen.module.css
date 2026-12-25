@@ -1,77 +1,256 @@
-/* Phone first: three waxes, the outer two centred on the screen edges. The row
-   leaves the page's side padding and half a medium wax (70 px) on each side.
-   Page clips what runs past the edge, so nothing scrolls sideways. */
-.waxes {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  margin: 64px calc(-70px - var(--page-pad)) 0;
+/* Sizes and spaces from spec 23, design.md "Sizes" and "Layout". */
+
+.section {
+  padding-block: 48px;
 }
 
-/* Width and ratio fix the box before the picture has loaded. */
-.wax {
-  display: block;
-  flex: none;
-  height: auto;
-  aspect-ratio: 1;
+.section + .section {
+  border-top: 1px solid var(--line);
 }
 
-.small {
-  display: none;
+/* The reading width that globals.css gives every p is narrower than the header,
+   so the note would fit beside the links. It needs its whole row. The header
+   pulls it up 8 px, over the lower edge of the links, where it would take their
+   taps. Here the links' 44 px boxes move up 8 px instead and their words stay
+   where they are, so the note sits just as close and covers nothing. */
+.top p {
+  max-width: none;
+  margin-top: 0;
 }
 
-.medium {
-  width: 140px;
+.top header {
+  padding-top: 12px;
 }
 
-.large {
-  width: 204px;
+.top a {
+  padding-top: 16px;
 }
 
-/* All five, inside the column. The widths add up to 87.6%, the rest is gaps. */
-@media (min-width: 720px) {
-  .waxes {
-    margin-inline: 0;
-  }
-
-  .small {
-    display: block;
-    width: 13.6%;
-  }
-
-  .medium {
-    width: 17.6%;
-  }
-
-  .large {
-    width: 25.2%;
-  }
-}
-
-.words {
+/* One centred column: the hero, the gap and the close. */
+.centred {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-block: 48px 40px;
+  gap: 22px;
   text-align: center;
+}
+
+.centred > * {
+  max-width: min(640px, 100%);
+}
+
+.hero {
+  padding-top: 28px;
+}
+
+/* Width and ratio fix the box before the picture has loaded. With the gap,
+   the margin makes 28 px below it. */
+.wax {
+  display: block;
+  flex: none;
+  width: 180px;
+  height: auto;
+  margin-bottom: 6px;
+  aspect-ratio: 1;
 }
 
 .headline {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(38px, 4.7vw, 60px);
+  font-size: clamp(34px, 4.7vw, 60px);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
+/* A phone finds its own lines. */
+.headline br {
+  display: none;
+}
+
 .text {
-  max-width: 620px;
-  margin: 22px 0;
+  margin: 0;
   color: var(--muted);
   font-size: 1.1875rem;
   font-weight: 400;
   line-height: 1.5;
+  text-wrap: balance;
+}
+
+.facts {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.heading {
+  margin: 0 0 40px;
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* One column on a phone. The children may shrink, so a long word cannot push
+   the page sideways. */
+.columns {
+  display: grid;
+  gap: 28px;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.gap {
+  gap: 16px;
+}
+
+/* With the gap, 40 px below it. */
+.gap .heading {
+  margin-bottom: 24px;
+}
+
+/* The whole column, not the 640 px of centred text. */
+.exchange {
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  text-align: left;
+}
+
+.label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* What was remembered and what was written, always the same. */
+.answer {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Width and ratio fix the box before the picture has loaded. */
+.broken {
+  display: block;
+  justify-self: center;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* The example's note and the text of a step. */
+.detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.steps,
+.things {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+}
+
+.why .heading {
+  margin-bottom: 16px;
+}
+
+.reason {
+  max-width: 500px;
+}
+
+.things li {
+  padding-block: 14px;
+  color: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.things li + li {
+  border-top: 1px solid var(--line);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 720px) {
+  .section {
+    padding-block: 72px;
+  }
+
+  .hero {
+    padding-top: 28px;
+  }
+
+  .wax {
+    width: 230px;
+  }
+
+  .headline br {
+    display: inline;
+  }
+
+  .heading {
+    font-size: 2.125rem;
+    line-height: 1.1;
+  }
+
+  .exchange,
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .answer {
+    font-size: 2.5rem;
+  }
+
+  .broken {
+    max-width: 330px;
+  }
+
+  .why {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 64px;
+  }
+
+  .tagline {
+    font-size: 2.75rem;
+  }
 }
