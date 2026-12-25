@@ -4,7 +4,7 @@
 
 Seal what you believe now, a goal, a worry, a decision. When it opens, you remember first, then read what you wrote.
 
-*Efterhand* means "afterwards, in hindsight". It runs at [efterhand.com](https://efterhand.com).
+The name is from *i efterhand*: in hindsight. It runs at [efterhand.com](https://efterhand.com).
 
 ## Why a wax seal
 
