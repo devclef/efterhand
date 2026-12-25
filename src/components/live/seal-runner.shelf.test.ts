@@ -16,6 +16,7 @@ import type { CryptoModule } from "./crypto-module";
 import {
   pressConfirm,
   pressCreate,
+  pressExisting,
   sealWithBackupKey,
   sealWithPasskey,
   type SealDeps,
@@ -110,6 +111,15 @@ async function confirmPasskey({ deps, secrets }: Harness) {
   return confirmed.confirmed;
 }
 
+/** The one prompt for a passkey the writer already has. */
+async function useExisting({ deps, secrets }: Harness) {
+  const step = await pressExisting(deps);
+  if (!step.ok) throw new Error(step.event.type);
+  secrets.prfOutput = step.confirmed.prfOutput;
+  if (step.confirmed.shelfPrf) secrets.shelfPrf = step.confirmed.shelfPrf;
+  return step.confirmed;
+}
+
 /** Both prompts, then the seal. The backup key is only there to open the letter. */
 async function sealOne(h: Harness, patch: Partial<SealDraft> = {}) {
   const confirmed = await confirmPasskey(h);
@@ -167,6 +177,71 @@ describe("every letter is sealed in format 3", () => {
     if (!header.ok) throw new Error("the envelope does not parse");
     expect(shelfAllowed(header.value)).toBe(true);
     expect(h.fake.calls.map((call) => call.method)).toEqual(["create", "get"]);
+  });
+});
+
+describe("a passkey the writer already has", () => {
+  it("calls getSealingPasskey before the press returns", async () => {
+    const getSealingPasskey = vi.fn(crypto.getSealingPasskey);
+    const { deps } = harness({ crypto: { getSealingPasskey } });
+    const pending = pressExisting(deps);
+    expect(getSealingPasskey).toHaveBeenCalledTimes(1);
+    await pending;
+  });
+
+  it("seals with a single get and no allowed credentials, and the passkey opens the letter", async () => {
+    const h = harness();
+    const confirmed = await useExisting(h);
+    const prfOutput = confirmed.prfOutput.slice();
+    const outcome = await sealWithPasskey(h.deps, { draft: draft(), confirmed });
+    expect(outcome).toMatchObject({ ok: true, event: { factors: "passkey", onShelf: true } });
+    expect(h.fake.calls.map((call) => call.method)).toEqual(["get"]);
+    expect(h.fake.calls[0].options).not.toHaveProperty("allowCredentialIds");
+
+    const [body] = h.bodies;
+    const opened = await crypto.openLetter({
+      envelope: body.envelope,
+      envelopeHash: body.envelopeHash,
+      serverSecret: SECRET.slice(),
+      passkey: { prfOutput },
+    });
+    expect(opened).toMatchObject({ ok: true, payload: { name: "About the garden" } });
+  });
+
+  it("puts two letters on one shelf, each with its own salt", async () => {
+    const h = harness();
+    // The first letter makes the passkey, the second one uses it again.
+    await sealWithPasskey(h.deps, { draft: draft(), confirmed: await confirmPasskey(h) });
+    await sealWithPasskey(h.deps, { draft: draft({ name: "Two" }), confirmed: await useExisting(h) });
+    expect(h.fake.calls.map((call) => call.method)).toEqual(["create", "get", "get"]);
+
+    const [one, two] = h.bodies;
+    expect(one.shelf?.token).toBeTruthy();
+    expect(two.shelf?.token).toBe(one.shelf?.token);
+    const headers = h.bodies.map((body) => body.envelope as { credentialId: string; prfSalt: string });
+    expect(headers[1].credentialId).toBe(headers[0].credentialId);
+    expect(headers[1].prfSalt).not.toBe(headers[0].prfSalt);
+  });
+
+  it("seals without a shelf entry when there is no second output", async () => {
+    const h = harness({ fake: { secondPrf: "none" } });
+    const confirmed = await useExisting(h);
+    expect(confirmed.shelfPrf).toBeNull();
+    const outcome = await sealWithPasskey(h.deps, { draft: draft(), confirmed });
+    expect(outcome).toMatchObject({ ok: true, event: { type: "SEALED", onShelf: false } });
+    expect(h.bodies[0]).not.toHaveProperty("shelf");
+    expect(h.fake.calls).toHaveLength(1);
+  });
+
+  it.each<[string, FakeConfig, object]>([
+    ["a closed prompt or no passkey", { failure: "cancel_get" }, { type: "CANCELLED" }],
+    ["an unsupported browser", { available: false }, { type: "CANNOT_LOCK", passkeyCreated: false }],
+    ["no PRF output", { getPrf: "none" }, { type: "CANNOT_LOCK", passkeyCreated: false }],
+    ["a short PRF output", { getPrf: "short" }, { type: "CANNOT_LOCK", passkeyCreated: false }],
+    ["a failed prompt", { failure: "error_get" }, { type: "CANNOT_LOCK", passkeyCreated: false }],
+  ])("maps %s", async (_label, fake, event) => {
+    const { deps } = harness({ fake });
+    expect(await pressExisting(deps)).toEqual({ ok: false, event });
   });
 });
 
@@ -248,14 +323,36 @@ describe("the secrets are wiped on every way out", () => {
     ["a lost answer and no letter", { seal: lost }, {}, "network", ALL],
     ["a post that throws", { seal: boom }, {}, "throws", ALL],
   ])("%s", async (_label, options, patch, expected, names) => {
+    // The same exits on both paths. Only a new passkey is reported as made.
+    for (const [getOutputs, passkeyCreated] of [
+      [confirmPasskey, true],
+      [useExisting, false],
+    ] as const) {
+      await checkWiped(getOutputs, passkeyCreated, options, patch, expected, names);
+    }
+  });
+
+  async function checkWiped(
+    getOutputs: typeof useExisting,
+    passkeyCreated: boolean,
+    options: Options,
+    patch: Partial<SealDraft>,
+    expected: string,
+    names: string[],
+  ) {
     delete kept.serverSecret;
     const h = harness(options);
-    const confirmed = await confirmPasskey(h);
+    const confirmed = await getOutputs(h);
     expect(h.secrets.prfOutput.some((byte) => byte !== 0)).toBe(true);
     expect(h.secrets.shelfPrf.some((byte) => byte !== 0)).toBe(true);
 
     const result = await sealWithPasskey(h.deps, { draft: draft(patch), confirmed }).then(
-      ({ event }) => (event.type === "FAILED" ? event.kind : event.type),
+      ({ event }) => {
+        if (event.type === "FAILED" || event.type === "CANNOT_LOCK") {
+          expect(event.passkeyCreated).toBe(passkeyCreated);
+        }
+        return event.type === "FAILED" ? event.kind : event.type;
+      },
       () => "throws",
     );
     expect(result).toBe(expected);
@@ -265,7 +362,7 @@ describe("the secrets are wiped on every way out", () => {
     for (const [name, bytes] of Object.entries(secrets)) {
       expect(bytes.every((byte) => byte === 0), `${name} is zero`).toBe(true);
     }
-  });
+  }
 
   it("wipes the server secret when a figure is missing", async () => {
     const decoded: Uint8Array[] = [];

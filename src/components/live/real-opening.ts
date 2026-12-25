@@ -7,7 +7,7 @@
 // at each press so a date that became too early is refused before any request.
 
 import { earliestOpeningDate, opensAtFor } from "@/lib/seal-format";
-import { browserTimeZone, formatCalendarDate } from "@/components/ui/letter-date";
+import { browserTimeZone, formatShortDateIn } from "@/components/ui/letter-date";
 
 import { REAL_COPY } from "./copy";
 
@@ -54,8 +54,9 @@ export function sealingTimeZone(): { timeZone: string; fallback: boolean } {
  * - No date, a malformed date, or a date that is not a real calendar day:
  *   `invalid_date`.
  * - A date before the earliest allowed opening date: `too_early`.
- * - Otherwise `opensAt` (00:00 of the date in the zone) and the passkey's user
- *   name, which carries the date in R15.1 form.
+ * - Otherwise `opensAt` (00:00 of the date in the zone) and the user name for a
+ *   new passkey, which carries the day of `nowMs` in the same zone. One passkey
+ *   seals many letters, so its name never holds an opening date.
  */
 export function checkRealOpening(opening: RealOpening, nowMs: number): RealOpeningCheck {
   const { opensOn, timeZone } = opening;
@@ -75,6 +76,9 @@ export function checkRealOpening(opening: RealOpening, nowMs: number): RealOpeni
   return {
     ok: true,
     opensAt,
-    userName: REAL_COPY.passkeyUserName.replace("{date}", formatCalendarDate(opensOn)),
+    userName: REAL_COPY.passkeyUserName.replace(
+      "{date}",
+      formatShortDateIn(new Date(nowMs), timeZone),
+    ),
   };
 }

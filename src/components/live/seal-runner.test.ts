@@ -25,8 +25,8 @@ import {
 
 const T0 = Date.parse("2026-11-02T10:00:00.000Z");
 
-/** The passkey name for the draft's opening date. */
-const USER_NAME = BRAND.passkey.userName("1 June 2027");
+/** The passkey name for the day at T0. */
+const USER_NAME = BRAND.passkey.lettersUserName("2 Nov 2026");
 
 const PREPARED: PrepareResult = {
   ok: true,

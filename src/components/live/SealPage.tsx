@@ -427,6 +427,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
 const SEAL_FORM_TAGS: ReadonlySet<string> = new Set([
   "write",
   "creating",
+  "using_existing",
   "created",
   "confirming",
   "preparing",

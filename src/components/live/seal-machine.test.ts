@@ -23,9 +23,10 @@ const hexHashArb: fc.Arbitrary<string> = fc
 // the state diagram, not from the reducer.
 const ACCEPTED_FROM: Partial<Record<SealEvent["type"], readonly SealState["tag"][]>> = {
   CREATE_PRESS: ["write"],
+  EXISTING_PRESS: ["write"],
   CREATED: ["creating"],
   CONFIRM_PRESS: ["created"],
-  CONFIRMED: ["confirming"],
+  CONFIRMED: ["confirming", "using_existing"],
   PREPARED: ["preparing"],
   SEALED: ["sealing"],
   FALLBACK_START: ["cannot_lock"],
@@ -35,6 +36,7 @@ const ACCEPTED_FROM: Partial<Record<SealEvent["type"], readonly SealState["tag"]
 
 const eventArb: fc.Arbitrary<SealEvent> = fc.oneof(
   fc.constant<SealEvent>({ type: "CREATE_PRESS" }),
+  fc.constant<SealEvent>({ type: "EXISTING_PRESS" }),
   fc.constant<SealEvent>({ type: "CREATED" }),
   fc.constant<SealEvent>({ type: "CONFIRM_PRESS" }),
   fc.constant<SealEvent>({ type: "CONFIRMED" }),
@@ -79,9 +81,9 @@ describe("Property 15: the Seal_Page never prompts after prepare and seals only 
           const prev = state;
           const next = sealReducer(prev, event);
 
-          // Never back to creating or confirming from preparing or sealing.
+          // Never back to a passkey prompt from preparing or sealing.
           if (prev.tag === "preparing" || prev.tag === "sealing") {
-            expect(["creating", "confirming"]).not.toContain(next.tag);
+            expect(["creating", "using_existing", "confirming"]).not.toContain(next.tag);
           }
 
           // sealed is reachable only from sealing (sealed then stays sealed).
@@ -142,6 +144,29 @@ describe("sealReducer transitions", () => {
       envelopeHash: "a".repeat(64),
       onShelf: true,
     });
+  });
+
+  it("goes from write to preparing with one prompt for a passkey the writer has", () => {
+    const asking = sealReducer(INITIAL_SEAL_STATE, { type: "EXISTING_PRESS" });
+    expect(asking).toEqual({ tag: "using_existing" });
+    expect(sealReducer(asking, { type: "CONFIRMED" })).toEqual({ tag: "preparing" });
+  });
+
+  it("maps each failure of the one prompt, and marks only its own cancel", () => {
+    const asking: SealState = { tag: "using_existing" };
+    const cancelled = sealReducer(asking, { type: "CANCELLED" });
+    expect(cancelled).toEqual({ tag: "cancelled", askedForExisting: true });
+    expect(sealReducer(cancelled, { type: "RETRY" })).toEqual({ tag: "write" });
+    expect(sealReducer(asking, { type: "CANNOT_LOCK", passkeyCreated: false })).toEqual({
+      tag: "cannot_lock",
+      passkeyCreated: false,
+    });
+    expect(
+      sealReducer(asking, { type: "FAILED", kind: "too_early", passkeyCreated: false }),
+    ).toEqual({ tag: "failed", kind: "too_early", passkeyCreated: false });
+    for (const tag of ["creating", "confirming"] as const) {
+      expect(sealReducer({ tag }, { type: "CANCELLED" })).toEqual({ tag: "cancelled" });
+    }
   });
 
   it("ignores a second press while a step is in flight", () => {
@@ -276,6 +301,7 @@ describe("design 3.1: backup-key fallback table by origin", () => {
     const states: SealState[] = [
       { tag: "write" },
       { tag: "creating" },
+      { tag: "using_existing" },
       { tag: "created" },
       { tag: "confirming" },
       { tag: "preparing" },
@@ -296,11 +322,13 @@ describe("design 3.1: backup-key fallback table by origin", () => {
       { tag: "cannot_lock", passkeyCreated: false },
       { tag: "cannot_lock", passkeyCreated: true },
       { tag: "cancelled" },
+      { tag: "cancelled", askedForExisting: true },
       { tag: "failed", kind: "network", passkeyCreated: false },
     ];
 
     const events: SealEvent[] = [
       { type: "CREATE_PRESS" },
+      { type: "EXISTING_PRESS" },
       { type: "CREATED" },
       { type: "CONFIRM_PRESS" },
       { type: "CONFIRMED" },
@@ -329,11 +357,16 @@ describe("design 3.1: backup-key fallback table by origin", () => {
     // return the state object itself, not a copy.
     const handled = new Set<string>([
       "write:CREATE_PRESS",
+      "write:EXISTING_PRESS",
       "write:SEAL_STEP_BACKUP_START",
       "creating:CREATED",
       "creating:CANCELLED",
       "creating:CANNOT_LOCK",
       "creating:FAILED",
+      "using_existing:CONFIRMED",
+      "using_existing:CANCELLED",
+      "using_existing:CANNOT_LOCK",
+      "using_existing:FAILED",
       "created:CONFIRM_PRESS",
       "confirming:CONFIRMED",
       "confirming:CANCELLED",

@@ -1,11 +1,12 @@
 // The sealing flow without React (spec 06-lock-and-unlock, R15.1, design.md
 // "Seal_Page" and "Sealing sequence"). No React, no storage, no console.
 //
-// Two presses start two passkey prompts. Each press is its own function, and
-// each calls the crypto module as the first async operation of its click
-// (pressCreate and pressConfirm have no await of their own). sealWithPasskey
-// runs only after both prompts have passed: prepare, times, payload, seal,
-// shelf entry, post, then the secrets are zeroed.
+// A new passkey takes two presses and two prompts (pressCreate, pressConfirm).
+// A passkey the writer already has takes one of each (pressExisting). Each press
+// is its own function, and each calls the crypto module as the first async
+// operation of its click (none has an await of its own). sealWithPasskey runs
+// only after the prompts have passed: prepare, times, payload, seal, shelf
+// entry, post, then the secrets are zeroed.
 //
 // Every letter is sealed in format 3 (spec 22). A passkey that gave a shelf
 // output also gets the letter an entry on Your letters. One that did not still
@@ -54,13 +55,15 @@ export interface Created {
   createdShelfPrf: Uint8Array | null;
 }
 
-/** What the Confirm_Press keeps: the PRF outputs for the seal, zeroed after use. */
+/** What the last prompt of either path gives: the PRF outputs for the seal, zeroed after use. */
 export interface Confirmed {
   credentialId: Uint8Array;
   prfSalt: Uint8Array;
   prfOutput: Uint8Array;
   /** The shelf output, or null when the passkey gave none. */
   shelfPrf: Uint8Array | null;
+  /** True when this flow made the passkey, false when the writer already had it. */
+  passkeyCreated: boolean;
 }
 
 /** Zeroes the PRF outputs of a passkey step. Safe to call more than once. */
@@ -121,6 +124,7 @@ export type SealOutcome = { ok: true; event: SealedEvent } | { ok: false; event:
 
 type CreateResult = Awaited<ReturnType<CryptoModule["createPasskey"]>>;
 type ConfirmResult = Awaited<ReturnType<CryptoModule["confirmPasskey"]>>;
+type ExistingResult = Awaited<ReturnType<CryptoModule["getSealingPasskey"]>>;
 
 function failure(kind: SealFailureKind, passkeyCreated: boolean, metricId?: string): FailureEvent {
   return {
@@ -148,7 +152,14 @@ function mapCreate(result: CreateResult): CreateStep {
   return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated: false } };
 }
 
-function mapConfirm(result: ConfirmResult): ConfirmStep {
+/**
+ * Maps the last prompt of either path. `passkeyCreated` is whether this flow
+ * made the passkey, and the seal's own failures report it too.
+ */
+function mapConfirm(
+  result: ConfirmResult | ExistingResult,
+  passkeyCreated: boolean,
+): ConfirmStep {
   if (result.ok) {
     return {
       ok: true,
@@ -157,18 +168,18 @@ function mapConfirm(result: ConfirmResult): ConfirmStep {
         prfSalt: result.prfSalt,
         prfOutput: result.prfOutput,
         shelfPrf: result.shelfPrf,
+        passkeyCreated,
       },
     };
   }
   if (result.reason === "cancelled") return { ok: false, event: { type: "CANCELLED" } };
-  // The create prompt already succeeded, so a passkey exists on the device.
-  return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated: true } };
+  return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated } };
 }
 
 /**
  * The Create_Press. Calls `createPasskey` synchronously, so the passkey prompt
  * is the first async operation of the click (R15.1 step 1). The passkey is named
- * for the opening date (`userName`, from checkRealOpening).
+ * for the day it is made (`userName`, from checkRealOpening).
  */
 export function pressCreate(deps: SealDeps, userName: string): Promise<CreateStep> {
   return deps.crypto.createPasskey(deps.port, { rpId: deps.rpId, userName }).then(mapCreate);
@@ -187,7 +198,19 @@ export function pressConfirm(deps: SealDeps, created: Created): Promise<ConfirmS
       createdPrf: created.createdPrf,
       createdShelfPrf: created.createdShelfPrf,
     })
-    .then(mapConfirm);
+    // The create prompt already succeeded, so a passkey exists on the device.
+    .then((result) => mapConfirm(result, true));
+}
+
+/**
+ * The one press for a passkey the writer already has. Calls `getSealingPasskey`
+ * synchronously, so the only prompt is the first async operation of the click.
+ * It makes no passkey, so every failure from here on reports none was created.
+ */
+export function pressExisting(deps: SealDeps): Promise<ConfirmStep> {
+  return deps.crypto
+    .getSealingPasskey(deps.port, { rpId: deps.rpId })
+    .then((result) => mapConfirm(result, false));
 }
 
 /** The backup key type the crypto module's `sealLetter` accepts (16 bytes, branded). */
@@ -234,8 +257,8 @@ function decodeOrNull(value: string): Uint8Array | null {
  *
  * The crypto barrel does not export the two functions that derive the shelf
  * token and the name key, but its `openShelf` runs both on whatever its port
- * returns. So it gets a port that only hands back the output the Confirm_Press
- * already has. `openShelf` zeroes what it is given, hence the copy.
+ * returns. So it gets a port that only hands back the output the last prompt
+ * already gave. `openShelf` zeroes what it is given, hence the copy.
  */
 async function buildShelfEntry(
   deps: SealDeps,
@@ -297,7 +320,7 @@ async function postLetter(
 
 /**
  * R15.1 steps 3 to 8, in order, stopping at the first failure. Steps 1 and 2
- * (the two passkey prompts) have already passed when this runs for a passkey.
+ * (the passkey prompts) have already passed when this runs for a passkey.
  * The backup flow has no prompts, so it starts at step 3 directly.
  */
 async function runSeal(
@@ -306,7 +329,7 @@ async function runSeal(
   lock: Lock,
   onPrepared: (() => void) | undefined,
 ): Promise<SealOutcome> {
-  const passkeyCreated = lock.kind === "passkey";
+  const passkeyCreated = lock.kind === "passkey" && lock.confirmed.passkeyCreated;
   let serverSecret: Uint8Array | null = null;
 
   try {
@@ -457,7 +480,7 @@ async function runSeal(
 
 /**
  * Seals with the passkey wrap, and with a backup wrap when `backupKey` is
- * given. Both passkey prompts have already passed.
+ * given. The passkey prompts, two or one, have already passed.
  */
 export function sealWithPasskey(deps: SealDeps, input: SealRunInput): Promise<SealOutcome> {
   return runSeal(

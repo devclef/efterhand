@@ -52,6 +52,7 @@ const confirmed = {
   prfSalt: new Uint8Array([2]),
   prfOutput: new Uint8Array(32).fill(7),
   shelfPrf: null,
+  passkeyCreated: true,
 };
 
 function prepareOk(): PrepareResult {
@@ -164,12 +165,12 @@ describe("opensAt is the picked date", () => {
 describe("the passkey name", () => {
   const unused: SealApi = { prepare: vi.fn(), seal: vi.fn(), status: vi.fn() };
 
-  it("names the passkey for the opening date", async () => {
+  it("names the passkey for the day it is made", async () => {
     const { deps, createPasskey } = makeDeps(unused);
     await pressCreate(deps, REAL_COPY.passkeyUserName.replace("{date}", "12 May 2027"));
     expect(createPasskey).toHaveBeenCalledWith(deps.port, {
       rpId: "letters.example",
-      userName: BRAND.passkey.userName("12 May 2027"),
+      userName: BRAND.passkey.lettersUserName("12 May 2027"),
     });
   });
 });

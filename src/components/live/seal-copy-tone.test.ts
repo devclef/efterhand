@@ -44,7 +44,7 @@ const NAMED: ReadonlyArray<readonly [string, string, string]> = [
   [
     "REAL_COPY.stepOneHint",
     REAL_COPY.stepOneHint,
-    "Press the wax, or use the button under it. The passkey is named for this letter's opening date.",
+    "Press the wax, or use the button under it. The passkey is named for the day you make it.",
   ],
   [
     "LIVE_COPY.noPrfPress",

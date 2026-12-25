@@ -272,6 +272,19 @@ describe("Seal_Button click into useSealFlow with spy crypto (synchronous prompt
     expect(createPasskeySpy).toHaveBeenCalledTimes(1);
   });
 
+  it("an existing-passkey press calls getSealingPasskey before the press returns", async () => {
+    const { deps, createPasskeySpy, confirmPasskeySpy } = await syncDeps();
+    const getSealingPasskey = vi.fn(deps.crypto.getSealingPasskey);
+    const flow = mount({ ...deps, crypto: { ...deps.crypto, getSealingPasskey } }, draft());
+    flow.onExistingPress();
+    // No await between the press and this check.
+    expect(getSealingPasskey).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(getSealingPasskey).toHaveBeenCalledTimes(1);
+    expect(createPasskeySpy).not.toHaveBeenCalled();
+    expect(confirmPasskeySpy).not.toHaveBeenCalled();
+  });
+
   it("two create and two confirm clicks give one create and at most one get", async () => {
     const { deps, createSpy, getSpy, api } = await buildDeps();
     const flow = mount(deps, draft());

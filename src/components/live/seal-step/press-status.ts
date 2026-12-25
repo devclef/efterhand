@@ -14,7 +14,14 @@ export type MotionSetting = "full" | "reduced" | "calm";
 export type PressStatus = { text: string; tone: "muted" | "accent" };
 
 /** The seal states that can reach the Seal step before the letter is stored. */
-export type PressStatusTag = "write" | "creating" | "created" | "confirming" | "preparing" | "sealing";
+export type PressStatusTag =
+  | "write"
+  | "creating"
+  | "using_existing"
+  | "created"
+  | "confirming"
+  | "preparing"
+  | "sealing";
 
 /**
  * The Press_Status_Line for every seal state before the letter is stored.
@@ -50,6 +57,7 @@ export function pressStatusLine(input: {
       return { text: LIVE_COPY.stepCreating, tone: "muted" };
     case "created":
       return { text: PRESS_COPY.setting, tone: "muted" };
+    case "using_existing":
     case "confirming":
       return { text: LIVE_COPY.stepConfirming, tone: "muted" };
     case "preparing":

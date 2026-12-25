@@ -16,7 +16,7 @@ import {
   type PressStatusTag,
 } from "./press-status";
 
-const TAGS: readonly PressStatusTag[] = ["write", "creating", "created", "confirming", "preparing", "sealing"];
+const TAGS: readonly PressStatusTag[] = ["write", "creating", "using_existing", "created", "confirming", "preparing", "sealing"];
 const CHOICES: readonly (BackupChoiceValue | null)[] = [null, "card", "skip"];
 const MOTIONS: readonly MotionSetting[] = ["full", "reduced", "calm"];
 
@@ -35,6 +35,7 @@ function expectedLine(
   }
   const text: Record<Exclude<PressStatusTag, "write">, string> = {
     creating: LIVE_COPY.stepCreating,
+    using_existing: LIVE_COPY.stepConfirming,
     created: PRESS_COPY.setting,
     confirming: LIVE_COPY.stepConfirming,
     preparing: LIVE_COPY.stepPreparing,

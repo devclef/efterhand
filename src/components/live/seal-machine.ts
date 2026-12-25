@@ -22,6 +22,8 @@ export type FallbackOrigin = "cannot_lock" | "seal_step";
 export type SealState =
   | { tag: "write" }
   | { tag: "creating" }
+  /** The one prompt of the existing-passkey path is open. */
+  | { tag: "using_existing" }
   | { tag: "created" }
   | { tag: "confirming" }
   | { tag: "preparing" }
@@ -40,11 +42,18 @@ export type SealState =
       onShelf: boolean;
     }
   | { tag: "cannot_lock"; passkeyCreated: boolean }
-  | { tag: "cancelled" }
+  /**
+   * The prompt gave nothing. `askedForExisting` is set only when it was the
+   * existing-passkey prompt. WebAuthn gives one error for a closed prompt, a
+   * timeout and no passkey found, so this never says which of them it was.
+   */
+  | { tag: "cancelled"; askedForExisting?: true }
   | { tag: "failed"; kind: SealFailureKind; metricId?: string; passkeyCreated: boolean };
 
 export type SealEvent =
   | { type: "CREATE_PRESS" }
+  /** The writer said they already have an Efterhand passkey: one prompt, then the seal. */
+  | { type: "EXISTING_PRESS" }
   | { type: "CREATED" }
   | { type: "CONFIRM_PRESS" }
   | { type: "CONFIRMED" }
@@ -89,6 +98,8 @@ export function sealReducer(state: SealState, event: SealEvent): SealState {
       switch (event.type) {
         case "CREATE_PRESS":
           return { tag: "creating" };
+        case "EXISTING_PRESS":
+          return { tag: "using_existing" };
         case "SEAL_STEP_BACKUP_START":
           return { tag: "fallback_key", origin: "seal_step", passkeyCreated: false };
         default:
@@ -118,6 +129,21 @@ export function sealReducer(state: SealState, event: SealEvent): SealState {
           return { tag: "preparing" };
         case "CANCELLED":
           return { tag: "cancelled" };
+        case "CANNOT_LOCK":
+          return { tag: "cannot_lock", passkeyCreated: event.passkeyCreated };
+        case "FAILED":
+          return failedState(event);
+        default:
+          return state;
+      }
+
+    // The one prompt here also stands for the confirm prompt.
+    case "using_existing":
+      switch (event.type) {
+        case "CONFIRMED":
+          return { tag: "preparing" };
+        case "CANCELLED":
+          return { tag: "cancelled", askedForExisting: true };
         case "CANNOT_LOCK":
           return { tag: "cannot_lock", passkeyCreated: event.passkeyCreated };
         case "FAILED":

@@ -40,6 +40,7 @@ vi.mock("./useSealFlow", () => ({
       state: stub.seal,
       onCreatePress: nothing,
       onConfirmPress: nothing,
+      onExistingPress: nothing,
       onFallbackStart: nothing,
       onBackupOnlyStart: () => false,
       onFallbackSealPress: nothing,
