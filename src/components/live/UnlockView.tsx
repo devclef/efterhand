@@ -41,6 +41,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { KeyNotice, UnlockInfo } from "@/components/reveal/opening-machine";
 import { OPEN_COPY } from "@/components/open/copy";
+import { useHeadingFocus } from "@/components/open/heading-focus";
 import styles from "@/components/open/Unlock.module.css";
 import { Button } from "@/components/shell/Button";
 import { Field } from "@/components/shell/Field";
@@ -74,6 +75,12 @@ export type UnlockViewProps = {
   envelopeHash?: string | null;
   /** True while the key is being checked: "Checking the seal." shows. */
   checking?: boolean;
+  /**
+   * True when this screen replaces another one during the visit, such as
+   * Still sealed when its countdown reaches zero: the heading then takes focus
+   * as it mounts (`open/heading-focus.ts`).
+   */
+  focusOnMount?: boolean;
 };
 
 /** The notices about the key in the field. They show under the field. */
@@ -128,7 +135,9 @@ export function UnlockView({
   wax = null,
   envelopeHash = null,
   checking = false,
+  focusOnMount = false,
 }: UnlockViewProps) {
+  const heading = useHeadingFocus<HTMLHeadingElement>(focusOnMount);
   const hasPasskey = unlock.passkey !== null;
   const hasBackup = unlock.backup;
   const keyNotice = keyNoticeText(notice);
@@ -189,7 +198,7 @@ export function UnlockView({
             alt={OPEN_COPY.waxAlt}
           />
         </div>
-        <h1 id="unlock-title" className={styles.heading}>
+        <h1 ref={heading} id="unlock-title" tabIndex={-1} className={styles.heading}>
           {OPEN_COPY.readyToOpen}
         </h1>
         <p className={styles.lead}>{leadText(sealedAt)}</p>

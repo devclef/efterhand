@@ -9,11 +9,16 @@
  * typed backup key.
  *
  * View per tag:
- * - `loading` / `openable` -> nothing yet. Both last only as long as one request.
+ * - `loading`              -> "One moment" (spec 22, `open/OpeningStatus`), in
+ *                             the server HTML too.
+ * - `openable`             -> "One moment", while the secret and the Unlock
+ *                             screen load.
  * - `sealed`               -> Still sealed (spec 22, `open/StillSealed`).
  * - `awaiting_key` /
  *   `unlocking`            -> Unlock (spec 22, `live/UnlockView`), with
- *                             "Checking the seal." while `unlocking`.
+ *                             "Checking the seal." while `unlocking`. While its
+ *                             code loads: "One moment". If that load fails: a
+ *                             plain message and "Try again".
  * - every other tag        -> `CeremonyFlow`: Remember, the reveal and the flow
  *                             errors, which keep the old look for now.
  *
@@ -27,11 +32,18 @@
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`, statically or
  * otherwise. Crypto is reached only through the dynamic `import()` inside
  * `useOpeningFlow`. The import-boundary test enforces this.
+ *
+ * Focus (`open/heading-focus.ts`): when Still sealed or Unlock replaces a
+ * screen already shown on this visit, its heading takes focus. Remember keeps
+ * its own focus, in the ceremony.
  */
 
-import { createElement, useEffect, useMemo, useState } from "react";
+import { createElement, useCallback, useEffect, useMemo, useState } from "react";
 import { StillSealed } from "@/components/open/StillSealed";
 import { envelopeLook } from "@/components/open/envelope-look";
+import { OPEN_COPY } from "@/components/open/copy";
+import { focusOnArrival, type OpeningScreen } from "@/components/open/heading-focus";
+import { OpeningStatus } from "@/components/open/OpeningStatus";
 import { onceOnly, type AuthenticatorPort } from "@/components/live/unlock";
 import { useOpeningFlow } from "./useOpeningFlow";
 import type { FlowState } from "./opening-machine";
@@ -50,13 +62,17 @@ interface LazyModule<T> {
   load(): Promise<T>;
   /** The loaded value, or null before it has loaded. */
   loaded(): T | null;
+  /** True when the last load failed and no load has started since. */
+  failed(): boolean;
 }
 
 function lazyModule<T>(load: LazyModule<T>["load"]): LazyModule<T> {
   let value: T | null = null;
   let pending: ReturnType<LazyModule<T>["load"]> | null = null;
+  let failed = false;
   return {
     load: () => {
+      if (pending === null) failed = false;
       pending ??= load().then(
         (loaded) => {
           value = loaded;
@@ -65,12 +81,14 @@ function lazyModule<T>(load: LazyModule<T>["load"]): LazyModule<T> {
         (error: unknown) => {
           // A failed load may be tried again later.
           pending = null;
+          failed = true;
           throw error;
         },
       );
       return pending;
     },
     loaded: () => value,
+    failed: () => failed,
   };
 }
 
@@ -86,25 +104,40 @@ export const loadKeyStep = keyStepModule.load;
 /** Loads the old-look part of the flow. Exported for tests that render it statically. */
 export const loadCeremonyFlow = ceremonyModule.load;
 
+/** A module from `useLazy`: its value once loaded, and whether the last load failed. */
+interface Lazy<T> {
+  value: T | null;
+  failed: boolean;
+  /** Loads it again after a failure. */
+  retry: () => void;
+}
+
 /** Returns the module once it has loaded, and loads it while `wanted` is true. */
-function useLazy<T>(module: LazyModule<T>, wanted: boolean): T | null {
+function useLazy<T>(module: LazyModule<T>, wanted: boolean): Lazy<T> {
   const [value, setValue] = useState<T | null>(() => module.loaded());
+  // A load that already failed before this mount shows as failed at once.
+  const [failed, setFailed] = useState(() => module.failed());
   useEffect(() => {
-    if (!wanted || value !== null) return;
+    if (!wanted || value !== null || failed) return;
     let cancelled = false;
     void module.load().then(
       (loaded) => {
         if (!cancelled) setValue(() => loaded);
       },
       () => {
-        // A failed load leaves the view hidden. No secret is involved.
+        // No secret is involved. The page says the load failed and offers
+        // to try again.
+        if (!cancelled) setFailed(true);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [module, wanted, value]);
-  return value ?? module.loaded();
+  }, [module, wanted, value, failed]);
+  // Clearing `failed` runs the effect again, which loads again.
+  const retry = useCallback(() => setFailed(false), []);
+  const loaded = value ?? module.loaded();
+  return { value: loaded, failed: loaded === null && failed, retry };
 }
 
 /** The tags drawn in the new look by this component. */
@@ -146,11 +179,12 @@ export function OpeningFlow({
   const look = flow.look ?? { wax: null, envelopeHash: null };
 
   const newLook = NEW_LOOK_TAGS.has(state.tag);
-  const KeyStep = useLazy(
+  const keyStep = useLazy(
     keyStepModule,
     state.tag === "openable" || state.tag === "awaiting_key" || state.tag === "unlocking",
   );
-  const Ceremony = useLazy(ceremonyModule, !newLook || state.tag === "unlocking");
+  const KeyStep = keyStep.value;
+  const Ceremony = useLazy(ceremonyModule, !newLook || state.tag === "unlocking").value;
 
   // The typed backup key lives here, not in the key step, so it survives the
   // move to `unlocking` and a wrong-key return to `awaiting_key` shows the same
@@ -162,10 +196,25 @@ export function OpeningFlow({
   // shows "Try again". The memo keeps the guard for this mount.
   const retryAtZero = useMemo(() => onceOnly(retry), [retry]);
 
+  // The last screen that waited for the reader on this visit. A screen that
+  // mounts after one focuses its heading (heading-focus.ts).
+  const screen = shownScreen(state.tag, KeyStep !== null, keyStep.failed);
+  const [lastScreen, setLastScreen] = useState<OpeningScreen | null>(null);
+  useEffect(() => {
+    setLastScreen((last) => nextLastScreen(last, screen));
+  }, [screen]);
+  const focusOnMount = focusOnArrival(lastScreen);
+
   switch (state.tag) {
     case "loading":
+      return (
+        <OpeningStatus screen="waiting" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.lookingUp} />
+      );
+
     case "openable":
-      return null;
+      return (
+        <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
+      );
 
     case "sealed":
       return (
@@ -178,19 +227,30 @@ export function OpeningFlow({
             appOrigin={appOrigin}
             onRetry={retry}
             onZero={retryAtZero}
+            focusOnMount={focusOnMount}
           />
-          {/* The still-sealed walk in tools/qa reads the page at its load event,
-              while this flow is still `loading` and draws nothing, so it takes
-              the old-look path and waits for data-ceremony="sealed". This
+          {/* The still-sealed walk in tools/qa may read the page before the
+              new look shows and then wait for data-ceremony="sealed". This
               hidden marker keeps that wait working until the walk waits for
-              data-screen instead. It has no box, no text and no role. */}
+              data-screen only. It has no box, no text and no role. */}
           <span hidden data-ceremony={STILL_SEALED_STAGE} />
         </>
       );
 
     case "awaiting_key":
     case "unlocking": {
-      if (KeyStep === null) return null;
+      if (KeyStep === null) {
+        return keyStep.failed ? (
+          <OpeningStatus
+            screen="unlock"
+            heading={OPEN_COPY.loadFailedHeading}
+            line={OPEN_COPY.loadFailed}
+            onRetry={keyStep.retry}
+          />
+        ) : (
+          <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
+        );
+      }
       const header = envelopeLook(state.envelope);
       // The loaded module's own component, the same one every render, so
       // createElement keeps its state across renders.
@@ -204,10 +264,40 @@ export function OpeningFlow({
         wax: header.wax ?? look.wax,
         envelopeHash: state.envelopeHash,
         checking: state.tag === "unlocking",
+        focusOnMount,
       });
     }
 
     default:
       return Ceremony === null ? null : createElement(Ceremony, { flow, letterId });
   }
+}
+
+/**
+ * The screen that waits for the reader in this state, or null for a status
+ * line ("One moment") and for the old-look part of the flow.
+ */
+export function shownScreen(
+  tag: FlowState["tag"],
+  keyStepLoaded: boolean,
+  keyStepFailed: boolean,
+): OpeningScreen | null {
+  switch (tag) {
+    case "sealed":
+      return "waiting";
+    case "awaiting_key":
+    case "unlocking":
+      if (keyStepLoaded) return "unlock";
+      return keyStepFailed ? "load-failed" : null;
+    default:
+      return null;
+  }
+}
+
+/** The last screen shown, after `screen` has been drawn. A status line keeps the one before. */
+export function nextLastScreen(
+  last: OpeningScreen | null,
+  screen: OpeningScreen | null,
+): OpeningScreen | null {
+  return screen ?? last;
 }

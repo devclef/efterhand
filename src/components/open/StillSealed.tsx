@@ -24,6 +24,7 @@ import type { WaxColour } from "@/components/wax/params";
 import { Wax } from "@/components/wax/Wax";
 
 import { OPEN_COPY } from "./copy";
+import { useHeadingFocus } from "./heading-focus";
 import styles from "./StillSealed.module.css";
 
 const MINUTE_MS = 60_000;
@@ -91,6 +92,11 @@ export interface StillSealedProps {
   onZero?: () => void;
   /** The clock. Defaults to Date.now; a test fixes it. */
   nowMs?: () => number;
+  /**
+   * True when this screen replaces another one during the visit: the heading
+   * then takes focus as it mounts (`heading-focus.ts`).
+   */
+  focusOnMount?: boolean;
 }
 
 export function StillSealed({
@@ -102,7 +108,9 @@ export function StillSealed({
   onRetry,
   onZero,
   nowMs = Date.now,
+  focusOnMount = false,
 }: StillSealedProps) {
+  const heading = useHeadingFocus<HTMLHeadingElement>(focusOnMount);
   const opensAtMs = Date.parse(opensAt);
   const clock = useRef(nowMs);
   clock.current = nowMs;
@@ -153,7 +161,9 @@ export function StillSealed({
             alt={OPEN_COPY.waxAlt}
           />
         </div>
-        <h1 className={styles.heading}>{OPEN_COPY.stillSealed}</h1>
+        <h1 ref={heading} tabIndex={-1} className={styles.heading}>
+          {OPEN_COPY.stillSealed}
+        </h1>
         <p className={styles.date}>{opensText}</p>
         {atZero ? (
           <div className={styles.again}>

@@ -24,6 +24,12 @@
   letter-spacing: -0.035em;
 }
 
+/* The heading takes focus by script when this screen replaces another. It is
+   not a control, so it draws no focus ring. */
+.heading:focus {
+  outline: none;
+}
+
 .lead {
   margin: 16px 0 0;
   color: var(--muted);

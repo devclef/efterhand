@@ -35,4 +35,16 @@ export const OPEN_COPY = {
   checkAndTryAgain: "Check it and try again.",
   unlockWithKey: "Unlock with this key",
   checking: "Checking the seal.",
+
+  // The letter page while it asks the server, or while the Unlock screen loads.
+  oneMoment: "One moment",
+  /** While the page asks whether the letter is sealed or ready. */
+  lookingUp: "Looking up this letter.",
+  /** While the opening date's secret is fetched and the Unlock screen loads. */
+  gettingReady: "Getting the letter ready to unlock.",
+  /** The Unlock screen's code did not arrive. */
+  loadFailedHeading: "This page did not load",
+  loadFailed:
+    "Part of this page did not load. Nothing about the letter has changed. Check your connection and try again.",
+  loadAgain: "Try again",
 } as const;

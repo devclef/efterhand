@@ -285,9 +285,14 @@ describe("OpeningFlow view selection", () => {
     expect(html).toContain('tabindex="-1"');
   });
 
-  it("draws nothing while loading or fetching the secret (spec 22)", () => {
-    expect(render({ tag: "loading" })).toBe("");
-    expect(render({ tag: "openable", envelope: {}, envelopeHash: "h" })).toBe("");
+  it("shows a new-look status line while loading or fetching the secret (spec 22)", () => {
+    const loading = render({ tag: "loading" });
+    expect(loading).toContain('data-look="22"');
+    expect(loading).toContain(OPEN_COPY.oneMoment);
+    expect(loading).toContain(OPEN_COPY.lookingUp);
+    const openable = render({ tag: "openable", envelope: {}, envelopeHash: "h" });
+    expect(openable).toContain('data-look="22"');
+    expect(openable).toContain(OPEN_COPY.gettingReady);
   });
 
   it("shows the new Still sealed screen for the sealed state (date, no contents)", () => {
