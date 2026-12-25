@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { collectStrings, toneProblems } from "@/components/copy-tone";
-import { LIVE_COPY } from "@/components/live/copy";
+import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
 import { MAX_LETTER_CODE_POINTS } from "@/components/live/constants";
 import { formatCount } from "@/components/ui/letter-date";
@@ -39,6 +39,9 @@ describe("WRITE_COPY", () => {
       ownUnit: "Unit",
       ownNote: "Sealed as you type it and labelled as your own.",
       done: "Done",
+      opensIn: "Opens in",
+      waxColour: "Wax colour",
+      waxNames: { red: "Red wax" },
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",
@@ -62,6 +65,7 @@ describe("WRITE_COPY", () => {
     expect(WRITE_COPY.ownText).toBe(LIVE_COPY.selfReportedTextLength);
     expect(WRITE_COPY.ownValue).toBe(LIVE_COPY.selfReportedValue);
     expect(WRITE_COPY.ownPeriodProblem).toBe(LIVE_COPY.selfReportedPeriod);
+    expect(WRITE_COPY.utcNote).toBe(REAL_COPY.utcFallback);
   });
 
   it.each(collectStrings(WRITE_COPY))("passes the tone checks: %s", (text) => {

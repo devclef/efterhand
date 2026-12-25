@@ -1,7 +1,7 @@
 // The words of the writing screens (spec 22, design.md "Letter",
-// "Questions" and "Numbers"). The words quoted there are final. Pure module: no React.
+// "Questions", "Numbers" and "Seal"). The words quoted there are final. Pure module: no React.
 
-import { LIVE_COPY } from "@/components/live/copy";
+import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
 import { BRAND } from "@/lib/brand";
 
@@ -98,6 +98,34 @@ export const WRITE_COPY = {
   ownValue: LIVE_COPY.selfReportedValue,
   ownPeriodProblem: LIVE_COPY.selfReportedPeriod,
   done: "Done",
+
+  opensIn: "Opens in",
+  /** The length of time until the letter opens. */
+  lengthMonths: "{n} months",
+  lengthYear: "1 year",
+  lengthYears: "{n} years",
+  /** The accessible names of minus, plus and the full date. */
+  openSooner: "Open sooner",
+  openLater: "Open later",
+  changeDate: "{date}, change the date",
+  /** What is said when another date is picked. */
+  openingSaid: "Opens in {length}, on {date}.",
+  openingDate: REAL_COPY.dateLabel,
+  /** Under a typed date that can't be used. `{date}` is the first allowed one. */
+  openingTooSoon:
+    "A letter must open at least three months after it is sealed. The first date you can choose is {date}.",
+  openingInvalid: "This is not a full date. Choose a day, a month and a year.",
+  utcNote: REAL_COPY.utcFallback,
+
+  waxColour: "Wax colour",
+  waxNames: {
+    red: "Red wax",
+    blue: "Blue wax",
+    green: "Green wax",
+    ochre: "Ochre wax",
+    grey: "Grey wax",
+    bone: "Bone wax",
+  },
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",

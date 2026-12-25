@@ -1,0 +1,25 @@
+/* The six wax values of design.md "Tokens", for the discs of WaxPicker only.
+   No text, border, state or figure may use them. */
+.red {
+  background-color: #a3202c;
+}
+
+.blue {
+  background-color: #3f5a9c;
+}
+
+.green {
+  background-color: #3c7d62;
+}
+
+.ochre {
+  background-color: #bd872e;
+}
+
+.grey {
+  background-color: #7b8089;
+}
+
+.bone {
+  background-color: #cdc4b3;
+}
