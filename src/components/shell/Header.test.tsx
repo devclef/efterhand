@@ -96,3 +96,52 @@ describe("Header styles", () => {
     expect(css).not.toMatch(/[\s;{](?:max-)?height:|nowrap|overflow: hidden/);
   });
 });
+
+describe("Header note", () => {
+  const note = "A note";
+  const cases: [string, HeaderProps][] = [
+    ["links", { wordmark, links: [one, two], navLabel: "Pages" }],
+    ["an action", { wordmark, action: { label: "Leave", onClick: () => {} } }],
+    ["the wordmark alone", { wordmark }],
+  ];
+
+  it.each(cases)("puts the note in a p right after the wordmark, with %s", (_, props) => {
+    const html = renderToStaticMarkup(<Header {...props} note={note} />);
+    expect(html).toMatch(/^<header[^>]*><a [^>]*>Name<\/a><p class="[^"]*">A note<\/p>/);
+    expect(html.match(/<p[ >]/g)).toHaveLength(1);
+  });
+
+  it.each(cases)("gives the note its class and puts it before the nav or button, with %s", (_, props) => {
+    const html = renderToStaticMarkup(<Header {...props} note={note} />);
+    const p = html.indexOf("<p ");
+    expect(html).toMatch(/<p class="_note_[^"]*">/);
+    for (const tag of ["<nav", "<button"]) {
+      const at = html.indexOf(tag);
+      if (at !== -1) expect(p).toBeLessThan(at);
+    }
+  });
+
+  // Rendered by the Header before the note was added.
+  const before: Record<string, string> = {
+    links:
+      '<header class="_header_18f815"><a class="_item_18f815 _brand_18f815" href="/start">Name</a><nav aria-label="Pages" class="_links_18f815"><a class="_item_18f815" href="/first">First</a><a class="_item_18f815" href="/second">Second</a></nav></header>',
+    "an action":
+      '<header class="_header_18f815"><a class="_item_18f815 _brand_18f815" href="/start">Name</a><button type="button" class="_item_18f815">Leave</button></header>',
+    "the wordmark alone":
+      '<header class="_header_18f815"><a class="_item_18f815 _brand_18f815" href="/start">Name</a></header>',
+  };
+
+  it.each(cases)("renders the same markup as before without a note, with %s", (name, props) => {
+    const html = renderToStaticMarkup(<Header {...props} />);
+    expect(html).toBe(before[name]);
+    expect(html).not.toMatch(/<p[ >]/);
+  });
+
+  it("styles the note as a full muted row after the others", () => {
+    const rule = css.match(/\.note \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/flex-basis: 100%;/);
+    expect(rule).toMatch(/order: 1;/);
+    expect(rule).toMatch(/color: var\(--muted\);/);
+    expect(rule).toMatch(/font-size: 1rem;/);
+  });
+});
