@@ -21,6 +21,7 @@ import type { PressStatusTag } from "./press-status";
 
 const CREATE_TAGS: PressStatusTag[] = ["write", "creating"];
 const SET_TAGS: PressStatusTag[] = [
+  "using_existing",
   "created",
   "confirming",
   "preparing",

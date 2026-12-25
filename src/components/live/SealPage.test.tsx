@@ -24,6 +24,7 @@ vi.mock("./useSealFlow", () => ({
     state: flowStub.state,
     onCreatePress: () => {},
     onConfirmPress: () => {},
+    onExistingPress: () => {},
     onFallbackStart: () => {},
     onBackupOnlyStart: () => true,
     onFallbackSealPress: () => {},
@@ -147,6 +148,7 @@ describe("the Sealing_Flow step order", () => {
         offsetMs: 0,
         factors: "passkey",
         envelopeHash: "a".repeat(64),
+        onShelf: true,
       } as SealEvent,
     ];
     const tags: string[] = [INITIAL_SEAL_STATE.tag];
@@ -308,6 +310,7 @@ describe("SealPage shows the Seal_Button only on the Press the seal step (spec 2
     offsetMs: 0,
     factors: "both",
     envelopeHash: "a".repeat(64),
+    onShelf: true,
   };
 
   function render(state: SealState, step: null | import("./stepper/live-steps").StepperStep = "seal"): string {
@@ -444,6 +447,7 @@ describe("SealPage asks before unsaved writing is lost", () => {
     offsetMs: 0,
     factors: "passkey",
     envelopeHash: "a".repeat(64),
+    onShelf: true,
   };
 
   it("does not guard once a passkey-only letter is sealed", () => {

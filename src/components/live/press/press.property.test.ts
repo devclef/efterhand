@@ -45,6 +45,7 @@ const sealEventArb: fc.Arbitrary<SealEvent> = fc.oneof(
     offsetMs: 0,
     factors: "both",
     envelopeHash: HASH,
+    onShelf: true,
   }),
   fc.boolean().map<SealEvent>((passkeyCreated) => ({
     type: "CANNOT_LOCK",
@@ -68,6 +69,7 @@ const sealEventArb: fc.Arbitrary<SealEvent> = fc.oneof(
       kind: kind as Extract<SealEvent, { type: "FAILED" }>["kind"],
       passkeyCreated,
     })),
+  fc.constant<SealEvent>({ type: "EXISTING_PRESS" }),
   fc.constant<SealEvent>({ type: "CANCELLED" }),
   fc.constant<SealEvent>({ type: "RETRY" }),
   fc.constant<SealEvent>({ type: "FALLBACK_START" }),
@@ -91,6 +93,9 @@ describe("Property 7: the seal machine accepts each press only in its source sta
           if (event.type === "CREATE_PRESS" && prev.tag !== "write") {
             expect(next).toBe(prev);
           }
+          if (event.type === "EXISTING_PRESS" && prev.tag !== "write") {
+            expect(next).toBe(prev);
+          }
           if (event.type === "CONFIRM_PRESS" && prev.tag !== "created") {
             expect(next).toBe(prev);
           }
@@ -100,6 +105,7 @@ describe("Property 7: the seal machine accepts each press only in its source sta
           }
           const entersPrompt =
             (next.tag === "creating" && prev.tag !== "creating") ||
+            (next.tag === "using_existing" && prev.tag !== "using_existing") ||
             (next.tag === "confirming" && prev.tag !== "confirming");
           if (entersPrompt) entriesSinceWrite += 1;
           expect(entriesSinceWrite).toBeLessThanOrEqual(2);

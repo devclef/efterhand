@@ -1,19 +1,33 @@
 // The sealing flow without React (spec 06-lock-and-unlock, R15.1, design.md
 // "Seal_Page" and "Sealing sequence"). No React, no storage, no console.
 //
-// Two presses start two passkey prompts. Each press is its own function, and
-// each calls the crypto module as the first async operation of its click
-// (pressCreate and pressConfirm have no await of their own). sealWithPasskey
-// runs only after both prompts have passed: prepare, times, payload, seal,
-// post, then the secrets are zeroed.
+// A new passkey takes two presses and two prompts (pressCreate, pressConfirm).
+// A passkey the writer already has takes one of each (pressExisting). Each press
+// is its own function, and each calls the crypto module as the first async
+// operation of its click (none has an await of its own). sealWithPasskey runs
+// only after the prompts have passed: prepare, times, payload, seal, shelf
+// entry, post, then the secrets are zeroed.
+//
+// Every letter is sealed in format 3 (spec 22). A passkey that gave a shelf
+// output also gets the letter an entry on Your letters. One that did not still
+// seals the letter: a missing entry is never a failure and never a new prompt.
+//
+// When the answer to the post is lost, the letter may be stored all the same.
+// The runner then reads the letter's status once, before it reports a failure.
 //
 // The crypto barrel is never imported here; the browser module arrives through
 // SealDeps, typed by crypto-module.ts.
 
-import { decodeBase64url, type PayloadV2 } from "@/lib/seal-format";
+import { letterNameToSeal } from "@/components/write/letter-name";
+import {
+  decodeBase64url,
+  encodeBase64url,
+  type PayloadV2,
+  type WaxColour,
+} from "@/lib/seal-format";
 import type { LoadedFigures } from "@/lib/figures";
 import type { CryptoModule } from "./crypto-module";
-import type { SealApi } from "./api";
+import type { SealApi, SealBody, SealPostResult, ShelfEntry } from "./api";
 import { computeSealTimes } from "./clock";
 import { buildLivePayload } from "./build-payload";
 import { answersForSeal, questionsForSeal } from "./author-questions";
@@ -33,18 +47,35 @@ export interface SealDeps {
   now: () => number;
 }
 
-/** What the Create_Press keeps: the passkey's ID, salt and create-time PRF. */
+/** What the Create_Press keeps: the passkey's ID, salt and create-time PRF outputs. */
 export interface Created {
   credentialId: Uint8Array;
   prfSalt: Uint8Array;
   createdPrf: Uint8Array | null;
+  createdShelfPrf: Uint8Array | null;
 }
 
-/** What the Confirm_Press keeps: the PRF output for the seal, zeroed after use. */
+/** What the last prompt of either path gives: the PRF outputs for the seal, zeroed after use. */
 export interface Confirmed {
   credentialId: Uint8Array;
   prfSalt: Uint8Array;
   prfOutput: Uint8Array;
+  /** The shelf output, or null when the passkey gave none. */
+  shelfPrf: Uint8Array | null;
+  /** True when this flow made the passkey, false when the writer already had it. */
+  passkeyCreated: boolean;
+}
+
+/** Zeroes the PRF outputs of a passkey step. Safe to call more than once. */
+export function wipePrf(step: Created | Confirmed | null): void {
+  if (step === null) return;
+  if ("createdPrf" in step) {
+    step.createdPrf?.fill(0);
+    step.createdShelfPrf?.fill(0);
+  } else {
+    step.prfOutput.fill(0);
+    step.shelfPrf?.fill(0);
+  }
 }
 
 /**
@@ -53,6 +84,10 @@ export interface Confirmed {
  * request, so an unset date (null) seals nothing. Held in memory only.
  */
 export interface SealDraft extends RealOpening {
+  /** The letter's name as typed. `letterNameToSeal` gives the one that is sealed. */
+  name: string;
+  /** The colour of the wax, sealed in the header. */
+  wax: WaxColour;
   text: string;
   metricIds: readonly string[];
   figures: LoadedFigures;
@@ -89,6 +124,7 @@ export type SealOutcome = { ok: true; event: SealedEvent } | { ok: false; event:
 
 type CreateResult = Awaited<ReturnType<CryptoModule["createPasskey"]>>;
 type ConfirmResult = Awaited<ReturnType<CryptoModule["confirmPasskey"]>>;
+type ExistingResult = Awaited<ReturnType<CryptoModule["getSealingPasskey"]>>;
 
 function failure(kind: SealFailureKind, passkeyCreated: boolean, metricId?: string): FailureEvent {
   return {
@@ -107,6 +143,7 @@ function mapCreate(result: CreateResult): CreateStep {
         credentialId: result.credentialId,
         prfSalt: result.prfSalt,
         createdPrf: result.createdPrf,
+        createdShelfPrf: result.createdShelfPrf,
       },
     };
   }
@@ -115,7 +152,14 @@ function mapCreate(result: CreateResult): CreateStep {
   return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated: false } };
 }
 
-function mapConfirm(result: ConfirmResult): ConfirmStep {
+/**
+ * Maps the last prompt of either path. `passkeyCreated` is whether this flow
+ * made the passkey, and the seal's own failures report it too.
+ */
+function mapConfirm(
+  result: ConfirmResult | ExistingResult,
+  passkeyCreated: boolean,
+): ConfirmStep {
   if (result.ok) {
     return {
       ok: true,
@@ -123,18 +167,19 @@ function mapConfirm(result: ConfirmResult): ConfirmStep {
         credentialId: result.credentialId,
         prfSalt: result.prfSalt,
         prfOutput: result.prfOutput,
+        shelfPrf: result.shelfPrf,
+        passkeyCreated,
       },
     };
   }
   if (result.reason === "cancelled") return { ok: false, event: { type: "CANCELLED" } };
-  // The create prompt already succeeded, so a passkey exists on the device.
-  return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated: true } };
+  return { ok: false, event: { type: "CANNOT_LOCK", passkeyCreated } };
 }
 
 /**
  * The Create_Press. Calls `createPasskey` synchronously, so the passkey prompt
  * is the first async operation of the click (R15.1 step 1). The passkey is named
- * for the opening date (`userName`, from checkRealOpening).
+ * for the day it is made (`userName`, from checkRealOpening).
  */
 export function pressCreate(deps: SealDeps, userName: string): Promise<CreateStep> {
   return deps.crypto.createPasskey(deps.port, { rpId: deps.rpId, userName }).then(mapCreate);
@@ -151,8 +196,21 @@ export function pressConfirm(deps: SealDeps, created: Created): Promise<ConfirmS
       credentialId: created.credentialId,
       prfSalt: created.prfSalt,
       createdPrf: created.createdPrf,
+      createdShelfPrf: created.createdShelfPrf,
     })
-    .then(mapConfirm);
+    // The create prompt already succeeded, so a passkey exists on the device.
+    .then((result) => mapConfirm(result, true));
+}
+
+/**
+ * The one press for a passkey the writer already has. Calls `getSealingPasskey`
+ * synchronously, so the only prompt is the first async operation of the click.
+ * It makes no passkey, so every failure from here on reports none was created.
+ */
+export function pressExisting(deps: SealDeps): Promise<ConfirmStep> {
+  return deps.crypto
+    .getSealingPasskey(deps.port, { rpId: deps.rpId })
+    .then((result) => mapConfirm(result, false));
 }
 
 /** The backup key type the crypto module's `sealLetter` accepts (16 bytes, branded). */
@@ -194,8 +252,75 @@ function decodeOrNull(value: string): Uint8Array | null {
 }
 
 /**
+ * The letter's entry on Your letters, or null when it cannot be built. It shows
+ * no prompt and never throws: the letter is sealed either way.
+ *
+ * The crypto barrel does not export the two functions that derive the shelf
+ * token and the name key, but its `openShelf` runs both on whatever its port
+ * returns. So it gets a port that only hands back the output the last prompt
+ * already gave. `openShelf` zeroes what it is given, hence the copy.
+ */
+async function buildShelfEntry(
+  deps: SealDeps,
+  shelfPrf: Uint8Array,
+  letterId: string,
+  name: string,
+): Promise<ShelfEntry | null> {
+  const memoryPort: AuthenticatorPort = {
+    isAvailable: () => true,
+    create: () => Promise.reject(new Error("not used")),
+    get: async () => ({
+      credentialId: new Uint8Array(),
+      prfResult: shelfPrf.slice(),
+      secondPrfOutput: null,
+    }),
+  };
+  let token: Uint8Array | null = null;
+  try {
+    const shelf = await deps.crypto.openShelf(memoryPort, { rpId: deps.rpId });
+    if (!shelf.ok) return null;
+    token = shelf.shelfToken;
+    const sealedName = await deps.crypto.encryptShelfName(shelf.shelfNameKey, letterId, name);
+    return {
+      token: encodeBase64url(token),
+      nameNonce: encodeBase64url(sealedName.nonce),
+      nameCiphertext: encodeBase64url(sealedName.ciphertext),
+    };
+  } catch {
+    return null;
+  } finally {
+    token?.fill(0);
+  }
+}
+
+/**
+ * Posts the letter once. If the answer is lost on the network, asks for the
+ * letter's status once (spec 22, "When the answer is lost"). A sealed letter with
+ * the hash this browser computed is the one just sent, so it counts as stored.
+ * Anything else stays the `network` failure.
+ */
+async function postLetter(
+  api: SealApi,
+  body: SealBody,
+  sealedAt: string,
+): Promise<SealPostResult> {
+  const posted = await api.seal(body);
+  if (posted.ok || posted.kind !== "network") return posted;
+
+  const found = await api.status(body.letterId);
+  if (!found.ok || found.envelopeHash !== body.envelopeHash) return posted;
+  return {
+    ok: true,
+    letterId: body.letterId,
+    sealedAt,
+    opensAt: found.opensAt,
+    envelopeHash: body.envelopeHash,
+  };
+}
+
+/**
  * R15.1 steps 3 to 8, in order, stopping at the first failure. Steps 1 and 2
- * (the two passkey prompts) have already passed when this runs for a passkey.
+ * (the passkey prompts) have already passed when this runs for a passkey.
  * The backup flow has no prompts, so it starts at step 3 directly.
  */
 async function runSeal(
@@ -204,13 +329,13 @@ async function runSeal(
   lock: Lock,
   onPrepared: (() => void) | undefined,
 ): Promise<SealOutcome> {
-  const passkeyCreated = lock.kind === "passkey";
+  const passkeyCreated = lock.kind === "passkey" && lock.confirmed.passkeyCreated;
   let serverSecret: Uint8Array | null = null;
 
   try {
     // The picked date is checked before the first request, so a missing date or
     // one that became too early is refused with nothing sent. The `finally`
-    // below still zeroes the PRF output.
+    // below still zeroes the PRF outputs.
     const opening = checkRealOpening(draft, deps.now());
     if (!opening.ok) return { ok: false, event: failure(opening.kind, passkeyCreated) };
 
@@ -251,8 +376,11 @@ async function runSeal(
       return { ok: false, event: failure("missing_then", passkeyCreated, built.metricId) };
     }
     const payload: PayloadV2 = built.payload;
+    // Worked out once, so the letter and its shelf entry have the same name.
+    const name = letterNameToSeal(draft.name, new Date(times.sealedAt), draft.timeZone);
 
-    // Step 6: seal. The wrap check (R8.5) runs inside sealLetter.
+    // Step 6: seal. The wrap check (R8.5) runs inside sealLetter, which also
+    // turns the format 2 payload into format 3.
     const factor: Pick<Parameters<CryptoModule["sealLetter"]>[0], "passkey" | "backupKey"> =
       lock.kind === "passkey"
         ? {
@@ -270,6 +398,7 @@ async function runSeal(
     try {
       sealed = await deps.crypto.sealLetter({
         payload,
+        format3: { wax: draft.wax, name },
         letterId,
         serverSecret,
         ...factor,
@@ -283,12 +412,24 @@ async function runSeal(
       return { ok: false, event: failure("server", passkeyCreated) };
     }
 
-    // Step 7: post the envelope.
-    const posted = await deps.api.seal({
-      letterId: prepared.letterId,
-      envelope: sealed.envelope,
-      envelopeHash: sealed.envelopeHash,
-    });
+    // Only the passkey lock has a shelf output, so a letter sealed with a backup
+    // key alone never gets an entry.
+    const shelf =
+      lock.kind === "passkey" && lock.confirmed.shelfPrf !== null
+        ? await buildShelfEntry(deps, lock.confirmed.shelfPrf, encodeBase64url(letterId), name)
+        : null;
+
+    // Step 7: post the envelope, with the shelf entry when there is one.
+    const posted = await postLetter(
+      deps.api,
+      {
+        letterId: prepared.letterId,
+        envelope: sealed.envelope,
+        envelopeHash: sealed.envelopeHash,
+        ...(shelf !== null ? { shelf } : {}),
+      },
+      times.sealedAt,
+    );
     if (!posted.ok) {
       // 422 (opens_at_too_early) and 400 (any refused request) both let the
       // visitor pick another date with the letter kept.
@@ -323,20 +464,23 @@ async function runSeal(
         // proved it equals the hash the browser sent, so the card's Fingerprint
         // is the same value the Reveal verifies (R14.4, Property 16).
         envelopeHash: posted.envelopeHash,
+        // The route stores the letter and its entry together, or neither, so
+        // this also holds for a letter found by its status.
+        onShelf: shelf !== null,
       },
     };
   } finally {
-    // Step 8: discard the time-lock secret and, for a passkey, the PRF output.
+    // Step 8: discard the time-lock secret and, for a passkey, the PRF outputs.
     // The crypto module zeroes its own copy; these are the caller's copies.
     // The backup key is not zeroed: the Backup_Fallback card still shows it.
     serverSecret?.fill(0);
-    if (lock.kind === "passkey") lock.confirmed.prfOutput.fill(0);
+    if (lock.kind === "passkey") wipePrf(lock.confirmed);
   }
 }
 
 /**
  * Seals with the passkey wrap, and with a backup wrap when `backupKey` is
- * given. Both passkey prompts have already passed.
+ * given. The passkey prompts, two or one, have already passed.
  */
 export function sealWithPasskey(deps: SealDeps, input: SealRunInput): Promise<SealOutcome> {
   return runSeal(

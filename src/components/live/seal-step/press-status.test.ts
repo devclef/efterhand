@@ -8,7 +8,7 @@ import { pressStatusLine } from "./press-status";
 
 describe("pressStatusLine needsDate input (spec 19)", () => {
   it("keeps today's output when needsDate is omitted or false", () => {
-    for (const tag of ["write", "creating", "created", "confirming", "preparing", "sealing"] as const) {
+    for (const tag of ["write", "creating", "using_existing", "created", "confirming", "preparing", "sealing"] as const) {
       for (const backupChoice of [null, "card", "skip"] as const) {
         for (const motion of ["full", "reduced", "calm"] as const) {
           expect(pressStatusLine({ tag, backupChoice, motion })).toEqual(

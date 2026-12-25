@@ -62,7 +62,7 @@ const LETTER_TEXT = "Real walk letter: I will check the petrol price again next 
 const QUESTION_TEXT = "What did you hope for the year ahead, the day you sealed this?";
 const ANSWER_TEXT = "Walk answer: a quieter year and more time outdoors.";
 
-/** The letter's name. It is not sealed yet (format 2 has no place for it). */
+/** The letter's name. */
 const LETTER_NAME = "Walk test letter name";
 /** A made-up number of the writer's own. Its period is what the screen fills in. */
 const OWN_NUMBER = { name: "Walk test number", value: "1234", unit: "test units", region: "Walk test region" };
@@ -456,6 +456,8 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
           link.trim().split("/").pop() ?? "",
           keyText,
         );
+        expect(payload).toMatchObject({ format_version: 3, name: LETTER_NAME });
+        expect(JSON.parse(envelope)).toMatchObject({ formatVersion: 3, wax: "red" });
         expect(payload.letter_text).toBe(LETTER_TEXT);
         expect(payload.figures).toEqual([
           {

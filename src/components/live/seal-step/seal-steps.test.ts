@@ -15,10 +15,10 @@ describe("Seal step wording (spec 16, Requirement 14)", () => {
       "Press the wax twice: once to make your passkey, once to set the seal.",
     );
     expect(REAL_COPY.stepOneHint).toBe(
-      "Press the wax, or use the button under it. The passkey is named for this letter's opening date.",
+      "Press the wax, or use the button under it. The passkey is named for the day you make it.",
     );
     expect(REAL_COPY.stepPasskeyMade).toBe(
-      "Passkey made. It is named for this letter's opening date.",
+      "Passkey made. It is named for the day you made it.",
     );
   });
 });
@@ -69,6 +69,15 @@ describe("sealStepsView", () => {
     });
   });
 
+  it("has nothing left to make while the prompt for a passkey they already have is open", () => {
+    for (const backupChoice of ["card", "skip"] as const) {
+      expect(sealStepsView({ tag: "using_existing", backupChoice })).toEqual({
+        one: { state: "done", hint: null },
+        two: { state: "current", hint: null },
+      });
+    }
+  });
+
   it("keeps the second press current without a hint while sealing (seal-sealing)", () => {
     for (const tag of ["preparing", "sealing"] as const) {
       const view = sealStepsView({ tag, backupChoice: "card" });
@@ -81,6 +90,7 @@ describe("sealStepsView", () => {
     const tags = [
       "write",
       "creating",
+      "using_existing",
       "created",
       "confirming",
       "preparing",

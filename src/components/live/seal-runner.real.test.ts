@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BRAND } from "@/lib/brand";
 import { opensAtFor } from "@/lib/seal-format";
 
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import { REAL_COPY } from "./copy";
 import { pressCreate, sealWithPasskey, type SealDeps } from "./seal-runner";
 
@@ -12,6 +12,9 @@ const TZ = "Europe/Stockholm";
 const EMPTY_FIGURES = { fixture: false, series: new Map() };
 
 const b64 = (bytes: number[]) => Buffer.from(Uint8Array.from(bytes)).toString("base64url");
+
+/** The status read when nothing is known about the letter. */
+const notKnown = async (): Promise<StatusResult> => ({ ok: false });
 
 function makeDeps(api: SealApi, overrides: Partial<Record<string, unknown>> = {}) {
   const sealLetter = vi.fn(async () => ({
@@ -23,6 +26,7 @@ function makeDeps(api: SealApi, overrides: Partial<Record<string, unknown>> = {}
     credentialId: new Uint8Array([1]),
     prfSalt: new Uint8Array([2]),
     createdPrf: null,
+    createdShelfPrf: null,
   }));
   class SealError extends Error {
     error = { kind: "wrap_failed" as const };
@@ -47,6 +51,8 @@ const confirmed = {
   credentialId: new Uint8Array([1]),
   prfSalt: new Uint8Array([2]),
   prfOutput: new Uint8Array(32).fill(7),
+  shelfPrf: null,
+  passkeyCreated: true,
 };
 
 function prepareOk(): PrepareResult {
@@ -60,6 +66,8 @@ function prepareOk(): PrepareResult {
 
 function realDraft(opensOn: string | null) {
   return {
+    name: "",
+    wax: "red" as const,
     text: "A letter to keep.",
     metricIds: [],
     figures: EMPTY_FIGURES,
@@ -70,7 +78,7 @@ function realDraft(opensOn: string | null) {
 
 describe("the date is checked before any request", () => {
   it("refuses a too-early date with no request, and keeps the draft", async () => {
-    const api = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn() };
+    const api = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn(), status: vi.fn() };
     const { deps, sealLetter } = makeDeps(api);
     const draft = realDraft("2026-11-10");
 
@@ -86,7 +94,7 @@ describe("the date is checked before any request", () => {
   });
 
   it("refuses a missing date as invalid, with no request", async () => {
-    const api = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn() };
+    const api = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn(), status: vi.fn() };
     const { deps } = makeDeps(api);
     const outcome = await sealWithPasskey(deps, { draft: realDraft(null), confirmed });
     expect(outcome).toMatchObject({ ok: false, event: { kind: "invalid_date" } });
@@ -105,6 +113,7 @@ describe("opensAt is the picked date", () => {
         opensAt: opensAtFor("2027-05-12", TZ),
         envelopeHash: "a".repeat(64),
       })),
+      status: notKnown,
     };
     const { deps, sealLetter } = makeDeps(api);
 
@@ -118,7 +127,11 @@ describe("opensAt is the picked date", () => {
 
   it("maps a 422 from the seal route to too_early and keeps the draft", async () => {
     const posted: SealPostResult = { ok: false, kind: "clock" };
-    const api: SealApi = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn(async () => posted) };
+    const api: SealApi = {
+      prepare: vi.fn(async () => prepareOk()),
+      seal: vi.fn(async () => posted),
+      status: notKnown,
+    };
     const { deps } = makeDeps(api);
     const outcome = await sealWithPasskey(deps, { draft: realDraft("2027-05-12"), confirmed });
     expect(outcome).toMatchObject({ ok: false, event: { type: "FAILED", kind: "too_early" } });
@@ -126,7 +139,11 @@ describe("opensAt is the picked date", () => {
 
   it("maps a 400 from the seal route to invalid_date", async () => {
     const posted: SealPostResult = { ok: false, kind: "invalid" };
-    const api: SealApi = { prepare: vi.fn(async () => prepareOk()), seal: vi.fn(async () => posted) };
+    const api: SealApi = {
+      prepare: vi.fn(async () => prepareOk()),
+      seal: vi.fn(async () => posted),
+      status: notKnown,
+    };
     const { deps } = makeDeps(api);
     const outcome = await sealWithPasskey(deps, { draft: realDraft("2027-05-12"), confirmed });
     expect(outcome).toMatchObject({ ok: false, event: { type: "FAILED", kind: "invalid_date" } });
@@ -136,6 +153,7 @@ describe("opensAt is the picked date", () => {
     const api: SealApi = {
       prepare: vi.fn(async () => prepareOk()),
       seal: vi.fn(async () => ({ ok: false as const, kind: "network" as const })),
+      status: notKnown,
     };
     const { deps } = makeDeps(api);
     const outcome = await sealWithPasskey(deps, { draft: realDraft("2027-05-12"), confirmed });
@@ -145,14 +163,14 @@ describe("opensAt is the picked date", () => {
 });
 
 describe("the passkey name", () => {
-  const unused: SealApi = { prepare: vi.fn(), seal: vi.fn() };
+  const unused: SealApi = { prepare: vi.fn(), seal: vi.fn(), status: vi.fn() };
 
-  it("names the passkey for the opening date", async () => {
+  it("names the passkey for the day it is made", async () => {
     const { deps, createPasskey } = makeDeps(unused);
     await pressCreate(deps, REAL_COPY.passkeyUserName.replace("{date}", "12 May 2027"));
     expect(createPasskey).toHaveBeenCalledWith(deps.port, {
       rpId: "letters.example",
-      userName: BRAND.passkey.userName("12 May 2027"),
+      userName: BRAND.passkey.lettersUserName("12 May 2027"),
     });
   });
 });

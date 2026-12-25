@@ -85,7 +85,7 @@ describe("pressStatusLine inputs (spec 19, Property 6)", () => {
 
 // Feature: 19-real-sealing-stepper, Property 6: Real seal-step lines change only where specified and never name the demo
 describe("sealStepsView inputs (spec 19, Property 6)", () => {
-  it("names the opening date in the first press's hint in every state", async () => {
+  it("names the day the passkey is made in the first press's hint in every state", async () => {
     await fc.assert(
       fc.property(tagArb, choiceArb, (tag, backupChoice) => {
         const { one } = sealStepsView({ tag, backupChoice });
@@ -94,7 +94,7 @@ describe("sealStepsView inputs (spec 19, Property 6)", () => {
             ? REAL_COPY.stepPasskeyMade
             : REAL_COPY.stepOneHint,
         );
-        expect(one.hint).toContain("named for this letter's opening date");
+        expect(one.hint).toMatch(/named for the day you ma(k|d)e it/);
       }),
     );
   });

@@ -69,6 +69,7 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
   it("SEAL_STEP_BACKUP_START is ignored in every state except write", async () => {
     const otherStates: SealState[] = [
       { tag: "creating" },
+      { tag: "using_existing" },
       { tag: "created" },
       { tag: "confirming" },
       { tag: "preparing" },

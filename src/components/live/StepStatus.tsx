@@ -17,6 +17,7 @@ export function stepLine(state: SealState): string {
       return LIVE_COPY.stepCreating;
     case "created":
       return LIVE_COPY.stepCreated;
+    case "using_existing":
     case "confirming":
       return LIVE_COPY.stepConfirming;
     case "preparing":

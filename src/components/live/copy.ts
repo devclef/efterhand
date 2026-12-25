@@ -77,7 +77,7 @@ export const LIVE_COPY = {
   receiptsUnavailable:
     "Receipts can't be added right now. Your letter doesn't need one.",
   passkeySteps:
-    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for this letter's opening date.",
+    "Your device will ask for the passkey twice. Each time, you press a button first. The passkey is named for the day you make it.",
   crossDeviceSummary: "Opening on another device",
   crossDevice:
     'A passkey may not work on a device from a different ecosystem. To open this letter, use a device that has the passkey, or your computer\'s "use a phone" option.',
@@ -331,8 +331,8 @@ export const REAL_COPY = {
     "Your letter opens at midnight on this date. It must be at least three months after you seal it. You cannot change the date once it is sealed.",
   dateChosen: "Opens at midnight on {date}, in your time zone.",
   utcFallback: "It opens at midnight UTC.",
-  /** The passkey user name. The wording lives in the brand module. */
-  passkeyUserName: BRAND.passkey.userName("{date}"),
+  /** The user name of a new passkey. `{date}` is the day it is made, as "24 Dec 2026". */
+  passkeyUserName: BRAND.passkey.lettersUserName("{date}"),
   tooEarly:
     "That date is too soon. A letter must open at least three months after it is sealed. Choose a later date and try again. Nothing was sealed, and your letter is still here.",
   invalidDate:
@@ -351,11 +351,11 @@ export const REAL_COPY = {
   keepStep: "Keep",
   /** The press status line while no opening date is chosen (spec 19, Requirement 3.4). */
   pressNeedsDate: "Choose an opening date first.",
-  /** The first press's hint. The passkey is named for the opening date. */
+  /** The first press's hint. The passkey is named for the day it is made. */
   stepOneHint:
-    "Press the wax, or use the button under it. The passkey is named for this letter's opening date.",
+    "Press the wax, or use the button under it. The passkey is named for the day you make it.",
   /** The first press's hint once the passkey is made (spec 19, Requirement 4.11). */
-  stepPasskeyMade: "Passkey made. It is named for this letter's opening date.",
+  stepPasskeyMade: "Passkey made. It is named for the day you made it.",
   /** The receipt card message when no figure can be sealed. Plain text, no link (spec 19). */
   figuresNoneAvailable: "No figure can be sealed right now. Your letter doesn't need one.",
   /** The cannot-lock screen note about a passkey this device may have created. */

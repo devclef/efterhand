@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { CryptoModule } from "./crypto-module";
-import type { PrepareResult, SealApi, SealPostResult } from "./api";
+import type { PrepareResult, SealApi, SealPostResult, StatusResult } from "./api";
 import type { SealDeps, SealDraft } from "./seal-runner";
 import { useSealFlow, type SealFlow } from "./useSealFlow";
 import { catalogueMetric, makeFigures } from "./test-figures.test-data";
@@ -61,6 +61,8 @@ function fillSeeded<T extends ArrayBufferView>(view: T): T {
 
 function draft(text: string): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text,
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -104,6 +106,7 @@ async function buildDeps(seed: number) {
   const api = {
     prepare: vi.fn(async () => PREPARED),
     seal: vi.fn(async () => SEALED),
+    status: vi.fn(async (): Promise<StatusResult> => ({ ok: false })),
   };
   const deps = {
     crypto: cryptoWithSeed,
