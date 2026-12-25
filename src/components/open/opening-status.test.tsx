@@ -115,7 +115,7 @@ describe("focus when a screen replaces another", () => {
   function visit(tags: FlowState["tag"][]): boolean[] {
     let last: OpeningScreen | null = null;
     return tags.map((tag) => {
-      const screen = shownScreen(tag, true, false);
+      const screen = shownScreen(tag, true, false, false);
       const focus = screen !== null && focusOnArrival(last);
       last = nextLastScreen(last, screen);
       return focus;
@@ -139,12 +139,12 @@ describe("focus when a screen replaces another", () => {
   });
 
   it("moves focus to Unlock after a failed load is tried again", () => {
-    expect(shownScreen("awaiting_key", false, true)).toBe("load-failed");
+    expect(shownScreen("awaiting_key", false, true, false)).toBe("load-failed");
     expect(focusOnArrival(nextLastScreen(null, "load-failed"))).toBe(true);
   });
 
   it("counts a failed load as the screen even when Unlock itself has loaded", () => {
-    expect(shownScreen("awaiting_key", true, true)).toBe("load-failed");
+    expect(shownScreen("awaiting_key", true, true, false)).toBe("load-failed");
     // Unlock showed "Getting ready.", then the crypto load failed.
     expect(focusOnArrival(nextLastScreen(null, "unlock"))).toBe(true);
   });
@@ -152,10 +152,25 @@ describe("focus when a screen replaces another", () => {
   it.each(["not_placed", "unreachable", "verification_failed", "open_failed"] as const)(
     "counts %s as a screen, whatever has loaded",
     (tag) => {
-      expect(shownScreen(tag, false, false)).toBe("error");
-      expect(shownScreen(tag, true, false)).toBe("error");
+      expect(shownScreen(tag, false, false, false)).toBe("error");
+      expect(shownScreen(tag, true, false, false)).toBe("error");
     },
   );
+
+  it.each(["recall", "submitting", "submit_failed", "reveal"] as const)(
+    "counts a failed load of Remember's code as the screen in %s, and otherwise leaves focus alone",
+    (tag) => {
+      expect(shownScreen(tag, true, false, true)).toBe("load-failed");
+      expect(shownScreen(tag, true, false, false)).toBeNull();
+      // Only the ceremony's own load counts here, not Unlock's or the crypto's.
+      expect(shownScreen(tag, false, true, false)).toBeNull();
+    },
+  );
+
+  it("keeps Unlock as the screen when only the ceremony load failed, as the key may be wrong", () => {
+    expect(shownScreen("unlocking", true, false, true)).toBe("unlock");
+    expect(shownScreen("awaiting_key", true, false, true)).toBe("unlock");
+  });
 
   it("moves focus to an error that replaces Unlock", () => {
     expect(visit(["loading", "openable", "awaiting_key", "unlocking", "open_failed"]).at(-1)).toBe(true);

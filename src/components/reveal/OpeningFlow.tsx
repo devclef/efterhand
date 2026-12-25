@@ -22,16 +22,23 @@
  *                             again", which loads what failed again.
  * - `not_placed`, `unreachable`, `verification_failed`, `open_failed`
  *                          -> the error screen (spec 22, `FlowError`).
- * - every other tag        -> `CeremonyFlow`: Remember and the reveal, which
- *                             keep the old look for now.
+ * - `recall`, `submitting`, `submit_failed`, `reveal`
+ *                          -> `CeremonyFlow`: Remember and the reveal, which
+ *                             keep the old look for now. While its code loads:
+ *                             "One moment" and "Checking the seal.". If that
+ *                             load fails: the same plain message and "Try
+ *                             again" as Unlock. The opened letter stays in
+ *                             memory, so the key is not asked for again.
  *
  * First load (design.md "Moving over without breaking main"): the Unlock screen
  * and `CeremonyFlow` are each loaded with a plain `import()` when they are due,
  * so the Scene, the ghost and the ceremony code are never loaded for a letter
  * that is still sealed or waiting for its key. `next/dynamic` is not used,
  * because it would add its own runtime. `CeremonyFlow` starts loading when a key
- * is given, so it is usually there when Remember is due. `FlowError` is
- * imported statically, so an error can show when the network is down.
+ * is given, so it is usually there when Remember is due. If that early load
+ * fails, nothing shows until Remember is due, because the key may still be
+ * wrong. `FlowError` and `OpeningStatus` are imported statically, so an error
+ * can show when the network is down.
  *
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`, statically or
  * otherwise. Crypto is reached only through the dynamic `import()` inside
@@ -206,7 +213,7 @@ export function OpeningFlow({
     state.tag === "openable" || state.tag === "awaiting_key" || state.tag === "unlocking",
   );
   const KeyStep = keyStep.value;
-  const Ceremony = useLazy(ceremonyModule, !newLook || state.tag === "unlocking").value;
+  const ceremony = useLazy(ceremonyModule, !newLook || state.tag === "unlocking");
 
   // The typed backup key lives here, not in the key step, so it survives the
   // move to `unlocking` and a wrong-key return to `awaiting_key` shows the same
@@ -229,12 +236,25 @@ export function OpeningFlow({
 
   // The last screen that waited for the reader on this visit. A screen that
   // mounts after one focuses its heading (heading-focus.ts).
-  const screen = shownScreen(state.tag, KeyStep !== null, loadFailed);
+  const screen = shownScreen(state.tag, KeyStep !== null, loadFailed, ceremony.failed);
   const [lastScreen, setLastScreen] = useState<OpeningScreen | null>(null);
   useEffect(() => {
     setLastScreen((last) => nextLastScreen(last, screen));
   }, [screen]);
   const focusOnMount = focusOnArrival(lastScreen);
+
+  // The key makes it mount afresh after "One moment", which is the same
+  // component, so its heading can take focus.
+  const loadFailedPage = (onRetry: () => void) => (
+    <OpeningStatus
+      key="load-failed"
+      screen="unlock"
+      heading={OPEN_COPY.loadFailedHeading}
+      line={OPEN_COPY.loadFailed}
+      onRetry={onRetry}
+      focusOnMount={focusOnMount}
+    />
+  );
 
   switch (state.tag) {
     case "loading":
@@ -270,20 +290,7 @@ export function OpeningFlow({
 
     case "awaiting_key":
     case "unlocking": {
-      if (loadFailed) {
-        // The key makes it mount afresh after "One moment", which is the same
-        // component, so its heading can take focus.
-        return (
-          <OpeningStatus
-            key="load-failed"
-            screen="unlock"
-            heading={OPEN_COPY.loadFailedHeading}
-            line={OPEN_COPY.loadFailed}
-            onRetry={retryLoads}
-            focusOnMount={focusOnMount}
-          />
-        );
-      }
+      if (loadFailed) return loadFailedPage(retryLoads);
       if (KeyStep === null) {
         return (
           <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.gettingReady} />
@@ -325,20 +332,31 @@ export function OpeningFlow({
       );
 
     default:
-      return Ceremony === null ? null : createElement(Ceremony, { flow, letterId });
+      // The key was right and the letter is open, so this never asks for the
+      // key again, and it never leaves the page blank.
+      if (ceremony.failed) return loadFailedPage(ceremony.retry);
+      if (ceremony.value === null) {
+        return (
+          <OpeningStatus screen="unlock" heading={OPEN_COPY.oneMoment} line={OPEN_COPY.checking} />
+        );
+      }
+      return createElement(ceremony.value, { flow, letterId });
   }
 }
 
 /**
  * The screen that waits for the reader in this state, or null for a status
- * line ("One moment") and for the old-look part of the flow. `loadFailed` is
- * true when the Unlock screen's code or the crypto code did not load, and it
- * hides an Unlock screen that has loaded.
+ * line ("One moment") and for Remember and the reveal, which keep their own
+ * focus. `loadFailed` is true when the Unlock screen's code or the crypto code
+ * did not load, and it hides an Unlock screen that has loaded. `ceremonyFailed`
+ * is true when the code of Remember and the reveal did not load. It counts only
+ * in the states that need that code, so it never hides Unlock.
  */
 export function shownScreen(
   tag: FlowState["tag"],
   keyStepLoaded: boolean,
   loadFailed: boolean,
+  ceremonyFailed: boolean,
 ): OpeningScreen | null {
   switch (tag) {
     case "sealed":
@@ -352,6 +370,11 @@ export function shownScreen(
     case "verification_failed":
     case "open_failed":
       return "error";
+    case "recall":
+    case "submitting":
+    case "submit_failed":
+    case "reveal":
+      return ceremonyFailed ? "load-failed" : null;
     default:
       return null;
   }

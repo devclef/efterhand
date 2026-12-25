@@ -1,9 +1,9 @@
 "use client";
 
 // The letter page between screens (spec 22 look): while it asks the server,
-// while the Unlock screen loads, and when that load fails. The same header as
-// the other letter screens, one heading and one plain line. A failed load also
-// offers "Try again".
+// while the code of Unlock or Remember loads, and when that load fails. The same
+// header as the other letter screens, one heading and one plain line. A failed
+// load also offers "Try again".
 //
 // It renders on the server, so the first HTML of /l/[id] already says what is
 // happening. It shows nothing about the letter.

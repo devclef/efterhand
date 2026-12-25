@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UnlockViewProps } from "@/components/live/UnlockView";
+import type { CeremonyFlowProps } from "@/components/reveal/CeremonyFlow";
 import { runScreen, type RunningScreen } from "@/components/write/fake-hooks.test-data";
 import { OPEN_COPY } from "./copy";
 import type { OpeningStatusProps } from "./OpeningStatus";
@@ -14,12 +15,29 @@ import type { OpeningStatusProps } from "./OpeningStatus";
  * rejects as a lost chunk would. `OpeningFlow` runs with the real
  * `useOpeningFlow` on the DOM-free hooks, with only the server's answers faked,
  * so the presses of "Try again" go through the code that ships.
+ *
+ * Remember needs a third load, its own code, which is due once a key is right.
+ * The mocked crypto code opens a made-up letter, so submitting the backup key
+ * takes the real hook there.
  */
 
 const net = vi.hoisted(() => ({
-  down: { unlock: false, crypto: false },
-  asked: { unlock: 0, crypto: 0 },
+  down: { unlock: false, crypto: false, ceremony: false },
+  asked: { unlock: 0, crypto: 0, ceremony: 0 },
+  /** Remember's code arrives, and the key is checked, once these resolve. */
+  ceremonyArrives: Promise.resolve(),
+  keyChecked: Promise.resolve(),
+  keyIsRight: true,
+  keysTried: 0,
 }));
+
+/** What the made-up letter holds. */
+const PAYLOAD = {
+  letter_text: "A made-up letter for this test.",
+  metrics: [],
+  figures: [],
+  recall_questions: [{ id: "q1", answer_type: "text", text: "What do I hope for?" }],
+};
 
 vi.mock("react", async (original) =>
   (await import("@/components/write/fake-hooks.test-data")).fakeReact(await original<typeof ReactModule>()),
@@ -45,6 +63,14 @@ vi.mock("@/components/live/unlock", async (original) => ({
   }),
 }));
 
+vi.mock("@/lib/seal-format", async (original) => ({
+  ...(await original<object>()),
+  parseEnvelope: () => ({
+    ok: true,
+    value: { sealedAt: "2019-06-01T12:00:00.000Z", opensAt: "2020-06-01T12:00:00.000Z" },
+  }),
+}));
+
 const KEY = "3ABC-DEFG-HJKM-NPQR-STVW-XYZ0-12A"; // made up, in the real shape
 
 let running: RunningScreen | null = null;
@@ -61,16 +87,45 @@ async function open(initialBackupKey?: string) {
   vi.doMock("@/lib/crypto", () => {
     net.asked.crypto += 1;
     if (net.down.crypto) throw new Error("chunk did not load");
-    return { browserAuthenticatorPort: {} };
+    return {
+      browserAuthenticatorPort: {},
+      parseBackupKey: () => ({ ok: true, key: new Uint8Array(16) }),
+      openLetter: async () => {
+        net.keysTried += 1;
+        await net.keyChecked;
+        return net.keyIsRight
+          ? { ok: true, payload: PAYLOAD, openingKey: {} }
+          : { ok: false, error: { kind: "wrong_key" } };
+      },
+    };
+  });
+  vi.doMock("@/components/reveal/CeremonyFlow", async () => {
+    net.asked.ceremony += 1;
+    await net.ceremonyArrives;
+    if (net.down.ceremony) throw new Error("chunk did not load");
+    return { CeremonyFlow: () => null };
   });
   const { OpeningFlow } = await import("@/components/reveal/OpeningFlow");
-  const screen = runScreen(() => OpeningFlow({ letterId: "TestLetterTestLetter0A", initialBackupKey }), []);
+  let blankDraws = 0;
+  const screen = runScreen(() => {
+    const drawn = OpeningFlow({ letterId: "TestLetterTestLetter0A", initialBackupKey });
+    if (!drawn) blankDraws += 1;
+    return drawn;
+  }, []);
   running = screen;
   const isUnlock = ({ props }: { props: object }) => "controls" in props;
   const isFailed = ({ props }: { props: object }) => "onRetry" in props && "line" in props;
+  const isStatus = ({ props }: { props: object }) => "line" in props && !("onRetry" in props);
+  const isCeremony = ({ props }: { props: object }) => "flow" in props;
   return {
     unlock: () => screen.find("Unlock", isUnlock) as unknown as UnlockViewProps,
     failed: () => screen.find("failed-load page", isFailed) as unknown as OpeningStatusProps,
+    status: () => screen.find("status page", isStatus) as unknown as OpeningStatusProps,
+    ceremony: () => screen.find("ceremony", isCeremony) as unknown as CeremonyFlowProps,
+    showsStatus: () => screen.has(isStatus),
+    showsCeremony: () => screen.has(isCeremony),
+    /** How many times the page was drawn with nothing on it. */
+    blankDraws: () => blankDraws,
     showsUnlock: () => screen.has(isUnlock),
     showsFailed: () => screen.has(isFailed),
     ready: () => screen.has(isUnlock) && (screen.find("Unlock", isUnlock) as unknown as UnlockViewProps).controls.ready,
@@ -82,12 +137,44 @@ async function asksDuring(act: () => void, settled: () => boolean) {
   const before = { ...net.asked };
   act();
   await vi.waitFor(() => expect(settled()).toBe(true));
-  return { unlock: net.asked.unlock - before.unlock, crypto: net.asked.crypto - before.crypto };
+  return {
+    unlock: net.asked.unlock - before.unlock,
+    crypto: net.asked.crypto - before.crypto,
+    ceremony: net.asked.ceremony - before.ceremony,
+  };
+}
+
+/** A promise, and the call that resolves it. */
+function held() {
+  let release = () => {};
+  const promise = new Promise<void>((resolve) => (release = resolve));
+  return { promise, release };
+}
+
+/** Long enough for every import and answer that is not held to settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+/** Opens the page with the backup key filled in, and submits it from Unlock. */
+async function openAndSubmitKey() {
+  const page = await open(KEY);
+  await vi.waitFor(() => expect(page.ready()).toBe(true));
+  page.unlock().controls.backup(page.unlock().keyText);
+  return page;
+}
+
+/** The markup of a status or failed-load page. */
+async function markupOf(props: OpeningStatusProps) {
+  const { OpeningStatus } = await import("./OpeningStatus");
+  return renderToStaticMarkup(createElement(OpeningStatus, props));
 }
 
 beforeEach(() => {
-  net.down = { unlock: false, crypto: false };
-  net.asked = { unlock: 0, crypto: 0 };
+  net.down = { unlock: false, crypto: false, ceremony: false };
+  net.asked = { unlock: 0, crypto: 0, ceremony: 0 };
+  net.ceremonyArrives = Promise.resolve();
+  net.keyChecked = Promise.resolve();
+  net.keyIsRight = true;
+  net.keysTried = 0;
 });
 afterEach(() => {
   running?.unmount();
@@ -108,7 +195,7 @@ describe("a failed load on the way to Unlock", () => {
   });
 
   it.each(CASES)("shows the failed-load page, and not Unlock, when %s fails", async (_name, down) => {
-    net.down = { ...down };
+    net.down = { ...net.down, ...down };
     const page = await open(KEY);
     await vi.waitFor(() => expect(page.showsFailed()).toBe(true));
     expect(page.showsUnlock()).toBe(false);
@@ -125,7 +212,7 @@ describe("a failed load on the way to Unlock", () => {
   });
 
   it.each(CASES)("Try again loads what failed, keeps the key and focuses Unlock, when %s failed", async (_name, down) => {
-    net.down = { ...down };
+    net.down = { ...net.down, ...down };
     const page = await open(KEY);
     // Wait until every load that is down has failed, not just the first.
     await vi.waitFor(() => {
@@ -135,9 +222,9 @@ describe("a failed load on the way to Unlock", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    net.down = { unlock: false, crypto: false };
+    net.down = { unlock: false, crypto: false, ceremony: false };
     const asked = await asksDuring(() => page.failed().onRetry?.(), page.ready);
-    expect(asked).toEqual({ unlock: down.unlock ? 1 : 0, crypto: down.crypto ? 1 : 0 });
+    expect(asked).toEqual({ unlock: down.unlock ? 1 : 0, crypto: down.crypto ? 1 : 0, ceremony: 0 });
     expect(page.showsFailed()).toBe(false);
     expect(page.unlock().keyText).toBe(KEY);
     expect(page.unlock().focusOnMount).toBe(true);
@@ -167,6 +254,101 @@ describe("a failed load on the way to Unlock", () => {
     net.down.crypto = false;
     page.failed().onRetry?.();
     await vi.waitFor(() => expect(page.ready()).toBe(true));
+    expect(page.unlock().keyText).toBe(KEY);
+  });
+});
+
+describe("the load of Remember's code after a key is given", () => {
+  it("shows a status page, never an empty one, while the code is slow after a correct key", async () => {
+    const code = held();
+    net.ceremonyArrives = code.promise;
+    const page = await openAndSubmitKey();
+    await vi.waitFor(() => expect(page.showsStatus()).toBe(true));
+    await settle();
+    expect(page.showsCeremony()).toBe(false);
+    const html = await markupOf(page.status());
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${OPEN_COPY.oneMoment}</h1>`));
+    expect(html).toMatch(new RegExp(`role="status"[^>]*>${OPEN_COPY.checking}<`));
+    expect(html).not.toContain("<button");
+
+    code.release();
+    await vi.waitFor(() => expect(page.showsCeremony()).toBe(true));
+    expect(page.ceremony().flow.state.tag).toBe("recall");
+    expect(page.blankDraws()).toBe(0);
+  });
+
+  it("shows the failed-load page when the code fails after a correct key", async () => {
+    net.down.ceremony = true;
+    const page = await openAndSubmitKey();
+    await vi.waitFor(() => expect(page.showsFailed()).toBe(true));
+    expect(page.showsCeremony()).toBe(false);
+    expect(page.showsUnlock()).toBe(false);
+    expect(page.failed().focusOnMount).toBe(true);
+    const html = await markupOf(page.failed());
+    expect(html).toMatch(new RegExp(`<h1[^>]*tabindex="-1"[^>]*>${OPEN_COPY.loadFailedHeading}</h1>`));
+    expect(html).toMatch(new RegExp(`role="alert"[^>]*>${OPEN_COPY.loadFailed}<`));
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*>Try again<\/button>/);
+    expect(html).not.toContain(KEY);
+    expect(page.blankDraws()).toBe(0);
+  });
+
+  it("Try again loads only that code, and keeps the opened letter without asking for the key", async () => {
+    net.down.ceremony = true;
+    const page = await openAndSubmitKey();
+    await vi.waitFor(() => expect(page.showsFailed()).toBe(true));
+
+    net.down.ceremony = false;
+    const code = held();
+    net.ceremonyArrives = code.promise;
+    const asked = await asksDuring(
+      () => page.failed().onRetry?.(),
+      () => net.asked.ceremony > 1 && page.showsStatus(),
+    );
+    expect(asked).toEqual({ unlock: 0, crypto: 0, ceremony: 1 });
+    expect(page.showsUnlock()).toBe(false);
+
+    code.release();
+    await vi.waitFor(() => expect(page.showsCeremony()).toBe(true));
+    expect(net.asked.ceremony).toBe(2);
+    expect(net.keysTried).toBe(1);
+    const { state } = page.ceremony().flow;
+    expect(state.tag === "recall" && state.opened.payload).toBe(PAYLOAD);
+    expect(page.blankDraws()).toBe(0);
+  });
+
+  it("shows the failed-load page again after a second failure, and a later Try again works", async () => {
+    net.down.ceremony = true;
+    const page = await openAndSubmitKey();
+    await vi.waitFor(() => expect(page.showsFailed()).toBe(true));
+    page.failed().onRetry?.();
+    expect(page.showsFailed()).toBe(false);
+    await vi.waitFor(() => expect(page.showsFailed()).toBe(true));
+    expect(net.asked.ceremony).toBe(2);
+    expect(page.failed().focusOnMount).toBe(true);
+
+    net.down.ceremony = false;
+    page.failed().onRetry?.();
+    await vi.waitFor(() => expect(page.showsCeremony()).toBe(true));
+    expect(page.blankDraws()).toBe(0);
+  });
+
+  it("goes back to Unlock with the wrong-key notice when the code failed and the key is wrong", async () => {
+    const check = held();
+    net.keyChecked = check.promise;
+    net.keyIsRight = false;
+    net.down.ceremony = true;
+    const page = await openAndSubmitKey();
+    await vi.waitFor(() => expect(net.asked.ceremony).toBe(1));
+    await settle();
+    // The load has failed, but the key is still being checked.
+    expect(page.showsFailed()).toBe(false);
+    expect(page.unlock().checking).toBe(true);
+
+    check.release();
+    await vi.waitFor(() => expect(page.unlock().notice).toBe("wrong_backup"));
+    expect(page.showsFailed()).toBe(false);
+    expect(page.unlock().checking).toBe(false);
     expect(page.unlock().keyText).toBe(KEY);
   });
 });
