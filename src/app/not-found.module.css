@@ -1,0 +1,45 @@
+/*
+ * Both not-found pages (not-found-view.tsx). Tokens of the new look only:
+ * --ink on --bg (about 16:1) and --muted on --bg (about 8:1), WCAG 2.2 AA.
+ */
+
+.message {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 48px;
+  text-align: center;
+}
+
+.heading {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.body {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+.actions > * {
+  align-self: center;
+}
+
+.actions > [data-primary] {
+  align-self: stretch;
+}

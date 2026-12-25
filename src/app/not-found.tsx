@@ -1,21 +1,24 @@
-// Feature: 09-demo-polish, A14 (branded not-found and error pages)
-// Spec 15 task 7 (R6.5): the not-found screen.
+// The page for any address that matches no route (spec 22, design.md "No
+// letter here"). Next.js answers it with HTTP 404.
 //
-// Rendered by Next.js for any URL that matches no route, with a 404 status.
 // A server component: no state, no data access, no crypto. Every word comes
-// from copy.ts.
+// from not-found-copy.ts.
 
-import { BrandedPage } from "@/components/ui/BrandedPage";
+import { NOT_FOUND_COPY, ROUTES } from "@/app/not-found-copy";
+import { NotFoundView } from "@/app/not-found-view";
 import { UI_COPY } from "@/components/ui/copy";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata(UI_COPY.pageMeta.notFound, "/");
 
+const copy = NOT_FOUND_COPY.page;
+
 export default function NotFound() {
   return (
-    <BrandedPage
-      heading={UI_COPY.notFound.heading}
-      body={UI_COPY.notFound.body}
+    <NotFoundView
+      heading={copy.heading}
+      body={copy.body}
+      primary={{ label: copy.home, href: ROUTES.home }}
     />
   );
 }
