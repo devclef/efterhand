@@ -47,6 +47,7 @@ const eventArb: fc.Arbitrary<SealEvent> = fc.oneof(
     offsetMs: fc.integer({ min: -5_000, max: 5_000 }),
     factors: fc.constantFrom("passkey" as const, "backup" as const, "both" as const),
     envelopeHash: hexHashArb,
+    onShelf: fc.boolean(),
   }),
   fc.record({
     type: fc.constant("CANNOT_LOCK" as const),
@@ -129,6 +130,7 @@ describe("sealReducer transitions", () => {
       offsetMs: 0,
       factors: "passkey",
       envelopeHash: "a".repeat(64),
+      onShelf: true,
     });
     expect(state).toEqual({
       tag: "sealed",
@@ -138,6 +140,7 @@ describe("sealReducer transitions", () => {
       offsetMs: 0,
       factors: "passkey",
       envelopeHash: "a".repeat(64),
+      onShelf: true,
     });
   });
 
@@ -288,6 +291,7 @@ describe("design 3.1: backup-key fallback table by origin", () => {
         offsetMs: 0,
         factors: "backup",
         envelopeHash: "b".repeat(64),
+        onShelf: false,
       },
       { tag: "cannot_lock", passkeyCreated: false },
       { tag: "cannot_lock", passkeyCreated: true },
@@ -309,6 +313,7 @@ describe("design 3.1: backup-key fallback table by origin", () => {
         offsetMs: 0,
         factors: "passkey",
         envelopeHash: "a".repeat(64),
+        onShelf: true,
       },
       { type: "CANNOT_LOCK", passkeyCreated: true },
       { type: "FAILED", kind: "server", passkeyCreated: false },

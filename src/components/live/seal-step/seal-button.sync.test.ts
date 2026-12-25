@@ -110,6 +110,8 @@ const SEALED: SealPostResult = {
 
 function draft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([

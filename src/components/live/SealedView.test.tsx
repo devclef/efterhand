@@ -68,6 +68,7 @@ function sealed(overrides: Partial<SealedState> = {}): SealedState {
     factors: "passkey",
     envelopeHash:
       "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    onShelf: true,
     ...overrides,
   };
 }

@@ -23,6 +23,7 @@ function makeDeps(api: SealApi, overrides: Partial<Record<string, unknown>> = {}
     credentialId: new Uint8Array([1]),
     prfSalt: new Uint8Array([2]),
     createdPrf: null,
+    createdShelfPrf: null,
   }));
   class SealError extends Error {
     error = { kind: "wrap_failed" as const };
@@ -47,6 +48,7 @@ const confirmed = {
   credentialId: new Uint8Array([1]),
   prfSalt: new Uint8Array([2]),
   prfOutput: new Uint8Array(32).fill(7),
+  shelfPrf: null,
 };
 
 function prepareOk(): PrepareResult {
@@ -60,6 +62,8 @@ function prepareOk(): PrepareResult {
 
 function realDraft(opensOn: string | null) {
   return {
+    name: "",
+    wax: "red" as const,
     text: "A letter to keep.",
     metricIds: [],
     figures: EMPTY_FIGURES,

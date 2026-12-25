@@ -61,6 +61,8 @@ function fillSeeded<T extends ArrayBufferView>(view: T): T {
 
 function draft(text: string): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text,
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([

@@ -85,6 +85,18 @@ describe("request shape", () => {
     ]);
   });
 
+  it("seal: adds shelf to the body only when it is given", async () => {
+    const spy = installFetch(() => json(201, SEALED));
+    const body = { letterId: "L", envelope: { v: 3 }, envelopeHash: "h" };
+    const shelf = { token: "t", nameNonce: "n", nameCiphertext: "c" };
+    await sealApi.seal({ ...body, shelf });
+    await sealApi.seal({ ...body, shelf: undefined });
+    const sent = (spy.mock.calls as unknown as [string, RequestInit][]).map(([, init]) =>
+      JSON.parse(String(init.body)),
+    );
+    expect(sent).toEqual([{ ...body, shelf }, body]);
+  });
+
   it("posts to the two real routes and to nothing else", async () => {
     expect(PREPARE_PATH).toBe("/api/letters/prepare");
     expect(SEAL_PATH).toBe("/api/letters/seal");

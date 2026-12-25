@@ -45,6 +45,7 @@ const sealEventArb: fc.Arbitrary<SealEvent> = fc.oneof(
     offsetMs: 0,
     factors: "both",
     envelopeHash: HASH,
+    onShelf: true,
   }),
   fc.boolean().map<SealEvent>((passkeyCreated) => ({
     type: "CANNOT_LOCK",

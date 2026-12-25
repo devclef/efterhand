@@ -88,6 +88,7 @@ describe("the Keep step with a held backup key", () => {
           offsetMs: 0,
           factors: "both",
           envelopeHash: "0".repeat(64),
+          onShelf: true,
         },
         appOrigin: "https://letters.example",
         nowMs: () => Date.parse(OPENS_AT),

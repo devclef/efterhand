@@ -48,6 +48,8 @@ const SEALED: SealPostResult = {
 
 function draft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -495,6 +497,72 @@ describe("useSealFlow backup-only start from the Seal_Step", () => {
 
     expect(flow.getBackupKeyText()).toBeNull();
     expect(flow.onBackupOnlyStart()).toBe(true);
+  });
+});
+
+describe("useSealFlow wipes the passkey outputs", () => {
+  /** Deps that keep every PRF buffer the flow is handed. */
+  async function wipeDeps(patch: Partial<CryptoModule> = {}) {
+    const built = await buildDeps();
+    const real = built.deps.crypto;
+    const buffers: Uint8Array[] = [];
+    const keep = (...found: (Uint8Array | null)[]) => {
+      for (const buffer of found) {
+        if (buffer === null) throw new Error("the fake gave no output");
+        buffers.push(buffer);
+      }
+    };
+    const createPasskey: CryptoModule["createPasskey"] = async (...args) => {
+      const result = await real.createPasskey(...args);
+      if (result.ok) keep(result.createdPrf, result.createdShelfPrf);
+      return result;
+    };
+    const confirmPasskey: CryptoModule["confirmPasskey"] = async (...args) => {
+      const result = await real.confirmPasskey(...args);
+      if (result.ok) keep(result.prfOutput, result.shelfPrf);
+      return result;
+    };
+    const deps = { ...built.deps, crypto: { ...real, createPasskey, confirmPasskey, ...patch } };
+    return { ...built, deps, buffers };
+  }
+  const allZero = (buffers: Uint8Array[]) => buffers.every((b) => b.every((byte) => byte === 0));
+
+  it("after a sealed letter", async () => {
+    const { deps, buffers, api } = await wipeDeps();
+    const flow = mount(deps, draft());
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    expect(allZero(buffers)).toBe(false);
+    await waitUntil(() => api.seal.mock.calls.length > 0 && allZero(buffers));
+    expect(buffers).toHaveLength(4);
+    expect(allZero(buffers)).toBe(true);
+  });
+
+  it("when the date became too early before the second prompt", async () => {
+    const { deps, buffers, getSpy } = await wipeDeps();
+    let now = T0;
+    const flow = mount({ ...deps, now: () => now }, draft());
+    flow.onCreatePress();
+    await waitUntil(() => buffers.length === 2);
+    expect(allZero(buffers)).toBe(false);
+    now = Date.parse("2027-05-30T10:00:00.000Z");
+    await pressUntil(() => flow.onConfirmPress(), () => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it("when making the backup key throws after the second prompt", async () => {
+    const { deps, buffers, api } = await wipeDeps({
+      generateBackupKey: () => {
+        throw new Error("no key");
+      },
+    });
+    const flow = mount(deps, { ...draft(), backupCard: true });
+    flow.onCreatePress();
+    await pressUntil(() => flow.onConfirmPress(), () => buffers.length === 4);
+    await waitUntil(() => allZero(buffers));
+    expect(allZero(buffers)).toBe(true);
+    expect(api.prepare).not.toHaveBeenCalled();
   });
 });
 

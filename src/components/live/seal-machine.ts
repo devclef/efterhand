@@ -36,6 +36,8 @@ export type SealState =
       factors: "passkey" | "backup" | "both";
       /** The sealing Fingerprint: 64 lowercase hex characters, shown on the card. */
       envelopeHash: string;
+      /** True only when the letter was stored with an entry on Your letters. */
+      onShelf: boolean;
     }
   | { tag: "cannot_lock"; passkeyCreated: boolean }
   | { tag: "cancelled" }
@@ -56,6 +58,8 @@ export type SealEvent =
       factors: "passkey" | "backup" | "both";
       /** The sealing Fingerprint: 64 lowercase hex characters, shown on the card. */
       envelopeHash: string;
+      /** True only when the letter was stored with an entry on Your letters. */
+      onShelf: boolean;
     }
   | { type: "CANNOT_LOCK"; passkeyCreated: boolean }
   | { type: "FAILED"; kind: SealFailureKind; metricId?: string; passkeyCreated: boolean }
@@ -143,6 +147,7 @@ export function sealReducer(state: SealState, event: SealEvent): SealState {
             offsetMs: event.offsetMs,
             factors: event.factors,
             envelopeHash: event.envelopeHash,
+            onShelf: event.onShelf,
           };
         case "CANNOT_LOCK":
           return { tag: "cannot_lock", passkeyCreated: event.passkeyCreated };

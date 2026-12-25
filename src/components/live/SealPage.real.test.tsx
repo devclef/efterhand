@@ -94,6 +94,7 @@ const SEALED: SealState = {
   offsetMs: 0,
   factors: "passkey",
   envelopeHash: "a".repeat(64),
+  onShelf: true,
 };
 
 const SEAL_FORM_TAGS = [

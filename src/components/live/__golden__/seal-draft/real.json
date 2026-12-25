@@ -1,5 +1,7 @@
 {
   "draft": {
+    "name": " The garden fence ",
+    "wax": "red",
     "text": "The bins go out on Tuesdays. The garden fence needs replacing.",
     "metricIds": [
       "us-gasoline-regular"
@@ -162,10 +164,16 @@
           "rpId": "localhost",
           "credentialId": "XuABbN023pB_Dvhx89GH7MpGuCOqG1WFysVkkTZH-iQ",
           "prfSalt": "OKmxoKBLuFrb_V_2CIWF8PFUFvy9YdmwC6n7yCIgcOk",
-          "formatVersion": 2,
-          "payloadCiphertext": "fPZYEZsz8y64y0nolt7tfiM_htK0b3IP4DmLewciEdy-YKz-8dqkln_Yq0oY0xPf6GulCEs2MmZQDut8Sg1SPA2YEQga2n4xCm953qbVjXobYR77JklSV6GCpbNrruLuU97tR9sOTtQlWhLYZJ8s7gpQ8XSpXWeIoPx4jTLz29x95YbYnuOaRLv2wQrwmhB2UzSNJpwMFVRkYL227OUOcpzneSzh3yyUP1klkIE8X8LLo8qp3_U_WgBppNieTMVyie-WNsLLhV1FQLS6GbM1jPe4th5yo1HQdUlG8IKChzZkXbqMjvCxuAUTl3GrI70cwHwGD0P9topF6m8clEMeoNo4iHZp3IiagUUYkr54B_4Isv6ojinUYF2MKhVxd7YDJ04FQ1Cxd61Eb-6f-LK7JN0xuc0IYG8DrMU8iRCfCjWocjdOPkQotDqJk1xdQec8-ErRoxoIvbgkuVTXU8Ir-7bYkfRuSx71q4B3HUsv8qvaNm07Tha3Bi-zsYm73ACca4jVNzS3olgqXfYEIKAN1BDAV5FLYHt3xfmDz2AuLDpQhK6qRJyGeQ68B40zgLrFgBVqZxmO9ePiT8_2mbtXqKEEnE_iaTBx94jFjvFrPwU0m-YC6LlWadPMXW36eEsxCs_NAJ_TTvW7WVwW5YFT02Y0vnDZigEg9t2pwlKDXJ9exqVdfTz1i3iaLw0pgSQLBRwzYQtzlmjKKSRfA0ld98f8wQBwEUIqIrfYmUZOgE_OzGtdcCe693MubGWqwmv7iW3Vu-N2bCnOEVnKpKchXdrzgO1TenGefAHWAG2PXOYVrLDGBMIKlEgIy8JZyFartPLmrilDDCPyn-JoXf5dkPEEjxWIrtY5u7z9BvBw5AtbWQgbz371GUlWqovAFZaxWBNxNtNuO_k3OD9XyXcx6V7e6vBsaylINLAsUzOcTN2k7Ki2L67UGr5kV9tSVlZHMZ28uY7jba1QmFrQCoFB5gTCoAsM1Fs3WdTm-Zg20IHtKiolbjLM67O9OSHoIf_ZIkaByqCE9SAwDh2QyDe8mde7fxm0cocFRmrmKB4iNXEYhjW6hnIVvsJVbmmEFCv2ixNMLkQlN2W8FRZBMXU8TdkfRwsATKAl5Yqsn5lhkb-9pB_yZpdec523fkcajkf2enNwAPMJqX3RyhIE7XQSlB-kAS7rCc0d_D9axfL8czZfkCjspt9i81YO6X8xdE3ReYZUBU2UNk8IdcYzzT1Ehwpfei9brJpnwJNK4TFsc4iiotatwEjNdp9oiuwYhh-9dTWr3H2NtrNb40L8sLxbAUd-M-MN_VAvuB61PoG9_euqn5vpuxdJrX0t3a4hxaUG_x1rjYpeaAdSREXOnT90sQ4HirkIsP3AX1kACXRqBSSEXeWigr4WUUrzmLZsmEk961YN1Wf5_gwTurT6sIER-gyYS1yl6qsg9aRqgrrtBoetaGsfPFFkwNJw3fhwFb3Yc5yhbp3yvO97l6CTRSksW5XlDC6l4qHKWDJ4revHHkox5zyJMUn8y3rAtqQm-7yV15IqTT5pphi95MnUbO4HQARcVyO_HxcGU9hNWVI4orxxKhyKsmYWQ-jY39fGoxhIF5BMCCOUWMwe"
+          "formatVersion": 3,
+          "wax": "red",
+          "payloadCiphertext": "fPZYEZsz8y64y0nolt7tfiM_htK0b3IP4DmLewciEdy-YKz-8dqkln_Yq0oY0xPf6GulCEs2MmZQDut8Sg1SPA2YEQga2n4xCm953qbVjXobYR77JklSV6GCpbNrruLuU97tR9sOTtQlWhLYZJ8s7gpQ8XSpXWeIoPx4jTLz29x95YbYnuOaRLv2wQrwmhB2UzSNJpwMFVRkYL227OUOcpzneSzh3yyUP1klkIE8X8LLo8qp3_U_WgBppNieTMVyie-WNsLLhV1FQLS6GbM1jPe4th5yo1HQdUlG8IKChzZkXbqMjvCxuAUTl3GrI70cwHwGD0P9topF6m8clEMeoNo4iHZp3IiagUUYkr54B_4Isv6ojinUYF2MKhVxd7YDJ04FQ1Cxd61Eb-6f-LK7JN0xuc0IYG8DrMU8iRCfCjWocjdOPkQotDqJk1xdQec8-ErRoxoIvbgkuVTXU8Ir-7bYkfRuSx71q4B3HUsv8qvaNm07Tha3Bi-zsYm73ACca4jVNzS3olgqXfYEIKAN1BDAV5FLYHt3xfmDz2AuLDpQhK6qRJyGeQ68B40zgLrFgRVqZxmO9ePiT8_2mbtXqKEEnE_iaTBx94jFjvFrPwU0m-YC6LlWadPMXW36eEsxCs_NAJ_TTvW7WVwW5YFT02Y0vnDZigEg9t2pwlKDXJ9exqVdfTz1i3iaLw0pgSQLBRwzYQtzlmjKKSRfA0ld98f8wQBwEUIqIrfYmUZOgE_OzGtdcCe693MubGWqwmv7iW3Vu-N2bCnOEVnKpKchXdrzgO1TenGefAHWAG2PXOYVrLDGBMIKlEgIy8JZyFartPLmrilDDCPyn-JoXf5dkPEEjxWIrtY5u7z9BvBw5AtbWQgbz371GUlWqovAFZaxWBNxNtNuO_k3OD9XyXcx6V7e6vBsaylINLAsUzOcTN2k7Ki2L67UGr5kV9tSVlZHMZ28uY7jba1QmFrQCoFB5gTCoAsM1Fs3WdTm-Zg20IHtKiolbjLM67O9OSHoIf_ZIkaByqCE9SAwDh2QyDe8mde7fxm0cocFRmrmNBosMT9O-xCnhiEGtt9feCWeKTW6iRgddQMlDXKkCR88eiItW9UCCklRB_5cpIqswMg61r6HsQrnZ-oFP5qlY0EamEfLdjRqQf1L_3Gc31cR6XRWqB-4UivrC45OrBgcgv69aCBTxGWwpPxi9wJN_2JjdEHEa89LE0PbdR4IMMwuiG8S8AxReTAOvsRui5dXsitsIbq5qNLokBuIao4wkKFDm1Ske3Sr3CHc7fRa2Vfppb0mWgt5If4L_UYvhRLyJMS9va3j08jqvxVPrAxun_8ixa9Q5wUdsocfe0ZETwDpnS5wsRlC0PQE-ujTQg1EWjhUHi2VGaGv29dFVln0gvEn1RR58QIJm3Ln9Rc_pqju9cFS-BGdVFeu_7YuquF1guGhBMHqNhYGIFVzi4sN2uk_TfrfIp3kZoq_6qRkw6_NAiM8Q4b-TV3u8uaIDmUxotvODFF96j3MZVTsjHvEvrhv9__B1YsyA2sl0R-6sJvVZLsSTgNcRCqlHhBPXJ0KW1EnufIlLR_E_yEMa_mNUIStpHtSDci4wv-G7frhxiFEQbFmmnPoV6CGZWih4x43jWqJbdEvWYg"
         },
-        "envelopeHash": "8c1af7ea24b8d6c7c1db63969ca17e9092a0890b388ed26b22311fa872620250"
+        "envelopeHash": "8332c3b30f1cfa1bd9080485bbc1e2169bea0ea9293416541992bfe54b19b8d1",
+        "shelf": {
+          "token": "XtamCjCKSV6-EkNc_1U20Lh0re3i1kgY8JAp2x9Qin0",
+          "nameNonce": "ZEUUyw5lU4JziCXU",
+          "nameCiphertext": "2_39kWZSkrNlxSfRGhz7KKVPY1QT5XqUzAPfK7PIq7Of_fNKGWyN1OGWxDXSTnJ6Fyfyc6Mr4eqimxcRsjTbdbnMrf5XHRaG5nJNKy2JR1DcVEbUza9LNxOj7pS8wjga6cE_EVljxOwDEY0AbeZ40fhxXaISYBMeg_q261MWlDJXk7P0nH_vwI9cBU1Esceb-5ndwGW0B5GW5QuTTDViOU_UA0RnZBqAzLPfwtn-qiWulquKJOACyot1cy9lldg6jCEABw3cPZ58-R-_XpiNatNIA-KpiSgiH-tH3ZN_P3CS__91UpmhQ19uKTiBmzE6Oncr8auMiRgkuyveA5slY-kH5LDPadNOMwv5yVVnRn8"
+        }
       }
     }
   ],
@@ -176,11 +184,13 @@
     "opensAt": "2027-06-01T00:00:00.000Z",
     "offsetMs": 0,
     "factors": "passkey",
-    "envelopeHash": "8c1af7ea24b8d6c7c1db63969ca17e9092a0890b388ed26b22311fa872620250"
+    "envelopeHash": "8332c3b30f1cfa1bd9080485bbc1e2169bea0ea9293416541992bfe54b19b8d1",
+    "onShelf": true
   },
-  "envelopeHash": "8c1af7ea24b8d6c7c1db63969ca17e9092a0890b388ed26b22311fa872620250",
+  "envelopeHash": "8332c3b30f1cfa1bd9080485bbc1e2169bea0ea9293416541992bfe54b19b8d1",
   "payload": {
-    "format_version": 2,
+    "format_version": 3,
+    "name": "The garden fence",
     "letter_text": "The bins go out on Tuesdays. The garden fence needs replacing.",
     "metrics": [
       {

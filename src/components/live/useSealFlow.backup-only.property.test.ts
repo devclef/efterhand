@@ -41,6 +41,8 @@ const SEALED: SealPostResult = {
 
 function draft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -79,6 +81,8 @@ const openingDayArb: fc.Arbitrary<string> = fc
 /** The sealing input built from a write draft, with an opening date. */
 function toSealDraft(writeDraft: WriteDraft, opensOn: string): SealDraft {
   return {
+    name: writeDraft.name,
+    wax: "red",
     text: writeDraft.text,
     metricIds: writeDraft.metricIds,
     figures: makeFigures(

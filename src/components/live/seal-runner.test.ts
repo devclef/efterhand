@@ -45,6 +45,8 @@ const SEALED: SealPostResult = {
 
 function goodDraft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note to my future self.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -297,6 +299,7 @@ describe("sealWithBackupKey", () => {
         offsetMs: 0,
         factors: "backup",
         envelopeHash: SEALED.ok ? SEALED.envelopeHash : "",
+        onShelf: false,
       },
     });
     expect(h.log).toEqual(["prepare", "seal"]);

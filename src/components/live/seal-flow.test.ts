@@ -74,6 +74,8 @@ const SEALED: SealPostResult = {
 
 function goodDraft(): SealDraft {
   return {
+    name: "",
+    wax: "red",
     text: "A short note to my future self.",
     metricIds: ["us-gasoline-regular"],
     figures: makeFigures([
@@ -389,6 +391,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
 
     const h = await makeHarness();
     h.draft = {
+      name: "",
+      wax: "red",
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),
@@ -429,6 +433,8 @@ describe("each failed figures request still reaches Press the seal and stores a 
 
     const h = await makeHarness();
     h.draft = {
+      name: "",
+      wax: "red",
       text: FIGURES_LETTER,
       metricIds: [],
       figures: makeFigures([]),

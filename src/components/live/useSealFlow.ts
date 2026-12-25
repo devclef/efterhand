@@ -14,6 +14,7 @@ import {
   pressCreate,
   sealWithBackupKey,
   sealWithPasskey,
+  wipePrf,
   type BackupKey,
   type Confirmed,
   type Created,
@@ -164,7 +165,11 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
         clearBackupKey();
         send({ type: "FAILED", kind: "server", passkeyCreated: true });
       } finally {
-        // Terminal either way: the next attempt starts from a new passkey.
+        // Terminal either way: the next attempt starts from a new passkey. The
+        // runner wipes the outputs it was given; this also covers a refused date
+        // and a throw before the runner started.
+        wipePrf(createdKey);
+        wipePrf(confirmed.current);
         created.current = null;
         confirmed.current = null;
         inFlight.current = false;
@@ -236,6 +241,8 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
 
   const onRetry = useCallback(() => {
     if (inFlight.current) return;
+    wipePrf(created.current);
+    wipePrf(confirmed.current);
     created.current = null;
     confirmed.current = null;
     clearBackupKey();

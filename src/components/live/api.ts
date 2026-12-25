@@ -31,9 +31,24 @@ export type SealPostResult =
   | { ok: true; letterId: string; sealedAt: string; opensAt: string; envelopeHash: string }
   | { ok: false; kind: "busy" | "clock" | "not_found" | "invalid" | "server" | "network" };
 
+/** A letter's entry on Your letters (spec 22), as base64url of 32, 12 and 272 bytes. */
+export interface ShelfEntry {
+  token: string;
+  nameNonce: string;
+  nameCiphertext: string;
+}
+
+export interface SealBody {
+  letterId: string;
+  envelope: unknown;
+  envelopeHash: string;
+  /** Only for a letter whose passkey can give a shelf entry. */
+  shelf?: ShelfEntry;
+}
+
 export interface SealApi {
   prepare(): Promise<PrepareResult>;
-  seal(body: { letterId: string; envelope: unknown; envelopeHash: string }): Promise<SealPostResult>;
+  seal(body: SealBody): Promise<SealPostResult>;
 }
 
 const prepareBodySchema = z.object({
@@ -79,14 +94,10 @@ export async function prepareLetter(): Promise<PrepareResult> {
 }
 
 /**
- * POST the Seal_Route with exactly `{ letterId, envelope, envelopeHash }`.
- * Never throws.
+ * POST the Seal_Route with exactly `{ letterId, envelope, envelopeHash }`, plus
+ * `shelf` when one is given. Never throws.
  */
-export async function postSeal(body: {
-  letterId: string;
-  envelope: unknown;
-  envelopeHash: string;
-}): Promise<SealPostResult> {
+export async function postSeal(body: SealBody): Promise<SealPostResult> {
   let response: Response;
   try {
     response = await fetch(SEAL_PATH, {
@@ -97,6 +108,7 @@ export async function postSeal(body: {
         letterId: body.letterId,
         envelope: body.envelope,
         envelopeHash: body.envelopeHash,
+        ...(body.shelf !== undefined ? { shelf: body.shelf } : {}),
       }),
     });
   } catch {
