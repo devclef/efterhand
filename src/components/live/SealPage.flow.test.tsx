@@ -58,6 +58,8 @@ import { LeaveDialog, type LeaveDialogProps } from "@/components/shell/LeaveDial
 import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
 import type { Leaving } from "@/components/write/use-leaving";
 import { fakePage, linkPress, type FakePage } from "@/components/write/fake-page";
+import { BackupOnlyScreen } from "@/components/write/BackupOnlyScreen";
+import { CannotLockScreen } from "@/components/write/CannotLockScreen";
 import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
 import { WRITE_COPY } from "@/components/write/copy";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
@@ -86,12 +88,17 @@ const SEALED: Extract<SealState, { tag: "sealed" }> = {
   envelopeHash: "3f".repeat(32),
   onShelf: true,
 };
-const FAILURES: SealState[] = [
+/** The failure screens still in the Live_Stepper on the Scene shell. */
+const OLD_FAILURES: SealState[] = [
   { tag: "cancelled" },
   { tag: "failed", kind: "server", passkeyCreated: false },
+];
+/** This device cannot lock, and Backup key only: whole pages of the new look. */
+const NEW_FAILURES: SealState[] = [
   { tag: "cannot_lock", passkeyCreated: false },
   { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
 ];
+const FAILURES: SealState[] = [...OLD_FAILURES, ...NEW_FAILURES];
 
 let page: FakePage;
 let now: number;
@@ -134,7 +141,7 @@ function mount() {
     if (shows(LetterScreen)) return "letter";
     if (shows(QuestionsScreen)) return "questions";
     if (shows(NumbersScreen)) return "numbers";
-    if (shows(SealScreen) || shows(ConfirmScreen)) return "seal";
+    if ([SealScreen, ConfirmScreen, CannotLockScreen, BackupOnlyScreen].some(shows)) return "seal";
     return propsOf<LiveStepperProps>(LiveStepper).state.step;
   };
   return {
@@ -241,6 +248,7 @@ describe("moving between the steps", () => {
   });
 
   it.each(FAILURES)("keeps everything after $tag", (failure) => {
+    stub.key = "AAAA-BBBB";
     const screen = fillAll();
     screen.flow(failure);
     expect(screen.shows(SealScreen)).toBe(false);
@@ -502,11 +510,23 @@ describe("leaving", () => {
     }
   });
 
-  it("asks for the old wordmark and back on every failure screen", () => {
+  it("asks for the old wordmark and back on the failure screens in the old look", () => {
     const screen = fillAll();
-    for (const failure of FAILURES) {
+    for (const failure of OLD_FAILURES) {
       screen.flow(failure);
       asksAtEveryExit(screen, [oldWordmark, page.pressBack]);
+    }
+  });
+
+  it("asks for the wordmark and back on This device cannot lock and Backup key only", () => {
+    stub.key = "AAAA-BBBB";
+    const screen = fillAll();
+    const exits = [() => screen.leaving().wordmark.onClick?.(plainPress as never), page.pressBack];
+    for (const failure of NEW_FAILURES) {
+      screen.flow(failure);
+      asksAtEveryExit(screen, exits);
+      // One dialog, inside the screen's own data-look root.
+      expect(screen.shows(LeaveDialog)).toBe(false);
     }
   });
 

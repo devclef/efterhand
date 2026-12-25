@@ -103,6 +103,13 @@ const FAILURE_TAGS = [
   "failed",
   "fallback_key",
 ] as const;
+/** The failure screens still in the Live_Stepper on the Scene shell. */
+const OLD_FAILURE_TAGS = ["cancelled", "failed"] as const;
+/** The failure screens that are whole pages of the new look, and their data-screen. */
+const NEW_FAILURE_SCREENS: Record<string, string> = {
+  cannot_lock: "failed",
+  fallback_key: "backup-only",
+};
 
 /** The text forbidden on every Real_Mode step and failure screen. */
 const TEST_NOTICE =
@@ -227,8 +234,9 @@ for (const pair of PAIRS) {
   describe(`Real_Mode, ${pair.name}`, () => {
     it("shows one page: a screen of the new look, or the Live_Stepper in the Scene", () => {
       const html = renderReal(pair.step, pair.state);
-      const isOld = pair.step === "sealed" || FAILURE_TAGS.some((tag) => tag === pair.state.tag);
-      const screen = pair.state.tag === "created" ? "confirm" : pair.step;
+      const isOld = pair.step === "sealed" || OLD_FAILURE_TAGS.some((tag) => tag === pair.state.tag);
+      const screen =
+        pair.state.tag === "created" ? "confirm" : (NEW_FAILURE_SCREENS[pair.state.tag] ?? pair.step);
       expect(countOf(html, 'data-look="22"')).toBe(isOld ? 0 : 1);
       expect(countOf(html, `data-screen="${screen}"`)).toBe(isOld ? 0 : 1);
       for (const old of ["data-live-stepper", "data-topbar=", "data-soil-strip"]) {
@@ -341,7 +349,17 @@ describe("Real_Mode requests and failure screens", () => {
     expect(urls.some((url) => url.includes("/demo"))).toBe(false);
   });
 
-  for (const tag of FAILURE_TAGS) {
+  for (const tag of Object.keys(NEW_FAILURE_SCREENS)) {
+    it(`shows ${tag} as its own page, with no wax button and no step track`, () => {
+      const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
+      if (pair === undefined) throw new Error(`no pair for ${tag}`);
+      const html = renderReal(pair.step, pair.state);
+      expect(html).not.toContain("data-press");
+      expect(html).not.toContain('data-state="current"');
+    });
+  }
+
+  for (const tag of OLD_FAILURE_TAGS) {
     it(`replaces the step content on ${tag} and keeps Press the seal current`, () => {
       const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
       if (pair === undefined) throw new Error(`no pair for ${tag}`);

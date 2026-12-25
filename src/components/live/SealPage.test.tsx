@@ -205,6 +205,34 @@ describe("SealPage puts the failure screens on the Scene shell, and Seal in the 
     expect(html.match(/data-look="22"/g)).toHaveLength(1);
     expect(html).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar/);
   });
+
+  it("puts nothing of the old look around This device cannot lock and Backup key only", () => {
+    pageStub.step = "seal";
+    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
+    for (const [state, screen] of [
+      [{ tag: "cannot_lock", passkeyCreated: false }, "failed"],
+      [{ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false }, "backup-only"],
+      [{ tag: "fallback_key", origin: "seal_step", passkeyCreated: false }, "backup-only"],
+    ] satisfies [SealState, string][]) {
+      flowStub.state = state;
+      const html = render();
+      expect(html.match(/data-look="22"/g), state.tag).toHaveLength(1);
+      expect(html, state.tag).toContain(`data-look="22" data-screen="${screen}"`);
+      expect(html, state.tag).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar|data-scene/);
+    }
+    flowStub.state = { tag: "write" };
+    flowStub.keyText = null;
+  });
+
+  it("keeps cancelled on the Scene shell", () => {
+    pageStub.step = "seal";
+    flowStub.state = { tag: "cancelled" };
+    const html = render();
+    flowStub.state = { tag: "write" };
+    expect(html).toContain("data-soil-strip");
+    expect(html).toContain("data-live-stepper");
+    expect(html).not.toContain("data-look");
+  });
 });
 
 describe("SealPage passes each figure's value and source to Numbers", () => {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LIVE_COPY } from "./copy";
 import styles from "./live.module.css";
 import { clearClipboard, copyText } from "./seal-step/clipboard";
+import { keyGroups } from "./seal-step/key-groups";
 import { KeyCopyStatus, type KeyCopyResult } from "./seal-step/KeyCopyStatus";
 
 /**
@@ -48,13 +49,7 @@ export interface BackupFallbackProps {
   focusOnMount?: boolean;
 }
 
-/**
- * Splits the printed key into its groups of four, dropping the hyphens. The
- * final group may be shorter. Empty groups are removed.
- */
-export function keyGroups(keyText: string): string[] {
-  return keyText.split("-").filter((group) => group.length > 0);
-}
+export { keyGroups };
 
 export function BackupFallback({
   keyText,
