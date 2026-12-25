@@ -13,11 +13,12 @@ export interface PageInfo {
 }
 
 /**
- * The description of the landing page, as the owner set it (issue 4). It is
- * no longer built from the eyebrow, which goes.
+ * The description of the landing page, in the words of Home, as spec 23 sets
+ * it (.kiro/specs/23-in-hindsight/, design.md "Site description"). It is not
+ * built from the eyebrow, which goes.
  */
 export const HOME_DESCRIPTION =
-  "Seal what you believe today. When it opens, say what you remember before you read a word.";
+  "Write a letter to yourself about what is true today. Seal it, and open it on a date you choose.";
 
 /**
  * Builds the Next.js metadata for one page: title, description, and the
