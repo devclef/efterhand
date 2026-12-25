@@ -1,8 +1,28 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { renderToStaticMarkup } from "react-dom/server";
+import type * as ReactModule from "react";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// The repo has no DOM test environment. To see the page as it is once the
+// client has mounted, `mountEffects` lets the next effect run during the server
+// render, as mounting would. Only OpenLetter's own tree calls useEffect.
+const fake = vi.hoisted(() => ({ mountEffects: false }));
+vi.mock("react", async (original) => {
+  const actual = await original<typeof ReactModule>();
+  return {
+    ...actual,
+    useEffect: ((effect, deps) => {
+      if (fake.mountEffects) {
+        fake.mountEffects = false;
+        effect();
+        return;
+      }
+      actual.useEffect(effect, deps);
+    }) as typeof actual.useEffect,
+  };
+});
 
 import { collectStrings, toneProblems } from "@/components/copy-tone";
 
@@ -131,6 +151,44 @@ describe("OpenLetter", () => {
     expect(notBuilt).not.toContain(LETTERS_COPY.showLetters);
     expect(notBuilt).not.toContain('href="/letters"');
     expect(html.includes(LETTERS_COPY.showLetters)).toBe(LETTERS_PAGE_BUILT);
+  });
+});
+
+// Requirement 8.2: before the page hydrates, a native GET submit must never put
+// the pasted link, or its `#k=` backup key, in a query string.
+describe("the server-rendered form", () => {
+  const html = renderToString(<OpenLetter />);
+  const tags = (name: string) => html.match(new RegExp(`<${name}\\b[^>]*>`, "g")) ?? [];
+  const submitButton = (markup: string) => {
+    const found = markup.match(/<button\b[^>]*type="submit"[^>]*>/g) ?? [];
+    expect(found).toHaveLength(1);
+    return found[0];
+  };
+
+  it("has fields with no name, so a native submit sends none of them", () => {
+    const fields = [...tags("input"), ...tags("textarea")];
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) {
+      expect(field).not.toMatch(/\sname=/);
+    }
+  });
+
+  it("has no action that would send its fields", () => {
+    const forms = tags("form");
+    expect(forms).toHaveLength(1);
+    expect(forms[0]).not.toMatch(/\saction=/);
+    expect(html).not.toMatch(/\sformaction=/i);
+  });
+
+  it("keeps the submit button disabled until the client has mounted", () => {
+    expect(submitButton(html)).toMatch(/\sdisabled(=""|\s|>)/);
+  });
+
+  it("enables the submit button once the client has mounted", () => {
+    fake.mountEffects = true;
+    const mounted = renderToString(<OpenLetter />);
+    expect(fake.mountEffects).toBe(false);
+    expect(submitButton(mounted)).not.toMatch(/\sdisabled/);
   });
 });
 
