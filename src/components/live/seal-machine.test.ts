@@ -29,7 +29,7 @@ const ACCEPTED_FROM: Partial<Record<SealEvent["type"], readonly SealState["tag"]
   CONFIRMED: ["confirming", "using_existing"],
   PREPARED: ["preparing"],
   SEALED: ["sealing"],
-  FALLBACK_START: ["cannot_lock"],
+  FALLBACK_START: ["cannot_lock", "cancelled"],
   FALLBACK_SEAL_PRESS: ["fallback_key"],
   FALLBACK_DECLINE: ["fallback_key"],
 };
@@ -216,6 +216,21 @@ describe("sealReducer transitions", () => {
     ).toEqual({ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false });
   });
 
+  it("moves a plain cancelled to fallback_key and back to the same screen", () => {
+    const fallback = sealReducer({ tag: "cancelled" }, { type: "FALLBACK_START" });
+    expect(fallback).toEqual({ tag: "fallback_key", origin: "cancelled", passkeyCreated: false });
+    expect(sealReducer(fallback, { type: "FALLBACK_DECLINE" })).toEqual({ tag: "cancelled" });
+  });
+
+  it("offers no backup key after asking for a passkey the writer has, or after a failure", () => {
+    for (const state of [
+      { tag: "cancelled", askedForExisting: true },
+      { tag: "failed", kind: "network", passkeyCreated: false },
+    ] satisfies SealState[]) {
+      expect(sealReducer(state, { type: "FALLBACK_START" }), state.tag).toBe(state);
+    }
+  });
+
   it("moves fallback_key to preparing on FALLBACK_SEAL_PRESS", () => {
     expect(
       sealReducer(
@@ -286,8 +301,8 @@ describe("design 3.1: backup-key fallback table by origin", () => {
     ).toEqual({ tag: "cannot_lock", passkeyCreated: false });
   });
 
-  it("seals from either origin through preparing", () => {
-    for (const origin of ["seal_step", "cannot_lock"] as const) {
+  it("seals from every origin through preparing", () => {
+    for (const origin of ["seal_step", "cannot_lock", "cancelled"] as const) {
       expect(
         sealReducer(
           { tag: "fallback_key", origin, passkeyCreated: false },
@@ -309,6 +324,7 @@ describe("design 3.1: backup-key fallback table by origin", () => {
       { tag: "fallback_key", origin: "seal_step", passkeyCreated: false },
       { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
       { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: true },
+      { tag: "fallback_key", origin: "cancelled", passkeyCreated: false },
       {
         tag: "sealed",
         letterId: "abc",
@@ -380,6 +396,8 @@ describe("design 3.1: backup-key fallback table by origin", () => {
       "cannot_lock:RETRY",
       "cannot_lock:FALLBACK_START",
       "cancelled:RETRY",
+      // Only a plain cancelled moves. The test above holds the other one.
+      "cancelled:FALLBACK_START",
       "failed:RETRY",
       "fallback_key:FALLBACK_SEAL_PRESS",
       "fallback_key:FALLBACK_DECLINE",

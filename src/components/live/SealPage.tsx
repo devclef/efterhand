@@ -8,8 +8,9 @@ import { useFigures } from "@/components/reveal/figures-api";
 import type { HeaderWordmark } from "@/components/shell/Header";
 import { LeaveDialog } from "@/components/shell/LeaveDialog";
 import { BackupOnlyScreen } from "@/components/write/BackupOnlyScreen";
-import { CannotLockScreen } from "@/components/write/CannotLockScreen";
 import { ConfirmScreen } from "@/components/write/ConfirmScreen";
+import { FailedScreen } from "@/components/write/FailedScreen";
+import { isFailure } from "@/components/write/failure-rules";
 import { HOME, pressWordmark } from "@/components/write/leaving";
 import { hasAnythingTyped, INITIAL_PROMPT_MEMORY, type PromptMemory } from "@/components/write/letter-rules";
 import { LetterScreen } from "@/components/write/LetterScreen";
@@ -24,12 +25,11 @@ import type { WaxColour } from "@/components/wax/params";
 import type { LoadedFigures } from "@/lib/figures";
 
 import { sealApi, type SealApi } from "./api";
+import { UnsealedBackupKeyCard } from "./BackupKeyCard";
 import { sealFiguresFrom } from "./catalogue-list";
-import styles from "./live.module.css";
 import { SealedView } from "./SealedView";
-import { SealFailure } from "./SealFailure";
 import { useLeaveGuard } from "./seal-step/leave-guard";
-import type { FallbackOrigin, SealState } from "./seal-machine";
+import type { SealState } from "./seal-machine";
 import type { AuthenticatorPort, SealDeps, SealDraft } from "./seal-runner";
 import { useCryptoModule } from "./useCryptoModule";
 import { useSealFlow } from "./useSealFlow";
@@ -40,8 +40,6 @@ import {
   initialStepperState,
   isWritingStep,
   reduceStepper,
-  stepName,
-  type StepperStep,
   type WritingStep,
 } from "./stepper/live-steps";
 import { startStep } from "./stepper/step-start";
@@ -89,10 +87,10 @@ export interface SealPageProps {
  * on mount (useCryptoModule); the two presses stay disabled until it has
  * (R15.3). The page root carries `data-live-step={state.tag}` for the QA agent.
  *
- * Letter, Questions, Numbers, Seal, Confirm, This device cannot lock and
- * Backup key only are whole pages of the new look (spec 22), each with its own
- * header and `main`. Keep and the cancelled and failed screens still sit in the
- * Live_Stepper on the Scene shell. All state is above that switch.
+ * Letter, Questions, Numbers, Seal, Confirm, Nothing was sealed and Backup key
+ * only are whole pages of the new look (spec 22), each with its own header and
+ * `main`. Only Keep still sits in the Live_Stepper on the Scene shell. All state
+ * is above that switch.
  */
 export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   const crypto = useCryptoModule();
@@ -102,8 +100,8 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
 
   // The letter text, chosen figures and warning tick live in the stepper state,
   // which this page owns. That is the single copy of the draft: the stepper's
-  // Back keeps it, and the cancelled, failed and cannot_lock screens and Try
-  // again still show it. It is dropped once the seal is stored (SEALED below).
+  // Back keeps it, and so does Nothing was sealed, whichever button is
+  // pressed there. It is dropped once the seal is stored (SEALED below).
   // No passkey or key material is kept here.
   const [stepper, dispatchStepper] = useReducer(
     reduceStepper,
@@ -177,7 +175,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
       : state.tag === "created"
         ? "confirm"
         : state.tag;
-  const oldLook = screen === "sealed" || FAILURE_TAGS.has(screen);
+  const oldLook = screen === "sealed";
 
   // Until the seal is stored, the draft is held only in this page, on every
   // step and failure screen, so leaving asks before it is lost. Called once,
@@ -215,6 +213,17 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     setPressedFigures(null);
     flowRetry();
   }, [flowRetry]);
+  // Back to Seal, set for a new passkey. Only the next press opens a prompt.
+  const onNewPasskey = useCallback(() => {
+    setExistingPasskey(false);
+    onRetry();
+  }, [onRetry]);
+  // Numbers is part of Questions, so Done there goes on to Seal as always.
+  const onChangeNumbers = useCallback(() => {
+    onRetry();
+    dispatchStepper({ type: "BACK" });
+    dispatchStepper({ type: "OPEN_NUMBERS" });
+  }, [onRetry]);
 
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -250,15 +259,18 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         writingScreen(stepper.step)
       ) : screen === "confirm" ? (
         <ConfirmScreen wax={wax} onConfirm={flow.onConfirmPress} leaving={leaving} />
-      ) : state.tag === "cannot_lock" && screen === "cannot_lock" ? (
-        <CannotLockScreen
+      ) : isFailure(state) ? (
+        <FailedScreen
+          state={state}
           wax={wax}
-          passkeyCreated={state.passkeyCreated}
-          onFallbackStart={flow.onFallbackStart}
+          onRetry={onRetry}
+          onBackupKey={flow.onFallbackStart}
+          onNewPasskey={onNewPasskey}
+          onChangeNumbers={onChangeNumbers}
           leaving={leaving}
         />
       ) : state.tag === "fallback_key" && screen === "fallback_key" ? (
-        backupOnlyScreen(state.origin)
+        backupOnlyScreen()
       ) : stepper.step === "seal" && stage !== null ? (
         sealScreen(stage)
       ) : (
@@ -347,41 +359,21 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     );
   }
 
-  /**
-   * One screen in the old look: Keep, cancelled or failed. Only `failed` has no title
-   * of its own, so it gets the step's name as its h1.
-   */
+  /** Keep, the one screen still in the old look. */
   function renderStep() {
-    if (state.tag === "sealed") {
-      return (
-        <SealedView
-          state={state}
-          appOrigin={appOrigin}
-          nowMs={nowMs}
-          getBackupKeyText={flow.getBackupKeyText}
-        />
-      );
-    }
+    if (state.tag !== "sealed") return null;
     return (
-      <>
-        {state.tag === "failed" ? stepHeading(stepper.step) : null}
-        {failureScreen()}
-      </>
+      <SealedView
+        state={state}
+        appOrigin={appOrigin}
+        nowMs={nowMs}
+        getBackupKeyText={flow.getBackupKeyText}
+      />
     );
   }
 
-  /** The failure screens still in the old look: cancelled and failed. */
-  function failureScreen() {
-    switch (state.tag) {
-      case "cancelled":
-      case "failed":
-        return <SealFailure state={state} onRetry={onRetry} />;
-    }
-    return null;
-  }
-
-  /** Backup key only: a whole page, after cannot_lock or the old Backup_Only_Start. */
-  function backupOnlyScreen(origin: FallbackOrigin) {
+  /** Backup key only: a whole page, after Nothing was sealed or the old Backup_Only_Start. */
+  function backupOnlyScreen() {
     // The key is generated on FALLBACK_START, so it is present here. The null
     // guard only covers a state that should never reach this branch.
     const fallbackKeyText = flow.getBackupKeyText();
@@ -391,7 +383,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         keyText={fallbackKeyText}
         onSealPress={flow.onFallbackSealPress}
         onDecline={flow.onFallbackDecline}
-        origin={origin}
+        printCard={<UnsealedBackupKeyCard keyText={fallbackKeyText} />}
         leaving={leaving}
       />
     );
@@ -419,23 +411,4 @@ function sealStage(state: SealState): SealStage | null {
     default:
       return null;
   }
-}
-
-/** The seal states whose failure screen is still in the old look. */
-const FAILURE_TAGS: ReadonlySet<string> = new Set(["cancelled", "failed"]);
-
-/**
- * The step's name in an h1 that takes focus when the step opens, for the one
- * screen with no title of its own. It sits on the desk.
- */
-function stepHeading(step: StepperStep) {
-  return (
-    <h1
-      className={styles.liveHeading}
-      data-step-heading=""
-      tabIndex={-1}
-    >
-      {stepName(step)}
-    </h1>
-  );
 }

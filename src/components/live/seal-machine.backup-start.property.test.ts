@@ -8,10 +8,11 @@ import { sealReducer, type FallbackOrigin, type SealState } from "./seal-machine
  * R8.5, R8.6): a backup-key fallback starts and declines by its origin.
  * A Seal_Step start always carries no passkey. A cannot_lock start keeps the
  * passkeyCreated flag. Declining a Seal_Step fallback returns to the form;
- * declining a cannot_lock fallback returns to cannot_lock with the same flag.
+ * declining a cannot_lock fallback returns to cannot_lock with the same flag;
+ * declining a cancelled one returns to the plain cancelled (spec 22).
  */
 
-const originArb = fc.constantFrom<FallbackOrigin>("cannot_lock", "seal_step");
+const originArb = fc.constantFrom<FallbackOrigin>("cannot_lock", "cancelled", "seal_step");
 const passkeyArb = fc.boolean();
 
 // Feature: 20-easier-sealing-and-receipts, Property 7: Backup-only start and decline follow the origin
@@ -40,13 +41,15 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
     );
   });
 
-  it("declining returns to the form for seal_step and to cannot_lock for cannot_lock", async () => {
+  it("declining returns to the form for seal_step and to its own failure for the others", async () => {
     await fc.assert(
       fc.property(originArb, passkeyArb, (origin, passkeyCreated) => {
         const state: SealState = { tag: "fallback_key", origin, passkeyCreated };
         const next = sealReducer(state, { type: "FALLBACK_DECLINE" });
         if (origin === "seal_step") {
           expect(next).toEqual({ tag: "write" });
+        } else if (origin === "cancelled") {
+          expect(next).toEqual({ tag: "cancelled" });
         } else {
           expect(next).toEqual({ tag: "cannot_lock", passkeyCreated });
         }
@@ -78,6 +81,7 @@ describe("Property 7: backup-only start and decline follow the origin", () => {
       { tag: "failed", kind: "network", passkeyCreated: false },
       { tag: "cannot_lock", passkeyCreated: true },
       { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: true },
+      { tag: "fallback_key", origin: "cancelled", passkeyCreated: false },
       { tag: "fallback_key", origin: "seal_step", passkeyCreated: false },
     ];
     await fc.assert(

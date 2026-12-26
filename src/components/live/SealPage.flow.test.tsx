@@ -19,7 +19,7 @@ const stub = vi.hoisted(() => ({
   figures: { status: "loading" } as FiguresState,
   crypto: {} as object | null,
   key: null as string | null,
-  flow: { onCreatePress: vi.fn(), onExistingPress: vi.fn(), onConfirmPress: vi.fn(), onRetry: vi.fn() },
+  flow: { onCreatePress: vi.fn(), onExistingPress: vi.fn(), onConfirmPress: vi.fn(), onRetry: vi.fn(), onFallbackStart: vi.fn() },
   startStep: vi.fn(),
 }));
 
@@ -43,7 +43,6 @@ vi.mock("./useSealFlow", () => ({
     return {
       state: stub.seal,
       ...stub.flow,
-      onFallbackStart: nothing,
       onBackupOnlyStart: () => false,
       onFallbackSealPress: nothing,
       onFallbackDecline: nothing,
@@ -59,9 +58,9 @@ import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
 import type { Leaving } from "@/components/write/use-leaving";
 import { fakePage, linkPress, type FakePage } from "@/components/write/fake-page";
 import { BackupOnlyScreen } from "@/components/write/BackupOnlyScreen";
-import { CannotLockScreen } from "@/components/write/CannotLockScreen";
 import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
 import { WRITE_COPY } from "@/components/write/copy";
+import { FailedScreen, type FailedScreenProps } from "@/components/write/FailedScreen";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
 import { NumbersScreen, type NumbersScreenProps } from "@/components/write/NumbersScreen";
 import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
@@ -69,7 +68,6 @@ import { SealScreen, type SealScreenProps, type SealStage } from "@/components/w
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import { SealPage } from "./SealPage";
-import { SealFailure } from "./SealFailure";
 import { SealedView } from "./SealedView";
 import type { StepperStep } from "./stepper/live-steps";
 import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
@@ -88,17 +86,23 @@ const SEALED: Extract<SealState, { tag: "sealed" }> = {
   envelopeHash: "3f".repeat(32),
   onShelf: true,
 };
-/** The failure screens still in the Live_Stepper on the Scene shell. */
-const OLD_FAILURES: SealState[] = [
+/** Every state that shows Nothing was sealed. */
+const FAILURES: SealState[] = [
   { tag: "cancelled" },
-  { tag: "failed", kind: "server", passkeyCreated: false },
-];
-/** This device cannot lock, and Backup key only: whole pages of the new look. */
-const NEW_FAILURES: SealState[] = [
+  { tag: "cancelled", askedForExisting: true },
   { tag: "cannot_lock", passkeyCreated: false },
-  { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
+  { tag: "cannot_lock", passkeyCreated: true },
+  ...(["network", "server", "busy", "clock", "too_early", "invalid_date"] as const).map(
+    (kind): SealState => ({ tag: "failed", kind, passkeyCreated: false }),
+  ),
+  { tag: "failed", kind: "missing_then", metricId: "us-diesel", passkeyCreated: false },
 ];
-const FAILURES: SealState[] = [...OLD_FAILURES, ...NEW_FAILURES];
+/** Backup key only, from each failure that offers it. */
+const BACKUP_ONLY: SealState[] = [
+  { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
+  { tag: "fallback_key", origin: "cancelled", passkeyCreated: false },
+];
+const named = (states: SealState[]) => states.map((state) => [JSON.stringify(state), state] as const);
 
 let page: FakePage;
 let now: number;
@@ -141,7 +145,7 @@ function mount() {
     if (shows(LetterScreen)) return "letter";
     if (shows(QuestionsScreen)) return "questions";
     if (shows(NumbersScreen)) return "numbers";
-    if ([SealScreen, ConfirmScreen, CannotLockScreen, BackupOnlyScreen].some(shows)) return "seal";
+    if ([SealScreen, ConfirmScreen, FailedScreen, BackupOnlyScreen].some(shows)) return "seal";
     return propsOf<LiveStepperProps>(LiveStepper).state.step;
   };
   return {
@@ -158,11 +162,7 @@ function mount() {
       stub.seal = state;
       screen.render();
     },
-    /** The writer presses Try again on a failure screen. */
-    retry() {
-      const failure = oldStep().find(({ type }) => type === SealFailure);
-      (failure?.props.onRetry as () => void)();
-    },
+    failed: () => propsOf<FailedScreenProps>(FailedScreen),
     dialog: () => propsOf<LeaveDialogProps>(LeaveDialog),
     leaving: () =>
       screen.find("screen with a way out", ({ props }) => "leaving" in props).leaving as Leaving,
@@ -247,7 +247,7 @@ describe("moving between the steps", () => {
     kept();
   });
 
-  it.each(FAILURES)("keeps everything after $tag", (failure) => {
+  it.each(named([...FAILURES, ...BACKUP_ONLY]))("keeps everything after %s", (_name, failure) => {
     stub.key = "AAAA-BBBB";
     const screen = fillAll();
     screen.flow(failure);
@@ -404,7 +404,7 @@ describe("the figures of a press", () => {
     expect(count()).toBe(0);
     screen.flow({ tag: "cancelled" });
     expect(count()).toBe(0);
-    screen.retry();
+    screen.failed().onRetry();
     screen.flow({ tag: "write" });
     expect(stub.flow.onRetry).toHaveBeenCalledOnce();
     expect(count()).toBeGreaterThan(0);
@@ -417,6 +417,66 @@ describe("the figures of a press", () => {
     stub.figures = ready;
     screen.flow({ tag: "write" });
     expect(count()).toBeGreaterThan(0);
+  });
+});
+
+describe("the buttons of Nothing was sealed", () => {
+  const PROMPTS = ["onCreatePress", "onExistingPress", "onConfirmPress"] as const;
+  /** The flow goes back to write on a retry, as the real one does. */
+  function failWith(state: SealState) {
+    const screen = fillAll();
+    screen.flow(state);
+    stub.flow.onRetry.mockImplementationOnce(() => screen.flow({ tag: "write" }));
+    return screen;
+  }
+
+  it.each(named(FAILURES))("shows the state and the picked colour, once, at its heading: %s", (_name, state) => {
+    const screen = fillAll();
+    stub.startStep.mockClear();
+    screen.flow(state);
+    expect(screen.failed()).toMatchObject({ state, wax: "blue" });
+    expect(screen.shows(LiveStepper)).toBe(false);
+    expect(stub.startStep).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(named(FAILURES))("goes back to Seal with everything kept: %s", (_name, state) => {
+    const screen = failWith(state);
+    stub.startStep.mockClear();
+    screen.failed().onRetry();
+    expect(stub.flow.onRetry).toHaveBeenCalledOnce();
+    expect(screen.seal()).toMatchObject({ ...PICKED, stage: { kind: "ready" } });
+    expect(stub.startStep).toHaveBeenCalledTimes(1);
+    screen.seal().onBack();
+    expect(screen.questions().draft).toMatchObject(TYPED);
+    for (const prompt of PROMPTS) expect(stub.flow[prompt]).not.toHaveBeenCalled();
+  });
+
+  it("sets Seal for a new passkey, and opens no prompt by itself", () => {
+    const screen = failWith({ tag: "cancelled", askedForExisting: true });
+    screen.failed().onNewPasskey();
+    expect(screen.seal()).toMatchObject({ ...PICKED, existingPasskey: false, stage: { kind: "ready" } });
+    for (const prompt of PROMPTS) expect(stub.flow[prompt]).not.toHaveBeenCalled();
+  });
+
+  it("goes to Numbers with everything kept, and from there on to Seal", () => {
+    const screen = failWith({ tag: "failed", kind: "missing_then", metricId: "us-diesel", passkeyCreated: true });
+    stub.startStep.mockClear();
+    screen.failed().onChangeNumbers();
+    expect(stub.flow.onRetry).toHaveBeenCalledOnce();
+    expect(screen.step()).toBe("numbers");
+    expect(screen.numbers().draft).toMatchObject(TYPED);
+    expect(stub.startStep).toHaveBeenCalled();
+    screen.numbers().onDone();
+    screen.questions().onNext();
+    expect(screen.seal()).toMatchObject({ ...PICKED, stage: { kind: "ready" } });
+  });
+
+  it("starts the backup key, and nothing else", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "cancelled" });
+    screen.failed().onBackupKey();
+    expect(stub.flow.onFallbackStart).toHaveBeenCalledOnce();
+    for (const call of [...PROMPTS, "onRetry"] as const) expect(stub.flow[call]).not.toHaveBeenCalled();
   });
 });
 
@@ -466,7 +526,6 @@ describe("leaving", () => {
     page.fire(event);
     return event.defaultPrevented;
   };
-  const oldWordmark = () => page.fire(linkPress("https://letters.test/", { wordmark: true }));
 
   /** Every way out asks, and the writer stays with the text. */
   function asksAtEveryExit(screen: ReturnType<typeof mount>, exits: (() => void)[]) {
@@ -510,19 +569,11 @@ describe("leaving", () => {
     }
   });
 
-  it("asks for the old wordmark and back on the failure screens in the old look", () => {
-    const screen = fillAll();
-    for (const failure of OLD_FAILURES) {
-      screen.flow(failure);
-      asksAtEveryExit(screen, [oldWordmark, page.pressBack]);
-    }
-  });
-
-  it("asks for the wordmark and back on This device cannot lock and Backup key only", () => {
+  it("asks for the wordmark and back on every failure and Backup key only", () => {
     stub.key = "AAAA-BBBB";
     const screen = fillAll();
     const exits = [() => screen.leaving().wordmark.onClick?.(plainPress as never), page.pressBack];
-    for (const failure of NEW_FAILURES) {
+    for (const failure of [...FAILURES, ...BACKUP_ONLY]) {
       screen.flow(failure);
       asksAtEveryExit(screen, exits);
       // One dialog, inside the screen's own data-look root.
@@ -533,8 +584,8 @@ describe("leaving", () => {
   it("goes home from a failure when the writer says so", () => {
     const screen = fillAll();
     screen.flow({ tag: "cancelled" });
-    oldWordmark();
-    screen.dialog().onLeave();
+    screen.leaving().wordmark.onClick?.(plainPress as never);
+    screen.leaving().dialog.onLeave();
     expect(wentHome()).toEqual([["/"]]);
     expect(unloadAsks()).toBe(false);
   });
