@@ -37,29 +37,33 @@ Each walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion a
 
 QA seeds (`tools/qa/qa-letters.mjs`, `QA_SEEDS`):
 
-| Format | Seed | Unlock | Still sealed |
-|---|---|---|---|
-| 1 | `v1-backup` | backup key | no |
-| 1 | `v1-passkey` | passkey | no |
-| 2 | `questions` | backup key | no |
-| 2 | `figures` | backup key | no |
-| 2 | `still-sealed` | backup key | yes |
-| 2 | `v2-passkey` | passkey | no |
-| 3 | `v3-backup` | backup key | no |
-| 3 | `v3-passkey` | passkey | no |
-| 3 | `v3-still-sealed` | backup key | yes |
+| Format | Seed | Unlock | Still sealed | Holds a figure |
+|---|---|---|---|---|
+| 1 | `v1-backup` | backup key | no | yes |
+| 1 | `v1-passkey` | passkey | no | no |
+| 2 | `questions` | backup key | no | no |
+| 2 | `figures` | backup key | no | yes |
+| 2 | `still-sealed` | backup key | yes | no |
+| 2 | `v2-passkey` | passkey | no | no |
+| 3 | `v3-backup` | backup key | no | yes |
+| 3 | `v3-passkey` | passkey | no | no |
+| 3 | `v3-still-sealed` | backup key | yes | no |
+
+A format 1 letter has no answers sealed with its questions. So on a format 1 Reveal the walk expects "You remembered" and no "You wrote". On formats 2 and 3 it expects both.
 
 Opening formats 1 and 2 is proved by `src/test/qa-letters-formats.test.ts`. It opens every seed with the real opening code (`src/lib/crypto/open.ts`), checks the envelope hash, and refuses a wrong PRF output, a wrong route and a bad stored hash. That test needs no database or browser and runs in CI.
 
 ## Result of this run
 
-The walk could not run on the agent's machine. It has no Docker, no Podman, no Postgres and no `DATABASE_URL`. The script stopped with exit `2` and printed:
+The walk has not run on the dev machine. That machine has no Docker, no Podman, no Postgres and no `DATABASE_URL`. The script stopped with exit `2` and printed:
 
 ```
 product-walk: the product walk needs Docker or Podman to start a throwaway Postgres, or DATABASE_URL naming a throwaway test or qa database (for example postgres://postgres:<password>@127.0.0.1:5432/efterhand_qa). Then run: node tools/qa/product-walk.mjs
 ```
 
 So no screenshots exist yet. The table below is what the walk will shoot, with the mockup each shot is put beside.
+
+Before closing #144, the owner runs `node tools/qa/product-walk.mjs` on a machine with Docker or Podman. Then the owner adds the pictures from `product-walk-shots/report.md` to this table, in place of "not run".
 
 | Screen | Walks | Shot at | Mockup (desktop) | Mockup (phone, under 600 px) | Result |
 |---|---|---|---|---|---|
@@ -79,14 +83,14 @@ So no screenshots exist yet. The table below is what the walk will shoot, with t
 | `unlock` | formats | `…/<nn>-unlock.png` | `.kiro/specs/22-one-of-a-kind/mockups/unlock.png` | none | not run |
 | `remember` | formats | `…/<nn>-remember.png` | `.kiro/specs/22-one-of-a-kind/mockups/remember.png` | none | not run |
 | `reveal` | formats | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-phone.png` | not run |
-| `reveal` (with figures) | formats (`figures` seed) | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers-phone.png` | not run |
+| `reveal` (with figures) | formats (`figures`, `v1-backup`, `v3-backup` seeds) | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers-phone.png` | not run |
 | `reveal saved` | formats | `…/<nn>-reveal-saved.png` | as `reveal` | as `reveal` | not run |
 
 ## Problems found
 
 The walk did not run, so it found no screen problems. These are the issues for the owner to open. The agent may not call GitHub.
 
-1. **Run the whole-product walk on a machine with Docker before closing the ticket.** Run `node tools/qa/product-walk.mjs` from the worktree root. Add the pictures from `product-walk-shots/report.md` to the PR. Open one issue per failure listed in `product-walk-shots/report.md`, each with its screenshot path (`product-walk-shots/<run>/<part>/<nn>-<screen>.png`). Screenshot: none, the walk could not start here.
+1. **Run the whole-product walk on a machine with Docker or Podman before closing #144.** Run `node tools/qa/product-walk.mjs` from the worktree root. Add the pictures from `product-walk-shots/report.md` to the screen table above and to the PR. Open one issue per failure listed in `product-walk-shots/report.md`, each with its screenshot path (`product-walk-shots/<run>/<part>/<nn>-<screen>.png`). Screenshot: none, the walk could not start here.
 2. **The walk has never run in a real browser.** Its plan, mockup map, report and keyboard steps are unit-tested in `src/test/product-walk.test.ts`. The parts that talk to `next start`, Postgres and the virtual authenticator are not. A first run may fail in the script itself, not the product. Screenshot: none.
 3. **Some screens have no phone mockup to compare against:** `seal`, `confirm`, `failed`, `sealed`, `letters-locked`, `letters`, `waiting`, `unlock` and `remember`. The phone shots will sit beside the desktop mockup. Screenshot: none.
 4. **The `backup-only` notice has no mockup.** Its shot is listed with "no mockup". Screenshot: none.
