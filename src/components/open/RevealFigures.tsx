@@ -116,7 +116,9 @@ function shownAnswer(value: string, unit: string, region: string): string {
   return formatValue(value, region, Math.max(displayPrecisionForUnit(unit) ?? 0, digits));
 }
 
-const part = (text: string): string => OPEN_COPY.figurePart.replace("{part}", text);
+/** A part of a line, with one full stop: "U.S." stays "U.S.", never "U.S..". */
+const part = (text: string): string =>
+  text.endsWith(".") ? text : OPEN_COPY.figurePart.replace("{part}", text);
 
 /** One source line set for a figure: the publisher, the series and the link. */
 function SourceLines({ figure, label }: { figure: Readonly<FigureV1>; label: string }) {
@@ -215,16 +217,20 @@ function Row({
     if (nowFigure !== undefined && (nowFigure.unit !== then.unit || nowFigure.region !== then.region)) {
       notes.push(
         OPEN_COPY.figureNowUnitRegion
-          .replace("{unit}", displayFigureValue(nowFigure.value, nowFigure.unit, nowFigure.region).unit)
-          .replace("{region}", nowFigure.region),
+          .replace("{unit}", part(displayFigureValue(nowFigure.value, nowFigure.unit, nowFigure.region).unit))
+          .replace("{region}", part(nowFigure.region)),
       );
     }
   }
 
   const rescaleNote = rescaleNoteText(then.unit, unit);
-  const nowDiffers =
+  // A not comparable row has no formula, so the Now figure's exact value and
+  // source are printed here even when its source and series match the sealed one.
+  const nowSourceShown =
     nowFigure !== undefined &&
-    (nowFigure.source !== then.source || nowFigure.series_id !== then.series_id);
+    (kind === "not_comparable" ||
+      nowFigure.source !== then.source ||
+      nowFigure.series_id !== then.series_id);
   // One link per distinct source_url. On a compared row FormulaLine draws them.
   const links =
     formula !== null
@@ -267,8 +273,18 @@ function Row({
                   </p>
                 )}
                 <SourceLines figure={then} label={OPEN_COPY.figureSource} />
-                {nowDiffers && nowFigure !== undefined ? (
-                  <SourceLines figure={nowFigure} label={OPEN_COPY.figureNowSource} />
+                {nowSourceShown && nowFigure !== undefined ? (
+                  <>
+                    <SourceLines figure={nowFigure} label={OPEN_COPY.figureNowSource} />
+                    {kind === "not_comparable" ? (
+                      <p data-now-detail="">
+                        {OPEN_COPY.figureNowPeriodUnitRegion
+                          .replace("{period}", part(formatPeriod(nowFigure.period, nowFigure.region)))
+                          .replace("{unit}", part(nowFigure.unit))
+                          .replace("{region}", part(nowFigure.region))}
+                      </p>
+                    ) : null}
+                  </>
                 ) : null}
               </>
             )}

@@ -271,6 +271,44 @@ describe("RevealFigures", () => {
     expect(text(markup)).not.toContain("Now: USD per gallon.");
   });
 
+  it("adds no second full stop after a region that ends in one, Then and Now", () => {
+    const usThen = { ...THEN, region: "U.S." } as FigureV1;
+    const markup = renderToStaticMarkup(
+      <RevealFigures
+        opened={opened([usThen])}
+        record={RECORD}
+        figures={ready(nowWith("3.600", { region: "Other U.S." }))}
+      />,
+    );
+    expect(markup).toContain('data-kind="not_comparable"');
+    const meta = text(markup.match(/<p[^>]*data-figure-meta[^>]*>.*?<\/p>/)![0]);
+    expect(meta).toContain("USD per gallon. U.S. Test Publisher.");
+    const lines = [...markup.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map((m) => text(m[1]));
+    expect(lines).toContain("Now: USD per gallon. Other U.S.");
+    expect(text(markup)).not.toContain("..");
+  });
+
+  it("prints the Now figure's own source lines on a not comparable row with the same series", () => {
+    const urlNow = "https://example.test/series/now";
+    const now = nowWith("3.6125", { region: "Another region", source_url: urlNow });
+    const markup = render([THEN], ready(now));
+    expect(markup).toContain('data-kind="not_comparable"');
+    const details = detailsOf(markup);
+    const words = text(details);
+    expect(words).toContain(OPEN_COPY.figureNowSource.replace("{source}", THEN.source));
+    expect(words).toContain(REVEAL_COPY.asPublished.replace("{value}", "3.6125").replace("{unit}", THEN.unit));
+    expect(words).toContain(`Now: ${formatPeriod("2026-09", "Another region")}. USD per gallon. Another region.`);
+    expect(words).toContain(nowLabel);
+    expect(details).toContain(`href="${urlNow}"`);
+    expect(details).toContain(`href="${URL_THEN}"`);
+  });
+
+  it("prints no Now source lines on a compared row with the same series", () => {
+    const details = text(detailsOf(render([THEN], ready(nowWith("3.600")))));
+    expect(details).not.toContain(OPEN_COPY.figureNowSource.replace("{source}", THEN.source));
+    expect(detailsOf(render([THEN], ready(nowWith("3.600"))))).not.toContain("data-now-detail");
+  });
+
   it("never drops a digit the reader typed", () => {
     const record = {
       version: 2,
