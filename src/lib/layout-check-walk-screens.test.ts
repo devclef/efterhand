@@ -1,6 +1,5 @@
-// The screen walk (GitHub issue #118): each walk step reads the current screen first. A
-// data-look="22" page is driven by its data-screen through the spec 22 hooks; a page without
-// data-look runs the old driver unchanged, so a flow with old and new screens still completes.
+// The screen walk (GitHub issue #118): each walk step reads the current screen first and drives
+// it by its data-screen through the spec 22 hooks. A page with no data-screen yet is waited for.
 //
 // The pages are stand-ins: `read` returns a scripted screen reading and `run` records the steps,
 // so no browser is needed. SCREEN_READ itself is checked against the fixture pages under
@@ -22,7 +21,7 @@ import {
   walkScreens,
 } from "../../tools/qa/layout-screens-22.mjs";
 
-type Reading = { look: boolean; screen: string | null; sign: string };
+type Reading = { screen: string | null; sign: string };
 type Step = { op: string; sel?: string; sels?: string[]; name?: string | RegExp; text?: string; when?: string; unless?: string; want?: boolean };
 
 const ROOT = resolve(__dirname, "../..");
@@ -30,14 +29,13 @@ const source = readFileSync(resolve(ROOT, "tools/qa/layout-check.mjs"), "utf8");
 const screensSource = readFileSync(resolve(ROOT, "tools/qa/layout-screens-22.mjs"), "utf8");
 
 const stepsOf = (screen: string, walk: Record<string, unknown> = {}) => screenSteps(screen, walk) as Step[];
-const newScreen = (screen: string, extra = ""): Reading => ({ look: true, screen, sign: `${screen}|${extra}` });
-const OLD: Reading = { look: false, screen: null, sign: "old" };
+const newScreen = (screen: string, extra = ""): Reading => ({ screen, sign: `${screen}|${extra}` });
+const NONE: Reading = { screen: null, sign: "none" };
 
 /** A scripted walk: each read returns the next reading; run records each screen's steps. */
 function script(readings: Reading[]) {
   let at = 0;
   const ran: { screen: string | null; steps: Step[] }[] = [];
-  const oldCalls: number[] = [];
   const read = async () => readings[Math.min(at, readings.length - 1)];
   const wait = async () => {
     at += 1;
@@ -46,10 +44,7 @@ function script(readings: Reading[]) {
   const run = async (_page: unknown, steps: Step[]) => {
     ran.push({ screen: readings[at].screen, steps });
   };
-  const old = async () => {
-    oldCalls.push(at);
-  };
-  return { read, wait, run, old, ran, oldCalls };
+  return { read, wait, run, ran };
 }
 
 /** The selectors and names a screen's steps touch, in order. */
@@ -58,20 +53,19 @@ const touched = (steps: Step[]) => steps.map((s) => s.sels?.join(" or ") ?? s.se
 describe("pickScreenDriver", () => {
   it("maps every new data-screen to its new driver", () => {
     for (const screen of NEW_SCREENS) {
-      expect(pickScreenDriver({ look: true, screen })).toEqual({ kind: "new", screen });
+      expect(pickScreenDriver({ screen })).toEqual({ kind: "new", screen });
       expect(() => stepsOf(screen, {})).not.toThrow();
     }
   });
 
-  it("maps a page without data-look to the old driver", () => {
-    expect(pickScreenDriver({ look: false, screen: null })).toEqual({ kind: "old" });
-    // data-screen alone, without data-look="22", is still an old page.
-    expect(pickScreenDriver({ look: false, screen: "seal" })).toEqual({ kind: "old" });
-    expect(pickScreenDriver(null)).toEqual({ kind: "old" });
+  it("drives a data-screen with or without data-look, and has nothing for a page with no data-screen", () => {
+    expect(pickScreenDriver({ screen: "seal" })).toEqual({ kind: "new", screen: "seal" });
+    expect(pickScreenDriver({ screen: null })).toEqual({ kind: "none" });
+    expect(pickScreenDriver(null)).toEqual({ kind: "none" });
   });
 
-  it("names a data-look=22 screen it has no driver for", () => {
-    expect(pickScreenDriver({ look: true, screen: "numbers" })).toEqual({ kind: "unknown", screen: "numbers" });
+  it("names a screen it has no driver for", () => {
+    expect(pickScreenDriver({ screen: "numbers" })).toEqual({ kind: "unknown", screen: "numbers" });
   });
 });
 
@@ -170,9 +164,8 @@ describe("the box on Backup key only", () => {
 describe("walkScreens", () => {
   it("drives the new seal screens to Sealed, with two passkey prompts (confirm)", async () => {
     const s = script([newScreen("letter"), newScreen("questions"), newScreen("seal"), newScreen("confirm"), newScreen("sealed")]);
-    const r = await walkScreens({}, {}, { until: ["sealed"], read: s.read, run: s.run, wait: s.wait, old: s.old });
+    const r = await walkScreens({}, {}, { until: ["sealed"], read: s.read, run: s.run, wait: s.wait });
     expect(r).toEqual({ ended: "sealed", trail: ["letter", "questions", "seal", "confirm", "sealed"] });
-    expect(s.oldCalls).toEqual([]);
   });
 
   it("drives Seal again while the wax changes, and reaches Sealed with one prompt", async () => {
@@ -181,31 +174,17 @@ describe("walkScreens", () => {
     expect(r.trail).toEqual(["seal", "seal", "seal", "sealed"]);
   });
 
-  it("runs the old driver for a page without data-look", async () => {
-    const s = script([OLD]);
-    const r = await walkScreens({}, {}, { until: ["seal"], read: s.read, run: s.run, wait: s.wait, old: s.old });
-    expect(r).toEqual({ ended: "old", trail: [] });
-    expect(s.oldCalls).toEqual([0]);
-    expect(s.ran).toEqual([]);
+  it("waits for a page that has no data-screen yet, then drives it", async () => {
+    const s = script([NONE, newScreen("unlock"), newScreen("remember", "q1"), newScreen("remember", "q2"), newScreen("reveal")]);
+    const walk = { backupKey: "K", remember: ["a", "b"] };
+    const r = await walkScreens({}, walk, { read: s.read, run: s.run, wait: s.wait });
+    expect(r).toEqual({ ended: "reveal", trail: ["unlock", "remember", "remember", "reveal"] });
+    expect(s.ran.map((x) => x.screen)).toEqual(["unlock", "remember", "remember", "reveal"]);
+    expect(s.ran.slice(1, 3).map((x) => x.steps[0].text)).toEqual(["a", "b"]);
   });
 
-  it("completes a mixed sequence: new Letter and Questions, then the old seal step", async () => {
-    const s = script([newScreen("letter"), newScreen("questions"), OLD]);
-    const r = await walkScreens({}, {}, { until: ["seal"], read: s.read, run: s.run, wait: s.wait, old: s.old });
-    expect(r).toEqual({ ended: "old", trail: ["letter", "questions"] });
-    expect(s.ran.map((x) => x.screen)).toEqual(["letter", "questions"]);
-    expect(s.oldCalls).toEqual([2]);
-  });
-
-  it("completes a mixed opening: old unlock, then new Remember twice and Reveal", async () => {
-    const unlock = script([OLD]);
-    expect((await walkScreens({}, { backupKey: "K" }, { until: ["remember"], read: unlock.read, run: unlock.run, wait: unlock.wait, old: unlock.old })).ended).toBe("old");
-    expect(unlock.oldCalls).toEqual([0]);
-    const rest = script([newScreen("remember", "q1"), newScreen("remember", "q2"), newScreen("reveal")]);
-    const walk = { remember: ["a", "b"] };
-    const r = await walkScreens({}, walk, { read: rest.read, run: rest.run, wait: rest.wait, old: rest.old });
-    expect(r).toEqual({ ended: "reveal", trail: ["remember", "remember", "reveal"] });
-    expect(rest.ran.slice(0, 2).map((x) => x.steps[0].text)).toEqual(["a", "b"]);
+  it("has no old driver option left", () => {
+    expect(screensSource).not.toMatch(/\bold\(page\)|ended: "old"|data-look/);
   });
 
   it("stops before a screen in until and after an end screen", async () => {
@@ -217,38 +196,36 @@ describe("walkScreens", () => {
     expect(seen).toEqual(["unlock"]);
   });
 
-  it("throws on a data-look=22 screen without a driver", async () => {
+  it("throws on a screen without a driver", async () => {
     const s = script([newScreen("numbers")]);
     await expect(walkScreens({}, {}, { read: s.read, run: s.run, wait: s.wait })).rejects.toThrow(/no driver for data-screen="numbers"/);
   });
 });
 
 describe("SCREEN_READ on the fixture pages", () => {
-  // Every fixture page sets data-look="22" and a data-screen on its root: the html element, or a
-  // div in the body on the app-shaped pages.
+  // Every fixture page sets a data-screen on its root: the html element, or a div in the body
+  // on the app-shaped pages.
   const dir = resolve(ROOT, "src/test/fixtures/layout-22");
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".html"))) {
-    it(`${file} is never handed to the old driver`, () => {
+    it(`${file} has a screen the walk can read`, () => {
       const html = readFileSync(resolve(dir, file), "utf8");
-      const root = /<(?:html|div)\b[^>]*\sdata-look="22"[^>]*>/.exec(html)?.[0] ?? "";
-      const look = /data-look="22"/.test(root);
-      const screen = /data-screen="([^"]+)"/.exec(root)?.[1] ?? null;
-      expect(pickScreenDriver({ look, screen }).kind).toBe(NEW_SCREENS.includes(screen ?? "") ? "new" : "unknown");
-      expect(look).toBe(true);
+      const screen = /<(?:html|div)\b[^>]*\sdata-screen="([^"]+)"/.exec(html)?.[1] ?? null;
+      expect(screen).not.toBeNull();
+      expect(pickScreenDriver({ screen }).kind).toBe(NEW_SCREENS.includes(screen ?? "") ? "new" : "unknown");
     });
   }
 });
 
 describe("the seal walk keeps the virtual authenticator", () => {
-  const fn = /async function walkWaitPath\([\s\S]*?\n}\n/.exec(source)![0];
+  const fn = /async function sealWalk\([\s\S]*?\n}\n/.exec(source)![0];
 
-  it("adds a CTAP2 authenticator, with PRF for passkey paths only, before it drives the screens", () => {
+  it("adds a CTAP2 authenticator, with PRF for passkey paths only, before it opens /seal", () => {
     const add = fn.indexOf("WebAuthn.addVirtualAuthenticator");
     expect(add).toBeGreaterThan(-1);
     expect(fn).toContain('protocol: "ctap2"');
     // PRF for a passkey path; none for the backup key only path, so its prompt fails fast.
     expect(fn).toContain("hasPrf: path.passkey");
-    expect(fn.indexOf("driveSealScreens(page, path,")).toBeGreaterThan(add);
+    expect(fn.indexOf("page.goto(")).toBeGreaterThan(add);
   });
 
   it("never turns on Simulated_Mode", () => {
