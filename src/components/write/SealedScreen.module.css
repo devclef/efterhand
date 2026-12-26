@@ -31,10 +31,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.date {
-  display: block;
-}
-
 /* A name can be one long word. */
 .text,
 .important {

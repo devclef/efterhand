@@ -12,6 +12,7 @@
  *     key and the server secret from the database, to see what was sealed;
  *   - with reduced motion, a new passkey, then a second letter with that same
  *     passkey: one prompt and no Confirm.
+ * The first two check the whole Sealed screen (`sealed-screen-walk.ts`) and leave by Done.
  * Each one checks that the wax shows no pattern before the server has stored the
  * letter. It also checks Home's primary button to /seal, and saves the QA_Shots
  * under `qa-shots/real-walk/`.
@@ -50,7 +51,6 @@ import {
   databaseCommandEnv,
   launchWalkBrowser,
   letterIdFromCard,
-  openKeyCard,
   openStoredLetter,
   passkeyCalls,
   sealOrder,
@@ -60,6 +60,7 @@ import {
   type WalkDatabase,
 } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
+import { pressDone, saveShot as saveShotIn, walkSealedScreen } from "./sealed-screen-walk";
 
 /** The port the walk serves the local build on. It is not 3000, which a layout check may hold. */
 const REAL_WALK_PORT = 3100;
@@ -126,9 +127,9 @@ async function rectOf(locator: Locator): Promise<BoxRect> {
   };
 }
 
-/** Save one QA_Shot at the given width. The name carries the width and height. */
+/** Save one QA_Shot of this walk at the given size. */
 async function saveShot(page: Page, name: string, width: number, height: number): Promise<void> {
-  await page.screenshot({ path: path.join(SHOTS_DIR, `${name}-${width}x${height}.png`) });
+  await saveShotIn(page, SHOTS_DIR, name, { width, height });
 }
 
 /** Wait until focus lands on the current step's [data-step-heading]. */
@@ -201,17 +202,11 @@ async function expectJustSealed(page: Page, prompts: readonly string[]): Promise
   expect(await page.getByRole("button", { name: WRITE_COPY.back, exact: true }).count(), "Back once stored").toBe(0);
 }
 
-/** Continue to Sealed, save a QA_Shot of it at `size`, and return the letter's ID from its card. */
-async function continueToSealed(page: Page, size?: { width: number; height: number }): Promise<string> {
+/** Press Continue on the just-sealed screen, and wait for Sealed. */
+async function continueToSealed(page: Page): Promise<void> {
   await page.getByRole("button", { name: WRITE_COPY.continueOn, exact: true }).click();
   await expectScreen(page, "sealed");
   await expectFocusOnHeading(page, "Sealed");
-  // Before the card opens and the page scrolls to it.
-  if (size) {
-    await page.locator('[data-screen="sealed"] [data-wax="sealed"]').waitFor({ state: "visible" });
-    await saveShot(page, "sealed", size.width, size.height);
-  }
-  return letterIdFromCard(page);
 }
 
 /** Start a page of one walk: a passkey, the two counters, and a slower seal request. */
@@ -415,7 +410,15 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await holdTheWax(page);
         await confirmPasskey(page);
         await expectJustSealed(page, ["create", "get"]);
-        const letterId = await continueToSealed(page, size);
+        await continueToSealed(page);
+        const { letterId } = await walkSealedScreen(page, {
+          size,
+          dir: SHOTS_DIR,
+          shot: "sealed",
+          hasKey: false,
+          onShelf: true,
+        });
+        await pressDone(page);
         const header = JSON.parse(await storedEnvelope(db.databaseUrl, letterId));
         expect(header).toMatchObject({ formatVersion: 3, wax: "red" });
         expect(header.wrappedDeks.map((wrap: { factor: string }) => wrap.factor), "the keys").toEqual(["passkey"]);
@@ -493,14 +496,20 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
         await saveShot(page, "just-sealed-blue", size.width, size.height);
-        const letterId = await continueToSealed(page);
-        await openKeyCard(page);
-        const keyText = (await page.locator("[data-live-backup-card] [data-live-key]").textContent()) ?? "";
+        await continueToSealed(page);
+        const { letterId, keyText } = await walkSealedScreen(page, {
+          size,
+          dir: SHOTS_DIR,
+          shot: "sealed-with-key",
+          hasKey: true,
+          onShelf: true,
+        });
+        await pressDone(page);
 
         const { payload, envelope } = await openStoredLetter(
           db.databaseUrl,
           letterId,
-          keyText,
+          keyText ?? "",
         );
         expect(payload).toMatchObject({ format_version: 3, name: LETTER_NAME });
         expect(JSON.parse(envelope)).toMatchObject({ formatVersion: 3, wax: "blue" });
@@ -566,7 +575,8 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
         await saveShot(page, "just-sealed", size.width, size.height);
-        const first = await continueToSealed(page);
+        await continueToSealed(page);
+        const first = await letterIdFromCard(page);
 
         // The second letter uses it: one prompt, and no Confirm.
         await writeToSeal(page);
@@ -575,7 +585,8 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.getByRole("button", { name: WRITE_COPY.newPasskey, exact: true }).waitFor({ state: "visible" });
         await page.locator(SEAL.press).click();
         await expectJustSealed(page, ["get"]);
-        const second = await continueToSealed(page);
+        await continueToSealed(page);
+        const second = await letterIdFromCard(page);
 
         const headers = await Promise.all(
           [first, second].map(async (id) => JSON.parse(await storedEnvelope(db!.databaseUrl, id))),

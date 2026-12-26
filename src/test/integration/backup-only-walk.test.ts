@@ -14,6 +14,9 @@
  *          the prepare and seal routes only, no pattern before the server's answer,
  *          and the stored letter opens to what was written
  *   d      the backup key card shows the key from the backup key screen
+ *   e      the Sealed screen at both sizes (`sealed-screen-walk.ts`): the letter is not
+ *          under Your letters, and the key on its card opens it. QA_Shots go to
+ *          `qa-shots/backup-only-walk/`
  *   real   the letter link shows the still-sealed state and no letter content
  *
  * How to run by hand, against a production build with a throwaway database:
@@ -21,6 +24,8 @@
  * The app runs at WALK_BASE_URL with that DATABASE_URL, RP_ID=localhost and
  * APP_ORIGIN=http://localhost:3000.
  */
+import path from "node:path";
+
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it, type TestContext } from "vitest";
 
@@ -32,6 +37,7 @@ import {
   PASSKEY_INIT_SCRIPT,
   SEAL_ORDER_INIT_SCRIPT,
   WALK_BASE_URL,
+  WALK_SIZES,
   asOwnClient,
   attachPrfAuthenticator,
   launchWalkBrowser,
@@ -42,10 +48,14 @@ import {
   sealOrder,
 } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
+import { pressDone, walkSealedScreen } from "./sealed-screen-walk";
 
 const WALK_LETTER = "Backup walk letter: I will check the bus fare again next autumn.";
 const WALK_QUESTION = "What did you hope for the year ahead, the day you sealed this?";
 const WALK_ANSWER = "Backup walk answer: a quieter year and more time outdoors.";
+
+/** Folder for the QA_Shots of this walk. Git-ignored (`qa-shots/`). */
+const SHOTS_DIR = path.resolve("qa-shots", "backup-only-walk");
 
 const VIEWPORT = { width: 1440, height: 900 };
 const FAILURE = '[data-live-failure="cannot_lock"]';
@@ -87,14 +97,19 @@ async function startBackupOnly(page: Page): Promise<void> {
   await page.locator(FALLBACK).waitFor({ state: "visible", timeout: 10_000 });
 }
 
-/** Tick, seal, and go on to Sealed. Returns the letter's ID from its card. */
-async function sealWithKey(page: Page): Promise<string> {
+/** Tick, seal, and go on to Sealed. */
+async function sealToSealed(page: Page): Promise<void> {
   await page.locator(`${FALLBACK} input[type="checkbox"]`).check();
   await button(page, LIVE_COPY.sealWithKey).click();
   // The pattern is drawn a moment after the server's answer.
   await page.locator('[data-screen="seal"] [data-wax="sealed"]').waitFor({ state: "visible", timeout: 60_000 });
   await button(page, WRITE_COPY.continueOn).click();
   await page.locator('[data-screen="sealed"]').waitFor({ state: "visible", timeout: 10_000 });
+}
+
+/** As `sealToSealed`. Returns the letter's ID from its card. */
+async function sealWithKey(page: Page): Promise<string> {
+  await sealToSealed(page);
   return letterIdFromCard(page);
 }
 
@@ -120,9 +135,10 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
   async function onFailure(
     ctx: TestContext,
     run: (page: Page, requests: string[]) => Promise<void>,
+    viewport: { width: number; height: number } = VIEWPORT,
   ): Promise<void> {
     if (browser === null || !appUp) return ctx.skip();
-    const context = await browser.newContext({ viewport: VIEWPORT });
+    const context = await browser.newContext({ viewport });
     try {
       await asOwnClient(context);
       await context.addInitScript(PASSKEY_INIT_SCRIPT);
@@ -197,6 +213,26 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
       expect(normaliseKey(card).includes(shownKey), "the card holds the key").toBe(true);
     });
   }, 150_000);
+
+  for (const size of WALK_SIZES) {
+    it(`check e: the Sealed screen, and Done, at ${size.width}x${size.height}`, async (ctx) => {
+      const walk = async (page: Page) => {
+        await startBackupOnly(page);
+        await sealToSealed(page);
+        const { letterId, keyText } = await walkSealedScreen(page, {
+          size,
+          dir: SHOTS_DIR,
+          shot: "sealed-backup-only",
+          hasKey: true,
+          onShelf: false,
+        });
+        await pressDone(page);
+        const { payload } = await openStoredLetter(process.env.DATABASE_URL ?? "", letterId, keyText ?? "");
+        expect(payload.letter_text).toBe(WALK_LETTER);
+      };
+      await onFailure(ctx, walk, size);
+    }, 150_000);
+  }
 
   it("real: the letter link shows the still-sealed state and no letter content", async (ctx) => {
     await onFailure(ctx, async (page) => {

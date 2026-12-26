@@ -119,7 +119,9 @@ export function SealedScreen({
           </div>
           <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>
             {WRITE_COPY.sealedUntil}{" "}
-            <span className={styles.date}>{formatLongDate(new Date(opensAt), timeZone)}</span>
+            {/* A break, not a block: S22-N5 reads two tight blocks as overlapping. */}
+            <br />
+            {formatLongDate(new Date(opensAt), timeZone)}
           </h1>
           {/* A function, so a "$&" in the name stays as it was typed. */}
           <p className={styles.text}>{WRITE_COPY.noLongerChanged.replace("{name}", () => name)}</p>
