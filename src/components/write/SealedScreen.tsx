@@ -77,6 +77,7 @@ export function SealedScreen({
   const heldKey = state.factors === "passkey" ? null : backupKeyText || null;
   const keyAtRisk = heldKey !== null && keepNeedsLeaveGuard(gate);
   useLeaveGuard(keyAtRisk);
+  const wordmark = keyAtRisk ? { ...leaving.wordmark, onClick: loadHome } : leaving.wordmark;
 
   // A card takes the place of its button, so it takes the focus too.
   useEffect(() => {
@@ -102,9 +103,7 @@ export function SealedScreen({
       layout="phone"
       header={
         <div className={styles.screenOnly}>
-          <Header
-            wordmark={keyAtRisk ? { ...leaving.wordmark, onClick: loadHome } : leaving.wordmark}
-          />
+          <Header wordmark={wordmark} />
         </div>
       }
     >
