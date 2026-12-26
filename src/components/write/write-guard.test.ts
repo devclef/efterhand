@@ -151,6 +151,21 @@ const isOldLook = (path: string) =>
   // and words in `live/` and `ui/` are plain modules.
   /\.(?:css|tsx)$/.test(path) && !/^components\/(?:write|shell|wax)\//.test(path);
 
+/**
+ * The two printed cards. They are already in the new look: white paper with a
+ * sheet of its own (lib/cards), on any page. They still live in `live/`, so
+ * Sealed, which opens them in place, may bring in these two and nothing else.
+ */
+const CARDS = ["components/live/BackupKeyCard.tsx", "components/live/LetterCard.tsx"];
+const CARDS_USER = "components/write/SealedScreen.tsx";
+
+/** The files of the old look that `path` brings in. */
+function oldLookIn(path: string): string[] {
+  const cards = path === CARDS_USER ? CARDS : [];
+  // A file that is already seen is not looked into.
+  return [...reachedFrom(path, new Set(cards))].filter((file) => isOldLook(file) && !cards.includes(file));
+}
+
 describe("the guard itself", () => {
   it("reads files", () => {
     expect(WRITE_SOURCES).toEqual(
@@ -166,6 +181,7 @@ describe("the guard itself", () => {
         "components/write/QuestionPanel.tsx",
         "components/write/QuestionsScreen.tsx",
         "components/write/SealScreen.tsx",
+        "components/write/SealedScreen.tsx",
         "components/write/SourceDetails.tsx",
         "components/write/WaxPicker.tsx",
         "components/write/native-picker.ts",
@@ -183,6 +199,7 @@ describe("the guard itself", () => {
     expect(sheets).toContain("components/write/OpeningPicker.module.css");
     expect(sheets).toContain("components/write/QuestionsScreen.module.css");
     expect(sheets).toContain("components/write/SealScreen.module.css");
+    expect(sheets).toContain("components/write/SealedScreen.module.css");
     expect(sheets).toContain("components/write/WaxPicker.module.css");
     expect(sheets).toContain(SWATCHES);
     expect(TOKENS).toHaveLength(9);
@@ -258,7 +275,7 @@ describe.each(WRITE_SOURCES)("%s", (path) => {
   });
 
   it("brings in nothing of the old look", () => {
-    expect([...reachedFrom(path)].filter(isOldLook)).toEqual([]);
+    expect(oldLookIn(path)).toEqual([]);
   });
 });
 

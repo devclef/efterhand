@@ -59,6 +59,13 @@ describe("WRITE_COPY", () => {
       confirmText: "Your device asks once more. This checks that the passkey can open the letter again.",
       confirmPasskey: "Confirm your passkey",
       nothingSealedYet: "Nothing is sealed yet.",
+      noLongerChanged: "{name} can no longer be changed.",
+      addToCalendar: "Add the date to my calendar",
+      saveBackupKey: "Save my backup key",
+      saveLetterCard: "Save the letter card",
+      onlyReminder: "The calendar is your only reminder. Efterhand does not have your email.",
+      notOnShelf:
+        "This letter won't show under Your letters. Keep its card, because it is the way back.",
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",

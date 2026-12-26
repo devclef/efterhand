@@ -1,0 +1,88 @@
+.screen {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: 24px;
+}
+
+/* The space that is left goes around the wax and its words. */
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  padding-block: 8px 32px;
+}
+
+.wax {
+  line-height: 0;
+}
+
+.heading {
+  max-width: 100%;
+  margin: 24px 0 12px;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  display: block;
+}
+
+/* A name can be one long word. */
+.text,
+.important {
+  max-width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.important {
+  color: var(--ink);
+}
+
+.actions,
+.action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.actions {
+  gap: 12px;
+}
+
+.card {
+  min-width: 0;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* Paper shows the opened cards only, and never the letter's name. */
+@media print {
+  .screenOnly {
+    display: none !important;
+  }
+}
