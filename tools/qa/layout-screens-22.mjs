@@ -17,7 +17,8 @@
 //                names both.
 //   sealed       "Save my backup key" when the walk opens the card, then name="key-saved"
 //   waiting      "Still sealed" shows, and no name="backup-key" field
-//   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key"
+//   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key";
+//                with walk.unlockWith "passkey", "Unlock with your passkey" instead
 //   remember     name="remember", one question at a time, then [data-primary]
 //   reveal       "You remembered" and "You wrote" show
 //
@@ -44,6 +45,7 @@ export const SCREEN_CHANGE_MS = 30000;
 export const SCREEN_POLL_MS = 200;
 export const SCREEN_ACTION_MS = 8000;
 export const UNLOCK_WITH_KEY_LABEL = "Unlock with this key";
+export const UNLOCK_WITH_PASSKEY_LABEL = "Unlock with your passkey";
 export const DEFAULT_REMEMBER = "Remembered for the QA walk";
 
 // The box on Backup key only goes by one of these names.
@@ -139,6 +141,8 @@ export function screenSteps(screen, walk = {}) {
         { op: "expectAbsent", sel: '[name="backup-key"]' },
       ];
     case "unlock":
+      // walk.unlockWith "passkey" presses the passkey button instead (tools/qa/product-walk.mjs).
+      if (walk.unlockWith === "passkey") return [{ op: "click", role: "button", name: UNLOCK_WITH_PASSKEY_LABEL }];
       return [
         { op: "click", role: "button", name: "Use the backup key", ifPresent: true, unless: '[name="backup-key"]' },
         { op: "fill", sel: '[name="backup-key"]', text: walk.backupKey ?? "" },

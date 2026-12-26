@@ -1,0 +1,812 @@
+#!/usr/bin/env node
+// The whole-product walk (GitHub issue #144). Owner and platform-dev tool.
+//
+// It builds the app (next build), starts it (next start) against a throwaway Postgres
+// database, and walks the product in headless Chromium the way a person would. A Chrome
+// DevTools virtual authenticator answers every passkey prompt. Simulated_Mode and the demo
+// routes are never used.
+//
+// Walks:
+//   passkey      Home, then /seal: write, make a passkey, seal. Find it under Your letters.
+//                Seal a second letter with the same passkey and see both on the shelf.
+//   formats      The QA seeds (tools/qa/qa-letters.mjs) in formats 1, 2 and 3: a still-sealed
+//                letter shows only its seal; the others unlock with a passkey or with the
+//                backup key, then Remember, Reveal and Save a copy.
+//   backup-only  /seal with the backup key only, the backup key card, its print view, then
+//                the letter opened from the card's link.
+//
+// Every walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion, and once
+// keyboard-only (Tab, Enter and Space to move and press; letters are typed into fields).
+// Each screen gets a screenshot in <out>/<run>/<walk>/, and <out>/report.md puts each one
+// next to its mockup and lists every failure.
+//
+// Usage (from the worktree root):
+//   node tools/qa/product-walk.mjs [--out product-walk-shots] [--skip-build] [--walks a,b]
+//                                  [--chromium <path>]
+//
+// Database: DATABASE_URL, when set, must name a throwaway test or qa database
+// (assertQaDatabaseUrl). Without it the script starts postgres:17-alpine with Docker or Podman
+// and removes it at the end. With neither, it stops with exit 2 and says what is missing.
+// The connection string is never printed.
+//
+// Exit codes: 0 every walk finished. 1 at least one failure. 2 the walk could not start.
+
+import { spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  SCREEN_ACTION_MS,
+  SCREEN_CHANGE_MS,
+  SCREEN_POLL_MS,
+  readScreen,
+  runScreenSteps,
+  walkScreens,
+} from "./layout-screens-22.mjs";
+import { assertQaDatabaseUrl, qaFixtures, qaFormatFixtures, writeQaLetters } from "./qa-letters.mjs";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+// --- The plan (pure) ---------------------------------------------------------------
+
+export const VIEWPORTS = ["1440x900", "390x844", "320x640"];
+/** The size the reduced-motion and keyboard runs use. */
+export const MODE_VIEWPORT = "1440x900";
+
+export const WALKS = [
+  { key: "passkey", label: "seal with a passkey, twice, and find both under Your letters" },
+  { key: "formats", label: "open the seeded letters in formats 1, 2 and 3" },
+  { key: "backup-only", label: "seal with the backup key only and open it from the card" },
+];
+
+/**
+ * Every run: each walk at each viewport, then once with reduced motion and once by keyboard.
+ * @param {{ walks?: typeof WALKS, viewports?: string[] }} [options]
+ */
+export function walkPlan({ walks = WALKS, viewports = VIEWPORTS } = {}) {
+  const runs = [];
+  for (const walk of walks) {
+    const modes = [
+      ...viewports.map((viewport) => ({ viewport, reducedMotion: false, input: "mouse", mode: "default" })),
+      { viewport: MODE_VIEWPORT, reducedMotion: true, input: "mouse", mode: "reduced-motion" },
+      { viewport: MODE_VIEWPORT, reducedMotion: false, input: "keyboard", mode: "keyboard" },
+    ];
+    for (const m of modes) {
+      const [width, height] = m.viewport.split("x").map(Number);
+      runs.push({ id: `${walk.key}-${m.viewport}-${m.mode}`, walk: walk.key, width, height, ...m });
+    }
+  }
+  return runs;
+}
+
+// --- Screens and mockups (pure) ------------------------------------------------------
+
+const M22 = ".kiro/specs/22-one-of-a-kind/mockups";
+const M23 = ".kiro/specs/23-in-hindsight/mockups";
+
+/**
+ * The mockup for each screen the walks reach, relative to the worktree root. `phone` is used
+ * below PHONE_WIDTH, `figures` on a Reveal of a letter with figures. null means no mockup.
+ * Every NEW_SCREENS screen has a row, plus the pages the walks reach that have no data-screen
+ * driver: home, the shelf, and the backup key card and its print view.
+ */
+export const SCREEN_MOCKUPS = {
+  home: { desktop: `${M23}/home.png`, phone: `${M23}/home-phone.png` },
+  letter: { desktop: `${M22}/write.png`, phone: `${M22}/write-phone.png` },
+  questions: { desktop: `${M22}/questions.png`, phone: `${M22}/questions-phone.png` },
+  seal: { desktop: `${M22}/seal.png` },
+  confirm: { desktop: `${M22}/confirm.png` },
+  failed: { desktop: `${M22}/no-passkey.png` },
+  "backup-only": null,
+  sealed: { desktop: `${M22}/sealed.png` },
+  card: { desktop: `${M22}/cards.png`, phone: `${M22}/cards-phone.png` },
+  print: { desktop: `${M22}/cards.png`, phone: `${M22}/cards-phone.png` },
+  "letters-locked": { desktop: `${M22}/letters-locked.png` },
+  letters: { desktop: `${M22}/letters.png` },
+  waiting: { desktop: `${M22}/waiting.png` },
+  unlock: { desktop: `${M22}/unlock.png` },
+  remember: { desktop: `${M22}/remember.png` },
+  reveal: {
+    desktop: `${M22}/reveal.png`,
+    phone: `${M22}/reveal-phone.png`,
+    figures: `${M22}/reveal-numbers.png`,
+    figuresPhone: `${M22}/reveal-numbers-phone.png`,
+  },
+};
+
+export const PHONE_WIDTH = 600;
+
+/**
+ * The mockup path for one screen at one width, or null. A shot name like "remember 2" or
+ * "reveal saved" uses the screen before the space.
+ * @param {string} screen
+ * @param {{ width?: number, figures?: boolean }} [options]
+ */
+export function mockupFor(screen, { width = 1440, figures = false } = {}) {
+  const row = SCREEN_MOCKUPS[String(screen).split(" ")[0]];
+  if (!row) return null;
+  const phone = width < PHONE_WIDTH;
+  if (figures && row.figures) return phone && row.figuresPhone ? row.figuresPhone : row.figures;
+  return phone && row.phone ? row.phone : row.desktop;
+}
+
+/** A name as a file name: anything but letters, digits and dashes becomes "-". */
+export function fileName(text) {
+  return String(text).replace(/[^a-z0-9-]+/gi, "-").replace(/^-+|-+$/g, "");
+}
+
+/** Where one screenshot goes: <out>/<run>/<walk part>/<nn>-<screen>.png. */
+export function shotPath(outDir, runId, part, index, screen) {
+  return join(outDir, fileName(runId), fileName(part), `${String(index).padStart(2, "0")}-${fileName(screen)}.png`);
+}
+
+const cell = (text) => String(text).replace(/\|/g, "\\|").replace(/\n/g, " ");
+/** A path for the report: relative to the report's folder, with forward slashes. */
+const linkFrom = (reportDir, file) => relative(reportDir, file).split(sep).join("/");
+const img = (src, alt) => `<img src="${src}" alt="${cell(alt)}" width="240">`;
+
+/**
+ * The Markdown report: one table row per screen with its screenshot next to its mockup,
+ * then the failures. `rows` items: { run, part, screen, shot, mockup } (shot absolute,
+ * mockup relative to `root` or null). `failures` items: { run, part, screen, message }.
+ * @param {{ rows: object[], failures: object[], reportDir: string, root?: string,
+ *   notes?: string[], runs?: number }} input
+ */
+export function buildReport({ rows, failures, reportDir, root = ROOT, notes = [], runs }) {
+  const out = ["# Efterhand product walk", ""];
+  out.push(`Runs: ${runs ?? new Set(rows.map((r) => r.run)).size}. Screens: ${rows.length}. Failures: ${failures.length}.`, "");
+  for (const n of notes) out.push(`- ${n}`);
+  if (notes.length) out.push("");
+  out.push("## Screens", "");
+  out.push("| Run | Walk | Screen | Screenshot | Mockup |");
+  out.push("|---|---|---|---|---|");
+  for (const r of rows) {
+    const shot = r.shot ? img(linkFrom(reportDir, r.shot), `${r.screen} at ${r.run}`) : "no screenshot";
+    const mock = r.mockup ? img(linkFrom(reportDir, join(root, r.mockup)), `mockup ${r.mockup}`) : "no mockup";
+    out.push(`| ${cell(r.run)} | ${cell(r.part)} | ${cell(r.screen)} | ${shot} | ${mock} |`);
+  }
+  out.push("", "## Failures", "");
+  if (failures.length === 0) out.push("None.");
+  for (const f of failures) out.push(`- **${cell(f.run)}** ${cell(f.part)}, on ${cell(f.screen ?? "no screen")}: ${cell(f.message)}`);
+  out.push("");
+  return out.join("\n");
+}
+
+/** What a reader types on Remember for one seed: "12" for a number question. */
+export function rememberAnswers(fixture) {
+  const f = [...qaFixtures(0), ...qaFormatFixtures(0)].find((x) => x.fixture === fixture);
+  if (!f) throw new Error(`no QA seed named ${fixture}`);
+  const answers = f.payload.recall_questions.map((q) => (q.answer_type === "number" ? "12" : "Remembered for the product walk"));
+  return { answers, figures: f.payload.figures.length > 0 };
+}
+
+export function parseArgs(argv) {
+  const opts = { out: "product-walk-shots", skipBuild: false, walks: WALKS.map((w) => w.key), chromium: null, help: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (v === undefined || v.startsWith("--")) throw new Error(`${arg} needs a value`);
+      return v;
+    };
+    if (arg === "--out") opts.out = value();
+    else if (arg === "--skip-build") opts.skipBuild = true;
+    else if (arg === "--chromium") opts.chromium = value();
+    else if (arg === "--walks") {
+      opts.walks = value().split(",").filter(Boolean);
+      const unknown = opts.walks.filter((w) => !WALKS.some((x) => x.key === w));
+      if (unknown.length) throw new Error(`unknown walk ${unknown.join(", ")}; known: ${WALKS.map((w) => w.key).join(", ")}`);
+    } else if (arg === "--help" || arg === "-h") opts.help = true;
+    else throw new Error(`unknown option ${arg}`);
+  }
+  return opts;
+}
+
+/** The arguments that start the throwaway Postgres container. The password is random. */
+export function postgresRunArgs({ name, port, password }) {
+  return ["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-e", "POSTGRES_DB=efterhand_qa", "-p", `127.0.0.1:${port}:5432`, "postgres:17-alpine"];
+}
+
+/** The app's environment: localhost passkeys on the walk's port. No demo flag is set. */
+export function appEnv(port, env) {
+  return { ...env, PORT: String(port), HOSTNAME: "127.0.0.1", RP_ID: "localhost", APP_ORIGIN: `http://localhost:${port}`, NEXT_TELEMETRY_DISABLED: "1" };
+}
+
+// --- Keyboard steps -------------------------------------------------------------------
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAX_TABS = 200;
+const visible = (loc) => loc.isVisible().catch(() => false);
+const firstLine = (error) => String(error?.message ?? error).split("\n")[0];
+
+function target(page, step) {
+  if (step.role) return page.getByRole(step.role, { name: step.name, exact: typeof step.name === "string" }).first();
+  return page.locator(step.sel).first();
+}
+const stepLabel = (step) => (step.role ? `${step.role} "${step.name}"` : step.sel);
+
+/** Presses Tab until the target, or something inside it, has the focus. */
+async function tabTo(page, loc, what) {
+  await loc.waitFor({ state: "attached", timeout: SCREEN_ACTION_MS });
+  const handle = await loc.elementHandle({ timeout: SCREEN_ACTION_MS });
+  try {
+    for (let i = 0; i < MAX_TABS; i += 1) {
+      const on = await page.evaluate((el) => !!el && (el === document.activeElement || el.contains(document.activeElement)), handle);
+      if (on) return;
+      await page.keyboard.press("Tab");
+    }
+  } finally {
+    await handle?.dispose();
+  }
+  throw new Error(`Tab never reached ${what} after ${MAX_TABS} presses`);
+}
+
+async function tickByKeyboard(page, loc, what, want) {
+  if ((await loc.isChecked()) === want) return;
+  await tabTo(page, loc, what);
+  await page.keyboard.press("Space");
+}
+
+/** Waits for a target to show; "left" when the screen moved on, "busy" when `unless` shows. */
+async function waitForTarget(page, loc, step) {
+  const end = Date.now() + SCREEN_ACTION_MS;
+  for (;;) {
+    if (await visible(loc)) return "ready";
+    if (step.screen && (await readScreen(page)).screen !== step.screen) return "left";
+    if (step.unless && (await visible(page.locator(step.unless).first()))) return "busy";
+    if (Date.now() > end) throw new Error(`${stepLabel(step)} is not visible after ${SCREEN_ACTION_MS / 1000} s`);
+    await sleep(SCREEN_POLL_MS);
+  }
+}
+
+/**
+ * Runs screen steps (layout-screens-22.mjs screenSteps) with the keyboard only: Tab moves
+ * the focus, Enter presses buttons and links, Space ticks boxes, and text is typed. Steps
+ * that only read the page go to runScreenSteps, which clicks nothing for them.
+ */
+export async function runStepsByKeyboard(page, steps) {
+  for (const step of steps) {
+    if (step.unless && (await visible(page.locator(step.unless).first()))) continue;
+    if (step.when && !(await visible(page.locator(step.when).first()))) continue;
+    if (["fail", "expectText", "expectAbsent"].includes(step.op)) {
+      await runScreenSteps(page, [step]);
+      continue;
+    }
+    if (step.op === "checkAny") {
+      const end = Date.now() + SCREEN_ACTION_MS;
+      let ticked = 0;
+      while (ticked === 0) {
+        for (const sel of step.sels) {
+          const loc = page.locator(sel).first();
+          if (!(await visible(loc))) continue;
+          await tickByKeyboard(page, loc, sel, true);
+          ticked += 1;
+        }
+        if (ticked === 0 && Date.now() > end) throw new Error(`no box to tick: neither ${step.sels.join(" nor ")} shows`);
+        if (ticked === 0) await sleep(SCREEN_POLL_MS);
+      }
+      continue;
+    }
+    if (step.op === "checkAll") {
+      const all = page.locator(step.sel);
+      for (let i = 0; i < (await all.count()); i += 1) {
+        const box = all.nth(i);
+        if (await visible(box)) await tickByKeyboard(page, box, step.sel, true);
+      }
+      continue;
+    }
+    const loc = target(page, step);
+    if (step.ifPresent && !(await visible(loc))) continue;
+    switch (step.op) {
+      case "fill": {
+        if (step.keep && (await loc.inputValue({ timeout: SCREEN_ACTION_MS })).trim() !== "") break;
+        await tabTo(page, loc, stepLabel(step));
+        // Select what is there, so the typing replaces it. No key but the letters is pressed.
+        await loc.evaluate((el) => el.select?.());
+        await page.keyboard.type(step.text);
+        break;
+      }
+      case "click":
+        await waitForTarget(page, loc, step);
+        await tabTo(page, loc, stepLabel(step));
+        await page.keyboard.press("Enter");
+        break;
+      case "check":
+      case "uncheck":
+        await tickByKeyboard(page, loc, stepLabel(step), step.op === "check");
+        break;
+      case "existing": {
+        const switched = /new passkey/i.test((await loc.textContent({ timeout: SCREEN_ACTION_MS })) ?? "");
+        if (switched !== step.want) {
+          await tabTo(page, loc, stepLabel(step));
+          await page.keyboard.press("Enter");
+        }
+        break;
+      }
+      case "hold": {
+        // The wax is a button: Enter presses it, as a click would.
+        const ready = await waitForTarget(page, loc, step);
+        if (ready === "left") return;
+        if (ready === "busy") break;
+        await tabTo(page, loc, stepLabel(step));
+        await page.keyboard.press("Enter");
+        break;
+      }
+      default:
+        throw new Error(`unknown step ${step.op}`);
+    }
+    if (step.endIfRan) break;
+  }
+}
+
+// --- The browser walks ------------------------------------------------------------------
+
+const SEAL_PATH = "/seal";
+const LETTERS_PATH = "/letters";
+
+/** One run's helpers: screenshots, failures, steps by mouse or keyboard. */
+function runContext(run, opts, results) {
+  let count = 0;
+  const run_ = (page, steps) => (run.input === "keyboard" ? runStepsByKeyboard(page, steps) : runScreenSteps(page, steps));
+  return {
+    run,
+    base: opts.base,
+    run_,
+    async shoot(page, part, screen, { figures = false } = {}) {
+      count += 1;
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
+      const shot = shotPath(opts.out, run.id, part, count, screen);
+      mkdirSync(dirname(shot), { recursive: true });
+      try {
+        await page.screenshot({ path: shot, fullPage: true });
+      } catch (error) {
+        results.failures.push({ run: run.id, part, screen, message: `no screenshot: ${firstLine(error)}` });
+        results.rows.push({ run: run.id, part, screen, shot: null, mockup: mockupFor(screen, { width: run.width, figures }) });
+        return;
+      }
+      results.rows.push({ run: run.id, part, screen, shot, mockup: mockupFor(screen, { width: run.width, figures }) });
+    },
+    fail(part, screen, message) {
+      results.failures.push({ run: run.id, part, screen, message });
+    },
+    // The letter and openings routes allow a few calls per client (rate-limit.ts). Each page
+    // gets its own client from TEST-NET-3 (203.0.113.0/24, RFC 5737); the limits stay as they are.
+    async ownClient(page) {
+      const n = (results.clients += 1);
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${(n % 254) + 1}` });
+    },
+  };
+}
+
+async function newContext(browser, run, { prf }) {
+  const context = await browser.newContext({
+    viewport: { width: run.width, height: run.height },
+    reducedMotion: run.reducedMotion ? "reduce" : "no-preference",
+    acceptDownloads: true,
+  });
+  // The card's print button calls window.print, which would wait for a dialog. The walk
+  // counts the call and shows the print view itself.
+  await context.addInitScript(() => {
+    window.print = () => {
+      window.__productWalkPrinted = (window.__productWalkPrinted ?? 0) + 1;
+    };
+  });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: prf, automaticPresenceSimulation: true },
+  });
+  return { context, page };
+}
+
+async function firstScreen(page) {
+  await page.locator("[data-screen]").first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.evaluate(() => document.fonts.ready).catch(() => {});
+  return (await readScreen(page)).screen;
+}
+
+async function waitForScreen(page, wanted, timeout = SCREEN_CHANGE_MS) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const r = await readScreen(page);
+    if (wanted.includes(r.screen)) return r.screen;
+    if (Date.now() > end) throw new Error(`data-screen is ${r.screen ?? "none"} after ${timeout / 1000} s, want ${wanted.join(" or ")}`);
+    await sleep(SCREEN_POLL_MS);
+  }
+}
+
+/** walkScreens with a screenshot on every screen and the run's input. */
+async function walkAndShoot(page, rc, part, walk, options = {}) {
+  const seen = new Map();
+  return walkScreens(page, walk, {
+    ...options,
+    run: rc.run_,
+    onScreen: async (screen) => {
+      const n = (seen.get(screen) ?? 0) + 1;
+      seen.set(screen, n);
+      await rc.shoot(page, part, n === 1 ? screen : `${screen} ${n}`, { figures: options.figures });
+    },
+  });
+}
+
+async function guarded(rc, part, page, fn) {
+  try {
+    await fn();
+  } catch (error) {
+    const screen = page ? (await readScreen(page)).screen : null;
+    rc.fail(part, screen, firstLine(error));
+  }
+}
+
+/** Your letters: unlock the shelf and count the letters on it. */
+async function shelf(page, rc, part, want) {
+  await waitForScreen(page, ["letters-locked", "letters"]);
+  if ((await readScreen(page)).screen === "letters-locked") {
+    await rc.shoot(page, part, "letters-locked");
+    await rc.run_(page, [{ op: "click", role: "button", name: "Show my letters" }]);
+  }
+  await waitForScreen(page, ["letters"]);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await rc.shoot(page, part, "letters");
+  const ids = new Set(await page.locator('a[href^="/l/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href"))));
+  if (ids.size !== want) throw new Error(`Your letters shows ${ids.size} letter(s), want ${want}`);
+}
+
+async function sealOne(page, rc, part, walk) {
+  await rc.ownClient(page);
+  await page.goto(`${rc.base}${SEAL_PATH}`, { waitUntil: "load" });
+  if (!(await firstScreen(page))) throw new Error(`${SEAL_PATH} shows no [data-screen] root`);
+  const r = await walkAndShoot(page, rc, part, walk);
+  if (r.ended !== "sealed") throw new Error(`sealing ended on ${r.ended}, want sealed (${r.trail.join(" > ")})`);
+}
+
+async function passkeyWalk(browser, rc) {
+  const { context, page } = await newContext(browser, rc.run, { prf: true });
+  try {
+    await guarded(rc, "home", page, async () => {
+      await page.goto(`${rc.base}/`, { waitUntil: "load" });
+      await firstScreen(page);
+      await rc.shoot(page, "home", "home");
+    });
+    const choices = { passkey: true, backup: false, existingPasskey: false };
+    let ok = false;
+    await guarded(rc, "first letter", page, async () => {
+      await sealOne(page, rc, "first letter", { ...choices, letterName: "Product walk, first", letter: "The first letter of the product walk." });
+      await rc.run_(page, [{ op: "click", role: "link", name: "Done" }]);
+      await shelf(page, rc, "first letter", 1);
+      ok = true;
+    });
+    if (!ok) return;
+    await guarded(rc, "second letter", page, async () => {
+      await sealOne(page, rc, "second letter", { ...choices, existingPasskey: true, letterName: "Product walk, second", letter: "The second letter, with the same passkey." });
+      await page.goto(`${rc.base}${LETTERS_PATH}`, { waitUntil: "load" });
+      await shelf(page, rc, "second letter", 2);
+    });
+  } finally {
+    await context.close();
+  }
+}
+
+/** A passkey on the page's authenticator for the passkey seeds: { rpId, credentialId, evaluate }. */
+async function seedPasskey(page) {
+  const made = await page.evaluate(async () => {
+    const random = (n) => crypto.getRandomValues(new Uint8Array(n));
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        rp: { id: location.hostname, name: "Efterhand product walk" },
+        user: { id: random(16), name: "product-walk", displayName: "Product walk" },
+        challenge: random(32),
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+        extensions: { prf: {} },
+      },
+    });
+    return { id: Array.from(new Uint8Array(cred.rawId)), rpId: location.hostname };
+  });
+  return {
+    rpId: made.rpId,
+    credentialId: Uint8Array.from(made.id),
+    evaluate: async (salt) => {
+      const out = await page.evaluate(
+        async ({ id, salt: s }) => {
+          const got = await navigator.credentials.get({
+            publicKey: {
+              challenge: crypto.getRandomValues(new Uint8Array(32)),
+              rpId: location.hostname,
+              allowCredentials: [{ type: "public-key", id: new Uint8Array(id) }],
+              userVerification: "required",
+              extensions: { prf: { eval: { first: new Uint8Array(s) } } },
+            },
+          });
+          const first = got.getClientExtensionResults().prf?.results?.first;
+          return first ? Array.from(new Uint8Array(first)) : null;
+        },
+        { id: made.id, salt: Array.from(salt) },
+      );
+      if (!out) throw new Error("the virtual authenticator gave no PRF output");
+      return Uint8Array.from(out);
+    },
+  };
+}
+
+async function formatsWalk(browser, rc, opts) {
+  const { context, page } = await newContext(browser, rc.run, { prf: true });
+  try {
+    let seeded = null;
+    await guarded(rc, "seed", page, async () => {
+      await page.goto(`${rc.base}/`, { waitUntil: "load" });
+      const passkey = await seedPasskey(page);
+      seeded = await writeQaLetters({ databaseUrl: opts.databaseUrl, allFormats: true, passkey });
+    });
+    if (!seeded) return;
+    for (const letter of seeded.letters) {
+      const part = `format ${letter.format} ${letter.fixture}`;
+      const { answers, figures } = rememberAnswers(letter.fixture);
+      const p = await context.newPage();
+      try {
+        await guarded(rc, part, p, async () => {
+          await rc.ownClient(p);
+          await p.goto(`${rc.base}${letter.link}`, { waitUntil: "load" });
+          await firstScreen(p);
+          if (letter.stillSealed) {
+            const r = await walkAndShoot(p, rc, part, {}, { until: ["unlock", "remember", "reveal"] });
+            if (r.ended !== "waiting") throw new Error(`a still-sealed letter shows ${r.ended}, want waiting`);
+            return;
+          }
+          const walk = { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers };
+          const r = await walkAndShoot(p, rc, part, walk, { figures });
+          if (r.ended !== "reveal") throw new Error(`opening ended on ${r.ended}, want reveal (${r.trail.join(" > ")})`);
+          const download = p.waitForEvent("download", { timeout: SCREEN_ACTION_MS });
+          await rc.run_(p, [{ op: "click", role: "button", name: "Save a copy" }]);
+          const file = await download;
+          if (!file.suggestedFilename()) throw new Error("Save a copy gave a file with no name");
+          await rc.shoot(p, part, "reveal saved", { figures });
+        });
+      } finally {
+        await p.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function backupOnlyWalk(browser, rc) {
+  const { context, page } = await newContext(browser, rc.run, { prf: false });
+  try {
+    let link = null;
+    await guarded(rc, "seal", page, async () => {
+      await sealOne(page, rc, "seal", { passkey: false, backup: true, backupCard: true, letterName: "Product walk, backup key only", letter: "A letter sealed with the backup key only." });
+      await page.locator("[data-live-card-link]").first().waitFor({ state: "visible", timeout: SCREEN_ACTION_MS });
+      await rc.shoot(page, "seal", "card");
+      await rc.run_(page, [{ op: "click", sel: "[data-live-print]" }]);
+      const printed = await page.evaluate(() => window.__productWalkPrinted ?? 0);
+      if (printed < 1) throw new Error("the card's print button did not ask to print");
+      await page.emulateMedia({ media: "print" });
+      await rc.shoot(page, "seal", "print");
+      await page.emulateMedia({ media: "screen" });
+      link = (await page.locator("[data-live-card-link]").first().textContent())?.trim() ?? null;
+      if (!link) throw new Error("the backup key card shows no letter link");
+    });
+    if (!link) return;
+    const p = await context.newPage();
+    try {
+      await guarded(rc, "from the card", p, async () => {
+        await rc.ownClient(p);
+        await p.goto(link, { waitUntil: "load" });
+        await firstScreen(p);
+        const r = await walkAndShoot(p, rc, "from the card", {}, { until: ["unlock", "remember", "reveal"] });
+        if (r.ended !== "waiting") throw new Error(`the card's link shows ${r.ended}, want waiting (the letter opens in months)`);
+      });
+    } finally {
+      await p.close();
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+// --- Setup: database, build, server -------------------------------------------------------
+
+function freePort() {
+  return new Promise((resolvePort, reject) => {
+    const probe = createServer();
+    probe.on("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolvePort(port));
+    });
+  });
+}
+
+function runCommand(cmd, args, env, { quiet = false } = {}) {
+  return new Promise((resolveCode, reject) => {
+    const child = spawn(cmd, args, { cwd: ROOT, env, stdio: quiet ? "ignore" : "inherit" });
+    child.on("error", reject);
+    child.on("exit", (code) => resolveCode(code ?? 1));
+  });
+}
+
+const NEXT_BIN = join(ROOT, "node_modules", "next", "dist", "bin", "next");
+
+/** Docker or Podman, whichever answers first, or null. */
+function containerTool() {
+  for (const tool of ["docker", "podman"]) {
+    const r = spawnSync(tool, ["version"], { stdio: "ignore" });
+    if (!r.error && r.status === 0) return tool;
+  }
+  return null;
+}
+
+export const NEEDS_DATABASE =
+  "the product walk needs Docker or Podman to start a throwaway Postgres, or DATABASE_URL naming a throwaway test or qa database (for example postgres://postgres:<password>@127.0.0.1:5432/efterhand_qa). Then run: node tools/qa/product-walk.mjs";
+
+async function startDatabase(env) {
+  if (env.DATABASE_URL) {
+    assertQaDatabaseUrl(env.DATABASE_URL);
+    return { url: env.DATABASE_URL, stop: async () => {} };
+  }
+  const tool = containerTool();
+  if (!tool) throw new Error(NEEDS_DATABASE);
+  const port = await freePort();
+  const password = randomBytes(12).toString("hex");
+  const name = `efterhand-product-walk-${process.pid}`;
+  if ((await runCommand(tool, postgresRunArgs({ name, port, password }), env, { quiet: true })) !== 0) {
+    throw new Error(`${tool} could not start postgres:17-alpine`);
+  }
+  const stop = async () => {
+    await runCommand(tool, ["rm", "-f", name], env, { quiet: true }).catch(() => {});
+  };
+  for (let i = 0; i < 120; i += 1) {
+    // -h 127.0.0.1: the server that initdb starts first listens on its socket only.
+    if ((await runCommand(tool, ["exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "efterhand_qa"], env, { quiet: true })) === 0) {
+      return { url: `postgres://postgres:${password}@127.0.0.1:${port}/efterhand_qa`, stop };
+    }
+    await sleep(500);
+  }
+  await stop();
+  throw new Error("the throwaway Postgres did not get ready in 60 s");
+}
+
+async function waitForHealth(url, server) {
+  for (let i = 0; i < 240; i += 1) {
+    if (server.exitCode !== null || server.signalCode !== null) throw new Error("next start exited before it answered");
+    try {
+      const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(2000) });
+      await res.text();
+      if (res.status === 200) return;
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(500);
+  }
+  throw new Error("/api/health did not answer 200");
+}
+
+function stopServer(server) {
+  if (!server || server.exitCode !== null || server.signalCode !== null) return Promise.resolve();
+  return new Promise((done) => {
+    const timer = setTimeout(() => server.kill("SIGKILL"), 5000);
+    server.once("exit", () => {
+      clearTimeout(timer);
+      done();
+    });
+    server.kill("SIGTERM");
+  });
+}
+
+function printUsage() {
+  console.log("Usage: node tools/qa/product-walk.mjs [--out product-walk-shots] [--skip-build] [--walks passkey,formats,backup-only] [--chromium <path>]");
+}
+
+async function main(env = process.env) {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`product-walk: ${error.message}`);
+    printUsage();
+    return 2;
+  }
+  if (opts.help) {
+    printUsage();
+    return 0;
+  }
+  let chromium;
+  try {
+    ({ chromium } = await import("playwright-core"));
+  } catch {
+    console.error("product-walk: playwright-core is not installed. Run `npm ci` once, then run the walk again.");
+    return 2;
+  }
+  const executablePath = opts.chromium ?? env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
+  if (executablePath && !existsSync(executablePath)) {
+    console.error(`product-walk: no Chromium at ${executablePath}. Pass --chromium <path>.`);
+    return 2;
+  }
+  if (!existsSync(NEXT_BIN)) {
+    console.error("product-walk: next is not installed. Run `npm ci` once, then run the walk again.");
+    return 2;
+  }
+  opts.out = resolve(ROOT, opts.out);
+  mkdirSync(opts.out, { recursive: true });
+
+  let db = null;
+  let server = null;
+  let browser = null;
+  const results = { rows: [], failures: [], clients: 0 };
+  const notes = [];
+  const plan = walkPlan({ walks: WALKS.filter((w) => opts.walks.includes(w.key)) });
+  try {
+    try {
+      db = await startDatabase(env);
+    } catch (error) {
+      console.error(`product-walk: ${firstLine(error)}`);
+      return 2;
+    }
+    const port = await freePort();
+    const childEnv = appEnv(port, { ...env, DATABASE_URL: db.url });
+    if ((await runCommand(process.execPath, ["scripts/migrate.mjs"], childEnv)) !== 0) {
+      console.error("product-walk: the migrations failed");
+      return 2;
+    }
+    if (!opts.skipBuild && (await runCommand(process.execPath, [NEXT_BIN, "build"], childEnv)) !== 0) {
+      console.error("product-walk: next build failed");
+      return 2;
+    }
+    server = spawn(process.execPath, [NEXT_BIN, "start", "-p", String(port), "-H", "127.0.0.1"], { cwd: ROOT, env: childEnv, stdio: "inherit" });
+    await waitForHealth(`http://127.0.0.1:${port}`, server);
+    // Passkeys need the localhost origin (RP_ID), not the IP address.
+    opts.base = `http://localhost:${port}`;
+    opts.databaseUrl = db.url;
+    browser = await chromium.launch({ executablePath, headless: true });
+    for (const run of plan) {
+      console.log(`product-walk: ${run.id}`);
+      const rc = runContext(run, opts, results);
+      try {
+        if (run.walk === "passkey") await passkeyWalk(browser, rc);
+        else if (run.walk === "formats") await formatsWalk(browser, rc, opts);
+        else await backupOnlyWalk(browser, rc);
+      } catch (error) {
+        rc.fail(run.walk, null, `the run stopped: ${firstLine(error)}`);
+      }
+    }
+  } catch (error) {
+    notes.push(`The walk stopped early: ${firstLine(error)}`);
+    results.failures.push({ run: "setup", part: "setup", screen: null, message: firstLine(error) });
+  } finally {
+    await browser?.close().catch(() => {});
+    await stopServer(server);
+    await db?.stop();
+  }
+  const reportFile = join(opts.out, "report.md");
+  writeFileSync(reportFile, buildReport({ rows: results.rows, failures: results.failures, reportDir: opts.out, notes, runs: plan.length }));
+  console.log(`product-walk: ${results.rows.length} screens, ${results.failures.length} failures. Report: ${reportFile}`);
+  for (const f of results.failures) console.log(`  FAIL ${f.run} ${f.part} (${f.screen ?? "no screen"}): ${f.message}`);
+  return results.failures.length ? 1 : 0;
+}
+
+const invokedAsScript = (() => {
+  try {
+    return !!process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (invokedAsScript) {
+  main().then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      console.error(`product-walk: ${error.stack ?? error}`);
+      process.exitCode = 2;
+    },
+  );
+}
