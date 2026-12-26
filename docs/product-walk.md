@@ -87,7 +87,7 @@ The walk did not run, so it found no screen problems. These are the issues for t
 
 1. **Run the whole-product walk on a machine with Docker.** Run `node tools/qa/product-walk.mjs` from the worktree root. Open one issue per failure listed in `product-walk-shots/report.md`, each with its screenshot path (`product-walk-shots/<run>/<part>/<nn>-<screen>.png`). Screenshot: none, the walk could not start here.
 2. **The walk has never run in a real browser.** Its plan, mockup map, report and keyboard steps are unit-tested in `src/test/product-walk.test.ts`. The parts that talk to `next start`, Postgres and the virtual authenticator are not. A first run may fail in the script itself, not the product. Screenshot: none.
-3. **Three screens have no phone mockup to compare against:** `seal`, `sealed` and `unlock` (and the rest marked "none" above). The phone shots will sit beside the desktop mockup. Screenshot: none.
+3. **Some screens have no phone mockup to compare against:** `seal`, `confirm`, `sealed`, `letters-locked`, `letters`, `waiting`, `unlock` and `remember`. The phone shots will sit beside the desktop mockup. Screenshot: none.
 4. **The `backup-only` notice has no mockup.** Its shot is listed with "no mockup". Screenshot: none.
 
 ## What the walk does not cover
