@@ -31,6 +31,7 @@ import { REVEAL_COPY } from "@/components/reveal/copy";
 import { displayFigureValue } from "@/components/reveal/display-figure";
 import { differenceDigitsFor, displayPrecisionForUnit } from "@/components/reveal/display-precision";
 import type { FiguresState } from "@/components/reveal/figures-api";
+import { figureLabel } from "@/components/reveal/FigureLine";
 import { FormulaLine } from "@/components/reveal/FormulaLine";
 import { nowMessageFor } from "@/components/reveal/now-message";
 import type { Opened } from "@/components/reveal/opening-machine";
@@ -241,6 +242,19 @@ function Row({
               <p>{REVEAL_COPY.labelSelfReported}</p>
             ) : (
               <>
+                {name === metric.display_name ? null : (
+                  <p data-series-name="">
+                    {OPEN_COPY.figureSeriesName.replace("{name}", metric.display_name)}
+                  </p>
+                )}
+                <p data-retrieved="then">
+                  {OPEN_COPY.figureThenRetrieved.replace("{label}", figureLabel(then, "then"))}
+                </p>
+                {nowFigure === undefined ? null : (
+                  <p data-retrieved="now">
+                    {OPEN_COPY.figureNowRetrieved.replace("{label}", figureLabel(nowFigure, "now"))}
+                  </p>
+                )}
                 <SourceLines figure={then} label={OPEN_COPY.figureSource} />
                 {nowDiffers && nowFigure !== undefined ? (
                   <SourceLines figure={nowFigure} label={OPEN_COPY.figureNowSource} />
@@ -248,6 +262,9 @@ function Row({
               </>
             )}
             {rescaleNote === undefined ? null : <p>{rescaleNote}</p>}
+            {own || displayPrecisionForUnit(unit) === undefined ? null : (
+              <p data-rounded-note="">{REVEAL_COPY.roundedNote}</p>
+            )}
             {links.map((url) => (
               <CheckLink key={url} url={url} />
             ))}

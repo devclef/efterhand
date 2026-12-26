@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { REVEAL_COPY } from "@/components/reveal/copy";
+import { formatShortDate } from "@/components/ui/letter-date";
 import type { FiguresState } from "@/components/reveal/figures-api";
 import type { Opened } from "@/components/reveal/opening-machine";
 import { formatPeriod } from "@/lib/figures";
@@ -176,6 +177,62 @@ describe("RevealFigures", () => {
       expect(markup).not.toMatch(/[↑↓▲▼]/);
       expect(markup).not.toMatch(/\b(green|red)\b/i);
     }
+  });
+
+  const detailsOf = (markup: string) => markup.match(/<details[^>]*>(.*?)<\/details>/)![1];
+  const thenLabel = `Then: ${REVEAL_COPY.labelSealedWithLetter.replace("{date}", formatShortDate(THEN.retrieved_at))}`;
+  const nowLabel = `Now: ${REVEAL_COPY.labelRetrieved.replace("{date}", formatShortDate("2026-10-01T00:00:00Z"))}`;
+
+  it("shows the Then and Now retrieved dates in the details of a compared row", () => {
+    const markup = render([THEN], ready(nowWith("3.600")));
+    expect(markup).toContain('data-kind="compared"');
+    const details = text(detailsOf(markup));
+    expect(details).toContain(thenLabel);
+    expect(details).toContain(nowLabel);
+  });
+
+  it("shows both retrieved dates on a same-period and a not comparable row", () => {
+    const same = render([THEN], ready(nowWith("3.000", { period: THEN.period })));
+    expect(same).toContain('data-kind="same_period"');
+    const other = render([THEN], ready(nowWith("3.600", { region: "Another region" })));
+    expect(other).toContain('data-kind="not_comparable"');
+    for (const markup of [same, other]) {
+      expect(text(detailsOf(markup))).toContain(thenLabel);
+      expect(text(detailsOf(markup))).toContain(nowLabel);
+    }
+  });
+
+  it("shows the Then retrieved date and no Now date when there is no Now figure", () => {
+    const details = text(detailsOf(render([THEN], ready(null, false))));
+    expect(details).toContain(thenLabel);
+    expect(details).not.toContain("Now: ");
+  });
+
+  it("shows no retrieved date for the reader's own number", () => {
+    const markup = render([OWN], null);
+    expect(markup).not.toContain("data-retrieved");
+    expect(text(markup)).not.toMatch(/retrieved/i);
+    expect(markup).not.toContain("data-rounded-note");
+  });
+
+  it("shows the rounding note in the details", () => {
+    const details = text(detailsOf(render([THEN], ready(nowWith("3.600")))));
+    expect(details).toContain(REVEAL_COPY.roundedNote);
+  });
+
+  it("shows the full sealed series name when a short name replaces it", () => {
+    const metric: MetricDefinitionV1 = { ...METRIC, id: "us-gasoline-regular", display_name: "Test full series name" };
+    const figure = { ...THEN, metric_id: metric.id } as FigureV1;
+    const markup = renderToStaticMarkup(
+      <RevealFigures opened={opened([figure], [metric])} record={RECORD} figures={ready(null, false)} />,
+    );
+    const details = detailsOf(markup);
+    expect(details).toMatch(/<summary[^>]*>.*Regular gasoline.*<\/summary>/);
+    expect(text(details)).toContain(OPEN_COPY.figureSeriesName.replace("{name}", "Test full series name"));
+  });
+
+  it("shows no series name line when the name is the sealed one", () => {
+    expect(render([THEN], ready(nowWith("3.600")))).not.toContain("data-series-name");
   });
 
   it("keeps the now message for a series no longer published", () => {

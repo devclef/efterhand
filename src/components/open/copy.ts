@@ -114,6 +114,12 @@ export const OPEN_COPY = {
   figureSeries: "Series: {series}",
   /** The source of the figure now, when it differs from the one sealed. */
   figureNowSource: "Now from: {source}",
+  /** The full sealed series name, when a short name stands in for it. */
+  figureSeriesName: "Sealed as: {name}",
+  /** {label} is the retrieved label of the figure sealed with the letter. */
+  figureThenRetrieved: "Then: {label}",
+  /** {label} is the retrieved label of the figure now. */
+  figureNowRetrieved: "Now: {label}",
 
   // The text of the file "Save a copy" makes (design.md "Screens > Reveal").
   /** {day} is the sealing day as YYYY-MM-DD. */
