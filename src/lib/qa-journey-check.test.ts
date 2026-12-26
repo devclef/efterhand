@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   STILL_SEALED_THRESHOLD,
   compareStillSealed,
-  isSealingRequest,
+  isWriteRequest,
 } from "../../tools/qa/journey-check.mjs";
 
 /**
- * Pure tests for the journey check's still-sealed verdict (J15) and its sealing
- * request guard (NOPOST), issue #39. No network, no browser.
+ * Pure tests for the journey check's still-sealed verdict (J15) and its request
+ * guard (NOPOST), issues #39 and #142. No network, no browser.
  */
 
 describe("compareStillSealed (J15)", () => {
@@ -30,31 +30,12 @@ describe("compareStillSealed (J15)", () => {
   });
 });
 
-describe("isSealingRequest (NOPOST)", () => {
-  const origin = "https://efterhand.example";
-
-  it.each([
-    ["POST", "/api/letters/prepare"],
-    ["POST", "/api/letters/seal"],
-    ["POST", "/api/letters"],
-    ["PUT", "/api/letters/abc"],
-    ["POST", "/api/openings"],
-    ["POST", "/api/openings/abc"],
-  ])("%s %s is a sealing request", (method, path) => {
-    expect(isSealingRequest(method, `${origin}${path}`)).toBe(true);
+describe("isWriteRequest (NOPOST)", () => {
+  it.each(["POST", "PUT", "PATCH", "DELETE", "OPTIONS"])("%s to the app is aborted", (method) => {
+    expect(isWriteRequest(method)).toBe(true);
   });
 
-  it.each([
-    ["GET", "/api/letters/abc"],
-    ["GET", "/api/letters/abc/secret"],
-    ["HEAD", "/api/letters/abc"],
-    ["POST", "/api/figures"],
-    ["POST", "/api/lettersx"],
-  ])("%s %s is not", (method, path) => {
-    expect(isSealingRequest(method, `${origin}${path}`)).toBe(false);
-  });
-
-  it("a malformed URL is not", () => {
-    expect(isSealingRequest("POST", "not a url")).toBe(false);
+  it.each(["GET", "HEAD"])("%s is let through", (method) => {
+    expect(isWriteRequest(method)).toBe(false);
   });
 });

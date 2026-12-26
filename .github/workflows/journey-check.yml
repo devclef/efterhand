@@ -26,7 +26,7 @@ jobs:
         with: { node-version-file: .nvmrc }
       - run: npm ci
       - run: |
-          checks=J1,J3,J4,J5,J6,J7,J8
+          checks=J1,J4,J5,J6,J7,J8,J9,J16
           node tools/qa/journey-check.mjs --url "$PRODUCTION_URL" --chromium /usr/bin/google-chrome --require "$checks"
         env:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}

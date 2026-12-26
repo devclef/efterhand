@@ -444,7 +444,7 @@ describe("Home styles", () => {
   });
 
   it("takes every colour from the new-look tokens", () => {
-    const tokens = /\[data-look="22"\] \{([^}]*)\}/.exec(read("src/app/globals.css"))?.[1] ?? "";
+    const tokens = /\n:root,\s*body \{([^}]*)\}/.exec(read("src/app/globals.css"))?.[1] ?? "";
     const used = [...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1] ?? "");
     for (const token of used) {
       expect(tokens).toContain(`${token}:`);

@@ -202,12 +202,12 @@ describe("removed layout and copy stay unused", () => {
 });
 
 describe("paper tokens are defined once", () => {
-  // The new look's [data-look="22"] block (spec 22) sets its own --ink for
-  // moved pages only; this guard is about the old look's definitions.
+  // The new look's token block in globals.css (`:root, body`, spec 22) sets
+  // its own --ink; this guard is about the old look's definitions.
   const css = ["src/app/globals.css", "src/components/ceremony/scene/tokens.css"]
     .map(read)
     .join("\n")
-    .replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "");
+    .replace(/:root,\s*body\s*\{[^}]*\}/g, "");
 
   it.each(["--ink", "--paper"])("%s has exactly one definition", (token) => {
     const defs = css.match(new RegExp(`(^|[;{\\s])${token}\\s*:`, "g")) ?? [];

@@ -119,7 +119,7 @@ describe("states and text size", () => {
 });
 
 describe("colours", () => {
-  const tokens = rule(read("src/app/globals.css"), '[data-look="22"]');
+  const tokens = rule(read("src/app/globals.css"), ":root, body");
 
   /** Works out the colour of `var(--token)`. */
   function colour(value: string | undefined): Rgba {
