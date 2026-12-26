@@ -147,7 +147,7 @@ describe.skipIf(!HAS_CHROMIUM)("the layout check's sections on fixture pages", {
     await withContext({ "/": "home.html" }, async (context) => {
       const page = await context.newPage();
       await page.goto(`${ORIGIN}/`, { waitUntil: "load" });
-      const phone = await runPhoneChecks(page, "390x844", "/");
+      const phone = await runPhoneChecks(page);
       expect(phone.map((r: { id: string }) => r.id)).toEqual(S22_RULE_IDS.filter((id) => id !== "S22-N8"));
       for (const r of phone) expect(r.detail).toMatch(/ threshold=design\.md S22-N\d$/);
       const font = await runFontCheck(page);
