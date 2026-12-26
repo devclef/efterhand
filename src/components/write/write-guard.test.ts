@@ -79,7 +79,7 @@ function hardCoded(source: string): string[] {
 
 const RAW_COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(|--wax[\w-]*/gi;
 
-const newLook = /\n\[data-look="22"\] \{([^}]*)\}/.exec(read("app/globals.css"))?.[1] ?? "";
+const newLook = /\n:root,\s*body \{([^}]*)\}/.exec(read("app/globals.css"))?.[1] ?? "";
 const TOKENS = [...newLook.matchAll(/(--[\w-]+):/g)].map((match) => match[1]);
 
 /** How far a press has come, from 0 to 1. `usePressEnvelope` writes it. */

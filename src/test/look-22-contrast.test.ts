@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Spec 22, task 1: the new-look tokens meet WCAG 2.2 AA.
+// Spec 22: the tokens on :root and body meet WCAG 2.2 AA.
 // Text needs 4.5:1 (SC 1.4.3). A field outline needs 3:1 (SC 1.4.11).
 // The colours are read from globals.css, so a change there is checked here.
 
@@ -11,11 +11,11 @@ const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
 /** Strip CSS comments so a rule in a comment never counts. */
 const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** Custom properties of the rule whose selector is exactly [data-look="22"]. */
+/** Custom properties of the rule whose selector is exactly `:root, body`. */
 function look22Tokens(): Map<string, string> {
   const re = /([^{}]+)\{([^{}]*)\}/g;
   for (const m of cssCode.matchAll(re)) {
-    if (m[1].trim() !== '[data-look="22"]') continue;
+    if (m[1].replace(/\s+/g, " ").trim() !== ":root, body") continue;
     const out = new Map<string, string>();
     for (const part of m[2].split(";")) {
       const i = part.indexOf(":");
@@ -24,7 +24,7 @@ function look22Tokens(): Map<string, string> {
     }
     return out;
   }
-  throw new Error('No [data-look="22"] rule in src/app/globals.css');
+  throw new Error("No `:root, body` rule in src/app/globals.css");
 }
 
 /** Parse #rgb or #rrggbb into 0-255 channels. */
@@ -67,11 +67,11 @@ describe("WCAG formula", () => {
   });
 });
 
-describe('[data-look="22"] token contrast', () => {
+describe(":root and body token contrast", () => {
   const tokens = look22Tokens();
   const token = (name: string): string => {
     const v = tokens.get(name);
-    if (!v) throw new Error(`Missing ${name} in [data-look="22"]`);
+    if (!v) throw new Error(`Missing ${name} in :root, body`);
     return v;
   };
 

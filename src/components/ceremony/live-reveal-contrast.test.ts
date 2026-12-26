@@ -5,7 +5,7 @@
 // test renders the live Reveal at stage 1 (marks), stage 2 (letter) and stage
 // 3 (figures, then the close), reads the class names out of that markup, and
 // maps each one back to the CSS rule that declares its colour. Colours are
-// resolved to hex from the token files (scene/tokens.css and app/globals.css),
+// resolved to hex from the token file (scene/tokens.css),
 // so the test follows the real values, not a copy of them.
 //
 // Each rendered class must be classified in SURFACE below as text on the desk
@@ -37,10 +37,9 @@ import revealStyles from "@/components/reveal/reveal.module.css";
 import letterStyles from "@/components/ceremony/letter/LetterBlock.module.css";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const TOKEN_FILES = [
-  resolve(here, "scene", "tokens.css"),
-  resolve(here, "..", "..", "app", "globals.css"),
-];
+// globals.css holds only the new look's tokens since #142; the old reveal
+// takes all of its colours from scene/tokens.css.
+const TOKEN_FILES = [resolve(here, "scene", "tokens.css")];
 const CSS_FILES = {
   reveal: resolve(here, "..", "reveal", "reveal.module.css"),
   letter: resolve(here, "letter", "LetterBlock.module.css"),

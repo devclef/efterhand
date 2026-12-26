@@ -2,8 +2,8 @@
 //
 // Property 22 (design.md): paper text and focus rings clear WCAG 2.2 AA on
 // every paper surface. The desk pairs were removed with the desk. The Ceremony draws its paper text from the reveal's paper
-// text tokens in src/app/globals.css (the Ceremony never edits
-// globals.css) and its deepest paper shading from ceremony.module.css.
+// text tokens in src/components/ceremony/scene/tokens.css and its deepest
+// paper shading from ceremony.module.css.
 // tone.md and data-integrity.md require body text, numbers and labels to
 // clear WCAG 2.2 AA (>=4.5:1 for normal text), and focus rings to clear 3:1,
 // on every surface they sit on.
@@ -12,7 +12,7 @@
 // tokens, not a copy of them), computes the sRGB relative-luminance contrast
 // ratio with the WCAG formula, and asserts:
 //   - every reveal text token (--ink, --ink-soft) on each
-//     paper surface (--paper, --paper-deep, --paper-shadowed) is >=4.5,
+//     paper surface (--paper, --paper-shadowed) is >=4.5,
 //   - the focus ring (--ink on paper) is >=3.
 //
 // No colour here depends on any value or direction (neutrality.md): a
@@ -26,17 +26,16 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// src/app/globals.css, from src/components/ceremony.
-const globalsCssPath = resolve(here, "..", "..", "app", "globals.css");
-// --ink and --paper are defined once, in scene/tokens.css.
+// The paper tokens (--ink, --ink-soft, --paper) are in scene/tokens.css.
+// globals.css holds only the new look's tokens since #142.
 const sceneTokensCssPath = resolve(here, "scene", "tokens.css");
 // ceremony.module.css lives next to this test.
 const ceremonyCssPath = resolve(here, "ceremony.module.css");
 
-/** Reveal (paper) text tokens, from globals.css. --seal and --gold-text are retired pairs (ticket: owner to confirm). */
+/** Reveal (paper) text tokens, from scene/tokens.css. --seal and --gold-text are retired pairs. */
 const PAPER_TEXT_TOKENS = ["--ink", "--ink-soft"] as const;
-/** Paper surfaces: two from globals.css, the deepest shading from the Ceremony. */
-const GLOBALS_SURFACE_TOKENS = ["--paper", "--paper-deep"] as const;
+/** Paper surfaces: one from scene/tokens.css, the deepest shading from the Ceremony. */
+const GLOBALS_SURFACE_TOKENS = ["--paper"] as const;
 const CEREMONY_SURFACE_TOKENS = ["--paper-shadowed"] as const;
 
 const WCAG_AA_NORMAL = 4.5;
@@ -89,20 +88,19 @@ function contrastRatio(a: string, b: string): number {
 }
 
 describe("Property 22: paper text and focus rings clear AA / 3:1", () => {
-  // Each paper token is defined in one of the two files; one found in neither throws.
-  // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
-  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8").replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "")}\n${readFileSync(sceneTokensCssPath, "utf8")}`;
+  // Each paper token is defined in scene/tokens.css; a missing one throws.
+  const paperTokensCss = readFileSync(sceneTokensCssPath, "utf8");
   const ceremonyCss = readFileSync(ceremonyCssPath, "utf8");
 
   const paperText = Object.fromEntries(
-    PAPER_TEXT_TOKENS.map((t) => [t, readHexToken(paperTokensCss, t, "globals.css or scene/tokens.css")]),
+    PAPER_TEXT_TOKENS.map((t) => [t, readHexToken(paperTokensCss, t, "scene/tokens.css")]),
   ) as Record<(typeof PAPER_TEXT_TOKENS)[number], string>;
 
   const paperSurface = {
     ...Object.fromEntries(
       GLOBALS_SURFACE_TOKENS.map((s) => [
         s,
-        readHexToken(paperTokensCss, s, "globals.css or scene/tokens.css"),
+        readHexToken(paperTokensCss, s, "scene/tokens.css"),
       ]),
     ),
     ...Object.fromEntries(
