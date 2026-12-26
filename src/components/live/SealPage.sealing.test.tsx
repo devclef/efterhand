@@ -103,6 +103,7 @@ function mount(config?: Parameters<CreateFake>[0]) {
     shows,
     failed: () => propsOf<FailedScreenProps>(FailedScreen),
     backupOnly: () => propsOf<BackupOnlyScreenProps>(BackupOnlyScreen),
+    questions: () => propsOf<QuestionsScreenProps>(QuestionsScreen),
     confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
     /** The one component a step in the old look draws. */
     oldStep() {
@@ -207,14 +208,37 @@ describe("sealing a letter on /seal", () => {
     expect(page.prompts()).toEqual(["get", "create"]);
   });
 
-  it("seals with a backup key after a closed prompt, and Not now goes back to it", async () => {
+  it.each([
+    { from: "a closed prompt", config: { failure: "cancel_create" }, state: { tag: "cancelled" } },
+    {
+      from: "a device that cannot lock",
+      config: { available: false },
+      state: { tag: "cannot_lock", passkeyCreated: false },
+    },
+  ] as const)("goes Back from the backup key to $from, with everything typed kept", async ({ config, state }) => {
+    const page = mount(config);
+    page.seal().onCreatePress();
+    await until(() => page.shows(FailedScreen));
+    expect(page.failed().state).toEqual(state);
+    const prompts = page.prompts();
+    page.failed().onBackupKey();
+    page.backupOnly().onDecline();
+    expect(page.failed()).toMatchObject({ state, wax: "blue" });
+    expect(page.prompts()).toEqual(prompts);
+    expect(page.sent).toEqual([]);
+
+    page.failed().onRetry();
+    expect(page.seal()).toMatchObject({ stage: { kind: "ready" }, opensOn: OPENS, wax: "blue", problem: "" });
+    page.seal().onBack();
+    expect(page.questions().draft).toMatchObject({ text: "Dear me", answers: ["The move"] });
+  });
+
+  it("seals with a backup key on a second try after Back, with no other prompt", async () => {
     const page = mount({ failure: "cancel_create" });
     page.seal().onCreatePress();
     await until(() => page.shows(FailedScreen));
     page.failed().onBackupKey();
-    expect(page.backupOnly().origin).toBe("cancelled");
     page.backupOnly().onDecline();
-    expect(page.failed().state).toEqual({ tag: "cancelled" });
 
     page.failed().onBackupKey();
     expect(page.prompts()).toEqual(["create"]);

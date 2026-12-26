@@ -9,7 +9,7 @@
  *
  * The checks are:
  *   a      starting the backup key opens no more prompts and calls no letter route
- *   b      "Not now" goes back to the failure screen, with focus on its heading
+ *   b      "Back" goes back to the failure screen, with focus on its heading
  *   c      after a second start, the tick and "Seal with this key": no more prompts,
  *          the prepare and seal routes only, no pattern before the server's answer,
  *          and the stored letter opens to what was written
@@ -152,10 +152,10 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
     });
   }, 120_000);
 
-  it("check b: Not now returns to the failure screen with focus on its heading", async (ctx) => {
+  it("check b: Back returns to the failure screen with focus on its heading", async (ctx) => {
     await onFailure(ctx, async (page, requests) => {
       await startBackupOnly(page);
-      await button(page, LIVE_COPY.notNow).click();
+      await button(page, WRITE_COPY.back).click();
       await page.locator(FAILURE).waitFor({ state: "visible", timeout: 10_000 });
       await page.waitForFunction(
         () => document.activeElement?.hasAttribute("data-step-heading") === true,
@@ -169,7 +169,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
   it("check c: a second start seals what was written, with no more prompts", async (ctx) => {
     await onFailure(ctx, async (page, requests) => {
       await startBackupOnly(page);
-      await button(page, LIVE_COPY.notNow).click();
+      await button(page, WRITE_COPY.back).click();
       await startBackupOnly(page);
       const key = (await page.locator("[data-live-key]").textContent()) ?? "";
       const groups = await page.locator("[data-live-key] > span").allTextContents();
@@ -179,7 +179,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
       expect(requests, "letter requests").toEqual(["/api/letters/prepare", "/api/letters/seal"]);
       expect(await sealOrder(page), "the server's answer, then the pattern").toEqual(["stored", "sealed"]);
 
-      // Neither the failure nor "Not now" lost what was written.
+      // Neither the failure nor "Back" lost what was written.
       const { payload, envelope } = await openStoredLetter(process.env.DATABASE_URL ?? "", letterId, groups.join("-"));
       expect(payload.letter_text).toBe(WALK_LETTER);
       expect(payload.recall_questions).toMatchObject([{ text: WALK_QUESTION, sealed_answer: WALK_ANSWER }]);

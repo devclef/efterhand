@@ -1,6 +1,6 @@
 // The words of the writing screens (spec 22, design.md "Letter",
-// "Questions", "Numbers", "Seal", "Confirm passkey" and "Nothing was sealed").
-// The words quoted there are final. Pure module: no React.
+// "Questions", "Numbers", "Seal", "Confirm passkey", "Nothing was sealed" and
+// "Backup key only"). The words quoted there are final. Pure module: no React.
 
 import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
@@ -179,6 +179,15 @@ export const WRITE_COPY = {
   makeNewPasskey: "Make a new passkey",
   anotherDate: "Choose another date",
   changeNumbers: "Change the numbers",
+
+  /** Backup key only. The words after Copy and Clear are still in the live copy. */
+  backupKeyHeading: LIVE_COPY.fallbackTitle,
+  backupKeyText:
+    "This key is the only way to open this letter. Efterhand cannot recover it.",
+  copyTheKey: "Copy the key",
+  printKeyCard: "Print the key card",
+  keySaved: "I have saved this key. I understand a lost key means a lost letter.",
+  sealWithThisKey: LIVE_COPY.sealWithKey,
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",

@@ -25,10 +25,11 @@ import type { WaxColour } from "@/components/wax/params";
 import type { LoadedFigures } from "@/lib/figures";
 
 import { sealApi, type SealApi } from "./api";
+import { UnsealedBackupKeyCard } from "./BackupKeyCard";
 import { sealFiguresFrom } from "./catalogue-list";
 import { SealedView } from "./SealedView";
 import { useLeaveGuard } from "./seal-step/leave-guard";
-import type { FallbackOrigin, SealState } from "./seal-machine";
+import type { SealState } from "./seal-machine";
 import type { AuthenticatorPort, SealDeps, SealDraft } from "./seal-runner";
 import { useCryptoModule } from "./useCryptoModule";
 import { useSealFlow } from "./useSealFlow";
@@ -269,7 +270,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
           leaving={leaving}
         />
       ) : state.tag === "fallback_key" && screen === "fallback_key" ? (
-        backupOnlyScreen(state.origin)
+        backupOnlyScreen()
       ) : stepper.step === "seal" && stage !== null ? (
         sealScreen(stage)
       ) : (
@@ -372,7 +373,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   }
 
   /** Backup key only: a whole page, after Nothing was sealed or the old Backup_Only_Start. */
-  function backupOnlyScreen(origin: FallbackOrigin) {
+  function backupOnlyScreen() {
     // The key is generated on FALLBACK_START, so it is present here. The null
     // guard only covers a state that should never reach this branch.
     const fallbackKeyText = flow.getBackupKeyText();
@@ -382,7 +383,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         keyText={fallbackKeyText}
         onSealPress={flow.onFallbackSealPress}
         onDecline={flow.onFallbackDecline}
-        origin={origin}
+        printCard={<UnsealedBackupKeyCard keyText={fallbackKeyText} />}
         leaving={leaving}
       />
     );

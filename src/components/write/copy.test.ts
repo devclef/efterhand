@@ -76,6 +76,13 @@ describe("WRITE_COPY", () => {
       makeNewPasskey: "Make a new passkey",
       anotherDate: "Choose another date",
       changeNumbers: "Change the numbers",
+      backupKeyHeading: "Your backup key",
+      backupKeyText:
+        "This key is the only way to open this letter. Efterhand cannot recover it.",
+      copyTheKey: "Copy the key",
+      printKeyCard: "Print the key card",
+      keySaved: "I have saved this key. I understand a lost key means a lost letter.",
+      sealWithThisKey: "Seal with this key",
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",

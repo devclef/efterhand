@@ -29,6 +29,7 @@ const GUARDED_FILES = [
   join(SRC, "components", "write", "SealScreen.tsx"),
   join(SRC, "components", "write", "ConfirmScreen.tsx"),
   join(SRC, "components", "write", "FailedScreen.tsx"),
+  join(SRC, "components", "write", "BackupOnlyScreen.tsx"),
   join(SRC, "components", "write", "failure-rules.ts"),
   join(SRC, "components", "write", "use-leaving.ts"),
   join(HERE, "copy.ts"),

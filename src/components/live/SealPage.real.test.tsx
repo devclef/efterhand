@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WRITE_COPY } from "@/components/write/copy";
+import card from "@/lib/cards/card.module.css";
 
 import {
   PREPARE_PATH,
@@ -301,10 +302,20 @@ describe("Real_Mode Seal step", () => {
     expect(renderReal("seal", SEALED)).not.toMatch(/<input|data-existing-passkey/);
   });
 
-  it("offers Back only while the tag is write", () => {
+  it("puts one key on the backup key screen, and the same key on one card for print", () => {
+    stub.keyText = "ABCD-EFGH-JKM";
+    const html = renderReal("seal", { tag: "fallback_key", origin: "cancelled", passkeyCreated: false });
+    expect(countOf(html, "data-live-key=")).toBe(1);
+    expect(countOf(html, `${card.card} ${card.page}`)).toBe(1);
+    const printed = html.slice(html.indexOf("data-live-print-card"));
+    for (const group of ["ABCD", "EFGH", "JKM"]) expect(printed).toContain(`>${group}</span>`);
+    expect(printed).not.toMatch(/<svg|\/l\/|#k=/);
+  });
+
+  it("offers Back on Seal while the tag is write, and on Backup key only", () => {
     const back = `>${WRITE_COPY.back}</button>`;
     for (const { step, state } of PAIRS.filter((pair) => pair.step === "seal")) {
-      expect(renderReal(step, state).includes(back), state.tag).toBe(state.tag === "write");
+      expect(renderReal(step, state).includes(back), state.tag).toBe(["write", "fallback_key"].includes(state.tag));
     }
   });
 
