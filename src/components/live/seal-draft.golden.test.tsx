@@ -73,11 +73,6 @@ vi.mock("./useCryptoModule", () => ({
   useCryptoModule: () => hold.crypto,
 }));
 
-vi.mock("./prf-hint", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./prf-hint")>()),
-  usePrfHint: () => "none",
-}));
-
 let readyFigures: FiguresState | null = null;
 
 vi.mock("@/components/reveal/figures-api", async (importOriginal) => ({

@@ -1,0 +1,99 @@
+.picker {
+  position: relative;
+  min-width: 0;
+  color: var(--ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.opens,
+.note {
+  max-width: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  gap: 12px;
+  align-items: center;
+  margin-block: 8px;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.step:disabled,
+.step[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+.length {
+  max-width: none;
+  margin: 0;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  /* The page's tabular 1 leaves a gap at this size. */
+  font-variant-numeric: normal;
+}
+
+.date {
+  position: relative;
+}
+
+.field {
+  margin-block: 8px;
+  text-align: start;
+}
+
+/* Chrome and Safari draw the calendar in black. */
+.field ::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+/* It lies under the date, so the native picker opens there. It is not
+   `display: none`: a field that is not drawn has no picker to open. */
+.unseen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -1,0 +1,40 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.middle {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-block: 16px;
+}
+
+.heading {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.text {
+  max-width: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.end {
+  display: grid;
+  gap: 12px;
+  padding-block: 12px 24px;
+}

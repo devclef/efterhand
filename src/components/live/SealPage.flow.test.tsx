@@ -1,4 +1,4 @@
-// The moves between the steps of /seal (spec 22, task 11): what is typed is
+// The moves between the screens of /seal (spec 22, tasks 11 and 13): what is typed is
 // kept on every one, and every way out asks first. The page runs without a DOM
 // (`write/fake-hooks.test-data.ts`). The screens are not drawn: the tests call
 // the props the page gives them, and the screens' own tests cover the rest.
@@ -7,6 +7,8 @@ import type * as ReactModule from "react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FiguresState } from "@/components/reveal/figures-api";
+
 import type { SealState } from "./seal-machine";
 import type { SealDraft } from "./seal-runner";
 
@@ -14,7 +16,10 @@ const stub = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
   seal: { tag: "write" } as SealState,
   sealDraft: null as SealDraft | null,
-  figures: "loading" as "loading" | "failed",
+  figures: { status: "loading" } as FiguresState,
+  crypto: {} as object | null,
+  key: null as string | null,
+  flow: { onCreatePress: vi.fn(), onExistingPress: vi.fn(), onConfirmPress: vi.fn(), onRetry: vi.fn() },
   startStep: vi.fn(),
 }));
 
@@ -25,11 +30,10 @@ vi.mock("react-dom", async (original) =>
 vi.mock("react", async (original) =>
   (await import("@/components/write/fake-hooks.test-data")).fakeReact(await original<typeof ReactModule>()),
 );
-vi.mock("./useCryptoModule", () => ({ useCryptoModule: () => null }));
-vi.mock("./prf-hint", async (original) => ({ ...(await original<object>()), usePrfHint: () => null }));
+vi.mock("./useCryptoModule", () => ({ useCryptoModule: () => stub.crypto }));
 vi.mock("@/components/reveal/figures-api", async (original) => ({
   ...(await original<object>()),
-  useFigures: () => ({ status: stub.figures }),
+  useFigures: () => stub.figures,
 }));
 vi.mock("./stepper/step-start", () => ({ startStep: stub.startStep }));
 vi.mock("./useSealFlow", () => ({
@@ -38,54 +42,80 @@ vi.mock("./useSealFlow", () => ({
     const nothing = () => {};
     return {
       state: stub.seal,
-      onCreatePress: nothing,
-      onConfirmPress: nothing,
-      onExistingPress: nothing,
+      ...stub.flow,
       onFallbackStart: nothing,
       onBackupOnlyStart: () => false,
       onFallbackSealPress: nothing,
       onFallbackDecline: nothing,
-      onRetry: nothing,
-      getBackupKeyText: () => "KEY",
+      getBackupKeyText: () => stub.key,
     };
   },
 }));
 
+import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
+import { markLettersOpened, resetVisitForTests } from "@/components/letters/visit";
 import { LeaveDialog, type LeaveDialogProps } from "@/components/shell/LeaveDialog";
 import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
+import type { Leaving } from "@/components/write/use-leaving";
 import { fakePage, linkPress, type FakePage } from "@/components/write/fake-page";
+import { BackupOnlyScreen } from "@/components/write/BackupOnlyScreen";
+import { CannotLockScreen } from "@/components/write/CannotLockScreen";
+import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
+import { WRITE_COPY } from "@/components/write/copy";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
 import { NumbersScreen, type NumbersScreenProps } from "@/components/write/NumbersScreen";
 import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
+import { SealScreen, type SealScreenProps, type SealStage } from "@/components/write/SealScreen";
+import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import { SealPage } from "./SealPage";
-import { canGoBack, type StepperStep } from "./stepper/live-steps";
+import { SealFailure } from "./SealFailure";
+import { SealedView } from "./SealedView";
+import type { StepperStep } from "./stepper/live-steps";
 import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
-import { WriteForm } from "./WriteForm";
-
-type FormProps = Parameters<typeof WriteForm>[0];
 
 const OWN = { name: "Bread", value: "4", unit: "euros", region: "Oslo", period: "2026-11" };
 const MEMORY = { occasion: null, appliedQuestions: ["Applied"] };
 const OPENS = "2028-05-01";
-const FAILURES: SealState[] = [
+const NOW = Date.parse("2026-12-24T12:00:00Z");
+const SEALED: Extract<SealState, { tag: "sealed" }> = {
+  tag: "sealed",
+  letterId: "letter-1",
+  sealedAt: "2026-12-24T12:00:00.000Z",
+  opensAt: "2028-05-01T00:00:00.000Z",
+  offsetMs: 0,
+  factors: "passkey",
+  envelopeHash: "3f".repeat(32),
+  onShelf: true,
+};
+/** The failure screens still in the Live_Stepper on the Scene shell. */
+const OLD_FAILURES: SealState[] = [
   { tag: "cancelled" },
   { tag: "failed", kind: "server", passkeyCreated: false },
-  { tag: "cannot_lock", passkeyCreated: false },
-  { tag: "fallback_key", origin: "seal_step", passkeyCreated: false },
 ];
+/** This device cannot lock, and Backup key only: whole pages of the new look. */
+const NEW_FAILURES: SealState[] = [
+  { tag: "cannot_lock", passkeyCreated: false },
+  { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
+];
+const FAILURES: SealState[] = [...OLD_FAILURES, ...NEW_FAILURES];
 
 let page: FakePage;
+let now: number;
 
 beforeEach(() => {
   page = fakePage();
+  now = NOW;
   vi.stubGlobal("window", page);
-  Object.assign(stub, { seal: { tag: "write" }, sealDraft: null, figures: "loading" });
+  Object.assign(stub, { seal: { tag: "write" }, sealDraft: null, figures: { status: "loading" }, crypto: {}, key: null });
   vi.clearAllMocks();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetVisitForTests();
+});
 
-/** The elements the Seal step draws, through its fragments. */
+/** The elements an old step draws, through its fragments. */
 function drawn(node: unknown): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap(drawn);
   if (typeof node !== "object" || node === null || !("props" in node)) return [];
@@ -94,55 +124,57 @@ function drawn(node: unknown): ReactElement<Props>[] {
 }
 
 function mount() {
-  const screen = runScreen(() => SealPage({ rpId: "letters.test", appOrigin: "https://letters.test" }), []);
+  const screen = runScreen(() => SealPage({ rpId: "letters.test", appOrigin: "https://letters.test", deps: { nowMs: () => now } }), []);
   const propsOf = <P,>(type: unknown) => screen.find(String(type), (el) => el.type === type) as P;
   const shows = (type: unknown) => screen.has((el) => el.type === type);
 
   const letter = () => propsOf<LetterScreenProps>(LetterScreen);
   const questions = () => propsOf<QuestionsScreenProps>(QuestionsScreen);
   const numbers = () => propsOf<NumbersScreenProps>(NumbersScreen);
-  const sealStep = () => {
-    const { state, dispatch, renderStep } = propsOf<LiveStepperProps>(LiveStepper);
-    return drawn(
-      renderStep({
-        step: state.step,
-        draft: state.draft,
-        dispatchDraft: (event) => dispatch({ type: "DRAFT", event }),
-        next: () => dispatch({ type: "NEXT" }),
-        back: () => dispatch({ type: "BACK" }),
-        canGoBack: canGoBack(state.step, state.sealed),
-      }),
-    );
-  };
-  const form = () => {
-    const found = sealStep().find((el) => el.type === WriteForm);
-    if (!found) throw new Error("the Seal step has no form");
-    return found.props as unknown as FormProps;
+  const seal = () => propsOf<SealScreenProps>(SealScreen);
+  /** What a step in the old look draws. */
+  const oldStep = () => {
+    const { state, renderStep } = propsOf<LiveStepperProps>(LiveStepper);
+    return drawn(renderStep({ step: state.step } as Parameters<typeof renderStep>[0]));
   };
   const step = (): StepperStep => {
     if (shows(LetterScreen)) return "letter";
     if (shows(QuestionsScreen)) return "questions";
     if (shows(NumbersScreen)) return "numbers";
+    if ([SealScreen, ConfirmScreen, CannotLockScreen, BackupOnlyScreen].some(shows)) return "seal";
     return propsOf<LiveStepperProps>(LiveStepper).state.step;
   };
   return {
     letter,
     questions,
     numbers,
-    form,
+    seal,
+    confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
+    oldStep,
     step,
     shows,
     /** The seal flow reports another state. */
-    seal(state: SealState) {
+    flow(state: SealState) {
       stub.seal = state;
       screen.render();
     },
+    /** The writer presses Try again on a failure screen. */
+    retry() {
+      const failure = oldStep().find(({ type }) => type === SealFailure);
+      (failure?.props.onRetry as () => void)();
+    },
     dialog: () => propsOf<LeaveDialogProps>(LeaveDialog),
     leaving: () =>
-      propsOf<LetterScreenProps>({ letter: LetterScreen, questions: QuestionsScreen, numbers: NumbersScreen }[
-        step() as "letter"
-      ]).leaving,
+      screen.find("screen with a way out", ({ props }) => "leaving" in props).leaving as Leaving,
   };
+}
+
+/** Goes straight to Seal. */
+function fillToSeal() {
+  const screen = mount();
+  screen.letter().onNext();
+  screen.questions().onNext();
+  return screen;
 }
 
 /** Fills everything, one part on each screen, and stops on Seal. */
@@ -159,8 +191,10 @@ function fillAll() {
   screen.numbers().onDraftChange({ type: "OWN_NUMBER_TYPED", row: OWN, sealingDay: "2026-12-24" });
   screen.numbers().onDone();
   screen.questions().onNext();
-  screen.form().realDate?.onChange(OPENS);
-  screen.form().onBackupChoice?.("card");
+  screen.seal().onOpensOnChange(OPENS);
+  screen.seal().onWaxChange("blue");
+  screen.seal().onBackupChange("none-understood");
+  screen.seal().onExistingPasskeyChange(true);
   return screen;
 }
 
@@ -171,8 +205,9 @@ const TYPED = {
   answers: ["Because"],
   metricIds: ["us-diesel"],
   selfReported: [OWN],
-  backupChoice: "card",
+  backupChoice: "skip",
 };
+const PICKED = { opensOn: OPENS, wax: "blue", backup: "none-understood", existingPasskey: true, problem: "" };
 
 describe("moving between the steps", () => {
   it("goes Letter, Questions, Numbers and back, Seal, and Back from Seal to Questions", () => {
@@ -186,7 +221,7 @@ describe("moving between the steps", () => {
     expect(screen.step()).toBe("questions");
     screen.questions().onNext();
     expect(screen.step()).toBe("seal");
-    screen.form().onBack?.();
+    screen.seal().onBack();
     expect(screen.step()).toBe("questions");
     screen.questions().onBack();
     expect(screen.step()).toBe("letter");
@@ -195,8 +230,8 @@ describe("moving between the steps", () => {
   it("keeps everything typed on every move back and forth", () => {
     const screen = fillAll();
     const kept = () => {
-      expect(screen.form()).toMatchObject({ text: TYPED.text, backupChoice: "card", realDate: { value: OPENS } });
-      screen.form().onBack?.();
+      expect(screen.seal()).toMatchObject(PICKED);
+      screen.seal().onBack();
       expect(screen.questions().draft).toMatchObject(TYPED);
       screen.questions().onOpenNumbers();
       expect(screen.numbers().draft).toMatchObject(TYPED);
@@ -213,19 +248,15 @@ describe("moving between the steps", () => {
   });
 
   it.each(FAILURES)("keeps everything after $tag", (failure) => {
+    stub.key = "AAAA-BBBB";
     const screen = fillAll();
-    screen.seal(failure);
-    expect(() => screen.form()).toThrow();
-    screen.seal({ tag: "write" });
-    expect(screen.form().realDate?.value).toBe(OPENS);
-    screen.form().onBack?.();
+    screen.flow(failure);
+    expect(screen.shows(SealScreen)).toBe(false);
+    expect(screen.step()).toBe("seal");
+    screen.flow({ tag: "write" });
+    expect(screen.seal()).toMatchObject({ ...PICKED, stage: { kind: "ready" } });
+    screen.seal().onBack();
     expect(screen.questions().draft).toMatchObject(TYPED);
-  });
-
-  it("offers no Back once a passkey prompt has started", () => {
-    const screen = fillAll();
-    screen.seal({ tag: "creating" });
-    expect(screen.form().onBack).toBeUndefined();
   });
 
   it("starts each new step at its heading, and takes no focus on load", () => {
@@ -236,7 +267,7 @@ describe("moving between the steps", () => {
       () => screen.questions().onOpenNumbers(),
       () => screen.numbers().onDone(),
       () => screen.questions().onNext(),
-      () => screen.form().onBack?.(),
+      () => screen.seal().onBack(),
       () => screen.questions().onBack(),
     ];
     moves.forEach((move, i) => {
@@ -249,21 +280,171 @@ describe("moving between the steps", () => {
     expect(stub.startStep).toHaveBeenCalledTimes(moves.length);
   });
 
-  it("hands the name over with the letter, and red wax", () => {
+  it("starts the failure, Confirm, stored and Keep screens at their heading too, once each", () => {
+    const screen = fillAll();
+    stub.startStep.mockClear();
+    const flow: [SealState, number][] = [
+      [{ tag: "creating" }, 0],
+      [{ tag: "created" }, 1],
+      [{ tag: "confirming" }, 2],
+      [{ tag: "cannot_lock", passkeyCreated: true }, 3],
+      [{ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: true }, 4],
+      [{ tag: "preparing" }, 5],
+      [{ tag: "sealing" }, 5],
+      // The Seal screen moves the focus to its own news.
+      [SEALED, 5],
+    ];
+    for (const [state, calls] of flow) {
+      screen.flow(state);
+      expect(stub.startStep, state.tag).toHaveBeenCalledTimes(calls);
+    }
+    screen.seal().onContinue();
+    expect(stub.startStep).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe("the Seal screen", () => {
+  it("starts with 1 year, red wax, a backup key and a new passkey", () => {
+    const screen = fillToSeal();
+    expect(screen.seal()).toMatchObject({
+      stage: { kind: "ready" },
+      loaded: true,
+      opensOn: "2027-12-24",
+      wax: "red",
+      backup: "key",
+      existingPasskey: false,
+    });
+    expect(stub.sealDraft).toMatchObject({ wax: "red", backupCard: true, opensOn: "2027-12-24" });
+  });
+
+  it("starts with the passkey the writer has, when they opened Your letters in this visit", () => {
+    markLettersOpened();
+    expect(fillToSeal().seal().existingPasskey).toBe(true);
+  });
+
+  it("hands over the name, the letter and everything picked", () => {
     fillAll();
     expect(stub.sealDraft).toMatchObject({
       name: "Autumn",
-      wax: "red",
+      wax: "blue",
       text: "Dear me",
       answers: ["Because"],
       opensOn: OPENS,
+      backupCard: false,
     });
+  });
+
+  it("maps the two boxes to the draft's choice, and back", () => {
+    const screen = fillAll();
+    for (const [plan, backupCard] of [["key", true], ["none", false], ["none-understood", false]] as const) {
+      screen.seal().onBackupChange(plan);
+      expect(screen.seal().backup).toBe(plan);
+      expect(stub.sealDraft?.backupCard).toBe(backupCard);
+    }
+  });
+
+  it("gives each press to its own way to seal", () => {
+    const screen = fillAll();
+    screen.seal().onCreatePress();
+    expect(stub.flow.onCreatePress).toHaveBeenCalledOnce();
+    expect(stub.flow.onExistingPress).not.toHaveBeenCalled();
+    screen.seal().onExistingPress();
+    expect(stub.flow.onExistingPress).toHaveBeenCalledOnce();
+  });
+
+  it.each<[SealState["tag"], SealStage["kind"]]>([
+    ["creating", "waiting"],
+    ["using_existing", "waiting"],
+    ["confirming", "waiting"],
+    ["preparing", "sealing"],
+    ["sealing", "sealing"],
+  ])("stays pressed in %s and says it is %s", (tag, kind) => {
+    const screen = fillAll();
+    screen.flow({ tag } as SealState);
+    expect(screen.seal()).toMatchObject({ stage: { kind }, wax: "blue" });
+  });
+
+  it("shows Confirm between the two prompts, in the picked colour", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "created" });
+    expect(screen.shows(SealScreen)).toBe(false);
+    expect(screen.confirm().wax).toBe("blue");
+    screen.confirm().onConfirm();
+    expect(stub.flow.onConfirmPress).toHaveBeenCalledOnce();
+  });
+
+  it("says why it can't seal yet: code still loading, a letter with a gap", () => {
+    stub.crypto = null;
+    const screen = fillToSeal();
+    expect(screen.seal()).toMatchObject({ loaded: false, problem: WRITE_COPY.letterEmpty });
+    screen.seal().onBack();
+    screen.questions().onDraftChange({ type: "TEXT_CHANGED", text: "Dear me" });
+    screen.questions().onNext();
+    expect(screen.seal().problem).toBe(WRITE_COPY.answerMissing.replace("{n}", "1"));
+  });
+
+  it("gives the screen the time of each draw, so a date can become too early", () => {
+    const screen = fillAll();
+    now += 86_400_000;
+    screen.flow({ tag: "write" });
+    expect(screen.seal().nowMs).toBe(NOW + 86_400_000);
+  });
+});
+
+describe("the figures of a press", () => {
+  const ready: FiguresState = { status: "ready", figures: figuresResponseFrom(DEMO_FIGURES) };
+  const count = () => stub.sealDraft?.figures.series.size;
+
+  it.each(["onCreatePress", "onExistingPress"] as const)("%s freezes them until Try again", (press) => {
+    const screen = fillAll();
+    expect(count()).toBe(0);
+    screen.seal()[press]();
+    stub.figures = ready;
+    screen.flow({ tag: "creating" });
+    expect(count()).toBe(0);
+    screen.flow({ tag: "cancelled" });
+    expect(count()).toBe(0);
+    screen.retry();
+    screen.flow({ tag: "write" });
+    expect(stub.flow.onRetry).toHaveBeenCalledOnce();
+    expect(count()).toBeGreaterThan(0);
+  });
+
+  it("freezes nothing on a press before the code has loaded", () => {
+    stub.crypto = null;
+    const screen = fillAll();
+    screen.seal().onCreatePress();
+    stub.figures = ready;
+    screen.flow({ tag: "write" });
+    expect(count()).toBeGreaterThan(0);
+  });
+});
+
+describe("the stored letter", () => {
+  it("stays on Seal with its pattern, in the picked colour, until Continue", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "sealing" });
+    expect(screen.seal().stage).toEqual({ kind: "sealing" });
+    screen.flow(SEALED);
+    expect(screen.seal()).toMatchObject({
+      stage: { kind: "stored", envelopeHash: SEALED.envelopeHash },
+      wax: "blue",
+      opensOn: OPENS,
+    });
+    // The words are gone from the page's memory, and there is no way back.
+    expect(stub.sealDraft).toMatchObject({ name: "", text: "" });
+    screen.seal().onBack();
+    expect(screen.step()).toBe("seal");
+
+    screen.seal().onContinue();
+    expect(screen.step()).toBe("sealed");
+    expect(screen.oldStep().map(({ type }) => type)).toContain(SealedView);
   });
 });
 
 describe("figures that did not load", () => {
   it.each(["loading", "failed"] as const)("do not block the way to Seal (%s)", (status) => {
-    stub.figures = status;
+    stub.figures = { status };
     const screen = mount();
     screen.letter().onDraftChange({ type: "TEXT_CHANGED", text: "Dear me" });
     screen.letter().onNext();
@@ -273,7 +454,7 @@ describe("figures that did not load", () => {
     screen.numbers().onDone();
     screen.questions().onNext();
     expect(screen.step()).toBe("seal");
-    expect(screen.form().text).toBe("Dear me");
+    expect(stub.sealDraft?.text).toBe("Dear me");
   });
 });
 
@@ -318,20 +499,57 @@ describe("leaving", () => {
     expect(screen.numbers().draft.text).toBe("Dear me");
   });
 
-  it("asks for the old wordmark and back on Seal and on every failure screen", () => {
+  it("asks for the wordmark and back on Seal and on Confirm", () => {
     const screen = fillAll();
-    asksAtEveryExit(screen, [oldWordmark, page.pressBack]);
-    for (const failure of FAILURES) {
-      screen.seal(failure);
+    const exits = [() => screen.leaving().wordmark.onClick?.(plainPress as never), page.pressBack];
+    for (const tag of ["write", "creating", "created", "sealing"] as const) {
+      screen.flow({ tag } as SealState);
+      asksAtEveryExit(screen, exits);
+      // One dialog, inside the screen's own data-look root.
+      expect(screen.shows(LeaveDialog)).toBe(false);
+    }
+  });
+
+  it("asks for the old wordmark and back on the failure screens in the old look", () => {
+    const screen = fillAll();
+    for (const failure of OLD_FAILURES) {
+      screen.flow(failure);
       asksAtEveryExit(screen, [oldWordmark, page.pressBack]);
     }
   });
 
-  it("goes home from Seal when the writer says so", () => {
+  it("asks for the wordmark and back on This device cannot lock and Backup key only", () => {
+    stub.key = "AAAA-BBBB";
     const screen = fillAll();
+    const exits = [() => screen.leaving().wordmark.onClick?.(plainPress as never), page.pressBack];
+    for (const failure of NEW_FAILURES) {
+      screen.flow(failure);
+      asksAtEveryExit(screen, exits);
+      // One dialog, inside the screen's own data-look root.
+      expect(screen.shows(LeaveDialog)).toBe(false);
+    }
+  });
+
+  it("goes home from a failure when the writer says so", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "cancelled" });
     oldWordmark();
     screen.dialog().onLeave();
     expect(wentHome()).toEqual([["/"]]);
+    expect(unloadAsks()).toBe(false);
+  });
+
+  it("asks before a stored letter's only copy of its backup key is lost", () => {
+    stub.key = "KEY";
+    const screen = fillAll();
+    screen.flow({ ...SEALED, factors: "both" });
+    expect(unloadAsks()).toBe(true);
+    // A full page load, so the browser asks: moving inside the site would not.
+    screen.leaving().wordmark.onClick?.(plainPress as never);
+    expect(page.loads).toEqual(["/"]);
+    expect(wentHome()).toEqual([]);
+    // From here the Keep step has its own guard.
+    screen.seal().onContinue();
     expect(unloadAsks()).toBe(false);
   });
 
@@ -346,7 +564,9 @@ describe("leaving", () => {
 
   it("asks nothing once the letter is sealed", () => {
     const screen = fillAll();
-    screen.seal({ tag: "sealed" } as SealState);
+    screen.flow(SEALED);
+    expect(unloadAsks()).toBe(false);
+    screen.seal().onContinue();
     expect(screen.step()).toBe("sealed");
     expect(unloadAsks()).toBe(false);
     const press = linkPress("https://letters.test/", { wordmark: true });

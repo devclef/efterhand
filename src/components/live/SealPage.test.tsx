@@ -1,11 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { LIVE_COPY, REAL_COPY } from "./copy";
+import { LIVE_COPY } from "./copy";
 import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
 import { WRITE_COPY } from "@/components/write/copy";
 import { displayFigureValue } from "@/components/reveal/display-figure";
@@ -36,12 +33,6 @@ vi.mock("./useSealFlow", () => ({
 
 vi.mock("./useCryptoModule", () => ({
   useCryptoModule: () => null,
-}));
-
-// Show the PRF_Hint so the Write step renders it (R16.1).
-vi.mock("./prf-hint", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./prf-hint")>()),
-  usePrfHint: () => "missing",
 }));
 
 // A static render has no router.
@@ -106,15 +97,20 @@ describe("SealPage on first load", () => {
   });
 
   it("holds no validation message, including the date (spec 09, A4.4)", () => {
-    for (const step of [...WRITING, "seal"] as const) {
+    for (const step of WRITING) {
       pageStub.step = step;
       const html = render();
       expect(html).not.toContain(esc(LIVE_COPY.letterEmpty));
       expect(html).not.toContain(esc(WRITE_COPY.answerMissing.split("{n}")[1] ?? "?"));
       expect(html).not.toContain(esc(WRITE_COPY.ownUnfinished));
-      expect(html).not.toContain(esc(LIVE_COPY.warningUnticked));
-      expect(html).not.toContain(esc(REAL_COPY.dateMissing));
     }
+    pageStub.step = "seal";
+    guardStub.draft = { ...INITIAL_WRITE_DRAFT, text: "Dear me", answers: ["The move"] };
+    const seal = render();
+    expect(seal).not.toContain(esc(WRITE_COPY.understandFirst));
+    expect(seal).not.toContain(esc(WRITE_COPY.dateFirst));
+    expect(seal).not.toContain(esc(WRITE_COPY.openingTooSoon.split("{date}")[0] ?? "?"));
+    guardStub.draft = null;
     pageStub.step = null;
   });
 });
@@ -169,26 +165,73 @@ describe("the Sealing_Flow step order", () => {
   });
 });
 
-describe("SealPage puts the old steps, and only them, on the Scene shell", () => {
+describe("SealPage puts the failure screens on the Scene shell, and Seal in the new look", () => {
   afterEach(() => {
     pageStub.step = null;
   });
 
-  it("has the backdrop, the Calm control, no Demo chip and no sound around Seal", () => {
+  it("has the backdrop, the Calm control, no Demo chip and no sound around a failure", () => {
     pageStub.step = "seal";
+    flowStub.state = { tag: "failed", kind: "network", passkeyCreated: false };
     const html = render();
+    flowStub.state = { tag: "write" };
     expect(html).toContain("data-soil-strip");
     expect(html).toContain('data-topbar-slot="calm"');
     expect(html).not.toContain('data-topbar-slot="chip"');
     expect(html).not.toContain('data-topbar-slot="sound"');
-    expect(html).toMatch(
-      /<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Press the seal\.<\/h1>/,
-    );
+    expect(html).not.toContain("data-look");
+    expect(html).toMatch(/<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Press the seal<\/h1>/);
   });
 
-  it("leaves the new look's mark off Seal, so the old look's rules hold there", () => {
+  it("gives every failure one heading that can take the focus", () => {
     pageStub.step = "seal";
-    expect(render()).not.toContain("data-look");
+    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
+    for (const state of [
+      { tag: "cannot_lock", passkeyCreated: false },
+      { tag: "cancelled" },
+      { tag: "failed", kind: "network", passkeyCreated: false },
+      { tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false },
+    ] satisfies SealState[]) {
+      flowStub.state = state;
+      expect(render().match(/<h1[^>]*data-step-heading=""[^>]*tabindex="-1"/g), state.tag).toHaveLength(1);
+    }
+    flowStub.state = { tag: "write" };
+    flowStub.keyText = null;
+  });
+
+  it("puts nothing of the old look around Seal", () => {
+    pageStub.step = "seal";
+    const html = render();
+    expect(html.match(/data-look="22"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar/);
+  });
+
+  it("puts nothing of the old look around This device cannot lock and Backup key only", () => {
+    pageStub.step = "seal";
+    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
+    for (const [state, screen] of [
+      [{ tag: "cannot_lock", passkeyCreated: false }, "failed"],
+      [{ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false }, "backup-only"],
+      [{ tag: "fallback_key", origin: "seal_step", passkeyCreated: false }, "backup-only"],
+    ] satisfies [SealState, string][]) {
+      flowStub.state = state;
+      const html = render();
+      expect(html.match(/data-look="22"/g), state.tag).toHaveLength(1);
+      expect(html, state.tag).toContain(`data-look="22" data-screen="${screen}"`);
+      expect(html, state.tag).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar|data-scene/);
+    }
+    flowStub.state = { tag: "write" };
+    flowStub.keyText = null;
+  });
+
+  it("keeps cancelled on the Scene shell", () => {
+    pageStub.step = "seal";
+    flowStub.state = { tag: "cancelled" };
+    const html = render();
+    flowStub.state = { tag: "write" };
+    expect(html).toContain("data-soil-strip");
+    expect(html).toContain("data-live-stepper");
+    expect(html).not.toContain("data-look");
   });
 });
 
@@ -273,18 +316,6 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
     pageStub.step = null;
   });
 
-  it("the write step offers Backup_Only_Start on the Seal step", () => {
-    pageStub.step = "seal";
-    flowStub.state = { tag: "write" };
-    const html = renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
-    expect(html).toContain("data-backup-only-start");
-  });
-
   it("the fallback_key screen has exactly one h1, from either origin", () => {
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     for (const origin of ["seal_step", "cannot_lock"] as const) {
@@ -301,97 +332,35 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
   });
 });
 
-describe("SealPage shows the Seal_Button only on the Press the seal step (spec 20, Part C)", () => {
-  const sealedState: SealState = {
-    tag: "sealed",
-    letterId: "letter-1",
-    sealedAt: "2026-11-16T10:00:00.000Z",
-    opensAt: "2027-02-16T00:00:00.000Z",
-    offsetMs: 0,
-    factors: "both",
-    envelopeHash: "a".repeat(64),
-    onShelf: true,
-  };
-
-  function render(state: SealState, step: null | import("./stepper/live-steps").StepperStep = "seal"): string {
-    flowStub.state = state;
-    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
-    pageStub.step = step;
-    return renderToStaticMarkup(
-      createElement(SealPage, {
-        rpId: "letters.example",
-        appOrigin: "https://letters.example",
-      }),
-    );
-  }
-
+describe("the wax button (spec 20, Part C)", () => {
   afterEach(() => {
     flowStub.state = { tag: "write" };
     flowStub.keyText = null;
     pageStub.step = null;
   });
 
-  it("renders the Seal_Button on the Press the seal step in the write state", () => {
-    expect(render({ tag: "write" })).toContain("data-seal-button");
-  });
-
-  it("renders no Seal_Button on cannot_lock", () => {
-    expect(render({ tag: "cannot_lock", passkeyCreated: false })).not.toContain("data-seal-button");
-  });
-
-  it("renders no Seal_Button on cancelled", () => {
-    expect(render({ tag: "cancelled" })).not.toContain("data-seal-button");
-  });
-
-  it("renders no Seal_Button on failed", () => {
-    expect(render({ tag: "failed", kind: "network", passkeyCreated: false })).not.toContain(
-      "data-seal-button",
-    );
-  });
-
-  it("renders no Seal_Button on fallback_key", () => {
-    expect(
-      render({ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false }),
-    ).not.toContain("data-seal-button");
-  });
-
-  it("renders no Seal_Button once the letter is sealed", () => {
-    expect(render(sealedState)).not.toContain("data-seal-button");
-  });
-});
-
-describe("SealPage Not now drops the frozen figures (spec 20, Part A)", () => {
-  // The handler needs a click, and this suite renders static markup only, so
-  // the handler body is read from the source. The browser walk checks the
-  // behaviour live.
-  const here = dirname(fileURLToPath(import.meta.url));
-  const source = readFileSync(join(here, "SealPage.tsx"), "utf8");
-  const start = source.indexOf("const onFallbackDecline = useCallback(");
-  const end = source.indexOf("}, [fallbackOrigin, flowFallbackDecline]);", start);
-  const body = source.slice(start, end);
-
-  it("finds the onFallbackDecline handler in SealPage.tsx", () => {
-    expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
-  });
-
-  it("returns before touching the figures unless the fallback came from the Seal step", () => {
-    const guard = body.indexOf('if (origin !== "seal_step") return;');
-    expect(guard).toBeGreaterThan(-1);
-    expect(body.indexOf("setPressedFigures(null)")).toBeGreaterThan(guard);
-  });
-
-  it("moves focus to the step heading in a frame after Not now from the Seal step", () => {
-    expect(body).toContain("window.requestAnimationFrame");
-    expect(body).toContain("[data-step-heading]");
+  it("is on Seal until the letter is stored, and on no failure screen", () => {
+    pageStub.step = "seal";
+    flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
+    const shown = (state: SealState) => {
+      flowStub.state = state;
+      return render().includes('data-press=""');
+    };
+    expect(shown({ tag: "write" })).toBe(true);
+    expect(shown({ tag: "sealing" })).toBe(true);
+    expect(shown({ tag: "created" })).toBe(false);
+    expect(shown({ tag: "cannot_lock", passkeyCreated: false })).toBe(false);
+    expect(shown({ tag: "cancelled" })).toBe(false);
+    expect(shown({ tag: "failed", kind: "network", passkeyCreated: false })).toBe(false);
+    expect(shown({ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false })).toBe(false);
   });
 });
 
 describe("SealPage asks before unsaved writing is lost", () => {
   const written = { ...INITIAL_WRITE_DRAFT, text: "Dear me" };
 
-  /** The value the page passes to useLeaveGuard on its first render. */
-  function guardFor(state: SealState, draft = written): boolean | undefined {
+  /** Whether the page turns any leave guard on in its first render. */
+  function guardFor(state: SealState, draft = written): boolean {
     flowStub.state = state;
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     guardStub.draft = draft;
@@ -402,7 +371,7 @@ describe("SealPage asks before unsaved writing is lost", () => {
         appOrigin: "https://letters.example",
       }),
     );
-    return guardStub.active.at(-1);
+    return guardStub.active.includes(true);
   }
 
   afterEach(() => {
@@ -455,12 +424,16 @@ describe("SealPage asks before unsaved writing is lost", () => {
     expect(guardStub.active).not.toContain(true);
   });
 
-  it("hands over to the Keep step's guard on the first sealed render with a held key", () => {
-    pageStub.step = "seal";
+  it("guards a held backup key on the stored Seal screen, then leaves it to the Keep step", () => {
     for (const factors of ["backup", "both"] as const) {
+      pageStub.step = "seal";
       expect(guardFor({ ...sealed, factors }), factors).toBe(true);
-      // The page's own draft guard is off. Only the Keep step's is on.
+      // The draft's guard is off, and the key's is on.
       expect(guardStub.active, factors).toEqual([false, true]);
+      pageStub.step = "sealed";
+      expect(guardFor({ ...sealed, factors }), factors).toBe(true);
+      // The page's two are off. Only the Keep step's is on.
+      expect(guardStub.active, factors).toEqual([false, false, true]);
     }
   });
 });

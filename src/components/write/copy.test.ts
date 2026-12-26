@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { collectStrings, toneProblems } from "@/components/copy-tone";
-import { LIVE_COPY } from "@/components/live/copy";
+import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
 import { MAX_LETTER_CODE_POINTS } from "@/components/live/constants";
 import { formatCount } from "@/components/ui/letter-date";
@@ -39,6 +39,26 @@ describe("WRITE_COPY", () => {
       ownUnit: "Unit",
       ownNote: "Sealed as you type it and labelled as your own.",
       done: "Done",
+      opensIn: "Opens in",
+      waxColour: "Wax colour",
+      waxNames: { red: "Red wax" },
+      back: "Back",
+      holdToSeal: "Hold to seal",
+      keepHolding: "Keep holding",
+      waitingForDevice: "Waiting for your device",
+      sealing: "Sealing",
+      backupToo: "Save a backup key too. If you lose your passkey, nothing else opens this letter.",
+      noBackupUnderstood: "I understand that a lost passkey means a lost letter.",
+      existingPasskey: "I already have an Efterhand passkey",
+      newPasskey: "Make a new passkey instead",
+      sealedUntil: "Sealed until",
+      nobodyBefore: "Nobody can open it before then.",
+      sealIsYours: "This seal is yours alone",
+      continueOn: "Continue",
+      confirmHeading: "Passkey made. Now confirm it.",
+      confirmText: "Your device asks once more. This checks that the passkey can open the letter again.",
+      confirmPasskey: "Confirm your passkey",
+      nothingSealedYet: "Nothing is sealed yet.",
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",
@@ -62,6 +82,7 @@ describe("WRITE_COPY", () => {
     expect(WRITE_COPY.ownText).toBe(LIVE_COPY.selfReportedTextLength);
     expect(WRITE_COPY.ownValue).toBe(LIVE_COPY.selfReportedValue);
     expect(WRITE_COPY.ownPeriodProblem).toBe(LIVE_COPY.selfReportedPeriod);
+    expect(WRITE_COPY.utcNote).toBe(REAL_COPY.utcFallback);
   });
 
   it.each(collectStrings(WRITE_COPY))("passes the tone checks: %s", (text) => {

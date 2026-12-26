@@ -39,7 +39,8 @@ export function fakeReact(actual: typeof ReactModule): typeof ReactModule {
     useState: (first: unknown) => {
       if (!fake.slots) return actual.useState(first);
       const slot = next(fake.slots, () => (typeof first === "function" ? first() : first));
-      const set = (value: unknown) => {
+      const set = (change: unknown) => {
+        const value = typeof change === "function" ? change(slot.value) : change;
         if (Object.is(slot.value, value)) return;
         slot.value = value;
         fake.render();
@@ -121,7 +122,11 @@ export function runScreen(
 
   function attach({ props }: Element) {
     const node = {
-      style: {} as { height?: string },
+      style: {
+        setProperty(name: string, value: string) {
+          (this as Record<string, unknown>)[name] = value;
+        },
+      } as { height?: string },
       scrollHeight: 40,
       clientWidth: 300,
       focus: () => void (focused = props.name ?? props["aria-label"] ?? props.children),

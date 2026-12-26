@@ -108,7 +108,7 @@ describe("reduceStepper", () => {
     });
     state = reduceStepper(state, {
       type: "DRAFT",
-      event: { type: "BACKUP_CARD_CHANGED", ticked: true },
+      event: { type: "BACKUP_CHOICE_CHANGED", choice: "skip" },
     });
     state = reduceStepper(state, { type: "NEXT" });
     state = reduceStepper(state, { type: "NEXT" });
@@ -120,8 +120,9 @@ describe("reduceStepper", () => {
     expect(state.draft).toMatchObject({
       text: "Dear me",
       metricIds: ["us-gasoline-regular"],
-      warningTicked: false,
-      backupCardTicked: true,
+      backupChoice: "skip",
+      warningTicked: true,
+      backupCardTicked: false,
       selfReported: [],
     });
     expect(state.draft.questions).toEqual(initialQuestions);

@@ -1,87 +1,63 @@
 /**
  * Press_Test (spec 16, Requirements 1.11, 1.12 and 17.2). Skipped unless WALK=1.
  *
- * Runs against a local production build in headless Chromium. On the Write desk of /seal it types a letter and answers
- * questions, then presses each control in PRESS_TARGETS with a real mouse
- * hold (down, 600 ms, up) and checks that scrollY is the same at pointer
- * down and pointer up. It then folds the letter: by mouse hold at both sizes
- * and Calm states, by touch tap at 390 x 844, and by Tab and Enter at 1440 x 900.
- * After each fold it checks that "Press the seal" is the current step within
- * 2,000 ms.
+ * Runs against a local production build in headless Chromium. It writes a letter
+ * and a question on /seal, then presses Next into the Seal screen: by a real mouse
+ * hold (down, 600 ms, up) at both sizes, with and without reduced motion, by touch
+ * at 390 x 844, and by Tab and Enter at 1440 x 900. The Seal screen must show
+ * within 2,000 ms. Then it presses each control of the Seal screen but the wax
+ * with a mouse hold. scrollY must be the same at pointer down and pointer up of
+ * every press. The hold on the wax itself is in `real-walk.test.ts`.
  *
  * A product failure fails this test. The rules are in
- * `press-test-helpers.ts`. Every failing check is printed and then asserted.
+ * `press-test-helpers.ts`. Every failing check is named in the failure.
  *
  * How to run by hand:
- *   WALK=1 RP_ID=localhost APP_ORIGIN=http://localhost:3000 \
- *     npx vitest run src/test/integration/press-test.test.ts
+ *   WALK=1 npx vitest run src/test/integration/press-test.test.ts
  * With the app running at WALK_BASE_URL on a production build.
  */
-import { chromium, type Locator, type Page } from "playwright-core";
-import { describe, expect, it } from "vitest";
+import type { Browser, Locator, Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DESK_COPY } from "../../components/live/desk/copy";
-import { LIVE_COPY } from "../../components/live/copy";
+import { WRITE_COPY } from "../../components/write/copy";
 
-import { PASSKEY_INIT_SCRIPT, WALK_BASE_URL } from "./live-walk-helpers";
+import { PASSKEY_INIT_SCRIPT, WALK_BASE_URL, launchWalkBrowser, passkeyCalls } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
 import {
-  CALM_STATES,
   PRESS_HOLD_MS,
   PRESS_SIZES,
-  STEP_CHANGE_BUDGET_MS,
-  PRESS_STEP_PATTERN,
-  calmToggleNeeded,
+  SCREEN_CHANGE_BUDGET_MS,
   checkPressScroll,
-  checkPressStepChange,
+  checkSealShown,
   pressRunLabel,
   type PressCheck,
   type PressSize,
-  type PressTargetId,
 } from "./press-test-helpers";
 
-/** Text typed as the letter and as each answer. */
-const PRESS_LETTER =
-  "Press test letter: I will check the price of fuel next autumn.";
-const PRESS_ANSWER = "Press test answer.";
+const PRESS_LETTER = "Press test letter: I will check the price of fuel next autumn.";
 const PRESS_QUESTION = "What did you hope for the year ahead?";
+const PRESS_ANSWER = "Press test answer.";
 
 /** Whole-run budget for one Press_Test run. */
-const RUN_TIMEOUT_MS = 5 * 60_000;
+const RUN_TIMEOUT_MS = 60_000;
 /** How long to wait for a control to be reachable before the press is reported as failing. */
 const TARGET_TIMEOUT_MS = 5_000;
 
-/** How the Fold_Button is pressed in a run. */
-type FoldInput = "hold" | "touch" | "keyboard";
-
 type PressRun = {
   size: PressSize;
-  calm: boolean;
-  fold: FoldInput;
+  reducedMotion: boolean;
+  /** How Next is pressed. */
+  next: "hold" | "touch" | "keyboard";
 };
 
-/**
- * The runs (Requirements 1.11 and 1.12): each size with Calm on and off, a
- * touch tap of the Fold_Button at 390 x 844, and a Tab and Enter of the
- * Fold_Button at 1440 x 900.
- */
+/** The runs (Requirements 1.11 and 1.12). */
 const PRESS_RUNS: readonly PressRun[] = [
   ...PRESS_SIZES.flatMap((size) =>
-    CALM_STATES.map((calm) => ({ size, calm, fold: "hold" as const })),
+    [true, false].map((reducedMotion) => ({ size, reducedMotion, next: "hold" as const })),
   ),
-  { size: PRESS_SIZES[1], calm: false, fold: "touch" },
-  { size: PRESS_SIZES[0], calm: false, fold: "keyboard" },
+  { size: PRESS_SIZES[1], reducedMotion: false, next: "touch" },
+  { size: PRESS_SIZES[0], reducedMotion: false, next: "keyboard" },
 ];
-
-function runTitle(run: PressRun): string {
-  const extra =
-    run.fold === "touch"
-      ? "fold by touch tap"
-      : run.fold === "keyboard"
-        ? "fold by Tab and Enter"
-        : undefined;
-  return pressRunLabel(run.size, run.calm, extra);
-}
 
 /**
  * Records `window.scrollY` inside the press's own down and up events
@@ -89,12 +65,11 @@ function runTitle(run: PressRun): string {
  * keyboard). The listeners are on `window` in the capture phase, so they run
  * before any handler of the page. Design section 2 asks for the up read "in the
  * same task, before the next frame", and Requirement 1.2 ends the check at
- * pointer up, before the Step_Track scroll of the step change. A read with
+ * pointer up, before a new screen starts at its top. A read with
  * `page.evaluate` after `mouse.up()` returns comes later than that: the click
  * has run and a frame may have passed. The up read also ends at the press's
  * `click`, whichever comes first: Enter activates a button on key down, so for
- * the keyboard the step change (and the Step_Track scroll a frame later) comes
- * before key up.
+ * the keyboard the screen change comes before key up.
  */
 const PRESS_SCROLL_RECORDER = `(() => {
   const rec = { down: null, up: null };
@@ -179,332 +154,123 @@ async function holdPress(
   return readPressScroll(page, name);
 }
 
-/** Find the Step_Indicator's current item text, or null. */
-async function currentStepText(page: Page): Promise<string | null> {
-  return page.evaluate(
-    () =>
-      document
-        .querySelector('[data-step-indicator] [aria-current="step"]')
-        ?.textContent?.trim() ?? null,
-  );
+/** Press by touch: a tap at the control's centre. */
+async function tapPress(page: Page, locator: Locator, name: string) {
+  const { x, y } = await centre(locator, name);
+  await resetPressScroll(page);
+  await page.touchscreen.tap(x, y);
+  return readPressScroll(page, name);
 }
 
-/**
- * After pointer up (or the key or tap that folds), poll until "Press the seal"
- * is current, for STEP_CHANGE_BUDGET_MS. Returns the check for the spec.
- */
-async function measureStepChange(
-  page: Page,
-  startedAt: number,
-): Promise<PressCheck> {
-  let current: string | null = null;
-  let elapsed: number | null = null;
-  const deadline = startedAt + STEP_CHANGE_BUDGET_MS;
-  while (Date.now() <= deadline) {
-    current = await currentStepText(page);
-    if (current !== null && PRESS_STEP_PATTERN.test(current)) {
-      elapsed = Date.now() - startedAt;
-      break;
-    }
+/** Press by keyboard: Tab from the last field until the control has focus, then Enter. */
+async function keyPress(page: Page, locator: Locator, name: string) {
+  await page.locator('[name="answer-1"]').focus();
+  const focused = () => locator.evaluate((el) => el === document.activeElement);
+  for (let i = 0; i < 20 && !(await focused()); i += 1) await page.keyboard.press("Tab");
+  if (!(await focused())) throw new Error(`Tab did not reach ${name}`);
+  await resetPressScroll(page);
+  await page.keyboard.press("Enter");
+  return readPressScroll(page, name);
+}
+
+const PRESS_BY = { hold: holdPress, touch: tapPress, keyboard: keyPress };
+
+/** Wait for the Seal screen, for SCREEN_CHANGE_BUDGET_MS from `startedAt`. */
+async function measureSealShown(page: Page, startedAt: number): Promise<PressCheck> {
+  const readScreen = () =>
+    page.evaluate(() => document.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null);
+  let screen = await readScreen();
+  while (screen !== "seal" && Date.now() - startedAt <= SCREEN_CHANGE_BUDGET_MS) {
     await page.waitForTimeout(50);
+    screen = await readScreen();
   }
-  if (elapsed === null) {
-    current = current ?? (await currentStepText(page));
-  }
-  return checkPressStepChange({ currentStep: current, elapsedMs: elapsed });
-}
-
-/** Choose the Calm state the run needs, by reading the Calm control's label. */
-async function setCalm(page: Page, wantCalm: boolean): Promise<void> {
-  const control = page.locator('[data-topbar-slot="calm"]').first();
-  const label = (await control.getAttribute("aria-label")) ?? "";
-  if (calmToggleNeeded(label, wantCalm)) {
-    await control.click();
-  }
-}
-
-/** Type the letter and answer the desk's questions. Shared by every run. */
-async function typeLetterAndAnswers(page: Page): Promise<void> {
-  await page.locator("#live-letter").fill(PRESS_LETTER);
-}
-
-/** Fill the question text of the last row, then every answer on the desk. */
-async function writeQuestionAndAnswers(page: Page): Promise<void> {
-  const rows = page.locator("[data-question-row]");
-  const last = rows.last();
-  const questionField = last.locator("textarea:not([data-answer-input])");
-  if (
-    (await questionField.count()) > 0 &&
-    (await questionField.inputValue()) === ""
-  ) {
-    await questionField.fill(PRESS_QUESTION);
-  }
-  const answers = page.locator("[data-answer-input]");
-  const count = await answers.count();
-  for (let i = 0; i < count; i += 1) {
-    if ((await answers.nth(i).inputValue()) === "") {
-      await answers.nth(i).fill(PRESS_ANSWER);
-    }
-  }
-}
-
-/** Open the receipt panel at the phone width, where it is a details element. */
-async function openReceipts(page: Page): Promise<void> {
-  const panel = page.locator("[data-receipt-panel]").first();
-  if ((await panel.count()) === 0) return;
-  const isDetails = await panel.evaluate((el) => el.tagName === "DETAILS");
-  if (!isDetails) return;
-  const open = await panel.evaluate((el) => (el as HTMLDetailsElement).open);
-  if (!open) await panel.locator("summary").first().click();
+  return checkSealShown({ screen, elapsedMs: screen === "seal" ? Date.now() - startedAt : null });
 }
 
 /**
- * The controls of the Write step, in the order the run presses them. Each
- * target's locator is looked up when the press happens.
+ * The controls of the Seal screen but the wax, in the order the run presses
+ * them. The second box shows only once the first is unticked.
  */
-function targetLocator(
-  page: Page,
-  id: PressTargetId,
-): { locator: Locator; name: string } {
-  const write = page.locator('[data-live-step="write"]');
-  switch (id) {
-    case "occasion-pill":
-      return {
-        name: "the Work Occasion pill",
-        locator: write.getByRole("button", {
-          name: LIVE_COPY.occasionLabels.work,
-          exact: true,
-        }),
-      };
-    case "suggestion-pill":
-      return {
-        name: "a Suggestion_Pill",
-        locator: write.getByRole("button", { name: /^Add the question:/ }),
-      };
-    case "write-my-own":
-      return {
-        name: "Write my own",
-        locator: write.getByRole("button", {
-          name: DESK_COPY.writeOwn,
-          exact: true,
-        }),
-      };
-    case "receipt-toggle":
-      return {
-        name: "the public price receipt toggle",
-        locator: page.getByRole("button", {
-          name: DESK_COPY.togglePublic,
-          exact: true,
-        }),
-      };
-    case "remove":
-      return {
-        name: "Remove on the last question",
-        locator: page
-          .locator("[data-question-row]")
-          .last()
-          .getByRole("button", { name: /^Remove/ }),
-      };
-    case "fold":
-      return {
-        name: "the Fold_Button",
-        locator: page.locator("[data-fold-button]"),
-      };
-  }
+function sealTargets(page: Page): { name: string; locator: Locator }[] {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  return [
+    { name: "plus", locator: button(WRITE_COPY.openLater) },
+    { name: "minus", locator: button(WRITE_COPY.openSooner) },
+    { name: "a wax swatch", locator: page.getByRole("radio", { name: WRITE_COPY.waxNames.ochre }) },
+    { name: "the backup key box", locator: page.locator('[name="backup"]') },
+    { name: "the second box", locator: page.locator('[name="no-backup-understood"]') },
+    { name: "the passkey switch", locator: page.locator("[data-existing-passkey]") },
+  ];
 }
 
-/**
- * Press one non-fold target with a mouse hold and record its check. A target
- * that cannot be reached is a failing check, not a crash, so the rest of the run
- * still happens and reports.
- */
-async function pressTarget(
-  page: Page,
-  id: PressTargetId,
-  checks: PressCheck[],
-): Promise<void> {
-  const { locator, name } = targetLocator(page, id);
-  try {
-    const { before, after } = await holdPress(page, locator, name);
-    checks.push(checkPressScroll({ target: name, before, after }));
-  } catch (error) {
-    checks.push({
-      ok: false,
-      message: `FAIL ${name} could not be pressed: ${error instanceof Error ? error.message : String(error)}`,
-    });
-  }
-}
-
-/**
- * Drive the Write desk to the point where the Fold_Button is pressed: type the
- * letter, press each target in order, then fill the answers. The Fold_Button
- * press itself is left to the caller.
- */
-async function runDeskUpToFold(
-  page: Page,
-  checks: PressCheck[],
-): Promise<void> {
-  await typeLetterAndAnswers(page);
-  await pressTarget(page, "occasion-pill", checks);
-  await pressTarget(page, "write-my-own", checks);
-  await writeQuestionAndAnswers(page);
-  await pressTarget(page, "suggestion-pill", checks);
-  await writeQuestionAndAnswers(page);
-  await openReceipts(page);
-  await pressTarget(page, "receipt-toggle", checks);
-  await pressTarget(page, "remove", checks);
-  await writeQuestionAndAnswers(page);
-}
-
-/** Fold by a mouse hold, the same way as the other targets. */
-async function foldByHold(page: Page, checks: PressCheck[]): Promise<void> {
-  const { locator, name } = targetLocator(page, "fold");
-  try {
-    const { before, after } = await holdPress(page, locator, name);
-    checks.push(checkPressScroll({ target: name, before, after }));
-  } catch (error) {
-    checks.push({
-      ok: false,
-      message: `FAIL ${name} could not be pressed: ${error instanceof Error ? error.message : String(error)}`,
-    });
-  }
-}
-
-/** Fold by a touch tap at 390 x 844 (Requirement 1.12). */
-async function foldByTouch(
-  page: Page,
-  cdpTap: (x: number, y: number) => Promise<void>,
-  checks: PressCheck[],
-): Promise<void> {
-  const { locator, name } = targetLocator(page, "fold");
-  try {
-    const { x, y } = await centre(locator, name);
-    await resetPressScroll(page);
-    await cdpTap(x, y);
-    const { before, after } = await readPressScroll(
-      page,
-      `${name} by touch tap`,
-    );
-    checks.push(
-      checkPressScroll({ target: `${name} by touch tap`, before, after }),
-    );
-  } catch (error) {
-    checks.push({
-      ok: false,
-      message: `FAIL ${name} could not be tapped: ${error instanceof Error ? error.message : String(error)}`,
-    });
-  }
-}
-
-/**
- * Fold by Tab and Enter at 1440 x 900 (Requirement 1.12). Focus moves to the
- * Fold_Button with Tab, then Enter is held down and released. scrollY is read
- * at key down and at key up.
- */
-async function foldByKeyboard(page: Page, checks: PressCheck[]): Promise<void> {
-  const fold = page.locator("[data-fold-button]").first();
-  try {
-    await page.locator("[data-answer-input]").last().focus();
-    for (let i = 0; i < 60; i += 1) {
-      const isFold = await page.evaluate(
-        () => document.activeElement?.hasAttribute("data-fold-button") ?? false,
-      );
-      if (isFold) break;
-      await page.keyboard.press("Tab");
-    }
-    const focused = await fold.evaluate((el) => el === document.activeElement);
-    if (!focused) {
-      throw new Error("Tab did not reach the Fold_Button");
-    }
-    await resetPressScroll(page);
-    await page.keyboard.down("Enter");
-    await page.keyboard.up("Enter");
-    const { before, after } = await readPressScroll(
-      page,
-      "the Fold_Button by Tab and Enter",
-    );
-    checks.push(
-      checkPressScroll({
-        target: "the Fold_Button by Tab and Enter",
-        before,
-        after,
-      }),
-    );
-  } catch (error) {
-    checks.push({
-      ok: false,
-      message: `FAIL the Fold_Button could not be reached and pressed by keyboard: ${error instanceof Error ? error.message : String(error)}`,
-    });
-  }
-}
-
-/** Run one Press_Test: the desk presses, then the fold, then the step change. */
-async function runPressTest(run: PressRun): Promise<PressCheck[]> {
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath: process.env.CHROMIUM_PATH || undefined,
+/** Run one Press_Test: write, Next, then every control of the Seal screen. */
+async function runPressTest(browser: Browser, run: PressRun): Promise<PressCheck[]> {
+  const context = await browser.newContext({
+    viewport: run.size,
+    hasTouch: run.next === "touch",
+    reducedMotion: run.reducedMotion ? "reduce" : "no-preference",
   });
   const checks: PressCheck[] = [];
   try {
-    const context = await browser.newContext({
-      viewport: run.size,
-      hasTouch: run.fold === "touch",
-    });
     await context.addInitScript(PASSKEY_INIT_SCRIPT);
     await context.addInitScript(PRESS_SCROLL_RECORDER);
     const page = await context.newPage();
-    const cdp = await context.newCDPSession(page);
+    const next = page.getByRole("button", { name: WRITE_COPY.next, exact: true });
 
     await page.goto(`${WALK_BASE_URL}/seal`);
-    await page
-      .locator('[data-live-step="write"]')
-      .waitFor({ state: "visible", timeout: 30_000 });
-    await setCalm(page, run.calm);
+    await page.locator('[name="letter"]').fill(PRESS_LETTER);
+    await next.click();
+    await page.locator('[name="question-1"]').fill(PRESS_QUESTION);
+    await page.locator('[name="answer-1"]').fill(PRESS_ANSWER);
 
-    await runDeskUpToFold(page, checks);
+    const nextScroll = await PRESS_BY[run.next](page, next, "Next");
+    const released = Date.now();
+    checks.push(await measureSealShown(page, released));
+    checks.push(checkPressScroll({ target: "Next", ...nextScroll }));
 
-    if (run.fold === "hold") {
-      await foldByHold(page, checks);
-    } else if (run.fold === "touch") {
-      await foldByTouch(
-        page,
-        async (x, y) => {
-          await cdp.send("Input.dispatchTouchEvent", {
-            type: "touchStart",
-            touchPoints: [{ x, y }],
-          });
-          await cdp.send("Input.dispatchTouchEvent", {
-            type: "touchEnd",
-            touchPoints: [],
-          });
-        },
-        checks,
-      );
-    } else {
-      await foldByKeyboard(page, checks);
+    for (const { name, locator } of sealTargets(page)) {
+      try {
+        checks.push(checkPressScroll({ target: name, ...(await holdPress(page, locator, name)) }));
+      } catch (error) {
+        // A control out of reach is a failing check, so the rest is still pressed.
+        checks.push({
+          ok: false,
+          message: `FAIL ${name} could not be pressed: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
     }
-    // The clock starts once the fold has been released (pointer up, tap or key up).
-    checks.push(await measureStepChange(page, Date.now()));
+    // Each press did its work, and none of them opened a prompt.
+    expect(await page.getByRole("radio", { name: WRITE_COPY.waxNames.ochre }).isChecked()).toBe(true);
+    expect(await page.locator('[name="no-backup-understood"]').isChecked()).toBe(true);
+    expect(await page.locator("[data-existing-passkey]").textContent()).toBe(WRITE_COPY.newPasskey);
+    expect(await passkeyCalls(page)).toEqual([]);
     return checks;
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 
-describe.skipIf(!walkEnabled(process.env))(
-  "Press_Test (spec 16, 1.11 and 1.12)",
-  () => {
-    it.each(PRESS_RUNS.map((run) => [runTitle(run), run] as const))(
-      "presses without scrolling and folds: %s",
-      async (_label, run) => {
-        const checks = await runPressTest(run);
-        console.log(checks.map((check) => check.message).join("\n"));
-        const failed = checks
-          .filter((check) => !check.ok)
-          .map((check) => check.message);
-        expect(failed).toEqual([]);
-      },
-      RUN_TIMEOUT_MS,
-    );
-  },
-);
+describe.skipIf(!walkEnabled(process.env))("Press_Test (spec 16, 1.11 and 1.12)", () => {
+  let browser: Browser | null = null;
+
+  beforeAll(async () => {
+    browser = await launchWalkBrowser();
+  }, 60_000);
+
+  afterAll(async () => {
+    await browser?.close();
+  });
+
+  it.each(
+    PRESS_RUNS.map((run) => [pressRunLabel(run.size, run.reducedMotion, run.next), run] as const),
+  )(
+    "presses without scrolling: %s",
+    async (_label, run) => {
+      if (!browser) throw new Error("The browser did not start.");
+      const checks = await runPressTest(browser, run);
+      const failed = checks.filter((check) => !check.ok).map((check) => check.message);
+      expect(failed).toEqual([]);
+    },
+    RUN_TIMEOUT_MS,
+  );
+});

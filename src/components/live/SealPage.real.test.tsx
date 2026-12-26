@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WRITE_COPY } from "@/components/write/copy";
-import { DEMO_FIGURES } from "@/lib/figures/demo";
 
 import {
   PREPARE_PATH,
@@ -14,9 +12,6 @@ import {
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import type { SealState } from "./seal-machine";
 import type { SealDeps } from "./seal-runner";
-import { listPickableSeries } from "./catalogue-list";
-import { SealStep } from "./seal-step/SealStep";
-import { WriteForm, type WriteFormProps } from "./WriteForm";
 import {
   initialStepperState,
   reduceStepper,
@@ -55,11 +50,6 @@ vi.mock("./useSealFlow", () => ({
 
 vi.mock("./useCryptoModule", () => ({
   useCryptoModule: () => stub.crypto,
-}));
-
-vi.mock("./prf-hint", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./prf-hint")>()),
-  usePrfHint: () => "missing",
 }));
 
 vi.mock("@/components/reveal/figures-api", async (importOriginal) => ({
@@ -113,6 +103,13 @@ const FAILURE_TAGS = [
   "failed",
   "fallback_key",
 ] as const;
+/** The failure screens still in the Live_Stepper on the Scene shell. */
+const OLD_FAILURE_TAGS = ["cancelled", "failed"] as const;
+/** The failure screens that are whole pages of the new look, and their data-screen. */
+const NEW_FAILURE_SCREENS: Record<string, string> = {
+  cannot_lock: "failed",
+  fallback_key: "backup-only",
+};
 
 /** The text forbidden on every Real_Mode step and failure screen. */
 const TEST_NOTICE =
@@ -156,7 +153,7 @@ export const PAIRS: Pair[] = [
     name: `seal / ${tag}`,
     step: "seal" as const,
     state: { tag } as SealState,
-    h1: tag === "write" ? LIVE_COPY.sealHeading : undefined,
+    h1: tag === "created" ? WRITE_COPY.confirmHeading : WRITE_COPY.sealHeading,
   })),
   {
     name: "seal / cannot_lock",
@@ -181,6 +178,12 @@ export const PAIRS: Pair[] = [
     step: "seal",
     state: { tag: "fallback_key", origin: "seal_step", passkeyCreated: false },
     h1: LIVE_COPY.fallbackTitle,
+  },
+  {
+    name: "seal / sealed",
+    step: "seal",
+    state: SEALED,
+    h1: WRITE_COPY.sealedUntil,
   },
   {
     name: "sealed / sealed",
@@ -218,10 +221,6 @@ function h1Texts(html: string): string[] {
   );
 }
 
-function backButtonTag(html: string): string | undefined {
-  return html.match(/<button[^>]*data-back-to-letter=""[^>]*>/)?.[0];
-}
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -233,13 +232,15 @@ beforeEach(() => {
 
 for (const pair of PAIRS) {
   describe(`Real_Mode, ${pair.name}`, () => {
-    it("shows one page: a writing screen, or the Live_Stepper in the Scene", () => {
+    it("shows one page: a screen of the new look, or the Live_Stepper in the Scene", () => {
       const html = renderReal(pair.step, pair.state);
-      const writing = WRITING_STEPS.some(({ step }) => step === pair.step);
-      expect(countOf(html, 'data-look="22"')).toBe(writing ? 1 : 0);
-      expect(countOf(html, `data-screen="${pair.step}"`)).toBe(writing ? 1 : 0);
+      const isOld = pair.step === "sealed" || OLD_FAILURE_TAGS.some((tag) => tag === pair.state.tag);
+      const screen =
+        pair.state.tag === "created" ? "confirm" : (NEW_FAILURE_SCREENS[pair.state.tag] ?? pair.step);
+      expect(countOf(html, 'data-look="22"')).toBe(isOld ? 0 : 1);
+      expect(countOf(html, `data-screen="${screen}"`)).toBe(isOld ? 0 : 1);
       for (const old of ["data-live-stepper", "data-topbar=", "data-soil-strip"]) {
-        expect(countOf(html, old), old).toBe(writing ? 0 : 1);
+        expect(countOf(html, old), old).toBe(isOld ? 1 : 0);
       }
     });
 
@@ -279,83 +280,38 @@ for (const pair of PAIRS) {
 }
 
 describe("Real_Mode Seal step", () => {
-  for (const tag of SEAL_FORM_TAGS) {
-    it(`shows the intro once, before the date picker, with the Backup_Choice and the press (${tag})`, () => {
+  it("has the date, the wax colours, the backup box and the passkey switch until it is stored", () => {
+    for (const tag of SEAL_FORM_TAGS.filter((value) => value !== "created")) {
       const html = renderReal("seal", { tag } as SealState);
-      expect(countOf(html, REAL_COPY.intro)).toBe(1);
-      const picker = html.indexOf('id="real-opens-on"');
-      expect(picker).toBeGreaterThan(-1);
-      expect(html.indexOf(REAL_COPY.intro)).toBeLessThan(picker);
-      expect(html).toContain("data-backup-choice");
-      expect(html).toContain("data-press-column");
-    });
-  }
-
-  // The screens for it are later work (spec 22), so the path must stay unreachable.
-  it("offers no control for a passkey the writer already has", () => {
-    for (const { step, state } of PAIRS) {
-      expect(visibleText(renderReal(step, state))).not.toMatch(/already have|existing passkey/i);
+      for (const part of ['name="opens-on"', 'name="backup"', 'type="radio"', "data-existing-passkey"]) {
+        expect(html, `${tag} ${part}`).toContain(part);
+      }
     }
-    const source = readFileSync(new URL("./SealPage.tsx", import.meta.url), "utf8");
-    expect(source).not.toContain("onExistingPress");
+    expect(renderReal("seal", SEALED)).not.toMatch(/<input|data-existing-passkey/);
   });
 
-  it("holds Back enabled only while the tag is write", () => {
-    const enabled = backButtonTag(renderReal("seal", { tag: "write" }));
-    expect(enabled).toBeDefined();
-    expect(enabled).not.toContain("disabled");
-    for (const tag of SEAL_FORM_TAGS.filter((value) => value !== "write")) {
-      const disabled = backButtonTag(renderReal("seal", { tag } as SealState));
-      expect(disabled, tag).toBeDefined();
-      expect(disabled, tag).toContain("disabled");
+  it("offers Back only while the tag is write", () => {
+    const back = `>${WRITE_COPY.back}</button>`;
+    for (const { step, state } of PAIRS.filter((pair) => pair.step === "seal")) {
+      expect(renderReal(step, state).includes(back), state.tag).toBe(state.tag === "write");
     }
+  });
+
+  it("says a letter is sealed only once it is stored", () => {
+    for (const tag of SEAL_FORM_TAGS) {
+      const html = renderReal("seal", { tag } as SealState);
+      expect(html, tag).not.toContain(WRITE_COPY.sealedUntil);
+    }
+    expect(renderReal("seal", SEALED)).toContain(WRITE_COPY.sealedUntil);
   });
 });
 
 describe("Real_Mode writing screens", () => {
   it.each(WRITING_STEPS)("have no opening date and no old line ($step)", ({ step }) => {
     const html = renderReal(step, { tag: "write" });
-    expect(html).not.toContain('id="real-opens-on"');
+    expect(html).not.toContain('name="opens-on"');
     expect(html).not.toContain(REAL_COPY.intro);
     expect(html).not.toContain("Seal your own letter");
-  });
-});
-
-describe("Real_Mode press with no opening date", () => {
-  function renderSealStep(needsDate: boolean): string {
-    return renderToStaticMarkup(
-      createElement(SealStep, {
-        tag: "write",
-        backupChoice: "card",
-        onBackupChoice: () => {},
-        pressBlocked: needsDate,
-        ready: true,
-        mode: "write",
-        questionCount: 0,
-        prfMissing: false,
-        onCreatePress: () => {},
-        onConfirmPress: () => {},
-        onAttempt: () => {},
-        needsDate,
-      }),
-    );
-  }
-
-  /** The markup from the press column on: the press and its status line only. */
-  function pressColumn(html: string): string {
-    return html.slice(html.indexOf("data-press-column"));
-  }
-
-  it("blocks the press and says so on the status line", () => {
-    const html = renderSealStep(true);
-    expect(html).toContain(REAL_COPY.pressNeedsDate);
-    expect(pressColumn(html)).toMatch(/aria-disabled="true"|disabled=""/);
-  });
-
-  it("does not block the press once a date is chosen", () => {
-    const html = renderSealStep(false);
-    expect(html).not.toContain(REAL_COPY.pressNeedsDate);
-    expect(pressColumn(html)).not.toMatch(/aria-disabled="true"|disabled=""/);
   });
 });
 
@@ -393,12 +349,22 @@ describe("Real_Mode requests and failure screens", () => {
     expect(urls.some((url) => url.includes("/demo"))).toBe(false);
   });
 
-  for (const tag of FAILURE_TAGS) {
+  for (const tag of Object.keys(NEW_FAILURE_SCREENS)) {
+    it(`shows ${tag} as its own page, with no wax button and no step track`, () => {
+      const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
+      if (pair === undefined) throw new Error(`no pair for ${tag}`);
+      const html = renderReal(pair.step, pair.state);
+      expect(html).not.toContain("data-press");
+      expect(html).not.toContain('data-state="current"');
+    });
+  }
+
+  for (const tag of OLD_FAILURE_TAGS) {
     it(`replaces the step content on ${tag} and keeps Press the seal current`, () => {
       const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
       if (pair === undefined) throw new Error(`no pair for ${tag}`);
       const html = renderReal(pair.step, pair.state);
-      expect(html).not.toContain("data-seal-intro");
+      expect(html).not.toContain("data-press");
       expect(html).toContain(stepName("seal"));
       expect(countOf(html, 'data-state="current"')).toBe(1);
     });
@@ -431,53 +397,4 @@ describe("Real_Mode failure screens carry no demo or test-notice text", () => {
       }
     });
   }
-});
-
-// The opening date is held by SealPage in its own state (`opensOn`), not in the
-// stepper reducer. These checks do not press Back: clicks cannot run in this Node
-// environment (no DOM library). They render the Seal step's picker with a chosen
-// date and read SealPage's source for the state. The Back transition itself is
-// untested here.
-describe("Real_Mode opening date on the Seal step (Back not exercised)", () => {
-  const CHOSEN = "2029-11-24";
-
-  function renderSealStepWithDate(value: string | null): string {
-    const props: WriteFormProps = {
-      series: listPickableSeries(DEMO_FIGURES),
-      state: { tag: "write" },
-      cryptoLoaded: true,
-      onCreatePress: () => {},
-      onConfirmPress: () => {},
-      text: "",
-      metricIds: [],
-      warningTicked: false,
-      backupCardTicked: false,
-      onBack: () => {},
-      realDate: {
-        value,
-        min: "2027-01-01",
-        timeZoneFallback: false,
-        onChange: () => {},
-      },
-    };
-    return renderToStaticMarkup(createElement(WriteForm, props));
-  }
-
-  it("the Seal step shows the chosen date in the picker", () => {
-    const html = renderSealStepWithDate(CHOSEN);
-    const input = html.match(/<input[^>]*id="real-opens-on"[^>]*>/)?.[0] ?? "";
-    expect(input).toContain(`value="${CHOSEN}"`);
-  });
-
-  it("the Back control is enabled on the Seal step with a date chosen", () => {
-    const back = backButtonTag(renderSealStepWithDate(CHOSEN));
-    expect(back).toBeDefined();
-    expect(back).not.toContain("disabled");
-  });
-
-  it("SealPage holds the date in its own state and passes it to the picker", () => {
-    const source = readFileSync(new URL("./SealPage.tsx", import.meta.url), "utf8");
-    expect(source).toContain("const [opensOn, setOpensOn] = useState<string | null>(null);");
-    expect(source).toContain("value: opensOn,");
-  });
 });

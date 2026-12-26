@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { CEREMONY_COPY } from "../../components/ceremony/copy";
-
 import {
-  CALM_STATES,
   PRESS_HOLD_MS,
   PRESS_SIZES,
-  PRESS_TARGETS,
-  STEP_CHANGE_BUDGET_MS,
-  calmToggleNeeded,
+  SCREEN_CHANGE_BUDGET_MS,
   checkPressScroll,
-  checkPressStepChange,
-  isCalmOnFromLabel,
+  checkSealShown,
   pressRunLabel,
   scrollHeld,
 } from "./press-test-helpers";
@@ -23,22 +17,7 @@ describe("Press_Test helpers (spec 16, 1.11 and 1.12)", () => {
       "390x844",
     ]);
     expect(PRESS_HOLD_MS).toBe(600);
-    expect(STEP_CHANGE_BUDGET_MS).toBe(2000);
-  });
-
-  it("names every press target of Requirement 1.12", () => {
-    expect(PRESS_TARGETS.map((t) => t.id)).toEqual([
-      "occasion-pill",
-      "suggestion-pill",
-      "write-my-own",
-      "receipt-toggle",
-      "remove",
-      "fold",
-    ]);
-  });
-
-  it("tests both Calm states", () => {
-    expect([...CALM_STATES]).toEqual([true, false]);
+    expect(SCREEN_CHANGE_BUDGET_MS).toBe(2000);
   });
 
   describe("scrollHeld", () => {
@@ -53,71 +32,41 @@ describe("Press_Test helpers (spec 16, 1.11 and 1.12)", () => {
 
   describe("checkPressScroll", () => {
     it("passes when scrollY is the same at pointer down and up", () => {
-      const result = checkPressScroll({
-        target: "the Fold_Button",
-        before: 0,
-        after: 0,
-      });
+      const result = checkPressScroll({ target: "Next", before: 0, after: 0 });
       expect(result.ok).toBe(true);
       expect(result.message).toMatch(/^PASS /);
     });
 
     it("fails and names both positions when the page scrolled", () => {
-      const result = checkPressScroll({
-        target: "the Fold_Button",
-        before: 300,
-        after: 512,
-      });
+      const result = checkPressScroll({ target: "Next", before: 300, after: 512 });
       expect(result.ok).toBe(false);
       expect(result.message).toContain("300 at pointer down");
       expect(result.message).toContain("512 at pointer up");
     });
   });
 
-  describe("checkPressStepChange", () => {
-    it("passes when Press the seal is current within the budget", () => {
-      const result = checkPressStepChange({
-        currentStep: "Press the seal",
-        elapsedMs: 150,
-      });
-      expect(result.ok).toBe(true);
+  describe("checkSealShown", () => {
+    it("passes when Seal shows within the budget", () => {
+      expect(checkSealShown({ screen: "seal", elapsedMs: 150 }).ok).toBe(true);
     });
 
-    it("fails when the current step is still Write after the budget", () => {
-      const result = checkPressStepChange({
-        currentStep: "Write",
-        elapsedMs: null,
-      });
+    it("fails when the page still shows Questions after the budget", () => {
+      const result = checkSealShown({ screen: "questions", elapsedMs: null });
       expect(result.ok).toBe(false);
-      expect(result.message).toContain('"Write"');
+      expect(result.message).toContain('"questions"');
       expect(result.message).toContain("never within the wait");
     });
 
-    it("fails when Press the seal arrives later than the budget", () => {
-      const result = checkPressStepChange({
-        currentStep: "Press the seal",
-        elapsedMs: 2500,
-      });
+    it("fails when Seal shows later than the budget", () => {
+      const result = checkSealShown({ screen: "seal", elapsedMs: 2500 });
       expect(result.ok).toBe(false);
       expect(result.message).toContain("after 2500 ms");
     });
   });
 
-  describe("Calm state", () => {
-    it("reads calm as on when the control offers to turn motion back on", () => {
-      expect(isCalmOnFromLabel(CEREMONY_COPY.calmOff)).toBe(true);
-      expect(isCalmOnFromLabel(CEREMONY_COPY.calmOn)).toBe(false);
-    });
-
-    it("presses the control only when the current state differs", () => {
-      expect(calmToggleNeeded(CEREMONY_COPY.calmOn, true)).toBe(true);
-      expect(calmToggleNeeded(CEREMONY_COPY.calmOn, false)).toBe(false);
-    });
-  });
-
   it("builds a readable run label", () => {
-    expect(pressRunLabel({ width: 390, height: 844 }, true, "touch tap")).toBe(
-      "390x844, calm on, touch tap",
+    expect(pressRunLabel({ width: 390, height: 844 }, true, "touch")).toBe(
+      "390x844, reduced motion, Next by touch",
     );
   });
 });

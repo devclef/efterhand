@@ -7,7 +7,22 @@
 import ts from "@typescript/typescript6";
 import { describe, expect, it } from "vitest";
 
+import { WAX_COLOURS } from "@/components/wax/params";
+
 import { WRITE_SOURCES, filesIn, inSrc, parse, reachedFrom, read, visitAll } from "./source-files.test-data";
+
+/** The only sheet that may hold the wax values, and the only file that may use it. */
+const SWATCHES = "components/write/wax-swatches.module.css";
+const SWATCHES_USER = "components/write/WaxPicker.tsx";
+/** design.md "Tokens". */
+const WAX_VALUES = {
+  red: "#a3202c",
+  blue: "#3f5a9c",
+  green: "#3c7d62",
+  ochre: "#bd872e",
+  grey: "#7b8089",
+  bone: "#cdc4b3",
+};
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const sheets = filesIn("components/write").filter((path) => path.endsWith(".css"));
@@ -67,6 +82,9 @@ const RAW_COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)
 const newLook = /\n\[data-look="22"\] \{([^}]*)\}/.exec(read("app/globals.css"))?.[1] ?? "";
 const TOKENS = [...newLook.matchAll(/(--[\w-]+):/g)].map((match) => match[1]);
 
+/** How far a press has come, from 0 to 1. `usePressEnvelope` writes it. */
+const PRESS_PROGRESS = "--press-progress";
+
 const COLOUR_PROPERTY = /(?:^|-)(?:color|background|border|outline|fill|stroke|shadow)(?:$|-)/;
 const COLOUR_FREE = /^(?:none|0|inherit|transparent|currentcolor|solid|auto|[\d.]+(?:px|rem|em|%))$/i;
 
@@ -75,6 +93,7 @@ function strangeColours(css: string): string[] {
   const clean = withoutComments(css);
   const found: string[] = clean.match(RAW_COLOUR) ?? [];
   for (const [, token = ""] of clean.matchAll(/var\(\s*(--[\w-]+)/g)) {
+    if (token === PRESS_PROGRESS) continue;
     if (!TOKENS.includes(token) && !token.startsWith("--wax")) found.push(token);
   }
   // Named colours, such as `color: white`.
@@ -136,23 +155,36 @@ describe("the guard itself", () => {
   it("reads files", () => {
     expect(WRITE_SOURCES).toEqual(
       expect.arrayContaining([
+        "components/write/ConfirmScreen.tsx",
         "components/write/LetterField.tsx",
         "components/write/LetterScreen.tsx",
         "components/write/NumberList.tsx",
         "components/write/NumbersScreen.tsx",
         "components/write/OfficialFigures.tsx",
+        "components/write/OpeningPicker.tsx",
         "components/write/OwnNumber.tsx",
         "components/write/QuestionPanel.tsx",
         "components/write/QuestionsScreen.tsx",
+        "components/write/SealScreen.tsx",
         "components/write/SourceDetails.tsx",
+        "components/write/WaxPicker.tsx",
+        "components/write/native-picker.ts",
         "components/write/numbers-rules.ts",
+        "components/write/opening-steps.ts",
         "components/write/questions-rules.ts",
+        "components/write/seal-rules.ts",
         "components/write/use-leaving.ts",
+        "components/write/use-reduced-motion.ts",
       ]),
     );
+    expect(sheets).toContain("components/write/ConfirmScreen.module.css");
     expect(sheets).toContain("components/write/LetterScreen.module.css");
     expect(sheets).toContain("components/write/NumbersScreen.module.css");
+    expect(sheets).toContain("components/write/OpeningPicker.module.css");
     expect(sheets).toContain("components/write/QuestionsScreen.module.css");
+    expect(sheets).toContain("components/write/SealScreen.module.css");
+    expect(sheets).toContain("components/write/WaxPicker.module.css");
+    expect(sheets).toContain(SWATCHES);
     expect(TOKENS).toHaveLength(9);
   });
 
@@ -230,8 +262,27 @@ describe.each(WRITE_SOURCES)("%s", (path) => {
   });
 });
 
+describe("the wax swatches", () => {
+  it("are one background colour for each wax, and nothing else", () => {
+    const rules = [...withoutComments(read(SWATCHES)).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+      ([, selector = "", body = ""]) => [selector.trim(), body.trim()],
+    );
+    expect(rules).toEqual(
+      Object.entries(WAX_VALUES).map(([wax, value]) => [`.${wax}`, `background-color: ${value};`]),
+    );
+    expect(Object.keys(WAX_VALUES)).toEqual([...WAX_COLOURS]);
+  });
+
+  it("are used by the wax picker only", () => {
+    const users = filesIn("")
+      .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
+      .filter((path) => read(path).includes("wax-swatches"));
+    expect(users).toEqual([SWATCHES_USER]);
+  });
+});
+
 describe.each(sheets)("%s", (path) => {
-  it("takes every colour from the new look's tokens, and none from the wax", () => {
+  it.skipIf(path === SWATCHES)("takes every colour from the new look's tokens, and none from the wax", () => {
     expect(strangeColours(read(path))).toEqual([]);
   });
 

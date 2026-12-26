@@ -35,7 +35,7 @@ export function isWritingStep(step: StepperStep): step is WritingStep {
 }
 
 /**
- * The names on the Step_Track, which the old Seal and Keep steps still show
+ * The names on the Step_Track, which Keep and the failure screens still show
  * (spec 08, R15). The first two come from Brand_Copy (spec 09 F2), which does
  * not list "Keep".
  */

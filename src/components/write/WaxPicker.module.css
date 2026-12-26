@@ -1,0 +1,61 @@
+/* Six 52 px targets, 4 px apart, or touching on a 360 px phone. */
+.group {
+  display: grid;
+  grid-template-columns: repeat(6, 52px);
+  justify-content: space-between;
+  width: 100%;
+  max-width: 332px;
+  margin-inline: auto;
+}
+
+@media (max-width: 359px) {
+  .group {
+    grid-template-columns: repeat(3, 52px);
+    max-width: 164px;
+  }
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  cursor: pointer;
+}
+
+/* While the letter is being sealed. */
+.swatch:has(:disabled) {
+  cursor: default;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  appearance: none;
+  cursor: inherit;
+}
+
+.radio:checked {
+  border: 2px solid var(--ink);
+}
+
+.radio:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Forced colours would make all six the same. */
+.disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
