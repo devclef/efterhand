@@ -1,4 +1,5 @@
-// JS budget check for the demo routes (spec 05-reveal-ceremony, R13).
+// JS budget check for the pages people use: Home, Seal, Your letters, Open
+// and the letter link.
 //
 // Run after `npm run build`. Adds up the gzipped size of the JavaScript each
 // route loads on first visit, and fails when a route is over its budget.
@@ -13,11 +14,10 @@
 //
 // Gzip level 9, kB = 1,000 bytes. Node built-ins only. No network, no write.
 //
-// Budgets were set on 2026-12-23 from a measured build: `npm run build`, then
-// this script, on Next 16. Each built route's budget is its measured size plus
-// a 10 percent margin, rounded up to the next whole kB (/ and /l/[id] both
-// measured 133.8 kB, so 148 kB). The /demo routes no longer have pages and are
-// skipped, so they could not be measured; their budgets are left as they were.
+// Budgets were set on 2026-12-26 from a measured build: `npm run build`, then
+// this script, on Next 16.5.3. Each route's budget is its measured size plus
+// a 10 percent margin, rounded up to the next whole kB: / 149.9 kB, /seal
+// 242.9 kB, /letters 196.3 kB, /open 190.2 kB, /l/[id] 211.2 kB.
 // Re-measure and update these numbers when a change moves a route past them.
 
 import { readFileSync, existsSync } from "node:fs";
@@ -30,11 +30,11 @@ const NEXT16_ROOT_MANIFEST = join(BUILD_DIR, "build-manifest.json");
 
 // `route` is the URL, `page` is the App Router page directory under src/app.
 const BUDGETS = [
-  { route: "/", page: "", maxKb: 148 },
-  { route: "/demo", page: "demo", maxKb: 160 },
-  { route: "/demo/personas/[key]", page: "demo/personas/[key]", maxKb: 260 },
-  { route: "/demo/live", page: "demo/live", maxKb: 280 },
-  { route: "/l/[id]", page: "l/[id]", maxKb: 148 },
+  { route: "/", page: "", maxKb: 165 },
+  { route: "/seal", page: "seal", maxKb: 268 },
+  { route: "/letters", page: "letters", maxKb: 216 },
+  { route: "/open", page: "open", maxKb: 210 },
+  { route: "/l/[id]", page: "l/[id]", maxKb: 233 },
 ];
 
 function fail(message) {
@@ -81,8 +81,20 @@ function jsFilesFor(page) {
   if (!existsSync(clientManifest)) return null;
   const rootFiles = readJson(NEXT16_ROOT_MANIFEST).rootMainFiles ?? [];
   const text = readFileSync(clientManifest, "utf8");
-  const routeChunks = [...text.matchAll(/static\/chunks\/[^"\\ ]+?\.js/g)].map((m) => m[0]);
-  return [...rootFiles, ...routeChunks];
+  return [...rootFiles, ...routeChunksIn(text)];
+}
+
+// Chunk paths named in a page_client-reference-manifest.js. Older builds write
+// each path in full ("static/chunks/x.js"). Newer builds declare short prefix
+// constants (p0 = "/_next/static/chunks/") and write p0+"x.js", so both forms
+// are read and returned as "static/chunks/x.js".
+function routeChunksIn(text) {
+  const full = [...text.matchAll(/static\/chunks\/[^"\\ ]+?\.js/g)].map((m) => m[0]);
+  const prefixes = [...text.matchAll(/\b(\w+)\s*=\s*"(?:\/_next\/)?static\/chunks\/"/g)].map((m) => m[1]);
+  if (prefixes.length === 0) return full;
+  const joined = new RegExp(`\\b(?:${prefixes.join("|")})\\+"([^"\\\\ ]+?\\.js)"`, "g");
+  const short = [...text.matchAll(joined)].map((m) => `static/chunks/${m[1]}`);
+  return [...full.filter((f) => f !== "static/chunks/"), ...short];
 }
 
 let failed = false;

@@ -71,19 +71,19 @@ describe("rectInside", () => {
 describe("checkRectInside", () => {
   it("passes with a PASS message that names the element", () => {
     const check = checkRectInside(
-      "Ghost",
+      "Wax seal",
       { top: 120, right: 480, bottom: 280, left: 120 },
       outer,
     );
     expect(check.ok).toBe(true);
-    expect(check.message).toBe("PASS Ghost sits fully inside its container");
+    expect(check.message).toBe("PASS Wax seal sits fully inside its container");
   });
 
   it("fails and shows both boxes when the element pokes out", () => {
     const inner = { top: 120, right: 600, bottom: 280, left: 120 };
-    const check = checkRectInside("Ghost", inner, outer);
+    const check = checkRectInside("Wax seal", inner, outer);
     expect(check.ok).toBe(false);
-    expect(check.message).toContain("Ghost is not fully inside its container");
+    expect(check.message).toContain("Wax seal is not fully inside its container");
     expect(check.message).toContain(JSON.stringify(inner));
     expect(check.message).toContain(JSON.stringify(outer));
   });

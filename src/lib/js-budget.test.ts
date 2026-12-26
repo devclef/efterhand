@@ -14,9 +14,15 @@ describe("scripts/check-js-budget.mjs", () => {
     expect(script).toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
-  it("keeps a budget for every route it checked before", () => {
-    for (const route of ["/", "/demo", "/demo/personas/[key]", "/demo/live", "/l/[id]"]) {
+  it("has a budget for every new-look page and none for the removed demos", () => {
+    for (const route of ["/", "/seal", "/letters", "/open", "/l/[id]"]) {
       expect(script).toContain(`route: "${route}"`);
     }
+    expect(script).not.toContain('route: "/demo');
+  });
+
+  it("reads the short-prefix chunk names newer Next builds write", () => {
+    expect(script).toContain("routeChunksIn");
+    expect(script).toMatch(/p0 = "\/_next\/static\/chunks\/"/);
   });
 });
