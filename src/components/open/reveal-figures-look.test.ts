@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The old receipts sit inside the new-look Reveal until #138. These rules keep them inside
-// the layout gate's S22-N4, S22-N5 and S22-N7 on that page.
+// The Reveal shows its numbers with the new-look table (#138). The old receipts and the
+// rules that toned them down on this page are gone from it.
 const css = readFileSync(join(__dirname, "Reveal.module.css"), "utf8");
+const source = readFileSync(join(__dirname, "Reveal.tsx"), "utf8");
 
 function block(selector: string): string {
   const at = css.indexOf(`${selector} {`);
@@ -13,20 +14,21 @@ function block(selector: string): string {
 }
 
 describe("the figures inside the Reveal", () => {
-  it("turn the old orange accent into the ink colour", () => {
-    expect(block(".figures")).toMatch(/--accent:\s*var\(--ink\);/);
+  it("use the new table, not the old receipts", () => {
+    expect(source).toContain('from "./RevealFigures"');
+    expect(source).not.toContain("FiguresThenNow");
+    expect(source).not.toContain("SelfReportedOnly");
   });
 
-  it("give the Source control a 44 px target", () => {
-    expect(block(".figures details > summary")).toMatch(/min-height:\s*44px;/);
+  it("keep no rule for the old receipts", () => {
+    expect(css).not.toMatch(/--accent/);
+    expect(css).not.toMatch(/\.figures details/);
+    expect(css).not.toMatch(/data-role="(then|now)"/);
   });
 
-  it("lay out nothing of a closed Source", () => {
-    expect(block(".figures details:not([open]) > :not(summary)")).toMatch(/display:\s*none;/);
-  });
-
-  it("give the then and now values the same line height", () => {
-    const rule = block('.figures [data-role="then"],\n.figures [data-role="now"]');
-    expect(rule).toMatch(/line-height:\s*1\.35;/);
+  it("span the whole width under the letter on a wide screen", () => {
+    const wide = css.slice(css.indexOf("@media (min-width: 900px)"));
+    expect(wide).toMatch(/\.figures \{\s*grid-column: 1 \/ -1;/);
+    expect(block(".figures")).toMatch(/min-width:\s*0;/);
   });
 });
