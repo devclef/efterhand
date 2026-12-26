@@ -2,8 +2,8 @@
 //
 // Source scan for the press (spec 13, tasks 2.4; requirements P5.2, Q2.7).
 // The passkey prompt starts only from the release or the activation of the
-// press. The press folder never creates a passkey, never starts a timer that
-// could start one, and the Skip callback never reaches a passkey function.
+// press. The press folder never creates a passkey and never starts a timer that
+// could start one.
 // Only code is scanned: comments are stripped first, so the rule can be
 // explained in comments.
 
@@ -35,10 +35,8 @@ describe("press source scan (P5.2, Q2.7)", () => {
     const files = pressSourceFiles();
     expect(files).toEqual(
       expect.arrayContaining([
-        "PressEnvelope.tsx",
         "usePressEnvelope.ts",
         "press-hold.ts",
-        "press-skip.ts",
       ]),
     );
   });
@@ -77,11 +75,5 @@ describe("press source scan (P5.2, Q2.7)", () => {
     expect(loopStart).toBeGreaterThan(-1);
     const loopBody = source.slice(loopStart, loopStart + 400);
     expect(loopBody).not.toMatch(/onCreatePress|onConfirmPress/);
-  });
-
-  it("the Skip callback never references a passkey function or a press starter", () => {
-    const source = codeOf("press-skip.ts");
-    expect(source).not.toMatch(/passkey|credentials|createPasskey|getPasskey/i);
-    expect(source).not.toMatch(/onCreatePress|onConfirmPress/);
   });
 });

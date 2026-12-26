@@ -18,7 +18,7 @@ export const REMAINING_LAST_MINUTE_UPDATE_MS = 1000;
 
 /**
  * Rows the letter textarea starts with (spec 09 W1). The Letter_Field stylesheet
- * sets the visible height from its line bands; WriteForm grows the field with
+ * sets the visible height from its line bands; LetterSheet grows the field with
  * the text up to LETTER_FIELD_MAX_VH.
  */
 export const LETTER_FIELD_ROWS = 6;

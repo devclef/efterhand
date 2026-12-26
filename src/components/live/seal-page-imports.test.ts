@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Real_Mode keeps the sealing modules out of the page's static import graph
- * (spec 19, requirement 5). SealPage, the writing screens, WriteForm and the copy
- * modules must not hold a static value import of the crypto, letter-store or
+ * (spec 19, requirement 5). SealPage, the writing screens and the copy
+ * module must not hold a static value import of the crypto, letter-store or
  * feature-flag modules. Type-only imports are allowed, since TypeScript erases them.
  */
 
@@ -22,7 +22,6 @@ const FORBIDDEN = ["lib/crypto", "lib/letter-store", "lib/feature-flags"].map(
 
 const GUARDED_FILES = [
   join(HERE, "SealPage.tsx"),
-  join(HERE, "WriteForm.tsx"),
   join(SRC, "components", "write", "LetterScreen.tsx"),
   join(SRC, "components", "write", "QuestionsScreen.tsx"),
   join(SRC, "components", "write", "NumbersScreen.tsx"),
@@ -34,7 +33,6 @@ const GUARDED_FILES = [
   join(SRC, "components", "write", "SealedScreen.tsx"),
   join(SRC, "components", "write", "use-leaving.ts"),
   join(HERE, "copy.ts"),
-  join(HERE, "press", "copy.ts"),
 ];
 
 /** Removes block and line comments so commented-out code is not scanned. */
@@ -98,6 +96,12 @@ function violationsIn(file: string, source: string): string[] {
 }
 
 describe("seal page import boundary", () => {
+  it("SealPage makes no network call of its own", () => {
+    const source = readFileSync(join(HERE, "SealPage.tsx"), "utf8");
+    expect(source).not.toMatch(/\bfetch\(/);
+    expect(source).not.toMatch(/XMLHttpRequest|navigator\.sendBeacon/);
+  });
+
   it.each(GUARDED_FILES.map((f) => [f]))(
     "%s has no static value import of a forbidden module",
     (file) => {

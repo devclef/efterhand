@@ -40,7 +40,6 @@ describe("shared content column width (spec 15 D3, #580)", () => {
     ["Reveal.tsx", "../../reveal/Reveal.tsx"],
     ["RecallStep.tsx", "../../reveal/RecallStep.tsx"],
     ["WriteDesk.tsx", "../../live/desk/WriteDesk.tsx"],
-    ["SealStep.tsx", "../../live/seal-step/SealStep.tsx"],
   ])("%s marks its column with data-content-column", (_name, relative) => {
     expect(read(relative)).toMatch(/data-content-column=""/);
   });

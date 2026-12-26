@@ -81,7 +81,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  /* Starts at LETTER_FIELD_ROWS rows; WriteForm grows it with the text (P9). */
+  /* Starts at LETTER_FIELD_ROWS rows (P9). */
   padding: 0.75rem;
   font-family: var(--font-sans);
   /* 16px or more stops mobile browsers zooming on focus. */
@@ -649,20 +649,6 @@
   overflow-x: clip;
 }
 
-/* The opening date input (RealDatePicker). Same surface and ink as the textarea. */
-.dateInput {
-  display: block;
-  box-sizing: border-box;
-  max-width: 100%;
-  padding: 0.5rem 0.75rem;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  color: var(--ink);
-  background-color: var(--paper);
-  border: 1px solid var(--ink-soft);
-  border-radius: 3px;
-}
-
 /* Phone width (spec 09 P9, P10): the step's heading, fields and Next fit the
    First_Viewport when the step begins, so the intro and field spacing tighten. */
 @media (max-width: 480px) {
@@ -949,7 +935,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   line-height: 1.4;
-  /* No inner scrollbar: the height follows the text (AuthorQuestions). */
+  /* No inner scrollbar: the height follows the text. */
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

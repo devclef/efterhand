@@ -18,18 +18,11 @@ const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"];
 
 /**
  * Temporary exemptions, keyed by the file name under src/components/landing/.
- * `/` now renders src/components/home, so the old landing files wait here until
- * spec 22 task 25 deletes them. Never add a new file.
+ * `/` renders src/components/home. constants.ts waits here only because
+ * src/lib/landing-backdrop.ts still imports it. Never add a new file.
  */
-const OLD_LANDING = "old landing page, deleted by spec 22 task 25";
 const TEMPORARY_EXEMPTIONS: Record<string, string> = {
-  "HeroEnvelope.tsx": OLD_LANDING,
-  "LandingGhost.tsx": OLD_LANDING,
-  "LandingHero.tsx": OLD_LANDING,
-  "RitualSection.tsx": OLD_LANDING,
-  "constants.ts": OLD_LANDING,
-  "copy.ts": OLD_LANDING,
-  "landing.module.css": OLD_LANDING,
+  "constants.ts": "imported by src/lib/landing-backdrop.ts, which no page uses",
 };
 
 function isTestFile(path: string): boolean {

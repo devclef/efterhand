@@ -31,7 +31,7 @@ import {
 const SEALING_DAY = "2026-11-18";
 
 /**
- * Frozen copy of the Next condition in WriteForm.tsx at ba2cd6c (the press that
+ * Frozen copy of the Next condition in the old WriteForm.tsx at ba2cd6c (the press that
  * moves from the Write step to the Seal step). It is kept here, not imported,
  * so a later change to writeCheck cannot change the model too.
  */

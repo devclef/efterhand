@@ -7,12 +7,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { LiveStepper } from "./LiveStepper";
 import { StepTrack } from "./StepTrack";
 import { LIVE_COPY } from "../copy";
 import {
   LIVE_STEP_NAMES,
-  initialStepperState,
   stepIndex,
   type StepperStep,
 } from "./live-steps";
@@ -61,6 +59,10 @@ describe("StepTrack markup", () => {
     expect(html).toMatch(/<div[^>]*data-step-indicator[^>]*data-step-track/);
   });
 
+  it("names the list", () => {
+    expect(trackHtml("letter")).toContain(`aria-label="${LIVE_COPY.stepsLabel}"`);
+  });
+
   it("shows the phone text aria-hidden, with the step number and name", () => {
     const html = trackHtml("sealed");
     expect(html).toMatch(
@@ -68,24 +70,10 @@ describe("StepTrack markup", () => {
     );
   });
 
-  it("adds no role=status, so the stepper keeps one live region", () => {
+  it("adds no role=status, so the page keeps one live region", () => {
     for (const step of TRACK) {
       expect(trackHtml(step)).not.toContain('role="status"');
     }
-  });
-});
-
-describe("exactly one role=status across the stepper", () => {
-  it("counts one live region in the rendered stepper", () => {
-    const html = renderToStaticMarkup(
-      createElement(LiveStepper, {
-        state: initialStepperState("seal"),
-        dispatch: () => undefined,
-        renderStep: () => null,
-      }),
-    );
-    const statuses = html.match(/role="status"/g) ?? [];
-    expect(statuses).toHaveLength(1);
   });
 });
 

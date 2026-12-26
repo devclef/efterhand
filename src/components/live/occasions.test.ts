@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { CATALOGUE } from "@/lib/figures";
+import { checkRecallSubject } from "@/lib/recall";
+
 import { LIVE_COPY } from "./copy";
 import {
   applyOccasion,
@@ -85,6 +88,16 @@ describe("OCCASIONS table (Property 8, copy rules)", () => {
       DEFAULT_QUESTION,
     ]);
     expect(OCCASION_QUESTIONS_MAX).toBe(3);
+  });
+
+  it("keeps DEFAULT_QUESTION word for word, and clear of every catalogue metric", () => {
+    expect(DEFAULT_QUESTION).toBe("What is on my mind right now?");
+    for (const series of CATALOGUE) {
+      expect(
+        checkRecallSubject(DEFAULT_QUESTION, series.metric),
+        series.metric.id,
+      ).toBeNull();
+    }
   });
 
   it("gives every question 1 to 200 code points, first person and no banned term", () => {

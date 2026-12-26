@@ -1,15 +1,9 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BRAND } from "@/lib/brand";
 
 import { DESK_COPY } from "./desk/copy";
 import { LIVE_COPY, REAL_COPY } from "./copy";
-import { PRESS_COPY } from "./press/copy";
-import type { PickableSeries } from "./catalogue-list";
-import { WriteForm, type WriteFormProps } from "./WriteForm";
-import type { SealState } from "./seal-machine";
 
 /**
  * The strings below are the corrected wording values
@@ -20,7 +14,6 @@ const X1_STRINGS = {
     `${BRAND.name} is busy right now. Nothing was sealed. Try again later. Your letter is still here.`,
   figuresHint: "Choose up to {max}.",
   figuresHintOne: "You can choose 1.",
-  chooseFirst: "Choose a backup option first.",
   backupChoiceLegend: "If you lose this passkey",
   blank: "A blank page",
 } as const;
@@ -52,61 +45,6 @@ const X1_5_VALUES: Record<string, string> = {
 };
 const X1_5_KEYS = Object.keys(X1_5_VALUES);
 
-const REAL_DATE = {
-  value: null,
-  min: "2027-02-18",
-  timeZoneFallback: false,
-  onChange: () => {},
-};
-
-const SERIES: PickableSeries[] = [
-  {
-    metricId: "us-gasoline-regular",
-    displayName: "Regular gasoline",
-    unit: "USD per gallon",
-    region: "U.S.",
-    latestPeriod: "2026-10-26",
-    periodType: "weekly",
-    source:
-      "U.S. Energy Information Administration (EIA), Weekly Retail Gasoline and Diesel Prices",
-    isFixture: false,
-  },
-];
-
-function props(overrides: Partial<WriteFormProps> = {}): WriteFormProps {
-  return {
-    series: SERIES,
-    state: { tag: "write" } satisfies SealState,
-    cryptoLoaded: true,
-    text: "Dear me",
-    metricIds: ["us-gasoline-regular"],
-    warningTicked: true,
-    backupCardTicked: false,
-    onCreatePress: () => {},
-    onConfirmPress: () => {},
-    realDate: REAL_DATE,
-    ...overrides,
-  };
-}
-
-const render = (overrides: Partial<WriteFormProps> = {}) =>
-  renderToStaticMarkup(createElement(WriteForm, props(overrides)));
-
-/** Escapes a string the way React escapes text nodes in static markup. */
-function escapeText(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;");
-}
-
-/** True when the markup holds `value` as a whole text node, not inside an attribute. */
-function hasTextNode(html: string, value: string): boolean {
-  return html.includes(`>${escapeText(value)}<`);
-}
-
 /** Every string value in a copy object, nested objects included. */
 function collectStrings(value: unknown, found: string[] = []): string[] {
   if (typeof value === "string") {
@@ -127,8 +65,7 @@ describe("X1.1 to X1.4: exact wording", () => {
     expect(LIVE_COPY.figuresHintOne).toBe(X1_STRINGS.figuresHintOne);
   });
 
-  it("PRESS_COPY.chooseFirst and backupChoiceLegend read the X1.3 strings", () => {
-    expect(PRESS_COPY.chooseFirst).toBe(X1_STRINGS.chooseFirst);
+  it("backupChoiceLegend reads the X1.3 string", () => {
     expect(LIVE_COPY.backupChoiceLegend).toBe(X1_STRINGS.backupChoiceLegend);
   });
 
@@ -137,7 +74,7 @@ describe("X1.1 to X1.4: exact wording", () => {
   });
 });
 
-describe("X1.5: WriteForm keys", () => {
+describe("X1.5: unchanged keys", () => {
   it("the four X1.5 keys still in LIVE_COPY are all present", () => {
     expect(X1_5_KEYS).toHaveLength(4);
     for (const key of X1_5_KEYS) {
@@ -154,13 +91,6 @@ describe("X1.5: WriteForm keys", () => {
   it("passkeySteps reads the fixture string", () => {
     expect(LIVE_COPY.passkeySteps).toBe(BA2CD6C_ALL_KEYS.passkeySteps);
   });
-
-  it("the Seal step renders none of the keys", () => {
-    const html = render();
-    for (const key of X1_5_KEYS) {
-      expect(hasTextNode(html, X1_5_VALUES[key]), key).toBe(false);
-    }
-  });
 });
 
 describe("X1.6: no Demo 1 or Demo 2 in Our_Copy", () => {
@@ -168,7 +98,6 @@ describe("X1.6: no Demo 1 or Demo 2 in Our_Copy", () => {
     LIVE_COPY,
     REAL_COPY,
     DESK_COPY,
-    PRESS_COPY,
   };
 
   for (const [name, module] of Object.entries(copyModules)) {
