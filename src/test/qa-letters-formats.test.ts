@@ -55,7 +55,7 @@ async function buildAll() {
 }
 
 describe("QA_SEEDS", () => {
-  it("covers every format, both unlock routes and a still-sealed letter", () => {
+  it("covers every format, both unlock routes and a still-sealed letter in each", () => {
     for (const format of [1, 2, 3]) {
       for (const unlock of ["backup", "passkey"]) {
         expect(
@@ -63,8 +63,8 @@ describe("QA_SEEDS", () => {
           `format ${format}, ${unlock}`,
         ).toBe(true);
       }
+      expect(QA_SEEDS.some((s) => s.format === format && s.stillSealed), `format ${format}, still sealed`).toBe(true);
     }
-    expect(QA_SEEDS.some((s) => s.stillSealed)).toBe(true);
     expect(new Set(QA_SEEDS.map((s) => s.fixture)).size).toBe(QA_SEEDS.length);
   });
 

@@ -24,8 +24,9 @@
 // Format seeds (issue #144): `writeQaLetters({ allFormats: true, passkey })`
 // also seals letters in formats 1, 2 and 3 (qaFormatFixtures), one per format
 // that opens with a passkey wrap and one that opens with the backup key, plus
-// a format 3 letter that is still sealed. QA_SEEDS lists every seed with its
-// format, unlock route and whether it is still sealed. A passkey seed asks
+// a format 1 and a format 3 letter that are still sealed (letter (c) above is
+// the format 2 one). QA_SEEDS lists every seed with its format, unlock route
+// and whether it is still sealed. A passkey seed asks
 // `passkey.evaluate(prfSalt)` for the PRF output, so a walk can register a
 // credential on its virtual authenticator, evaluate PRF for each salt in the
 // page, and pass that credential's rpId and id. Those calls need no database.
@@ -509,7 +510,8 @@ function textQuestionV1(id, text) {
 
 /**
  * The format seeds: letters in formats 1, 2 and 3 that open with a passkey
- * wrap or with the backup key, plus a format 3 letter that is still sealed.
+ * wrap or with the backup key, plus a format 1 and a format 3 letter that are
+ * still sealed (qaFixtures holds the format 2 one).
  * Each payload follows its own format module in src/lib/seal-format exactly:
  * format 1 text questions carry no sealed answer, format 2 adds
  * `sealed_answer`, format 3 adds `name` to the payload and `wax` to the header.
@@ -550,6 +552,20 @@ export function qaFormatFixtures(now) {
       payload: {
         format_version: 1,
         letter_text: text("It is sealed in format 1 and opens with a passkey."),
+        metrics: [],
+        figures: [],
+        recall_questions: [textQuestionV1("a1", "What is the QA helper checking right now?")],
+      },
+    },
+    {
+      fixture: "v1-still-sealed",
+      formatVersion: 1,
+      unlock: "backup",
+      sealedAt: iso(futureSealed),
+      opensAt: iso(futureOpens),
+      payload: {
+        format_version: 1,
+        letter_text: text("It is sealed in format 1 and stays sealed until its opening date."),
         metrics: [],
         figures: [],
         recall_questions: [textQuestionV1("a1", "What is the QA helper checking right now?")],

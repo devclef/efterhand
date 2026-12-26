@@ -9,8 +9,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as walk from "../../tools/qa/product-walk.mjs";
+import { backupKeyFragmentUrl } from "@/components/live/BackupKeyCard";
+import { FIGURES_TIMEOUT_MS } from "@/components/live/figures-state";
+import { buildCopyText, type SaveCopyInput } from "@/components/open/save-copy";
+import { REVEAL_COPY } from "@/components/reveal/copy";
 import { NEW_SCREENS, screenSteps } from "../../tools/qa/layout-screens-22.mjs";
-import { QA_SEEDS } from "../../tools/qa/qa-letters.mjs";
+import { QA_SEEDS, formatBackupKey, qaFixtures, qaFormatFixtures } from "../../tools/qa/qa-letters.mjs";
 
 const ROOT = join(__dirname, "..", "..");
 
@@ -139,6 +143,31 @@ describe("the rest of the pure parts", () => {
     expect(texts(screenSteps("reveal"))).toEqual(["expectText:You remembered", "expectText:You wrote"]);
   });
 
+  it("wants the seed's own letter in the file from Save a copy", () => {
+    const fixtures = [...qaFixtures(0), ...qaFormatFixtures(0)];
+    for (const f of fixtures) {
+      const copy = buildCopyText({
+        payload: f.payload,
+        record: { answers: [] },
+        header: { sealedAt: f.sealedAt, opensAt: f.opensAt },
+        envelopeHash: "0".repeat(64),
+        timeZone: "UTC",
+      } as unknown as SaveCopyInput);
+      expect(() => walk.checkSavedCopy(copy, f.fixture), f.fixture).not.toThrow();
+      // Another seed's copy, or one with the letter left out, fails.
+      for (const other of fixtures.filter((x) => x !== f)) {
+        expect(() => walk.checkSavedCopy(copy, other.fixture), other.fixture).toThrow(/does not hold the letter text/);
+      }
+      expect(() => walk.checkSavedCopy(copy.replace(walk.seedLetterText(f.fixture), ""), f.fixture)).toThrow();
+    }
+    expect(() => walk.seedLetterText("nope")).toThrow(/no QA seed/);
+  });
+
+  it("waits for the Reveal's own loading text, for longer than the page's request can take", () => {
+    expect(walk.FIGURES_LOADING_TEXT).toBe(REVEAL_COPY.nowLoading);
+    expect(walk.FIGURES_WAIT_MS).toBeGreaterThan(FIGURES_TIMEOUT_MS);
+  });
+
   it("never passes an inherited MIGRATE_DATABASE_URL to the app", () => {
     const qa = "postgres://x@127.0.0.1/efterhand_qa";
     const env = walk.appEnv(4123, { DATABASE_URL: qa, MIGRATE_DATABASE_URL: "postgres://owner@db/efterhand" });
@@ -175,6 +204,59 @@ describe("the rest of the pure parts", () => {
   });
 });
 
+describe("the QR link", () => {
+  const key = formatBackupKey(Uint8Array.from({ length: 16 }, (_, i) => i * 11));
+  const bare = key.replace(/-/g, "");
+
+  it("opens a past-dated backup key seed, and leaves a typed one in every format", () => {
+    const typed = QA_SEEDS.filter((s) => s.unlock === "backup" && !s.stillSealed);
+    expect(typed.map((s) => s.fixture)).toContain(walk.QR_SEED);
+    for (const format of [1, 2, 3]) {
+      expect(typed.some((s) => s.format === format && s.fixture !== walk.QR_SEED), `format ${format}`).toBe(true);
+    }
+  });
+
+  it("is the link the backup key card's QR code holds", () => {
+    const id = "A".repeat(22);
+    expect(walk.qrLink("http://localhost:4123", { link: `/l/${id}`, backupKey: key })).toBe(
+      backupKeyFragmentUrl("http://localhost:4123", id, key),
+    );
+  });
+
+  it("unlocks without typing the key", () => {
+    const w = walk.openingWalk({ unlock: "backup", format: 2, backupKey: key }, [], { fromLink: true });
+    expect(screenSteps("unlock", w)).toEqual([{ op: "click", role: "button", name: "Unlock with this key" }]);
+  });
+
+  it("wants the key in the field and out of the address bar, and never names it", () => {
+    expect(() => walk.checkLinkKey({ field: bare, hash: "", key })).not.toThrow();
+    const bad = [
+      { field: "", hash: "", key },
+      { field: bare.slice(1), hash: "", key },
+      { field: bare, hash: `#k=${bare}`, key },
+    ];
+    for (const input of bad) {
+      let message = "";
+      try {
+        walk.checkLinkKey(input);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).not.toBe("");
+      expect(message).not.toContain(bare.slice(1));
+    }
+  });
+
+  it("takes keys out of messages and leaves the rest", () => {
+    const id = "Ab3_".repeat(5) + "xy";
+    expect(walk.withoutKeys(`page.goto: net::ERR_FAILED at http://localhost:1/l/${id}#k=${bare}`)).toBe(
+      `page.goto: net::ERR_FAILED at http://localhost:1/l/${id}#k=[key]`,
+    );
+    expect(walk.withoutKeys(`typed ${key}, then ${bare}.`)).toBe("typed [key], then [key].");
+    expect(walk.withoutKeys("data-screen is unlock after 30 s")).toBe("data-screen is unlock after 30 s");
+  });
+});
+
 const CHROMIUM = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
 const hasBrowser = existsSync(CHROMIUM) && existsSync(join(ROOT, "node_modules", "playwright-core"));
 
@@ -195,6 +277,29 @@ describe.skipIf(!hasBrowser)("keyboard steps in a browser", () => {
       expect(await page.inputValue('[name="letter-name"]')).toBe("typed");
       expect(await page.isChecked('[name="backup"]')).toBe(true);
       expect(await page.evaluate(() => document.body.dataset.done)).toBe("1");
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("waits for the figures to load, and covers only a filled key field", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(
+        `<input name="backup-key"><table><tr data-figure-row><td><span data-now-message>${REVEAL_COPY.nowLoading}</span></td></tr></table>`,
+      );
+      await expect(walk.waitForFigures(page, 300)).rejects.toThrow(/still says it is loading/);
+      await page.evaluate(() => {
+        setTimeout(() => (document.querySelector("[data-now-message]")!.textContent = "Loaded"), 200);
+      });
+      await walk.waitForFigures(page, 5000);
+      expect(await page.textContent("[data-now-message]")).toBe("Loaded");
+
+      expect(await walk.filledKeyFields(page)).toHaveLength(0);
+      await page.fill('[name="backup-key"]', "x");
+      expect(await walk.filledKeyFields(page)).toHaveLength(1);
     } finally {
       await browser.close();
     }

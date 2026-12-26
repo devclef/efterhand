@@ -30,7 +30,7 @@ Screenshots go to `product-walk-shots/<run>/<part>/<nn>-<screen>.png`. `product-
 | Walk | What happens |
 |---|---|
 | `passkey` | Home, then `/seal`: write, make a passkey, seal. Find it under Your letters. Seal a second letter with the same passkey and see both. |
-| `formats` | Each QA seed below: a still-sealed letter shows only its seal; the others unlock, then Remember, Reveal and Save a copy. |
+| `formats` | Each QA seed below: a still-sealed letter shows only its seal; the others unlock, then Remember, Reveal and Save a copy. The `questions` seed opens from its QR link. |
 | `backup-only` | `/seal` with the backup key only, the backup key card and its print view, then the card's link. The link shows Still sealed and does not open the letter, because a new letter opens three months later at the earliest. |
 
 Each walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion at 1440x900, and once by keyboard only at 1440x900.
@@ -41,6 +41,7 @@ QA seeds (`tools/qa/qa-letters.mjs`, `QA_SEEDS`):
 |---|---|---|---|---|
 | 1 | `v1-backup` | backup key | no | yes |
 | 1 | `v1-passkey` | passkey | no | no |
+| 1 | `v1-still-sealed` | backup key | yes | no |
 | 2 | `questions` | backup key | no | no |
 | 2 | `figures` | backup key | no | yes |
 | 2 | `still-sealed` | backup key | yes | no |
@@ -50,6 +51,14 @@ QA seeds (`tools/qa/qa-letters.mjs`, `QA_SEEDS`):
 | 3 | `v3-still-sealed` | backup key | yes | no |
 
 A format 1 letter has no answers sealed with its questions. So on a format 1 Reveal the walk expects "You remembered" and no "You wrote". On formats 2 and 3 it expects both.
+
+The `formats` walk also checks these things:
+
+- **Figures.** Before it shoots a Reveal with figures, it waits until the Now column no longer says "Loading this figure." It fails after 35 seconds.
+- **Save a copy.** It reads the downloaded file. The walk fails if the file does not hold that seed's letter text.
+- **The QR link.** It opens the `questions` seed at `/l/<id>#k=<key without hyphens>`, the link a backup key card's QR code holds. The key field must be filled and the key must be gone from the address bar. The walk then unlocks without typing the key and goes on to the Reveal. The other backup key seeds have their key typed.
+
+The walk never prints a seed's backup key. Keys are taken out of failure messages, and a filled key field is covered with a grey box in the screenshots.
 
 Opening formats 1 and 2 is proved by `src/test/qa-letters-formats.test.ts`. It opens every seed with the real opening code (`src/lib/crypto/open.ts`), checks the envelope hash, and refuses a wrong PRF output, a wrong route and a bad stored hash. That test needs no database or browser and runs in CI.
 
@@ -99,5 +108,5 @@ The walk did not run, so it found no screen problems. These are the issues for t
 
 - A real phone. The walk sets phone sizes in desktop Chromium.
 - A passkey synced to a second device. The virtual authenticator lives in one browser only.
-- A printed QR code. The walk opens the card's link; it does not print or scan.
+- A printed QR code. The walk opens the link the code holds; it does not print or scan.
 - A screen reader. The keyboard run uses Tab, Enter and Space only.

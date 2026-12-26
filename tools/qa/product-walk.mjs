@@ -11,9 +11,12 @@
 //                Seal a second letter with the same passkey and see both on the shelf.
 //   formats      The QA seeds (tools/qa/qa-letters.mjs) in formats 1, 2 and 3: a still-sealed
 //                letter shows only its seal; the others unlock with a passkey or with the
-//                backup key, then Remember, Reveal and Save a copy.
+//                backup key, then Remember, Reveal and Save a copy, whose file must hold the
+//                letter. The QR_SEED letter opens from the link a backup key card's QR code
+//                holds (/l/<id>#k=<key>), which fills in the key.
 //   backup-only  /seal with the backup key only, the backup key card, its print view, then
-//                the letter opened from the card's link.
+//                the card's printed link. That link stops at Still sealed: a new letter opens
+//                months later. The formats walk is the one that opens a letter from a QR link.
 //
 // Every walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion, and once
 // keyboard-only (Tab, Enter and Space to move and press; letters are typed into fields).
@@ -27,13 +30,14 @@
 // Database: DATABASE_URL, when set, must name a throwaway test or qa database
 // (assertQaDatabaseUrl). Without it the script starts postgres:17-alpine with Docker or Podman
 // and removes it at the end. With neither, it stops with exit 2 and says what is missing.
-// The connection string is never printed.
+// The connection string is never printed. Nor is a seed's backup key: messages go through
+// withoutKeys, and a filled key field is covered in every screenshot.
 //
 // Exit codes: 0 every walk finished. 1 at least one failure. 2 the walk could not start.
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,7 +63,7 @@ export const MODE_VIEWPORT = "1440x900";
 export const WALKS = [
   { key: "passkey", label: "seal with a passkey, twice, and find both under Your letters" },
   { key: "formats", label: "open the seeded letters in formats 1, 2 and 3" },
-  { key: "backup-only", label: "seal with the backup key only and open it from the card" },
+  { key: "backup-only", label: "seal with the backup key only and follow the card's link to Still sealed" },
 ];
 
 /**
@@ -175,10 +179,25 @@ export function buildReport({ rows, failures, reportDir, root = ROOT, notes = []
   return out.join("\n");
 }
 
-/** What a reader types on Remember for one seed: "12" for a number question. */
-export function rememberAnswers(fixture) {
+function seedFixture(fixture) {
   const f = [...qaFixtures(0), ...qaFormatFixtures(0)].find((x) => x.fixture === fixture);
   if (!f) throw new Error(`no QA seed named ${fixture}`);
+  return f;
+}
+
+/** The letter text one seed holds. */
+export function seedLetterText(fixture) {
+  return seedFixture(fixture).payload.letter_text;
+}
+
+/** Throws unless the text of a saved copy holds the seed's whole letter. */
+export function checkSavedCopy(text, fixture) {
+  if (!text.includes(seedLetterText(fixture))) throw new Error(`the file from Save a copy does not hold the letter text of ${fixture}`);
+}
+
+/** What a reader types on Remember for one seed: "12" for a number question. */
+export function rememberAnswers(fixture) {
+  const f = seedFixture(fixture);
   const answers = f.payload.recall_questions.map((q) => (q.answer_type === "number" ? "12" : "Remembered for the product walk"));
   return { answers, figures: f.payload.figures.length > 0 };
 }
@@ -226,17 +245,50 @@ export function appEnv(port, env) {
 /**
  * The walk for opening one seeded QA letter. A format 1 letter has no sealed answers,
  * so its Reveal shows "You remembered" and no "You wrote" (screenSteps("reveal")).
+ * With `fromLink` the page fills in the key itself, so the walk types none.
  */
-export function openingWalk(letter, answers) {
-  return { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers, sealedAnswers: letter.format !== 1 };
+export function openingWalk(letter, answers, { fromLink = false } = {}) {
+  return { backupKey: letter.backupKey ?? "", unlockWith: fromLink ? "link" : letter.unlock, remember: answers, sealedAnswers: letter.format !== 1 };
 }
+
+/**
+ * The seed that opens from its QR link. Every format still has another past-dated backup key
+ * seed (figures in format 2), so typing the key is walked in each format too.
+ */
+export const QR_SEED = "questions";
+
+const bareKey = (key) => key.replace(/-/g, "");
+
+/** The link a backup key card's QR code holds, as backupKeyFragmentUrl in BackupKeyCard.tsx. */
+export function qrLink(base, letter) {
+  return `${base}${letter.link}#k=${bareKey(letter.backupKey)}`;
+}
+
+/** Throws, without naming the key, unless the field holds the link's key and the link lost it. */
+export function checkLinkKey({ field, hash, key }) {
+  if (field === "") throw new Error("the QR link left the backup key field empty");
+  if (bareKey(field) !== bareKey(key)) throw new Error("the backup key field does not hold the QR link's key");
+  if (hash !== "") throw new Error("the backup key is still in the address bar");
+}
+
+/** A message with every backup key taken out: a #k= link, or a key with or without hyphens. */
+export function withoutKeys(text) {
+  return String(text)
+    .replace(/#k=[^\s"'`<>)]*/g, "#k=[key]")
+    .replace(/\b(?:[0-9A-HJKMNP-TV-Z]{4}-?){6}[0-9A-HJKMNP-TV-Z]{3}\b/g, "[key]");
+}
+
+/** What the Now column says while GET /api/figures runs: REVEAL_COPY.nowLoading. */
+export const FIGURES_LOADING_TEXT = "Loading this figure.";
+/** Past the page's own 30 s limit (FIGURES_TIMEOUT_MS), after which it says the request failed. */
+export const FIGURES_WAIT_MS = 35000;
 
 // --- Keyboard steps -------------------------------------------------------------------
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MAX_TABS = 200;
 const visible = (loc) => loc.isVisible().catch(() => false);
-const firstLine = (error) => String(error?.message ?? error).split("\n")[0];
+const firstLine = (error) => withoutKeys(String(error?.message ?? error).split("\n")[0]);
 
 function target(page, step) {
   if (step.role) return page.getByRole(step.role, { name: step.name, exact: typeof step.name === "string" }).first();
@@ -363,6 +415,25 @@ export async function runStepsByKeyboard(page, steps) {
 const SEAL_PATH = "/seal";
 const LETTERS_PATH = "/letters";
 
+const KEY_FIELD = '[name="backup-key"]';
+
+/** The key fields to cover in a screenshot: those that hold a key. An empty one stays in view. */
+export async function filledKeyFields(page) {
+  const fields = await page.locator(KEY_FIELD).all();
+  const values = await Promise.all(fields.map((f) => f.inputValue({ timeout: SCREEN_ACTION_MS })));
+  return fields.filter((_, i) => values[i] !== "");
+}
+
+/** Waits until the numbers table shows and no Now cell says it is loading. */
+export async function waitForFigures(page, timeout = FIGURES_WAIT_MS) {
+  await page.locator("[data-figure-row]").first().waitFor({ state: "visible", timeout: SCREEN_ACTION_MS });
+  try {
+    await page.locator("[data-now-message]", { hasText: FIGURES_LOADING_TEXT }).first().waitFor({ state: "hidden", timeout });
+  } catch {
+    throw new Error(`the Now column still says it is loading after ${timeout / 1000} s`);
+  }
+}
+
 /** One run's helpers: screenshots, failures, steps by mouse or keyboard. */
 function runContext(run, opts, results) {
   let count = 0;
@@ -377,7 +448,7 @@ function runContext(run, opts, results) {
       const shot = shotPath(opts.out, run.id, part, count, screen);
       mkdirSync(dirname(shot), { recursive: true });
       try {
-        await page.screenshot({ path: shot, fullPage: true });
+        await page.screenshot({ path: shot, fullPage: true, mask: await filledKeyFields(page), maskColor: "#808080" });
       } catch (error) {
         results.failures.push({ run: run.id, part, screen, message: `no screenshot: ${firstLine(error)}` });
         results.rows.push({ run: run.id, part, screen, shot: null, mockup: mockupFor(screen, { width: run.width, figures }) });
@@ -436,7 +507,10 @@ async function waitForScreen(page, wanted, timeout = SCREEN_CHANGE_MS) {
   }
 }
 
-/** walkScreens with a screenshot on every screen and the run's input. */
+/**
+ * walkScreens with a screenshot on every screen and the run's input. `beforeShot(screen)` runs
+ * before each one. A Reveal with figures is shot only when its figures have loaded.
+ */
 async function walkAndShoot(page, rc, part, walk, options = {}) {
   const seen = new Map();
   return walkScreens(page, walk, {
@@ -445,6 +519,8 @@ async function walkAndShoot(page, rc, part, walk, options = {}) {
     onScreen: async (screen) => {
       const n = (seen.get(screen) ?? 0) + 1;
       seen.set(screen, n);
+      if (screen === "reveal" && options.figures) await waitForFigures(page);
+      await options.beforeShot?.(screen);
       await rc.shoot(page, part, n === 1 ? screen : `${screen} ${n}`, { figures: options.figures });
     },
   });
@@ -563,26 +639,36 @@ async function formatsWalk(browser, rc, opts) {
     // A virtual authenticator added over CDP belongs to one page, not to the context, so every
     // letter opens on the page that holds it and the credential seedPasskey made.
     for (const letter of seeded.letters) {
-      const part = `format ${letter.format} ${letter.fixture}`;
+      const fromLink = letter.fixture === QR_SEED;
+      const part = `format ${letter.format} ${letter.fixture}${fromLink ? " from the QR link" : ""}`;
       const { answers, figures } = rememberAnswers(letter.fixture);
       await guarded(rc, part, page, async () => {
         await rc.ownClient(page);
-        await page.goto(`${rc.base}${letter.link}`, { waitUntil: "load" });
+        await page.goto(fromLink ? qrLink(rc.base, letter) : `${rc.base}${letter.link}`, { waitUntil: "load" });
         await firstScreen(page);
         if (letter.stillSealed) {
           const r = await walkAndShoot(page, rc, part, {}, { until: ["unlock", "remember", "reveal"] });
           if (r.ended !== "waiting") throw new Error(`a still-sealed letter shows ${r.ended}, want waiting`);
           return;
         }
-        const walk = openingWalk(letter, answers);
-        const r = await walkAndShoot(page, rc, part, walk, { figures });
+        let keyChecked = false;
+        const beforeShot = async (screen) => {
+          if (!fromLink || screen !== "unlock") return;
+          const field = await page.locator(KEY_FIELD).first().inputValue({ timeout: SCREEN_ACTION_MS });
+          checkLinkKey({ field, hash: new URL(page.url()).hash, key: letter.backupKey });
+          keyChecked = true;
+        };
+        const walk = openingWalk(letter, answers, { fromLink });
+        const r = await walkAndShoot(page, rc, part, walk, { figures, beforeShot });
         if (r.ended !== "reveal") throw new Error(`opening ended on ${r.ended}, want reveal (${r.trail.join(" > ")})`);
+        if (fromLink && !keyChecked) throw new Error("the QR link never showed the unlock screen");
         // Together, so a failed click cannot leave the download wait rejecting unhandled.
         const [file] = await Promise.all([
           page.waitForEvent("download", { timeout: SCREEN_ACTION_MS }),
           rc.run_(page, [{ op: "click", role: "button", name: "Save a copy" }]),
         ]);
         if (!file.suggestedFilename()) throw new Error("Save a copy gave a file with no name");
+        checkSavedCopy(readFileSync(await file.path(), "utf8"), letter.fixture);
         await rc.shoot(page, part, "reveal saved", { figures });
       });
     }
