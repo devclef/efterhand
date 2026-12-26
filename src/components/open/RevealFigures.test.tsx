@@ -269,6 +269,12 @@ describe("RevealFigures.module.css", () => {
     expect(phone).toMatch(/\.row > th,\s*\.row > td\s*\{\s*padding:\s*0;/);
   });
 
+  // Chromium keeps boxes for the content of a closed details. Without this rule the
+  // sources sit on the line under the name, and the layout gate's S22-N5 calls it overlap.
+  it("lays out nothing of the sources while the name is closed", () => {
+    expect(rule(wide, ".details:not([open]) > .sources")).toMatch(/display:\s*none;/);
+  });
+
   it("has no text under 16 px", () => {
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)(px|rem)/g)) {
       const px = match[2] === "rem" ? Number(match[1]) * 16 : Number(match[1]);
