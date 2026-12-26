@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sealLetter, SealError, type PasskeyFactor } from "./seal";
+import { SealError, type PasskeyFactor } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { generateBackupKey } from "./backup-key";
 import {
   assertPasskey,
@@ -67,7 +68,7 @@ function factorFrom(e: Awaited<ReturnType<typeof enrol>>): PasskeyFactor {
   };
 }
 
-function baseInput(extra: Partial<Parameters<typeof sealLetter>[0]> = {}) {
+function baseInput(extra: Partial<Parameters<typeof sealLegacyLetter>[0]> = {}) {
   return {
     payload: payload(),
     letterId: fresh(16),
@@ -85,7 +86,7 @@ afterEach(() => {
 describe("sealLetter with a passkey factor: envelope shape (Property 7)", () => {
   it("passkey alone adds one passkey wrap and the three passkey header fields", async () => {
     const e = await enrol();
-    const { envelope } = await sealLetter(
+    const { envelope } = await sealLegacyLetter(
       baseInput({ passkey: factorFrom(e) }),
     );
 
@@ -99,7 +100,7 @@ describe("sealLetter with a passkey factor: envelope shape (Property 7)", () => 
 
   it("both factors give wraps sorted backup first, then passkey", async () => {
     const e = await enrol();
-    const { envelope } = await sealLetter(
+    const { envelope } = await sealLegacyLetter(
       baseInput({ backupKey: generateBackupKey(), passkey: factorFrom(e) }),
     );
 
@@ -114,14 +115,14 @@ describe("sealLetter with a passkey factor: envelope shape (Property 7)", () => 
 
   it("the envelope passes the frozen v1 header schema", async () => {
     const e = await enrol();
-    const { envelope } = await sealLetter(
+    const { envelope } = await sealLegacyLetter(
       baseInput({ backupKey: generateBackupKey(), passkey: factorFrom(e) }),
     );
     expect(parseEnvelope(JSON.parse(JSON.stringify(envelope))).ok).toBe(true);
   });
 
   it("backup only is unchanged: one backup wrap and no passkey fields", async () => {
-    const { envelope } = await sealLetter(
+    const { envelope } = await sealLegacyLetter(
       baseInput({ backupKey: generateBackupKey() }),
     );
 
@@ -151,7 +152,7 @@ describe("sealLetter input checks run before any derivation", () => {
     const deriveBitsSpy = vi.spyOn(globalThis.crypto.subtle, "deriveBits");
     const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
-    await expect(sealLetter(baseInput())).rejects.toMatchObject({
+    await expect(sealLegacyLetter(baseInput())).rejects.toMatchObject({
       error: { kind: "invalid_input", field: "backupKey" },
     });
 
@@ -178,7 +179,7 @@ describe("sealLetter input checks run before any derivation", () => {
       const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
       await expect(
-        sealLetter(baseInput({ passkey: mutate(factorFrom(e)) })),
+        sealLegacyLetter(baseInput({ passkey: mutate(factorFrom(e)) })),
       ).rejects.toMatchObject({
         error: { kind: "invalid_input", field: "passkey" },
       });
@@ -191,7 +192,7 @@ describe("sealLetter input checks run before any derivation", () => {
 
   it("the thrown passkey error names no value in its message", async () => {
     const e = await enrol();
-    const err = await sealLetter(
+    const err = await sealLegacyLetter(
       baseInput({ passkey: { ...factorFrom(e), rpId: "Bad.Host" } }),
     ).catch((x: unknown) => x);
     expect(err).toBeInstanceOf(SealError);
@@ -206,7 +207,7 @@ describe("sealLetter wrap check (R8.5)", () => {
       new Error("boom"),
     );
 
-    const err = await sealLetter(baseInput({ passkey: factorFrom(e) })).catch(
+    const err = await sealLegacyLetter(baseInput({ passkey: factorFrom(e) })).catch(
       (x: unknown) => x,
     );
     expect(err).toBeInstanceOf(SealError);
@@ -221,7 +222,7 @@ describe("sealLetter wrap check (R8.5)", () => {
     );
 
     await expect(
-      sealLetter(baseInput({ passkey: factorFrom(e) })),
+      sealLegacyLetter(baseInput({ passkey: factorFrom(e) })),
     ).rejects.toMatchObject({ error: { kind: "wrap_failed" } });
   });
 
@@ -236,14 +237,14 @@ describe("sealLetter zeroes the passkey PRF output", () => {
   it("zeroes prfOutput after a successful seal", async () => {
     const e = await enrol();
     const factor = factorFrom(e);
-    await sealLetter(baseInput({ passkey: factor }));
+    await sealLegacyLetter(baseInput({ passkey: factor }));
     expect(factor.prfOutput.every((b) => b === 0)).toBe(true);
   });
 
   it("zeroes prfOutput after a failed input check", async () => {
     const e = await enrol();
     const factor = { ...factorFrom(e), rpId: "Bad.Host" };
-    await expect(sealLetter(baseInput({ passkey: factor }))).rejects.toThrow();
+    await expect(sealLegacyLetter(baseInput({ passkey: factor }))).rejects.toThrow();
     expect(factor.prfOutput.every((b) => b === 0)).toBe(true);
   });
 
@@ -253,7 +254,7 @@ describe("sealLetter zeroes the passkey PRF output", () => {
     vi.spyOn(globalThis.crypto.subtle, "decrypt").mockRejectedValueOnce(
       new Error("boom"),
     );
-    await expect(sealLetter(baseInput({ passkey: factor }))).rejects.toThrow();
+    await expect(sealLegacyLetter(baseInput({ passkey: factor }))).rejects.toThrow();
     expect(factor.prfOutput.every((b) => b === 0)).toBe(true);
   });
 });

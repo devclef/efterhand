@@ -23,12 +23,12 @@ import postgres from "postgres";
 import type { Sql } from "postgres";
 
 import {
-  sealLetter,
   openLetter,
   encryptOpeningRecord,
   decryptOpeningRecord,
   generateBackupKey,
 } from "@/lib/crypto";
+import { sealLegacyLetter } from "@/lib/crypto/testing/seal-legacy";
 import type { SealResult, BackupKeyBytes } from "@/lib/crypto";
 import {
   envelopeHash,
@@ -144,7 +144,7 @@ async function sealOne({ opensAt }: { opensAt: string }): Promise<SealedLetter> 
   const sealedAt = "2023-10-31T12:00:00.000Z";
   const payload = buildPayload();
 
-  const sealResult = await sealLetter({
+  const sealResult = await sealLegacyLetter({
     payload,
     letterId: letterIdBytes,
     serverSecret,
@@ -203,7 +203,7 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
     expect(typeof getLetter).toBe("function");
     expect(typeof getSecret).toBe("function");
     expect(typeof postOpening).toBe("function");
-    expect(typeof sealLetter).toBe("function");
+    expect(typeof sealLegacyLetter).toBe("function");
     expect(typeof openLetter).toBe("function");
     expect(typeof encryptOpeningRecord).toBe("function");
     expect(typeof decryptOpeningRecord).toBe("function");

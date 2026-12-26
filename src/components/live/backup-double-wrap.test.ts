@@ -22,12 +22,12 @@ const OPENS_AT = "2027-02-01T00:00:00.000Z";
 
 async function loadCrypto() {
   const [seal, open, key] = await Promise.all([
-    import("@/lib/crypto/seal"),
+    import("@/lib/crypto/testing/seal-legacy"),
     import("@/lib/crypto/open"),
     import("@/lib/crypto/backup-key"),
   ]);
   return {
-    sealLetter: seal.sealLetter,
+    sealLetter: seal.sealLegacyLetter,
     openLetter: open.openLetter,
     formatBackupKey: key.formatBackupKey,
     generateBackupKey: key.generateBackupKey,

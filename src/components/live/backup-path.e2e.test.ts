@@ -37,13 +37,13 @@ const LETTER_TEXT = "A short letter to my future self.";
 
 async function loadCrypto() {
   const [seal, open, key, opening] = await Promise.all([
-    import("@/lib/crypto/seal"),
+    import("@/lib/crypto/testing/seal-legacy"),
     import("@/lib/crypto/open"),
     import("@/lib/crypto/backup-key"),
     import("@/lib/crypto/opening-records"),
   ]);
   return {
-    sealLetter: seal.sealLetter,
+    sealLetter: seal.sealLegacyLetter,
     openLetter: open.openLetter,
     formatBackupKey: key.formatBackupKey,
     generateBackupKey: key.generateBackupKey,

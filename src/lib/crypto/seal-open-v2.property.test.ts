@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { sealLetter } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import type { PayloadV2 } from "../seal-format";
@@ -65,7 +65,7 @@ describe("Property 1: a version 2 payload round-trips through seal and open", ()
         const serverSecret = freshServerSecret();
         const backupKey = generateBackupKey();
 
-        const { envelope, envelopeHash } = await sealLetter({
+        const { envelope, envelopeHash } = await sealLegacyLetter({
           payload,
           letterId,
           serverSecret,

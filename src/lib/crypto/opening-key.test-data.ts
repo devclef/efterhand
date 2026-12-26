@@ -10,7 +10,7 @@
 
 import { generateBackupKey } from "./backup-key";
 import { openLetter } from "./open";
-import { sealLetter } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import type { PayloadV1 } from "@/lib/seal-format";
 
 const SEALED_AT = "2026-10-31T12:00:00.000Z";
@@ -39,7 +39,7 @@ export async function freshOpeningKey(): Promise<{
   globalThis.crypto.getRandomValues(serverSecret);
   const backupKey = generateBackupKey();
 
-  const { envelope, envelopeHash } = await sealLetter({
+  const { envelope, envelopeHash } = await sealLegacyLetter({
     payload: PAYLOAD,
     letterId,
     serverSecret,

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
-import { sealLetter, SealError } from "./seal";
+import { SealError } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import type { BackupKeyBytes } from "./errors";
@@ -83,7 +84,7 @@ describe("Property 9: seal -> open round trip", () => {
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
 
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload: payloadWithText(letterText),
             letterId,
             serverSecret,
@@ -124,7 +125,7 @@ describe("Property 9: seal -> open round trip", () => {
       const serverSecret = freshServerSecret();
       const backupKey = generateBackupKey();
 
-      const { envelope, envelopeHash } = await sealLetter({
+      const { envelope, envelopeHash } = await sealLegacyLetter({
         payload: payloadWithText(letterText),
         letterId,
         serverSecret,
@@ -161,7 +162,7 @@ describe("Property 10: every seal uses fresh nonces and differs", () => {
           const backupKey = generateBackupKey();
           const payload = payloadWithText(letterText);
 
-          const a = await sealLetter({
+          const a = await sealLegacyLetter({
             payload,
             letterId,
             serverSecret,
@@ -169,7 +170,7 @@ describe("Property 10: every seal uses fresh nonces and differs", () => {
             sealedAt: SEALED_AT,
             opensAt: OPENS_AT,
           });
-          const b = await sealLetter({
+          const b = await sealLegacyLetter({
             payload,
             letterId,
             serverSecret,
@@ -228,7 +229,7 @@ describe("Property 20: written_as_of later than sealedAt is rejected", () => {
           const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
           await expect(
-            sealLetter({
+            sealLegacyLetter({
               payload: payloadWithWrittenAsOf("remembered later", writtenAsOf),
               letterId: freshLetterId(),
               serverSecret: freshServerSecret(),
@@ -257,7 +258,7 @@ describe("Property 20: written_as_of later than sealedAt is rejected", () => {
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
 
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: payloadWithWrittenAsOf("same day", writtenAsOf),
       letterId,
       serverSecret,
@@ -279,7 +280,7 @@ describe("Property 20: written_as_of later than sealedAt is rejected", () => {
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
 
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: payloadWithWrittenAsOf("day before", writtenAsOf),
       letterId,
       serverSecret,
@@ -301,7 +302,7 @@ describe("sealLetter input checks run before any derivation", () => {
     const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
     await expect(
-      sealLetter({
+      sealLegacyLetter({
         payload: payloadWithText("x"),
         letterId: new Uint8Array(15),
         serverSecret: freshServerSecret(),
@@ -321,7 +322,7 @@ describe("sealLetter input checks run before any derivation", () => {
     const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
     await expect(
-      sealLetter({
+      sealLegacyLetter({
         payload: payloadWithText("x"),
         letterId: freshLetterId(),
         serverSecret: new Uint8Array(31),
@@ -340,7 +341,7 @@ describe("sealLetter input checks run before any derivation", () => {
     const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
     await expect(
-      sealLetter({
+      sealLegacyLetter({
         payload: { format_version: 1, letter_text: "" }, // too short, missing fields
         letterId: freshLetterId(),
         serverSecret: freshServerSecret(),
@@ -356,7 +357,7 @@ describe("sealLetter input checks run before any derivation", () => {
 
   it("the thrown SealError names no value in its message", async () => {
     try {
-      await sealLetter({
+      await sealLegacyLetter({
         payload: payloadWithText("x"),
         letterId: new Uint8Array(15),
         serverSecret: freshServerSecret(),
@@ -394,7 +395,7 @@ function payloadV2WithQuestion(): PayloadV2 {
 
 describe("sealLetter accepts format version 1 and 2 payloads", () => {
   it("seals a version 1 payload with formatVersion 1 in the header", async () => {
-    const { envelope } = await sealLetter({
+    const { envelope } = await sealLegacyLetter({
       payload: payloadWithText("a version 1 letter"),
       letterId: freshLetterId(),
       serverSecret: freshServerSecret(),
@@ -411,7 +412,7 @@ describe("sealLetter accepts format version 1 and 2 payloads", () => {
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
 
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: payloadV2WithQuestion(),
       letterId,
       serverSecret,
@@ -437,7 +438,7 @@ describe("sealLetter accepts format version 1 and 2 payloads", () => {
     const encryptSpy = vi.spyOn(globalThis.crypto.subtle, "encrypt");
 
     await expect(
-      sealLetter({
+      sealLegacyLetter({
         payload: { ...payloadWithText("version 4"), format_version: 4 },
         letterId: freshLetterId(),
         serverSecret: freshServerSecret(),
