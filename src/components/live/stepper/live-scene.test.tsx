@@ -11,30 +11,28 @@ import { SoilStrip } from "@/components/ceremony/scene/SoilStrip";
 import { LiveStepper } from "./LiveStepper";
 import { initialStepperState } from "./live-steps";
 
-/** Every step still in the old look, rendered inside the Scene, in full motion and in Calm (D1.1, D1.4). */
-describe("each stepper step inside the Scene", () => {
+/** The step whose failures are still in the old look, rendered inside the Scene, in full motion and in Calm (D1.1, D1.4). */
+describe("the stepper inside the Scene", () => {
   for (const isCalm of [false, true]) {
     const label = isCalm ? "Calm" : "full";
-    for (const step of ["seal", "sealed"] as const) {
-      it(`renders ${step} in the Scene with the Soil in ${label}`, () => {
-        calm = isCalm;
-        const shellProps: SceneShellProps = {
-          variant: "plain",
-          demo: false,
-          backdrop: true,
-          children: createElement(LiveStepper, {
-            state: initialStepperState(step),
-            dispatch: () => undefined,
-            renderStep: () => createElement("p", null, "STEP_BODY"),
-          }),
-        };
-        const html = renderToStaticMarkup(createElement(SceneShell, shellProps));
-        expect(html).toContain(`data-step="${step}"`);
-        expect(html).toContain("STEP_BODY");
-        expect(html).toContain("data-soil-strip");
-        expect(html).toContain(`data-ceremony-motion="${isCalm ? "calm" : "full"}"`);
-      });
-    }
+    it(`renders the seal step in the Scene with the Soil in ${label}`, () => {
+      calm = isCalm;
+      const shellProps: SceneShellProps = {
+        variant: "plain",
+        demo: false,
+        backdrop: true,
+        children: createElement(LiveStepper, {
+          state: initialStepperState("seal"),
+          dispatch: () => undefined,
+          renderStep: () => createElement("p", null, "STEP_BODY"),
+        }),
+      };
+      const html = renderToStaticMarkup(createElement(SceneShell, shellProps));
+      expect(html).toContain('data-step="seal"');
+      expect(html).toContain("STEP_BODY");
+      expect(html).toContain("data-soil-strip");
+      expect(html).toContain(`data-ceremony-motion="${isCalm ? "calm" : "full"}"`);
+    });
   }
 });
 

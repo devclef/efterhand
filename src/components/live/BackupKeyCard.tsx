@@ -24,7 +24,7 @@ import live from "./live.module.css";
  * The key sits in the URL fragment, which browsers never send to the server.
  * The card makes no request with it, writes nothing to storage and logs nothing.
  * "Save as an image" paints the card in the browser and saves it as a PNG file
- * whose name does not hold the key. The card is shown only after the writer asks for it on the sealed view.
+ * whose name does not hold the key. The card is shown only after the writer asks for it on Sealed.
  */
 
 export interface BackupKeyCardProps {

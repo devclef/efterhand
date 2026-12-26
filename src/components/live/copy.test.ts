@@ -85,19 +85,9 @@ describe("LIVE_COPY", () => {
  * come back unnoticed.
  */
 describe("LIVE_COPY claims with code behind them", () => {
-  it("does not say a letter opens only with its backup key (a both seal also shows this)", () => {
-    expect(LIVE_COPY.keyReminder).not.toContain("only with your backup key");
-    expect(LIVE_COPY.keyReminder).toContain("backup key opens this letter after the opening date");
-  });
-
   it("says a lost passkey is survivable only with a backup key, as the seal form offers one", () => {
     expect(LIVE_COPY.warning).toContain("unless you also keep its backup key");
     expect(LIVE_COPY.warningLabel).toContain("unless I keep its backup key");
-  });
-
-  it("does not claim the page keeps nothing (the backup key lives in memory only, and the link is the way back)", () => {
-    expect(LIVE_COPY.keepLink).not.toContain("keeps nothing");
-    expect(LIVE_COPY.keepLink).toContain("does not keep your key");
   });
 
   it("does not quote a browser menu label that the app does not control", () => {

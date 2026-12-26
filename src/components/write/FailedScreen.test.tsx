@@ -8,6 +8,7 @@ vi.mock("react", async (original) =>
 
 import { REAL_COPY } from "@/components/live/copy";
 
+import { WRITE_COPY } from "./copy";
 import { FailedScreen, type FailedScreenProps } from "./FailedScreen";
 import type { FailureState } from "./failure-rules";
 import { runScreen } from "./fake-hooks.test-data";
@@ -164,6 +165,17 @@ describe.each(ROWS)("Nothing was sealed: $row", ({ state, cause, text, buttons }
   });
 
   it("holds nothing of a sealed letter and nothing of the old look", () => {
+    for (const sealed of [
+      WRITE_COPY.sealedUntil,
+      WRITE_COPY.noLongerChanged.replace("{name}", ""),
+      WRITE_COPY.addToCalendar,
+      WRITE_COPY.saveBackupKey,
+      WRITE_COPY.saveLetterCard,
+      WRITE_COPY.onlyReminder,
+      WRITE_COPY.done,
+    ]) {
+      expect(words(html).join("|"), sealed).not.toContain(sealed);
+    }
     expect(html).not.toMatch(/Sealed until|data-live-link|data-live-key|data-live-backup|\.ics|calendar/i);
     expect(html).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar|data-ghost/);
   });

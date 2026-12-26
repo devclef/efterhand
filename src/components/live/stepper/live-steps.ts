@@ -35,8 +35,8 @@ export function isWritingStep(step: StepperStep): step is WritingStep {
 }
 
 /**
- * The names on the Step_Track, which Keep still shows
- * (spec 08, R15). The first two come from Brand_Copy (spec 09 F2), which does
+ * The names on the Step_Track (spec 08, R15), which no screen of /seal shows
+ * since spec 22. The first two come from Brand_Copy (spec 09 F2), which does
  * not list "Keep".
  */
 export const LIVE_STEP_NAMES: readonly string[] = [

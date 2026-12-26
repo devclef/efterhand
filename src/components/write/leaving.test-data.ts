@@ -16,5 +16,6 @@ export function leavingFor(open = false): Leaving {
       onKeep() {},
       onLeave() {},
     },
+    goTo() {},
   };
 }

@@ -1,6 +1,7 @@
 // The words of the writing screens (spec 22, design.md "Letter",
-// "Questions", "Numbers", "Seal", "Confirm passkey", "Nothing was sealed" and
-// "Backup key only"). The words quoted there are final. Pure module: no React.
+// "Questions", "Numbers", "Seal", "Confirm passkey", "Nothing was sealed",
+// "Backup key only" and "Sealed"). The words quoted there are final. Pure
+// module: no React.
 
 import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
@@ -188,6 +189,15 @@ export const WRITE_COPY = {
   printKeyCard: "Print the key card",
   keySaved: "I have saved this key. I understand a lost key means a lost letter.",
   sealWithThisKey: LIVE_COPY.sealWithKey,
+
+  /** The Sealed screen. Its heading is `sealedUntil` and its last link `done`. */
+  noLongerChanged: "{name} can no longer be changed.",
+  addToCalendar: "Add the date to my calendar",
+  saveBackupKey: "Save my backup key",
+  saveLetterCard: "Save the letter card",
+  onlyReminder: "The calendar is your only reminder. Efterhand does not have your email.",
+  notOnShelf:
+    "This letter won't show under Your letters. Keep its card, because it is the way back.",
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",

@@ -14,6 +14,7 @@ import {
   HOME,
   goHome,
   goOn,
+  goTo,
   pressWordmark,
   watchBack,
   watchLinks,
@@ -27,6 +28,8 @@ export interface Leaving {
   action: HeaderAction;
   /** For `LeaveDialog`. */
   dialog: LeaveDialogProps;
+  /** Goes to a page of this site and asks nothing. For when nothing can be lost. */
+  goTo: (href: string) => void;
 }
 
 /**
@@ -84,5 +87,6 @@ export function useLeaving(typed: boolean, oldStep = false): Leaving {
       onKeep: () => setHeading(null),
       onLeave: leave,
     },
+    goTo: (href) => goTo(href, window.history, router),
   };
 }

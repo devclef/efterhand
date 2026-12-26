@@ -21,6 +21,7 @@ const globalsCss = read(resolve(appRoot, "globals.css"));
 const ceremonyCss = read(resolve(componentsRoot, "ceremony", "ceremony.module.css"));
 const revealCss = read(resolve(componentsRoot, "reveal", "reveal.module.css"));
 const liveCss = read(resolve(componentsRoot, "live", "live.module.css"));
+const cardCss = read(resolve(componentsRoot, "..", "lib", "cards", "card.module.css"));
 const recallPagerCss = read(
   resolve(componentsRoot, "ceremony", "recall", "RecallPager.module.css"),
 );
@@ -108,8 +109,8 @@ describe("A8.1: button labels wrap and have no fixed width", () => {
 });
 
 describe("A8.4: cards and fieldsets allow shrinking", () => {
-  it("gives the live card min-width 0", () => {
-    expect(blockOf(liveCss, ".card")).toMatch(/min-width:\s*0/);
+  it("gives the printed cards min-width 0", () => {
+    expect(blockOf(cardCss, ".card")).toMatch(/min-width:\s*0/);
   });
 
   it("gives the reveal and recall fieldsets min-width 0", () => {

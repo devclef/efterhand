@@ -18,10 +18,12 @@
  *          stored letter that opens with the key
  *   f      "Back" keeps the name, letter, question, answer, date and colour
  *   g      "Seal with this key" is held until the box is ticked
+ *   h      the Sealed screen (`sealed-screen-walk.ts`): the letter is not under Your
+ *          letters, the key on its card opens it, and Done goes to Your letters
  *   real   the letter link shows the still-sealed state and no letter content
  *   leak   the key check below notices a key on each way out
  *
- * Checks a, c, d, e and real end by looking for the shown key: it may not be in a
+ * Checks a, c, d, e, h and real end by looking for the shown key: it may not be in a
  * request, the console, a page URL, a cookie or browser storage. Screenshots of the failure and
  * backup key screens go to `qa-shots/backup-only-walk/`, which git ignores.
  *
@@ -51,12 +53,15 @@ import {
   asOwnClient,
   attachPrfAuthenticator,
   launchWalkBrowser,
+  letterIdFromCard,
+  openKeyCard,
   openStoredLetter,
   passkeyCalls,
   saveShot,
   sealOrder,
 } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
+import { pressDone, walkSealedScreen } from "./sealed-screen-walk";
 
 const WALK_LETTER = "Backup walk letter: I will check the bus fare again next autumn.";
 const WALK_QUESTION = "What did you hope for the year ahead, the day you sealed this?";
@@ -188,19 +193,20 @@ async function expectStored(letterId: string, keyText: string, opensOn: string):
   expect(new Date(stored.opensAt).getTime(), "the date").toBe(new Date(`${opensOn}T00:00:00`).getTime());
 }
 
-/** Tick, seal, and go on to Keep. Returns the letter's ID from its link. */
-async function sealWithKey(page: Page): Promise<string> {
+/** Tick, seal, and go on to Sealed. */
+async function sealToSealed(page: Page): Promise<void> {
   await page.locator(`${FALLBACK} input[type="checkbox"]`).check();
   await button(page, LIVE_COPY.sealWithKey).click();
   // The pattern is drawn a moment after the server's answer.
   await page.locator('[data-screen="seal"] [data-wax="sealed"]').waitFor({ state: "visible", timeout: 60_000 });
   await button(page, WRITE_COPY.continueOn).click();
-  // Read from the link's own element: in the whole page's text the link runs
-  // straight into the "Copy link" button, which would lengthen the letter ID.
-  const link = (await page.locator("[data-live-link]").first().textContent()) ?? "";
-  const match = /\/l\/([A-Za-z0-9_-]+)$/.exec(link.trim());
-  if (!match) throw new Error("no letter link is shown after the seal");
-  return match[1] as string;
+  await page.locator('[data-screen="sealed"]').waitFor({ state: "visible", timeout: 10_000 });
+}
+
+/** As `sealToSealed`. Returns the letter's ID from its card. */
+async function sealWithKey(page: Page): Promise<string> {
+  await sealToSealed(page);
+  return letterIdFromCard(page);
 }
 
 const WALK_ON = walkEnabled(process.env) && Boolean(process.env.DATABASE_URL);
@@ -304,7 +310,7 @@ describe.skipIf(!WALK_ON).each(WALK_SIZES)("Backup-only seal QA walk at $width x
       const key = await shownKey(page);
       expect(normaliseKey(key).length, "the key's length").toBeGreaterThan(0);
       await sealWithKey(page);
-      await page.locator("[data-live-backup-offer]").click();
+      await openKeyCard(page);
       const card = (await page.locator("[data-live-backup-card]").textContent()) ?? "";
       expect(normaliseKey(card).includes(normaliseKey(key)), "the card holds the key").toBe(true);
       await expectKeyKept(page, traces, key);
@@ -367,6 +373,25 @@ describe.skipIf(!WALK_ON).each(WALK_SIZES)("Backup-only seal QA walk at $width x
       expect(await seal.isDisabled(), "held once unticked").toBe(true);
     });
   }, 120_000);
+
+  it("check h: the Sealed screen, and Done", async (ctx) => {
+    await onFailure(ctx, async ({ page, traces, opensOn }) => {
+      await startBackupOnly(page);
+      const key = await shownKey(page);
+      await sealToSealed(page);
+      const { letterId, keyText } = await walkSealedScreen(page, {
+        size,
+        dir: SHOTS_DIR,
+        shot: "sealed-backup-only",
+        hasKey: true,
+        onShelf: false,
+      });
+      await pressDone(page);
+      expect(normaliseKey(keyText ?? ""), "the key on the card").toBe(normaliseKey(key));
+      await expectStored(letterId, keyText ?? "", opensOn);
+      await expectKeyKept(page, traces, key);
+    });
+  }, 150_000);
 
   it("real: the letter link shows the still-sealed state and no letter content", async (ctx) => {
     await onFailure(ctx, async ({ page, traces }) => {

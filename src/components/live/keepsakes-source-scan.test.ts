@@ -17,9 +17,12 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const srcRoot = resolve(here, "..", "..");
-const keepsakeFiles = ["LetterCard.tsx", "SealedKeepsakes.tsx", "keepsake-files.ts"].map((name) =>
-  join(here, name),
-);
+const keepsakeFiles = [
+  "live/LetterCard.tsx",
+  "live/BackupKeyCard.tsx",
+  "live/keepsake-files.ts",
+  "write/SealedScreen.tsx",
+].map((name) => join(srcRoot, "components", name));
 
 function collect(dir: string): string[] {
   const out: string[] = [];
@@ -81,7 +84,7 @@ describe("keepsakes source scan", () => {
     for (const file of keepsakeFiles) {
       const code = stripCommentsAndStrings(readFileSync(file, "utf8"));
       for (const [re, label] of NETWORK) {
-        if (re.test(code)) violations.push(`${file.slice(here.length + 1)} uses "${label}"`);
+        if (re.test(code)) violations.push(`${file.slice(srcRoot.length + 1)} uses "${label}"`);
       }
     }
     expect(violations, violations.join("\n")).toEqual([]);
