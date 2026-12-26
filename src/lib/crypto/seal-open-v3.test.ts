@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sealLetter, SealError, type SealInput } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import {
@@ -130,8 +131,46 @@ describe("sealLetter with format3", () => {
     ).rejects.toBeInstanceOf(SealError);
   });
 
-  it("keeps the default at format 2 when format3 is absent", async () => {
-    const result = await sealLetter({
+  it("refuses to seal format 1 or 2 when format3 is absent, before any derivation", async () => {
+    const v1 = { ...body(), format_version: 1, recall_questions: [] };
+    const deriveKey = vi.spyOn(globalThis.crypto.subtle, "deriveKey");
+    const deriveBits = vi.spyOn(globalThis.crypto.subtle, "deriveBits");
+    const encrypt = vi.spyOn(globalThis.crypto.subtle, "encrypt");
+    try {
+      for (const payload of [body(), v1]) {
+        const prf = randomBytes(32);
+        const err = await sealLetter({
+          payload,
+          letterId: randomBytes(16),
+          serverSecret: randomBytes(32),
+          backupKey: generateBackupKey(),
+          passkey: {
+            prfOutput: prf,
+            credentialId: randomBytes(16),
+            prfSalt: randomBytes(32),
+            rpId: RP_ID,
+          },
+          sealedAt: SEALED_AT,
+          opensAt: OPENS_AT,
+        }).catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(SealError);
+        expect((err as SealError).error).toEqual({
+          kind: "invalid_input",
+          field: "envelope",
+        });
+        // The PRF output is still zeroed on refusal.
+        expect(prf.every((b) => b === 0)).toBe(true);
+      }
+      expect(deriveKey).not.toHaveBeenCalled();
+      expect(deriveBits).not.toHaveBeenCalled();
+      expect(encrypt).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("seals format 2 through the test-only legacy helper when format3 is absent", async () => {
+    const result = await sealLegacyLetter({
       payload: body(),
       letterId: randomBytes(16),
       serverSecret: randomBytes(32),

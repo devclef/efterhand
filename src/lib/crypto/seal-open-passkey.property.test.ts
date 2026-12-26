@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
-import { sealLetter, type PasskeyFactor } from "./seal";
+import type { PasskeyFactor } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import { assertPasskey, confirmPasskey, createPasskey } from "./passkey";
@@ -102,7 +103,7 @@ describe("Property 6: seal then open round trips with a passkey", () => {
           const e = await enrol();
           const serverSecret = fresh(32);
           const backupKey = generateBackupKey();
-          const { envelope, envelopeHash: hash } = await sealLetter({
+          const { envelope, envelopeHash: hash } = await sealLegacyLetter({
             payload: payload(text),
             letterId: fresh(16),
             serverSecret,
@@ -135,7 +136,7 @@ describe("Property 7: the passkey header fields match the factor", () => {
     await fc.assert(
       fc.property(factorChoice, async (choice) => {
         const e = await enrol();
-        const { envelope } = await sealLetter({
+        const { envelope } = await sealLegacyLetter({
           payload: payload("header check"),
           letterId: fresh(16),
           serverSecret: fresh(32),
@@ -175,7 +176,7 @@ describe("Property 8: wrong keys and changes never open the letter", () => {
         async (index, mask) => {
           const e = await enrol();
           const serverSecret = fresh(32);
-          const { envelope, envelopeHash: hash } = await sealLetter({
+          const { envelope, envelopeHash: hash } = await sealLegacyLetter({
             payload: payload("wrong key"),
             letterId: fresh(16),
             serverSecret,
@@ -207,7 +208,7 @@ describe("Property 8: wrong keys and changes never open the letter", () => {
         async (target, index) => {
           const e = await enrol();
           const serverSecret = fresh(32);
-          const { envelope } = await sealLetter({
+          const { envelope } = await sealLegacyLetter({
             payload: payload("changed"),
             letterId: fresh(16),
             serverSecret,

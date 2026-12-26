@@ -6,6 +6,7 @@
 //   2.  body is not UTF-8 or not JSON                          -> 400 invalid_body
 //   3.  body fails the Zod shape, a malformed shelf included   -> 400 invalid_body
 //   4.  envelope fails parseEnvelope, or its letterId differs -> 400 invalid_envelope
+//   4a. envelope format below 3 (formats 1 and 2 only open)    -> 400 invalid_envelope
 //   4b. shelf with a format below 3 or no passkey wrap        -> 400 invalid_body (shelf)
 //   5a. RP_ID unset or blank                                   -> 503 not_configured
 //   5b. header rpId differs from RP_ID                         -> 400 invalid_envelope
@@ -150,6 +151,11 @@ export async function POST(request: Request): Promise<Response> {
     // (4) The envelope must parse, and must name the same letter as the body.
     const header = parseEnvelope(envelope);
     if (!header.ok || header.value.letterId !== letterId) {
+      return json(400, INVALID_ENVELOPE);
+    }
+
+    // (4a) New letters are format 3. Formats 1 and 2 still parse, for opening.
+    if (header.value.formatVersion < 3) {
       return json(400, INVALID_ENVELOPE);
     }
 

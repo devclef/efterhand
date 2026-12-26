@@ -101,8 +101,8 @@ export interface RealLetterRow {
 /**
  * Validate and store a sealed real letter, consuming its draft.
  *
- * The envelope is parsed and its hash re-checked first, before any database
- * access. Then one transaction runs, in this order:
+ * The envelope is parsed, its format must be 3 or later (else `envelope`),
+ * and its hash is re-checked, all before any database access. Then one transaction runs, in this order:
  *   1. Read `clock_timestamp()` once. That is the server time `now`.
  *   2. Sweep expired drafts with `sweepExpiredDrafts`, leaving this letter's
  *      draft alone. Drafts other seals hold are skipped, not waited on.
@@ -137,6 +137,11 @@ export async function storeRealLetter(
     throw new LetterStoreError("envelope");
   }
   const header = parsed.value;
+  // New letters are format 3 only (spec 22 R13.1). Formats 1 and 2 still
+  // parse, because stored letters of those formats must still open.
+  if (header.formatVersion < 3) {
+    throw new LetterStoreError("envelope");
+  }
 
   const realHash = await envelopeHash(envelope);
   if (submittedHash !== realHash) {
@@ -146,7 +151,7 @@ export async function storeRealLetter(
   if (shelf !== undefined && !shelfAllowed(header)) {
     throw new LetterStoreError("shelf");
   }
-  // Formats 1 and 2 have no wax in the header; they read as red.
+  // Only format 3 gets here; the fallback keeps the type check honest.
   const wax = header.formatVersion === 3 ? header.wax : "red";
   const shelfRow =
     shelf === undefined

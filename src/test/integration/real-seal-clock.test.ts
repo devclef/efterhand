@@ -75,7 +75,7 @@ async function sealBody(
   opensAt: Date,
 ): Promise<Record<string, unknown>> {
   const envelope = {
-    formatVersion: 1,
+    formatVersion: 3,
     letterId,
     sealedAt: sealedAt.toISOString(),
     opensAt: opensAt.toISOString(),
@@ -88,6 +88,7 @@ async function sealBody(
         wrappedKey: WRAPPED_KEY,
       },
     ],
+    wax: "red",
   };
   return {
     letterId,

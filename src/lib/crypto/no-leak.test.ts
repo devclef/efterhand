@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
-import { sealLetter, SealError, type PasskeyFactor } from "./seal";
+import { SealError, type PasskeyFactor } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import { assertPasskey, confirmPasskey, createPasskey } from "./passkey";
@@ -308,7 +309,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
           const console1 = captureConsole();
           const secrets1 = captureSecrets();
           try {
-            const { envelope, envelopeHash: hash } = await sealLetter({
+            const { envelope, envelopeHash: hash } = await sealLegacyLetter({
               payload: payload(marker),
               letterId,
               serverSecret,
@@ -366,7 +367,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
     const marker = "wrong-prf-marker-plaintext";
     consoleCapture = captureConsole();
     secretCapture = captureSecrets();
-    const { envelope, envelopeHash: hash } = await sealLetter({
+    const { envelope, envelopeHash: hash } = await sealLegacyLetter({
       payload: payload(marker),
       letterId: fresh(16),
       serverSecret,
@@ -397,7 +398,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
     const marker = "wrong-backup-marker-plaintext";
     consoleCapture = captureConsole();
     secretCapture = captureSecrets();
-    const { envelope, envelopeHash: hash } = await sealLetter({
+    const { envelope, envelopeHash: hash } = await sealLegacyLetter({
       payload: payload(marker),
       letterId: fresh(16),
       serverSecret,
@@ -427,7 +428,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
     const marker = "tamper-marker-plaintext";
     consoleCapture = captureConsole();
     secretCapture = captureSecrets();
-    const { envelope, envelopeHash: hash } = await sealLetter({
+    const { envelope, envelopeHash: hash } = await sealLegacyLetter({
       payload: payload(marker),
       letterId: fresh(16),
       serverSecret,
@@ -463,7 +464,7 @@ describe("Property 11: no backup key, PRF output, content key or plaintext leaks
     secretCapture = captureSecrets();
     let thrown: unknown;
     try {
-      await sealLetter({
+      await sealLegacyLetter({
         payload: payload(marker),
         letterId: fresh(15), // wrong length: rejected before any derivation
         serverSecret,

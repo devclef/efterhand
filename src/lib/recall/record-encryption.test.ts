@@ -3,10 +3,10 @@ import * as fc from "fast-check";
 import {
   encryptOpeningRecord,
   decryptOpeningRecord,
-  sealLetter,
   openLetter,
   generateBackupKey,
 } from "@/lib/crypto";
+import { sealLegacyLetter } from "@/lib/crypto/testing/seal-legacy";
 import type { PayloadV1 } from "@/lib/seal-format";
 import { recallRecordSchemaFor, type RecallRecordV1 } from "./record";
 
@@ -71,7 +71,7 @@ async function freshOpeningKey(): Promise<{
   const serverSecret = freshServerSecret();
   const backupKey = testBackupKey();
 
-  const { envelope, envelopeHash } = await sealLetter({
+  const { envelope, envelopeHash } = await sealLegacyLetter({
     payload: minimalPayload(),
     letterId,
     serverSecret,

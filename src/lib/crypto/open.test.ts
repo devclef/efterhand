@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as fc from "fast-check";
-import { sealLetter } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import {
   encryptOpeningRecord,
@@ -174,7 +174,7 @@ describe("Property 11: wrong backup key or wrong server secret -> wrong_key", ()
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayload(),
       letterId,
       serverSecret,
@@ -208,7 +208,7 @@ describe("Property 11: wrong backup key or wrong server secret -> wrong_key", ()
         const letterId = freshLetterId();
         const serverSecret = freshServerSecret();
         const backupKey = generateBackupKey();
-        const { envelope, envelopeHash } = await sealLetter({
+        const { envelope, envelopeHash } = await sealLegacyLetter({
           payload: validPayload(),
           letterId,
           serverSecret,
@@ -254,7 +254,7 @@ describe("Property 12: a single-byte change is always detected", () => {
           const letterId = freshLetterId();
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload: validPayload(),
             letterId,
             serverSecret,
@@ -314,7 +314,7 @@ describe("Property 12: a single-byte change is always detected", () => {
           const letterId = freshLetterId();
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
-          const { envelope } = await sealLetter({
+          const { envelope } = await sealLegacyLetter({
             payload: validPayload(),
             letterId,
             serverSecret,
@@ -372,7 +372,7 @@ describe("Property 13: opening records round trip, bound to the letter", () => {
           const letterId = freshLetterId();
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload: validPayload(),
             letterId,
             serverSecret,
@@ -399,7 +399,7 @@ describe("Property 13: opening records round trip, bound to the letter", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayload(),
       letterId,
       serverSecret,
@@ -432,7 +432,7 @@ describe("Property 14: bad input lengths reject before derivation", () => {
           const letterId = freshLetterId();
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload: validPayload(),
             letterId,
             serverSecret,
@@ -497,7 +497,7 @@ describe("Property 15: no secret leaks in output or error messages", () => {
             [...serverSecret].map((b) => b.toString(16).padStart(2, "0")).join(""),
           ];
 
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload: validPayload(letterText),
             letterId,
             serverSecret,
@@ -620,7 +620,7 @@ describe("the golden backup key round-trips a letter", () => {
 
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayload("a golden-key letter"),
       letterId,
       serverSecret,
@@ -649,7 +649,7 @@ describe("headerWithoutCiphertext is the AAD basis used by open", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope } = await sealLetter({
+    const { envelope } = await sealLegacyLetter({
       payload: validPayload(),
       letterId,
       serverSecret,
@@ -688,7 +688,7 @@ describe("openLetter accepts a format version 2 letter", () => {
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
     const payload = validPayloadV2();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload,
       letterId,
       serverSecret,
@@ -709,7 +709,7 @@ describe("openLetter accepts a format version 2 letter", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayloadV2(),
       letterId,
       serverSecret,
@@ -735,7 +735,7 @@ describe("openLetter accepts a format version 2 letter", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayloadV2(),
       letterId,
       serverSecret,
@@ -766,7 +766,7 @@ describe("openLetter accepts a format version 2 letter", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope } = await sealLetter({
+    const { envelope } = await sealLegacyLetter({
       payload: validPayloadV2(),
       letterId,
       serverSecret,
@@ -800,7 +800,7 @@ describe("openLetter rejects an envelope with an unknown formatVersion", () => {
     const letterId = freshLetterId();
     const serverSecret = freshServerSecret();
     const backupKey = generateBackupKey();
-    const { envelope, envelopeHash } = await sealLetter({
+    const { envelope, envelopeHash } = await sealLegacyLetter({
       payload: validPayload(),
       letterId,
       serverSecret,
@@ -835,7 +835,7 @@ describe("Property 2: a format version 1 letter still opens with the same payloa
           const serverSecret = freshServerSecret();
           const backupKey = generateBackupKey();
           const payload = validPayload(letterText);
-          const { envelope, envelopeHash } = await sealLetter({
+          const { envelope, envelopeHash } = await sealLegacyLetter({
             payload,
             letterId,
             serverSecret,

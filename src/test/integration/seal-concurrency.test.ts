@@ -75,7 +75,7 @@ async function sealArgs(draft: Draft): Promise<{
     addCalendarMonthsUtc(sealedAt.getTime(), 3) + DAY_MS,
   );
   const envelope = {
-    formatVersion: 1,
+    formatVersion: 3,
     letterId: draft.letterId,
     sealedAt: sealedAt.toISOString(),
     opensAt: opensAt.toISOString(),
@@ -88,6 +88,7 @@ async function sealArgs(draft: Draft): Promise<{
         wrappedKey: WRAPPED_KEY,
       },
     ],
+    wax: "red",
   };
   return {
     letterId: draft.letterId,

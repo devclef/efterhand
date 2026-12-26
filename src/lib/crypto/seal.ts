@@ -115,15 +115,16 @@ export interface SealFormat3 {
 /** Inputs to `sealLetter`. At least one of `backupKey` and `passkey` is required. */
 export interface SealInput {
   /**
-   * The plaintext payload. Without `format3` it is format version 1 or 2 and
-   * the header gets the same version. With `format3` it is the format 2 body:
-   * the sealer sets `format_version` to 3 and adds `name`. Either way it is
-   * validated with `parsePayload`, which selects the schema by `format_version`.
+   * The plaintext payload: the format 2 body. `sealLetter` sets
+   * `format_version` to 3 and adds `name` from `format3`, then validates it
+   * with `parsePayload`, which selects the schema by `format_version`.
    */
   payload: unknown;
   /**
-   * Seal in format 3. Absent means today's behaviour (format 1 or 2, from the
-   * payload), and a payload that says format 3 on its own is refused.
+   * Seal in format 3. `sealLetter` refuses an input without it with
+   * `SealError("envelope")`, so the app can only seal format 3 (issue #143).
+   * It stays optional in the type because format 1 and 2 letters are sealed
+   * only by the test helper in `./testing/seal-legacy`, which never passes it.
    */
   format3?: SealFormat3;
   /** The letter's 16 random ID bytes. */
@@ -255,13 +256,26 @@ async function unwrapCheck(
  */
 export async function sealLetter(input: SealInput): Promise<SealResult> {
   try {
+    // New letters are sealed in format 3 only (issue #143, R13.1). Refused
+    // before any other check or key derivation.
+    if (input.format3 === undefined) {
+      throw new SealError("envelope");
+    }
     return await sealChecked(input);
   } finally {
     input.passkey?.prfOutput.fill(0);
   }
 }
 
-async function sealChecked(input: SealInput): Promise<SealResult> {
+/**
+ * The seal steps shared by `sealLetter` and the test-only format 1 and 2
+ * helper `sealLegacyLetter` in `./testing/seal-legacy`. Without `format3` it
+ * seals the payload's own format_version (1 or 2), exactly as every format 1
+ * and 2 letter was sealed. Not exported from the crypto barrel. Nothing outside
+ * this module and `./testing/seal-legacy` may call it (guarded by
+ * no-legacy-seal-import.test.ts). The caller zeroes `passkey.prfOutput`.
+ */
+export async function sealChecked(input: SealInput): Promise<SealResult> {
   const { letterId, serverSecret, backupKey, passkey, sealedAt, opensAt } = input;
 
   // Step 1: input checks BEFORE any key derivation (R3.3, R8.7).

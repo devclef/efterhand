@@ -4,11 +4,11 @@
 // Drafts come from the real prepare handler and seals go through the real seal
 // handler. A format 3 seal stores its header wax in `letters.wax` and, when it
 // carries a shelf, one `letter_shelf` row holding SHA-256 of the token. Formats
-// 1 and 2 still seal and read as red. A shelf on a backup-key-only envelope is
+// 1 and 2 are refused; rows of those formats, stored directly, read as red. A shelf on a backup-key-only envelope is
 // refused and stores nothing. Sealed rows are immutable, so the suite only
 // removes the drafts of refused seals.
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   afterAll,
   beforeAll,
@@ -30,8 +30,13 @@ import {
   sealedEnvelope,
   shelfBody,
 } from "@/lib/letter-store/shelf.test-data";
-import { addCalendarMonthsUtc, envelopeHash } from "@/lib/seal-format";
+import {
+  addCalendarMonthsUtc,
+  encodeBase64url,
+  envelopeHash,
+} from "@/lib/seal-format";
 
+import { insertLegacyLetter, type LegacyLetter } from "./legacy-letters";
 import { describeDb } from "./setup";
 
 const DAY_MS = 86_400_000;
@@ -154,11 +159,32 @@ describeDb("seal with wax and shelf (integration)", () => {
     expect(await shelfRows(draft.letterId)).toHaveLength(0);
   });
 
-  it.each([1, 2] as const)("still seals a format %i letter, stored as red", async (v) => {
-    const draft = await freshDraft();
-    expect((await seal(draft, v, "backup")).status).toBe(201);
-    expect(await waxOf(draft.letterId)).toBe("red");
-    expect(await shelfRows(draft.letterId)).toHaveLength(0);
+  it.each([1, 2] as const)(
+    "refuses a format %i letter with 400 invalid_envelope and stores nothing",
+    async (v) => {
+      const draft = await freshDraft();
+      const res = await seal(draft, v, "backup");
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_envelope" });
+      expect(await waxOf(draft.letterId)).toBeUndefined();
+      expect(await shelfRows(draft.letterId)).toHaveLength(0);
+    },
+  );
+
+  it.each([1, 2] as const)("reads a stored format %i letter as red", async (v) => {
+    const letterId = encodeBase64url(new Uint8Array(randomBytes(16)));
+    await insertLegacyLetter(sql, {
+      envelope: sealedEnvelope({
+        letterId,
+        sealedAt: "2024-01-01T00:00:00.000Z",
+        opensAt: "2024-05-01T00:00:00.000Z",
+        formatVersion: v,
+        factors: "backup",
+      }) as LegacyLetter["envelope"],
+      serverSecret: new Uint8Array(32).fill(9),
+    });
+    expect(await waxOf(letterId)).toBe("red");
+    expect(await shelfRows(letterId)).toHaveLength(0);
   });
 
   it("refuses a shelf on a backup-key-only letter and stores nothing", async () => {

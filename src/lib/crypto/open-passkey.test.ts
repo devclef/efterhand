@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sealLetter, type PasskeyFactor, type SealInput } from "./seal";
+import type { PasskeyFactor, SealInput } from "./seal";
+import { sealLegacyLetter } from "./testing/seal-legacy";
 import { openLetter } from "./open";
 import { generateBackupKey } from "./backup-key";
 import { assertPasskey, confirmPasskey, createPasskey } from "./passkey";
@@ -90,7 +91,7 @@ async function sealWith(
   serverSecret = fresh(32),
   letterId = fresh(16),
 ) {
-  const sealed = await sealLetter({
+  const sealed = await sealLegacyLetter({
     payload: payload(text),
     letterId,
     serverSecret,
