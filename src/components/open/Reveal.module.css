@@ -142,8 +142,29 @@
   overflow-wrap: anywhere;
 }
 
+/* The figures are still the old receipts until #138 moves them. On this page they
+   follow the spec 22 rules: no orange (the old --accent ring and rule take the
+   ink colour), a 44 px Source control, a closed Source with no laid-out content,
+   and a big value whose line is as tall as its glyphs, so it does not run into
+   the period line under it. */
 .figures {
+  --accent: var(--ink);
   min-width: 0;
+}
+
+.figures details > summary {
+  min-height: 44px;
+  padding-block: 0.6rem;
+  box-sizing: border-box;
+}
+
+.figures details:not([open]) > :not(summary) {
+  display: none;
+}
+
+.figures [data-role="then"],
+.figures [data-role="now"] {
+  line-height: 1.35;
 }
 
 .actions {
