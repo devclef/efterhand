@@ -21,6 +21,15 @@
 // It prints, as JSON, each letter's id, link and the backup key, so a walk can
 // unlock the letters. The key is fake test material for a throwaway database.
 //
+// Format seeds (issue #144): `writeQaLetters({ allFormats: true, passkey })`
+// also seals letters in formats 1, 2 and 3 (qaFormatFixtures), one per format
+// that opens with a passkey wrap and one that opens with the backup key, plus
+// a format 3 letter that is still sealed. QA_SEEDS lists every seed with its
+// format, unlock route and whether it is still sealed. A passkey seed asks
+// `passkey.evaluate(prfSalt)` for the PRF output, so a walk can register a
+// credential on its virtual authenticator, evaluate PRF for each salt in the
+// page, and pass that credential's rpId and id. Those calls need no database.
+//
 // The rows match what /seal stores (src/lib/letter-store/real.ts): the
 // envelope is format version 2 (src/lib/seal-format), stored as canonical JSON
 // (RFC 8785) with its SHA-256 hash, a 32-byte server_secret, and opens_at at
@@ -45,6 +54,9 @@ export const QA_DATABASE_RULE =
 
 /** Frozen HKDF info string for KEK_backup (crypto.md "Frozen identifiers"). */
 const INFO_KEK_BACKUP = "revenant-kek-backup-v1";
+
+/** Frozen HKDF info string for KEK_passkey (crypto.md "Frozen identifiers"). */
+const INFO_KEK_PASSKEY = "revenant-kek-passkey-v1";
 
 /** A clearly fake figure value: no gallon of gasoline costs this. */
 export const QA_FAKE_FIGURE_VALUE = "1234.5678";
@@ -238,43 +250,106 @@ async function deriveBackupKek(backupKey, serverSecret, letterId) {
   );
 }
 
-/**
- * Seal one payload with a backup key only (no passkey wrap, as a
- * backup-key-only seal on /seal). Returns the envelope, its hash and the row
- * values the `letters` table holds.
- *
- * @param {{ payload: object, backupKey: Uint8Array, sealedAt: string, opensAt: string }} input
- */
-export async function sealQaLetter({ payload, backupKey, sealedAt, opensAt }) {
+/** KEK_passkey = HKDF-SHA256(prfOutput ‖ serverSecret, salt letterId, info revenant-kek-passkey-v1). */
+async function derivePasskeyKek(prfOutput, serverSecret, letterId) {
   const subtle = globalThis.crypto.subtle;
+  const base = await subtle.importKey("raw", concatBytes(prfOutput, serverSecret), "HKDF", false, ["deriveKey"]);
+  return subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: letterId, info: utf8.encode(INFO_KEK_PASSKEY) },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+/**
+ * The stored envelope a QA seed gets, as the format modules in
+ * src/lib/seal-format define it.
+ *
+ * @typedef {{ letterId: string, formatVersion: number, sealedAt: string, opensAt: string,
+ *   payloadNonce: string, payloadCiphertext: string,
+ *   wrappedDeks: Array<{ factor: string, nonce: string, wrappedKey: string }>,
+ *   wax?: string, rpId?: string, credentialId?: string, prfSalt?: string }} QaEnvelope
+ */
+
+/** Wrap the DEK for one factor: AES-GCM, AAD letterId ‖ factor name (seal.ts). */
+async function wrapDek(kek, dek, letterIdBytes, factor) {
+  const nonce = randomBytes(12);
+  const wrapped = await globalThis.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: nonce, additionalData: concatBytes(letterIdBytes, utf8.encode(factor)) },
+    kek,
+    dek,
+  );
+  return { factor, nonce: encodeBase64url(nonce), wrappedKey: encodeBase64url(new Uint8Array(wrapped)) };
+}
+
+/**
+ * Seal one payload. By default it seals format 2 with a backup key only (as a
+ * backup-key-only seal on /seal). `unlock: "passkey"` stores a passkey wrap
+ * only, with the header's rpId, credentialId and a fresh 32-byte prfSalt; the
+ * PRF output comes from `passkey.evaluate(prfSalt)`, so a walk can ask its
+ * virtual authenticator and a test can return a fixed fake output. Format 3
+ * adds `wax` to the header. Returns the envelope, its hash and the row values
+ * the `letters` table holds.
+ *
+ * @param {{ payload: object, backupKey?: Uint8Array, sealedAt: string, opensAt: string,
+ *   formatVersion?: 1 | 2 | 3, wax?: string, unlock?: "backup" | "passkey",
+ *   passkey?: { rpId: string, credentialId: Uint8Array, evaluate: (prfSalt: Uint8Array) => Promise<Uint8Array> } }} input
+ */
+export async function sealQaLetter({
+  payload,
+  backupKey,
+  sealedAt,
+  opensAt,
+  formatVersion = 2,
+  wax,
+  unlock = "backup",
+  passkey,
+}) {
+  if (formatVersion === 3 && typeof wax !== "string") throw new Error("a format 3 letter needs a wax colour");
+  if (formatVersion !== 3 && wax !== undefined) throw new Error("only format 3 has a wax colour");
+  if (unlock === "passkey" && passkey === undefined) throw new Error("a passkey seed needs a passkey");
+  if (unlock === "backup" && backupKey === undefined) throw new Error("a backup seed needs a backup key");
   const letterIdBytes = randomBytes(16);
   const serverSecret = randomBytes(32);
   const dek = randomBytes(32);
   try {
-    const kek = await deriveBackupKek(backupKey, serverSecret, letterIdBytes);
-    const wrapNonce = randomBytes(12);
-    const wrapped = await subtle.encrypt(
-      { name: "AES-GCM", iv: wrapNonce, additionalData: concatBytes(letterIdBytes, utf8.encode("backup")) },
-      kek,
-      dek,
-    );
-    const payloadNonce = randomBytes(12);
+    /** @type {Record<string, any>} */
     const header = {
       letterId: encodeBase64url(letterIdBytes),
-      formatVersion: 2,
+      formatVersion,
       sealedAt,
       opensAt,
-      payloadNonce: encodeBase64url(payloadNonce),
-      wrappedDeks: [
-        { factor: "backup", nonce: encodeBase64url(wrapNonce), wrappedKey: encodeBase64url(new Uint8Array(wrapped)) },
-      ],
     };
+    if (formatVersion === 3) header.wax = wax;
+    if (unlock === "passkey") {
+      const prfSalt = randomBytes(32);
+      const prfOutput = new Uint8Array(await passkey.evaluate(prfSalt));
+      try {
+        if (prfOutput.length !== 32) throw new Error("the PRF output must be 32 bytes");
+        const kek = await derivePasskeyKek(prfOutput, serverSecret, letterIdBytes);
+        header.wrappedDeks = [await wrapDek(kek, dek, letterIdBytes, "passkey")];
+      } finally {
+        prfOutput.fill(0);
+      }
+      header.rpId = passkey.rpId;
+      header.credentialId = encodeBase64url(passkey.credentialId);
+      header.prfSalt = encodeBase64url(prfSalt);
+    } else {
+      const kek = await deriveBackupKek(backupKey, serverSecret, letterIdBytes);
+      header.wrappedDeks = [await wrapDek(kek, dek, letterIdBytes, "backup")];
+    }
+    const subtle = globalThis.crypto.subtle;
+    const payloadNonce = randomBytes(12);
+    header.payloadNonce = encodeBase64url(payloadNonce);
     const dekKey = await subtle.importKey("raw", dek, { name: "AES-GCM" }, false, ["encrypt"]);
     const ciphertext = await subtle.encrypt(
       { name: "AES-GCM", iv: payloadNonce, additionalData: utf8.encode(canonicalize(header)) },
       dekKey,
       utf8.encode(canonicalize(payload)),
     );
+    /** @type {QaEnvelope} */
     const envelope = { ...header, payloadCiphertext: encodeBase64url(new Uint8Array(ciphertext)) };
     return {
       letterId: header.letterId,
@@ -404,23 +479,211 @@ export function qaFixtures(now) {
   ];
 }
 
+/** A fake figure for QA_METRIC, sealed the day before `sealedMs`. */
+function fakeFigure(sealedMs) {
+  return {
+    kind: "official",
+    metric_id: QA_METRIC.id,
+    value: QA_FAKE_FIGURE_VALUE,
+    unit: QA_METRIC.unit,
+    region: QA_METRIC.region,
+    period: iso(utcMidnight(sealedMs) - DAY_MS).slice(0, 10),
+    source: QA_METRIC.source,
+    series_id: QA_METRIC.series_id,
+    retrieved_at: iso(sealedMs),
+    source_url: QA_FAKE_SOURCE_URL,
+  };
+}
+
+const numberQuestion = () => ({
+  id: "q1",
+  answer_type: "number",
+  metric_id: QA_METRIC.id,
+  text: `What do you think ${QA_METRIC_SUBJECT} cost then?`,
+});
+
+/** A format 1 text question: format 1 seals no answer with a question. */
+function textQuestionV1(id, text) {
+  return { id, answer_type: "text", text: `${QA_TEXT_MARKER} ${text}` };
+}
+
 /**
- * Seal the three QA letters with one fresh backup key. Pure crypto, no
- * database. Returns the backup key (bytes and card form) and the sealed rows.
+ * The format seeds: letters in formats 1, 2 and 3 that open with a passkey
+ * wrap or with the backup key, plus a format 3 letter that is still sealed.
+ * Each payload follows its own format module in src/lib/seal-format exactly:
+ * format 1 text questions carry no sealed answer, format 2 adds
+ * `sealed_answer`, format 3 adds `name` to the payload and `wax` to the header.
+ * Dates are the same as qaFixtures. Every text is marked fake.
  *
- * @param {{ now?: number }} [options]
+ * @param {number} now milliseconds since the epoch
  */
-export async function buildQaLetters({ now = Date.now() } = {}) {
+export function qaFormatFixtures(now) {
+  const pastOpens = utcMidnight(now, -7);
+  const pastSealed = addUtcMonths(pastOpens, -4) + 10 * 60 * 60 * 1000;
+  const futureSealed = Math.floor(now);
+  const futureOpens = utcMidnight(addUtcMonths(futureSealed, 4), 1);
+  const text = (what) => `${QA_TEXT_MARKER} This is a fake letter written by the QA helper. ${what}`;
+  const past = { sealedAt: iso(pastSealed), opensAt: iso(pastOpens) };
+
+  return [
+    {
+      fixture: "v1-backup",
+      formatVersion: 1,
+      unlock: "backup",
+      ...past,
+      payload: {
+        format_version: 1,
+        letter_text: text("It is sealed in format 1 and opens with the backup key. Its figure is a fake test value."),
+        metrics: [{ ...QA_METRIC }],
+        figures: [fakeFigure(pastSealed)],
+        recall_questions: [
+          textQuestionV1("a1", "What is the QA helper checking right now?"),
+          numberQuestion(),
+        ],
+      },
+    },
+    {
+      fixture: "v1-passkey",
+      formatVersion: 1,
+      unlock: "passkey",
+      ...past,
+      payload: {
+        format_version: 1,
+        letter_text: text("It is sealed in format 1 and opens with a passkey."),
+        metrics: [],
+        figures: [],
+        recall_questions: [textQuestionV1("a1", "What is the QA helper checking right now?")],
+      },
+    },
+    {
+      fixture: "v2-passkey",
+      formatVersion: 2,
+      unlock: "passkey",
+      ...past,
+      payload: {
+        format_version: 2,
+        letter_text: text("It is sealed in format 2 and opens with a passkey."),
+        metrics: [],
+        figures: [],
+        recall_questions: [
+          textQuestion("a1", "What is the QA helper checking right now?", "That a format 2 passkey letter opens."),
+        ],
+      },
+    },
+    {
+      fixture: "v3-backup",
+      formatVersion: 3,
+      wax: "ochre",
+      unlock: "backup",
+      ...past,
+      payload: {
+        format_version: 3,
+        name: `${QA_TEXT_MARKER} Format 3, backup key`,
+        letter_text: text("It is sealed in format 3 and opens with the backup key. Its figure is a fake test value."),
+        metrics: [{ ...QA_METRIC }],
+        figures: [fakeFigure(pastSealed)],
+        recall_questions: [
+          textQuestion("a1", "What is the QA helper checking right now?", "That a format 3 backup key letter opens."),
+          numberQuestion(),
+        ],
+      },
+    },
+    {
+      fixture: "v3-passkey",
+      formatVersion: 3,
+      wax: "blue",
+      unlock: "passkey",
+      ...past,
+      payload: {
+        format_version: 3,
+        name: `${QA_TEXT_MARKER} Format 3, passkey`,
+        letter_text: text("It is sealed in format 3 and opens with a passkey."),
+        metrics: [],
+        figures: [],
+        recall_questions: [
+          textQuestion("a1", "What is the QA helper checking right now?", "That a format 3 passkey letter opens."),
+        ],
+      },
+    },
+    {
+      fixture: "v3-still-sealed",
+      formatVersion: 3,
+      wax: "green",
+      unlock: "backup",
+      sealedAt: iso(futureSealed),
+      opensAt: iso(futureOpens),
+      payload: {
+        format_version: 3,
+        name: `${QA_TEXT_MARKER} Format 3, still sealed`,
+        letter_text: text("It is sealed in format 3 and stays sealed until its opening date."),
+        metrics: [],
+        figures: [],
+        recall_questions: [
+          textQuestion("a1", "What is the QA helper checking right now?", "That a still-sealed letter shows only its seal."),
+        ],
+      },
+    },
+  ];
+}
+
+/**
+ * Every QA seed: its fixture name, sealed format, unlock route and whether it
+ * is still sealed. The first three are the default letters (qaFixtures); the
+ * rest are written only with `allFormats`.
+ */
+export const QA_SEEDS = Object.freeze(
+  [
+    { fixture: "questions", format: 2, unlock: "backup", stillSealed: false, allFormatsOnly: false },
+    { fixture: "figures", format: 2, unlock: "backup", stillSealed: false, allFormatsOnly: false },
+    { fixture: "still-sealed", format: 2, unlock: "backup", stillSealed: true, allFormatsOnly: false },
+    ...qaFormatFixtures(0).map((f) => ({
+      fixture: f.fixture,
+      format: f.formatVersion,
+      unlock: f.unlock,
+      stillSealed: f.fixture.endsWith("still-sealed"),
+      allFormatsOnly: true,
+    })),
+  ].map((s) => Object.freeze(s)),
+);
+
+/**
+ * Seal the QA letters with one fresh backup key. Pure crypto, no database.
+ * By default it seals the three format 2 letters. With `allFormats` it also
+ * seals the format seeds (qaFormatFixtures); their passkey letters need
+ * `passkey` ({ rpId, credentialId, evaluate(prfSalt) -> 32-byte PRF output }).
+ * Returns the backup key (bytes and card form) and the sealed rows, each with
+ * its format, unlock route and whether it is still sealed.
+ *
+ * @param {{ now?: number, allFormats?: boolean, passkey?: object }} [options]
+ */
+export async function buildQaLetters({ now = Date.now(), allFormats = false, passkey } = {}) {
   const backupKeyBytes = randomBytes(16);
+  const fixtures = qaFixtures(now).map((f) => ({ ...f, formatVersion: 2, unlock: "backup" }));
+  if (allFormats) {
+    if (passkey === undefined) throw new Error("the passkey seeds need a passkey (rpId, credentialId, evaluate)");
+    fixtures.push(...qaFormatFixtures(now));
+  }
   const letters = [];
-  for (const f of qaFixtures(now)) {
+  for (const f of fixtures) {
     const sealed = await sealQaLetter({
       payload: f.payload,
       backupKey: backupKeyBytes,
       sealedAt: f.sealedAt,
       opensAt: f.opensAt,
+      formatVersion: f.formatVersion,
+      wax: f.wax,
+      unlock: f.unlock,
+      passkey,
     });
-    letters.push({ fixture: f.fixture, payload: f.payload, ...sealed });
+    const seed = QA_SEEDS.find((s) => s.fixture === f.fixture);
+    letters.push({
+      fixture: f.fixture,
+      format: seed.format,
+      unlock: seed.unlock,
+      stillSealed: seed.stillSealed,
+      payload: f.payload,
+      ...sealed,
+    });
   }
   return { backupKeyBytes, backupKey: formatBackupKey(backupKeyBytes), letters };
 }
@@ -439,15 +702,24 @@ async function defaultConnect(databaseUrl) {
  * Returns what a walk needs: each letter's fixture, id, link and dates, and the
  * one backup key that opens all three.
  *
- * @param {{ databaseUrl?: string, now?: number, connect?: (url: string) => Promise<any> }} [options]
+ * With `allFormats` it also writes the format seeds (see buildQaLetters); a
+ * passkey letter's `backupKey` is null, since it opens only with the passkey.
+ *
+ * @param {{ databaseUrl?: string, now?: number, connect?: (url: string) => Promise<any>,
+ *   allFormats?: boolean, passkey?: object }} [options]
+ * @returns {Promise<{ database: string, backupKey: string, letters: Array<{ fixture: string,
+ *   format?: number, unlock?: string, stillSealed?: boolean, id: string, link: string,
+ *   sealedAt: string, opensAt: string, backupKey: string | null }> }>}
  */
 export async function writeQaLetters({
   databaseUrl = process.env.DATABASE_URL,
   now = Date.now(),
   connect = defaultConnect,
+  allFormats = false,
+  passkey,
 } = {}) {
   const database = assertQaDatabaseUrl(databaseUrl);
-  const built = await buildQaLetters({ now });
+  const built = await buildQaLetters({ now, allFormats, passkey });
   const sql = await connect(databaseUrl);
   try {
     await sql.begin(async (tx) => {
@@ -467,11 +739,14 @@ export async function writeQaLetters({
     backupKey: built.backupKey,
     letters: built.letters.map((l) => ({
       fixture: l.fixture,
+      format: l.format,
+      unlock: l.unlock,
+      stillSealed: l.stillSealed,
       id: l.letterId,
       link: `/l/${l.letterId}`,
       sealedAt: l.sealedAt,
       opensAt: l.opensAt,
-      backupKey: built.backupKey,
+      backupKey: l.unlock === "backup" ? built.backupKey : null,
     })),
   };
 }
