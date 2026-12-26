@@ -9,6 +9,7 @@ export const OPEN_COPY = {
   /** The accessible name of the header links. */
   navLabel: "Pages",
   yourLetters: "Your letters",
+  openALetter: "Open a letter",
 
   // Still sealed (design.md "Screens > Still sealed").
   stillSealed: "Still sealed",
