@@ -173,4 +173,42 @@ describe.skipIf(!hasBrowser)("keyboard steps in a browser", () => {
       await browser.close();
     }
   });
+
+  it("gives a PRF output on the page the letters open on, from the passkey seedPasskey made", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const run = { width: 390, height: 844, reducedMotion: false };
+      const { page } = await walk.newContext(browser, run, { prf: true });
+      // WebAuthn needs a secure origin; localhost is one, so serve a blank page there.
+      await page.route("http://localhost/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>walk</title>" }));
+      await page.goto("http://localhost/", { waitUntil: "load" });
+      const passkey = await walk.seedPasskey(page);
+      expect(passkey.rpId).toBe("localhost");
+      const salt = new Uint8Array(32).fill(7);
+      const out: Uint8Array = await passkey.evaluate(salt);
+      expect(out).toHaveLength(32);
+      // The same check as the unlock screen runs, on the same page after a navigation.
+      await page.goto("http://localhost/l/next", { waitUntil: "load" });
+      const again = await page.evaluate(
+        async ({ id, s }) => {
+          const got = (await navigator.credentials.get({
+            publicKey: {
+              challenge: crypto.getRandomValues(new Uint8Array(32)),
+              rpId: location.hostname,
+              allowCredentials: [{ type: "public-key", id: new Uint8Array(id) }],
+              userVerification: "required",
+              extensions: { prf: { eval: { first: new Uint8Array(s) } } },
+            },
+          })) as PublicKeyCredential;
+          const first = (got.getClientExtensionResults() as { prf?: { results?: { first?: ArrayBuffer } } }).prf?.results?.first;
+          return first ? first.byteLength : 0;
+        },
+        { id: Array.from(passkey.credentialId as Uint8Array), s: Array.from(salt) },
+      );
+      expect(again).toBe(32);
+    } finally {
+      await browser.close();
+    }
+  });
 });

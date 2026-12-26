@@ -381,7 +381,7 @@ function runContext(run, opts, results) {
   };
 }
 
-async function newContext(browser, run, { prf }) {
+export async function newContext(browser, run, { prf }) {
   const context = await browser.newContext({
     viewport: { width: run.width, height: run.height },
     reducedMotion: run.reducedMotion ? "reduce" : "no-preference",
@@ -493,7 +493,7 @@ async function passkeyWalk(browser, rc) {
 }
 
 /** A passkey on the page's authenticator for the passkey seeds: { rpId, credentialId, evaluate }. */
-async function seedPasskey(page) {
+export async function seedPasskey(page) {
   const made = await page.evaluate(async () => {
     const random = (n) => crypto.getRandomValues(new Uint8Array(n));
     const cred = await navigator.credentials.create({
@@ -544,32 +544,29 @@ async function formatsWalk(browser, rc, opts) {
       seeded = await writeQaLetters({ databaseUrl: opts.databaseUrl, allFormats: true, passkey });
     });
     if (!seeded) return;
+    // A virtual authenticator added over CDP belongs to one page, not to the context, so every
+    // letter opens on the page that holds it and the credential seedPasskey made.
     for (const letter of seeded.letters) {
       const part = `format ${letter.format} ${letter.fixture}`;
       const { answers, figures } = rememberAnswers(letter.fixture);
-      const p = await context.newPage();
-      try {
-        await guarded(rc, part, p, async () => {
-          await rc.ownClient(p);
-          await p.goto(`${rc.base}${letter.link}`, { waitUntil: "load" });
-          await firstScreen(p);
-          if (letter.stillSealed) {
-            const r = await walkAndShoot(p, rc, part, {}, { until: ["unlock", "remember", "reveal"] });
-            if (r.ended !== "waiting") throw new Error(`a still-sealed letter shows ${r.ended}, want waiting`);
-            return;
-          }
-          const walk = { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers };
-          const r = await walkAndShoot(p, rc, part, walk, { figures });
-          if (r.ended !== "reveal") throw new Error(`opening ended on ${r.ended}, want reveal (${r.trail.join(" > ")})`);
-          const download = p.waitForEvent("download", { timeout: SCREEN_ACTION_MS });
-          await rc.run_(p, [{ op: "click", role: "button", name: "Save a copy" }]);
-          const file = await download;
-          if (!file.suggestedFilename()) throw new Error("Save a copy gave a file with no name");
-          await rc.shoot(p, part, "reveal saved", { figures });
-        });
-      } finally {
-        await p.close();
-      }
+      await guarded(rc, part, page, async () => {
+        await rc.ownClient(page);
+        await page.goto(`${rc.base}${letter.link}`, { waitUntil: "load" });
+        await firstScreen(page);
+        if (letter.stillSealed) {
+          const r = await walkAndShoot(page, rc, part, {}, { until: ["unlock", "remember", "reveal"] });
+          if (r.ended !== "waiting") throw new Error(`a still-sealed letter shows ${r.ended}, want waiting`);
+          return;
+        }
+        const walk = { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers };
+        const r = await walkAndShoot(page, rc, part, walk, { figures });
+        if (r.ended !== "reveal") throw new Error(`opening ended on ${r.ended}, want reveal (${r.trail.join(" > ")})`);
+        const download = page.waitForEvent("download", { timeout: SCREEN_ACTION_MS });
+        await rc.run_(page, [{ op: "click", role: "button", name: "Save a copy" }]);
+        const file = await download;
+        if (!file.suggestedFilename()) throw new Error("Save a copy gave a file with no name");
+        await rc.shoot(page, part, "reveal saved", { figures });
+      });
     }
   } finally {
     await context.close();
