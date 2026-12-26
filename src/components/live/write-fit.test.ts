@@ -77,6 +77,15 @@ describe("Write step fallback 1: one-line question rows", () => {
   });
 });
 
+describe("Seal_Page panel", () => {
+  it("keeps the paper background and has no outer border", () => {
+    const panel = ruleBody(css, ".panel");
+    expect(panel).toMatch(/background-color:\s*var\(--paper\)/);
+    expect(panel).not.toMatch(/\bborder\s*:/);
+    expect(panel).not.toContain("gold-leaf");
+  });
+});
+
 describe("Write step: one Writing_Column, no two-column grid", () => {
   it("keeps the paper within the column plus 80 px: the desktop side padding is at most 40 px", () => {
     // The panel's side padding is clamp(1.25rem, 4vw, 2.5rem), at most 40 px a side.

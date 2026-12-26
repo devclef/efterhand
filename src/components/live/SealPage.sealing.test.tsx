@@ -44,7 +44,6 @@ import { encodeBase64url } from "@/lib/seal-format";
 import type { SealApi, SealBody } from "./api";
 import { sealingTimeZone } from "./real-opening";
 import { SealPage } from "./SealPage";
-import { LiveStepper } from "./stepper/LiveStepper";
 
 const NOW = "2026-12-24T12:00:00.000Z";
 const OPENS = "2028-05-01";
@@ -142,7 +141,6 @@ describe("sealing a letter on /seal", () => {
 
     page.seal().onContinue();
     expect(page.sealed().state.envelopeHash).toBe(page.sent[0]?.envelopeHash);
-    expect(page.shows(LiveStepper)).toBe(false);
   });
 
   it("seals the picked wax and a backup key into the letter", async () => {

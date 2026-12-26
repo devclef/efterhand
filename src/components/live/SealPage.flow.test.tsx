@@ -72,7 +72,6 @@ import { DEMO_FIGURES } from "@/lib/figures/demo";
 import { sealingTimeZone } from "./real-opening";
 import { SealPage } from "./SealPage";
 import type { StepperStep } from "./stepper/live-steps";
-import { LiveStepper } from "./stepper/LiveStepper";
 
 const OWN = { name: "Bread", value: "4", unit: "euros", region: "Oslo", period: "2026-11" };
 const MEMORY = { occasion: null, appliedQuestions: ["Applied"] };
@@ -432,7 +431,6 @@ describe("the buttons of Nothing was sealed", () => {
     stub.startStep.mockClear();
     screen.flow(state);
     expect(screen.failed()).toMatchObject({ state, wax: "blue" });
-    expect(screen.shows(LiveStepper)).toBe(false);
     expect(stub.startStep).toHaveBeenCalledTimes(1);
   });
 
@@ -495,7 +493,6 @@ describe("the stored letter", () => {
 
     screen.seal().onContinue();
     expect(screen.step()).toBe("sealed");
-    expect(screen.shows(LiveStepper)).toBe(false);
     expect(screen.sealed()).toMatchObject({
       state: SEALED,
       name: "Autumn",

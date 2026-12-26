@@ -6,7 +6,7 @@
  * and --ink from the scene tokens, so its text keeps the same ink on every
  * paper surface.
  *
- * The field shows a fixed number of lines at each width. WriteForm grows the
+ * The field shows a fixed number of lines at each width. LetterSheet grows the
  * field to its content with an inline height; the CSS minimum below keeps it
  * at least as tall as --letter-lines, and the field scrolls inside itself past
  * its cap.

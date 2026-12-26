@@ -68,16 +68,6 @@ describe("Seal_Button click reaches the press synchronously", () => {
     expect(config.onConfirmPress).not.toHaveBeenCalled();
   });
 
-  it("the Seal_Button's onClick is the press activate, with no wrapper", () => {
-    const source = readFileSync(join(here, "SealButton.tsx"), "utf8");
-    expect(source).toMatch(/onClick=\{onActivate\}/);
-    expect(source).not.toMatch(/\basync\b/);
-    expect(source).not.toMatch(/\bawait\b/);
-    expect(source).not.toMatch(
-      /setTimeout|requestAnimationFrame|queueMicrotask/,
-    );
-  });
-
   it("the press hook passes activate through without a promise", () => {
     const source = readFileSync(
       join(here, "..", "press", "usePressEnvelope.ts"),
@@ -208,7 +198,7 @@ async function pressUntil(
 
 /**
  * A Seal_Button controller in the given mode, wired to the flow's press
- * handlers the way SealStep wires them. The press model takes one ACTIVATE per
+ * handlers the way SealScreen wires them. The press model takes one ACTIVATE per
  * RESET, so the test resets it before each click.
  */
 function sealButtonFor(flow: SealFlow, mode: PressMode): PressController {

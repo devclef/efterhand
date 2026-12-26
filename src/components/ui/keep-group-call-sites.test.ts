@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // Spec 16, requirement 1.8: each Field_Group is wrapped in KeepGroup, so the
 // Keep_Hook measures the field the reader is typing in. RecallPager keeps its
 // own hook call (Field_Group: the field and its Next or submit control).
-// Source-level checks, like LiveStepper.keep-hook.test.ts.
+// Source-level checks.
 
 const SRC = new URL("../", import.meta.url);
 
@@ -37,10 +37,6 @@ describe("KeepGroup call sites", () => {
       expect(read(path)).not.toMatch(/\buseKeepInVisualViewport\b/);
     });
   }
-
-  it("live/WriteForm.tsx, which no longer renders a Field_Group itself, does not call the Keep_Hook directly", () => {
-    expect(read("live/WriteForm.tsx")).not.toMatch(/\buseKeepInVisualViewport\b/);
-  });
 
   it("RecallPager still calls the Keep_Hook on its own Field_Group", () => {
     const source = read("ceremony/recall/RecallPager.tsx");
