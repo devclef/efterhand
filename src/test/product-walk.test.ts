@@ -122,6 +122,32 @@ describe("the rest of the pure parts", () => {
     expect(screenSteps("unlock", { unlockWith: "backup", backupKey: "K" }).map((s: { op: string }) => s.op)).toEqual(["click", "fill", "click"]);
   });
 
+  it("expects no \"You wrote\" on a format 1 Reveal, and both texts on formats 2 and 3", () => {
+    const texts = (steps: { op: string; text?: string }[]) => steps.map((s) => `${s.op}:${s.text}`);
+    for (const seed of QA_SEEDS) {
+      if (seed.stillSealed) continue;
+      const w = walk.openingWalk(seed, walk.rememberAnswers(seed.fixture).answers);
+      const got = texts(screenSteps("reveal", w));
+      if (seed.format === 1) {
+        expect(got, seed.fixture).toEqual(["expectText:You remembered", "expectAbsentText:You wrote"]);
+      } else {
+        expect(got, seed.fixture).toEqual(["expectText:You remembered", "expectText:You wrote"]);
+      }
+    }
+    expect(QA_SEEDS.some((s) => s.format === 1 && !s.stillSealed)).toBe(true);
+    // The layout check passes no format, so it still needs both.
+    expect(texts(screenSteps("reveal"))).toEqual(["expectText:You remembered", "expectText:You wrote"]);
+  });
+
+  it("never passes an inherited MIGRATE_DATABASE_URL to the app", () => {
+    const qa = "postgres://x@127.0.0.1/efterhand_qa";
+    const env = walk.appEnv(4123, { DATABASE_URL: qa, MIGRATE_DATABASE_URL: "postgres://owner@db/efterhand" });
+    expect(env.MIGRATE_DATABASE_URL).toBe(qa);
+    expect(env.DATABASE_URL).toBe(qa);
+    const bare = walk.appEnv(4123, { MIGRATE_DATABASE_URL: "postgres://owner@db/efterhand" });
+    expect("MIGRATE_DATABASE_URL" in bare).toBe(false);
+  });
+
   it("never turns on a demo or simulated mode", () => {
     const env = walk.appEnv(4123, { DATABASE_URL: "postgres://x@127.0.0.1/efterhand_qa" });
     expect(env).toMatchObject({ RP_ID: "localhost", APP_ORIGIN: "http://localhost:4123", PORT: "4123" });

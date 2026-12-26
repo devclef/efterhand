@@ -210,9 +210,25 @@ export function postgresRunArgs({ name, port, password }) {
   return ["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-e", "POSTGRES_DB=efterhand_qa", "-p", `127.0.0.1:${port}:5432`, "postgres:17-alpine"];
 }
 
-/** The app's environment: localhost passkeys on the walk's port. No demo flag is set. */
+/**
+ * The app's environment: localhost passkeys on the walk's port. No demo flag is set.
+ * scripts/migrate.mjs prefers MIGRATE_DATABASE_URL over DATABASE_URL, so an inherited
+ * owner URL would migrate the owner's database. It is set to the walk's guarded
+ * DATABASE_URL, or removed when there is none.
+ */
 export function appEnv(port, env) {
-  return { ...env, PORT: String(port), HOSTNAME: "127.0.0.1", RP_ID: "localhost", APP_ORIGIN: `http://localhost:${port}`, NEXT_TELEMETRY_DISABLED: "1" };
+  const out = { ...env, PORT: String(port), HOSTNAME: "127.0.0.1", RP_ID: "localhost", APP_ORIGIN: `http://localhost:${port}`, NEXT_TELEMETRY_DISABLED: "1" };
+  if (env.DATABASE_URL) out.MIGRATE_DATABASE_URL = env.DATABASE_URL;
+  else delete out.MIGRATE_DATABASE_URL;
+  return out;
+}
+
+/**
+ * The walk for opening one seeded QA letter. A format 1 letter has no sealed answers,
+ * so its Reveal shows "You remembered" and no "You wrote" (screenSteps("reveal")).
+ */
+export function openingWalk(letter, answers) {
+  return { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers, sealedAnswers: letter.format !== 1 };
 }
 
 // --- Keyboard steps -------------------------------------------------------------------
@@ -271,7 +287,7 @@ export async function runStepsByKeyboard(page, steps) {
   for (const step of steps) {
     if (step.unless && (await visible(page.locator(step.unless).first()))) continue;
     if (step.when && !(await visible(page.locator(step.when).first()))) continue;
-    if (["fail", "expectText", "expectAbsent"].includes(step.op)) {
+    if (["fail", "expectText", "expectAbsent", "expectAbsentText"].includes(step.op)) {
       await runScreenSteps(page, [step]);
       continue;
     }
@@ -558,12 +574,14 @@ async function formatsWalk(browser, rc, opts) {
           if (r.ended !== "waiting") throw new Error(`a still-sealed letter shows ${r.ended}, want waiting`);
           return;
         }
-        const walk = { backupKey: letter.backupKey ?? "", unlockWith: letter.unlock, remember: answers };
+        const walk = openingWalk(letter, answers);
         const r = await walkAndShoot(page, rc, part, walk, { figures });
         if (r.ended !== "reveal") throw new Error(`opening ended on ${r.ended}, want reveal (${r.trail.join(" > ")})`);
-        const download = page.waitForEvent("download", { timeout: SCREEN_ACTION_MS });
-        await rc.run_(page, [{ op: "click", role: "button", name: "Save a copy" }]);
-        const file = await download;
+        // Together, so a failed click cannot leave the download wait rejecting unhandled.
+        const [file] = await Promise.all([
+          page.waitForEvent("download", { timeout: SCREEN_ACTION_MS }),
+          rc.run_(page, [{ op: "click", role: "button", name: "Save a copy" }]),
+        ]);
         if (!file.suggestedFilename()) throw new Error("Save a copy gave a file with no name");
         await rc.shoot(page, part, "reveal saved", { figures });
       });

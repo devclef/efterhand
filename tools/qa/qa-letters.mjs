@@ -725,9 +725,9 @@ export async function writeQaLetters({
     await sql.begin(async (tx) => {
       for (const l of built.letters) {
         await tx`
-          INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
+          INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret, wax)
           VALUES (${l.letterId}, ${canonicalize(l.envelope)}, ${l.envelopeHash},
-                  ${l.sealedAt}, ${l.opensAt}, ${Buffer.from(l.serverSecret)})
+                  ${l.sealedAt}, ${l.opensAt}, ${Buffer.from(l.serverSecret)}, ${l.envelope.wax ?? "red"})
         `;
       }
     });

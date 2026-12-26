@@ -20,7 +20,8 @@
 //   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key";
 //                with walk.unlockWith "passkey", "Unlock with your passkey" instead
 //   remember     name="remember", one question at a time, then [data-primary]
-//   reveal       "You remembered" and "You wrote" show
+//   reveal       "You remembered" and "You wrote" show; with walk.sealedAnswers false
+//                (a format 1 letter) only "You remembered", and no "You wrote"
 //
 // Nothing here turns on Simulated_Mode. The passkey prompts are answered by the Chrome DevTools
 // virtual authenticator the seal walk adds: CTAP2 with PRF for a passkey walk, and CTAP2 without
@@ -154,6 +155,14 @@ export function screenSteps(screen, walk = {}) {
       return [{ op: "fill", sel: '[name="remember"]', text: walk.remember?.[at] ?? DEFAULT_REMEMBER }, primary];
     }
     case "reveal":
+      // A format 1 letter seals its questions with no answer, so its Reveal has no
+      // "You wrote" side. walk.sealedAnswers false says so; unset, both are required.
+      if (walk.sealedAnswers === false) {
+        return [
+          { op: "expectText", text: "You remembered" },
+          { op: "expectAbsentText", text: "You wrote" },
+        ];
+      }
       return [
         { op: "expectText", text: "You remembered" },
         { op: "expectText", text: "You wrote" },
@@ -222,6 +231,11 @@ export async function runScreenSteps(page, steps) {
     }
     if (step.op === "expectAbsent") {
       if (await shown(page, step.sel)) throw new Error(`${step.sel} is shown, want none`);
+      continue;
+    }
+    if (step.op === "expectAbsentText") {
+      const loc = page.getByText(step.text, { exact: false }).first();
+      if (await loc.isVisible().catch(() => false)) throw new Error(`"${step.text}" is shown, want none`);
       continue;
     }
     if (step.op === "checkAny") {
