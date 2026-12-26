@@ -2,7 +2,7 @@
 // layout rules"). Pure parts only: no browser and no app. The browser walks are in
 // layout-check-one-look-walks.test.ts.
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -23,11 +23,25 @@ import { S22_SIZES } from "../../tools/qa/layout-rules-22.mjs";
 
 const REPO = resolve(__dirname, "../..");
 const QA = join(REPO, "tools/qa");
+const read = (file: string) => readFileSync(join(QA, file), "utf8");
+const LAYOUT_FILES = ["layout-check.mjs", "layout-gate.mjs", "layout-scope.mjs", "layout-baseline.mjs", "layout-screens-22.mjs", "layout-rules-22.mjs"];
 
 describe("one look", () => {
   it("has no old look rules file", () => {
     expect(existsSync(join(QA, "layout-rules-17.mjs"))).toBe(false);
     expect(readdirSync(QA).filter((f) => /^layout-rules-/.test(f))).toEqual(["layout-rules-22.mjs"]);
+  });
+
+  it("scopes no rule by data-look in any layout file", () => {
+    for (const file of LAYOUT_FILES) expect(read(file), file).not.toMatch(/data-look|isLook22|lookGate|OLD_LOOK|skipOldLook/);
+  });
+
+  it("walks no ghost, soil, desk or old reveal stage", () => {
+    const source = read("layout-check.mjs") + read("layout-screens-22.mjs");
+    for (const hook of ["[data-ceremony]", "[data-ghost-box]", "[data-soil-strip]", "[data-live-step]", "[data-seal-step]", "[data-fold-button]", "[data-topbar]", "[data-stage-content]"]) {
+      expect(source, hook).not.toContain(hook);
+    }
+    expect(source).not.toMatch(/newRememberToReveal|marksToClose|Break the seal|checkDeskRows|checkSoil|--font-serif/);
   });
 
   it("runs at the spec 22 sizes by default", () => {
