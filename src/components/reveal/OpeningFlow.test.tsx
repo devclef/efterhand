@@ -185,8 +185,11 @@ const RECORD: RecallRecordV2 = {
   answers: [{ question_id: "q-fuel", kind: "number", value: "3.50" }],
 };
 
-/** Remember, the first state still drawn in the old look. */
+/** Remember, drawn in the new look (spec 22). */
 const RECALL: FlowState = { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] };
+
+/** Reveal stage 1, the first state still drawn in the old look. */
+const REVEAL_1: FlowState = { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 };
 
 /** Strings from inside the letter that no pre-reveal view may ever render. */
 const SEALED_PAYLOAD_STRINGS = [
@@ -250,10 +253,50 @@ function attr(html: string, name: string): string | null {
 
 describe("OpeningFlow view selection", () => {
   it("wraps the old-look views in a labelled focus region named for the letter", () => {
-    const html = render(RECALL);
+    const html = render(REVEAL_1);
     expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
     expect(html).toContain('role="region"');
     expect(html).toContain('tabindex="-1"');
+  });
+
+  it.each([
+    ["recall", RECALL],
+    [
+      "submitting",
+      { tag: "submitting", opened: OPENED, drafts: DRAFTS, record: RECORD, sealed: { ciphertext: "c", nonce: "n" } },
+    ],
+    [
+      "submit_failed",
+      { tag: "submit_failed", opened: OPENED, drafts: DRAFTS, record: RECORD, sealed: { ciphertext: "c", nonce: "n" } },
+    ],
+  ] as const)("draws Remember for %s in the new look, outside the Scene and the Ceremony region", (_name, state) => {
+    const html = render(state as FlowState);
+    expect(html).toContain('data-look="22"');
+    expect(html).toContain('data-screen="remember"');
+    expect(html).not.toContain("data-ceremony");
+    expect(html).not.toContain("data-topbar");
+    expect(html).not.toContain('role="region"');
+  });
+
+  it("drops data-look=22 once the reveal shows (the reveal keeps the old look until #137)", () => {
+    expect(render(REVEAL_1)).not.toContain('data-look="22"');
+  });
+
+  it("hands over from the new Remember to the old Break the seal step with one look's hooks at a time", () => {
+    // The layout walk picks its driver from these hooks, so a page must never
+    // carry both sets, or neither. #137 replaces the second half.
+    const before = render(RECALL);
+    expect(before.match(/data-screen="[^"]*"/g)).toEqual(['data-screen="remember"']);
+    expect(before.match(/name="remember"/g)).toHaveLength(1);
+    expect(before.match(/data-primary/g)).toHaveLength(1);
+    expect(before).not.toContain("data-ceremony");
+
+    const after = render(REVEAL_1);
+    expect(after.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="marks"']);
+    expect(after).toContain(CEREMONY_COPY.sealButton);
+    expect(after).not.toContain("data-look");
+    expect(after).not.toContain("data-screen");
+    expect(after).not.toContain('name="remember"');
   });
 
   it("shows a new-look status line while loading or fetching the secret (spec 22)", () => {
@@ -286,7 +329,7 @@ describe("OpeningFlow view selection", () => {
   it("has no pick-up step: the opening leads straight to the recall question (spec 10 C1)", () => {
     // The first question renders from `recall` with no reader action between
     // the opening and the question. No pick-up control sits in front of it.
-    // The seal line is the Testify_Context's, shown above the question.
+    // Remember's lead line sits above the question.
     const html = render({
       tag: "recall",
       opened: OPENED,
@@ -295,7 +338,8 @@ describe("OpeningFlow view selection", () => {
     });
     expect(html).toContain(OPENED.payload.recall_questions[0].text);
     expect(html).not.toContain("Pick up the letter");
-    expect(html).toContain(REVEAL_COPY.sealIntact);
+    // The lead is split into one line per sentence, so read it without tags.
+    expect(html.replace(/<[^>]*>/g, "")).toContain(OPEN_COPY.stillUnbroken);
   });
 
   it.each([
@@ -318,26 +362,22 @@ describe("OpeningFlow view selection", () => {
     },
   );
 
-  it("shows RecallStep for recall, with the first question but no sealed figure (R16.4)", () => {
+  it("shows Remember for recall, with the first question but no sealed figure (R16.4)", () => {
     const html = render({
       tag: "recall",
       opened: OPENED,
       drafts: DRAFTS,
       invalid: [],
     });
-    // The Recall_Pager shows the first question only.
+    // Remember shows the first question only, and no count for one question.
     expect(html).toContain(OPENED.payload.recall_questions[0].text);
-    expect(html).toContain(
-      REVEAL_COPY.questionCounter
-        .replace("{n}", "1")
-        .replace("{total}", String(OPENED.payload.recall_questions.length)),
-    );
+    expect(html).not.toContain(" of 1<");
     for (const needle of SEALED_PAYLOAD_STRINGS) {
       expect(html, `recall must not leak "${needle}"`).not.toContain(needle);
     }
   });
 
-  it("shows RecallStep with the submit control disabled while submitting", () => {
+  it("shows Remember with the main control disabled while submitting", () => {
     const html = render({
       tag: "submitting",
       opened: OPENED,
@@ -345,7 +385,7 @@ describe("OpeningFlow view selection", () => {
       record: RECORD,
       sealed: { ciphertext: "c", nonce: "n" },
     });
-    expect(html).toContain(REVEAL_COPY.submitting);
+    expect(html).toContain(OPEN_COPY.recording);
     expect(html).toContain("disabled");
     // Still before the reveal: nothing from inside the letter.
     for (const needle of SEALED_PAYLOAD_STRINGS) {
@@ -365,10 +405,10 @@ describe("OpeningFlow view selection", () => {
       record: RECORD,
       sealed: { ciphertext: "c", nonce: "n" },
     });
-    // The submit-failed notice and the form (its submit control retries).
-    expect(html).toContain(esc(REVEAL_COPY.submitFailed));
-    expect(html).toContain("<form");
-    expect(html).toContain(REVEAL_COPY.submit);
+    // The submit-failed notice and "Try again", which stores the same record.
+    expect(html).toContain(esc(OPEN_COPY.recordFailed));
+    expect(html).toContain(`>${OPEN_COPY.tryAgain}<`);
+    expect(html).not.toContain(`>${OPEN_COPY.breakTheSeal}<`);
     // No reveal has happened: stage 1's heading and the letter are both absent.
     expect(html).not.toContain(REVEAL_COPY.stage1Title);
     for (const needle of SEALED_PAYLOAD_STRINGS) {
@@ -481,9 +521,9 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
   it(
     "carries data-ceremony (the Stage) alongside the region role",
     () => {
-      const html = render(RECALL);
+      const html = render(REVEAL_1);
       expect(html).toContain('role="region"');
-      expect(attr(html, "data-ceremony")).toBe("recall");
+      expect(attr(html, "data-ceremony")).toBe("marks");
     },
   );
 
@@ -491,7 +531,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     "reports data-ceremony-motion as full on the server / first render (R17.3)",
     () => {
       setMotionMode("full");
-      const html = render(RECALL);
+      const html = render(REVEAL_1);
       expect(attr(html, "data-ceremony-motion")).toBe("full");
     },
   );
@@ -500,7 +540,7 @@ describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
     "reports data-ceremony-motion as calm once motion resolves to calm (R11.2)",
     () => {
       setMotionMode("calm");
-      const html = render(RECALL);
+      const html = render(REVEAL_1);
       expect(attr(html, "data-ceremony-motion")).toBe("calm");
     },
   );
@@ -542,7 +582,7 @@ describe("OpeningFlow controls placement (spec 07 task 2)", () => {
 
   it("renders no Calm inside the region (the Top_Bar holds it, controls=host)", () => {
     setMotionMode("full");
-    setState(RECALL);
+    setState(REVEAL_1);
     const html = renderToStaticMarkup(
       createElement(OpeningFlow, { letterId: "letter-1" }),
     );
@@ -568,8 +608,7 @@ function renderLetterPage(state: FlowState): string {
 
 /** One row per old-look Stage checked on the letter page. */
 const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
-  ["recall", { tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] }],
-  ["reveal stage 1", { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 }],
+  ["reveal stage 1", REVEAL_1],
 ];
 
 describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
@@ -577,6 +616,11 @@ describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
     setMotionMode("full");
     const html = renderLetterPage(state);
     expect(countCalmButtons(html), `Calm count at ${_name}`).toBe(1);
+  });
+
+  it("shows no motion control on Remember, where nothing moves (spec 22)", () => {
+    setMotionMode("full");
+    expect(countCalmButtons(renderLetterPage(RECALL))).toBe(0);
   });
 
   it("shows no motion control on Still sealed, where nothing moves (spec 22)", () => {
@@ -607,14 +651,14 @@ describe("OpeningFlow: a real letter that fails its check", () => {
   });
 });
 
-describe("OpeningFlow region focus target", () => {
-  it("keeps the region a -1 tab stop on the Testify step (A1.3)", () => {
+describe("OpeningFlow focus target on Remember", () => {
+  it("makes Remember's heading a -1 tab stop, so it can take focus (A1.3)", () => {
     const html = render({
       tag: "recall",
       opened: OPENED,
       drafts: DRAFTS,
       invalid: [],
     });
-    expect(html).toContain('tabindex="-1"');
+    expect(html).toMatch(/<h1[^>]*tabindex="-1"/);
   });
 });

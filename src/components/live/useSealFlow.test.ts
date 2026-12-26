@@ -732,7 +732,9 @@ describe("useSealFlow with a passkey the writer already has", () => {
     const flow = mount(deps, draft());
     flow.onCreatePress();
     flow.onExistingPress();
-    await flush();
+    // Wait for the create prompt to end inside this test. Under load one tick
+    // is not enough, and a late "created" then lands in the next test's spy.
+    await waitUntil(() => lastState()?.tag === "created");
     // The passkey is made now, and only the confirm press may follow.
     flow.onExistingPress();
     await flush();

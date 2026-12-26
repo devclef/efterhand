@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The part of the Opening_Flow that still has the old look: Remember and
- * the reveal, inside the plain Scene shell.
+ * The part of the Opening_Flow after the key: Remember (spec 22, new look) and
+ * the reveal (old look, inside the plain Scene shell until #137).
  *
  * `OpeningFlow` owns the flow hook and loads this module with a dynamic
  * `import()` only when one of these states is due (spec 22, design.md "Moving
@@ -10,13 +10,20 @@
  * have the new look, never load the Scene, the Top_Bar or the ceremony code,
  * and the first load of `/l/[id]` does not carry them.
  *
- * View per tag:
- * - `recall` / `submitting` / `submit_failed` -> `RecallStep`, with the submit
- *   control disabled while posting and the submit-failed notice after a failed
- *   post (R8.7, R8.9).
- * - `reveal` -> `Reveal` (the staged reveal, stage 1 onward).
+ * View per tag, in `CeremonyFlow`:
+ * - `recall` / `submitting` / `submit_failed` -> `open/Remember`, on its own
+ *   new-look `Page` (`data-look="22"`) and outside the Scene and
+ *   `CeremonyRoot`. One element with one key for all three states, so the
+ *   question index and the typed numbers survive a failed post. `recall` breaks
+ *   the seal with `flow.submit`; `submit_failed` with `flow.retryPost`, which
+ *   posts the same stored bytes again (R8.7, R8.9).
+ * - `reveal` -> the plain Scene around `CeremonyRegion` and `Reveal`.
  * - every other tag, the errors included -> nothing. `OpeningFlow` draws those
  *   screens itself.
+ *
+ * `CeremonyRegion` still draws the old `RecallStep` for the recall states. The
+ * page never reaches it there, because `CeremonyFlow` draws Remember first; the
+ * ceremony tests render it directly and keep it until the old look goes.
  *
  * Focus (R9.6): the region is `CeremonyRoot`. It keeps `tabIndex={-1}`,
  * `role="region"` and the `aria-label`, owns the focus effect (the newest Stage
@@ -44,6 +51,7 @@ import { RecallStep } from "./RecallStep";
 import { REVEAL_COPY } from "./copy";
 import { letterTrackStep } from "./letter-track";
 import { Reveal } from "./Reveal";
+import { Remember } from "@/components/open/Remember";
 import type { FlowState } from "./opening-machine";
 import styles from "./reveal.module.css";
 
@@ -54,8 +62,13 @@ export type CeremonyFlowProps = {
   letterId: string;
 };
 
-/** The plain Scene, with the Top_Bar's Calm and sound controls, around the region. */
+/**
+ * Remember on its own page while the record is not stored yet; after that, the
+ * plain Scene, with the Top_Bar's Calm and sound controls, around the region.
+ */
 export function CeremonyFlow({ flow, letterId }: CeremonyFlowProps) {
+  const remember = rememberFor(flow);
+  if (remember !== null) return remember;
   return (
     <SceneShell variant="plain" demo={false} controls="calm" sound>
       <div className={liveStyles.letterColumn}>
@@ -101,6 +114,32 @@ export function CeremonyRegion({ flow, letterId }: CeremonyFlowProps) {
         </CeremonyRoot>
       </SkipProvider>
     </MotionProvider>
+  );
+}
+
+/**
+ * Remember for `recall`, `submitting` and `submit_failed`, or null otherwise.
+ * The same element type and key in all three, so React keeps its state.
+ */
+function rememberFor(flow: OpeningFlowHandle): React.ReactNode {
+  const { state } = flow;
+  if (state.tag !== "recall" && state.tag !== "submitting" && state.tag !== "submit_failed") {
+    return null;
+  }
+  return (
+    <Remember
+      key="remember"
+      opened={state.opened}
+      drafts={state.drafts}
+      invalid={state.tag === "recall" ? state.invalid : []}
+      submitting={state.tag === "submitting"}
+      failed={state.tag === "submit_failed"}
+      onEdit={flow.editDraft}
+      onToggleNoAnswer={flow.toggleNoAnswer}
+      onSubmit={state.tag === "submit_failed" ? flow.retryPost : flow.submit}
+      writtenOn={writtenOnFor(state.opened.header.sealedAt)}
+      wax={flow.look?.wax ?? null}
+    />
   );
 }
 
