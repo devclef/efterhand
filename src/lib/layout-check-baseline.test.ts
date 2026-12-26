@@ -15,7 +15,6 @@ import {
   matchBaseline,
   parseSizeList,
   parseStages,
-  personaOfStage,
   readBlockersFile,
   resultOf,
   sectionRuns,
@@ -29,14 +28,14 @@ import {
  * No browser and no app.
  */
 
-const URL_ARGS = ["--url", "http://localhost:3000/demo"];
-const blocker = (over: Record<string, string> = {}) => ({ check: "W1", name: "letter-width", size: "360x640", persona: "-", stage: "letter", detail: "28.1em", ...over });
+const URL_ARGS = ["--url", "http://localhost:3000/seal"];
+const blocker = (over: Record<string, string> = {}) => ({ check: "S22-N4", name: "look-22", size: "390x844", stage: "passkey/seal", detail: "button is 40 px tall", ...over });
 
 describe("parseArgs", () => {
-  it("keeps the old defaults when no new flag is given", () => {
+  it("runs at 1440x900 and 390x844 when no flag is given", () => {
     const opts = parseArgs(URL_ARGS);
     expect(opts.url).toBe("http://localhost:3000");
-    expect(opts.sizes).toEqual(["1366x800", "1280x800", "360x640", "390x844", "2560x1440"]);
+    expect(opts.sizes).toEqual(["1440x900", "390x844"]);
     expect(opts.stages).toBeNull();
     expect(opts.onlySizes).toBeNull();
     expect(opts.quiet).toBe(false);
@@ -60,14 +59,19 @@ describe("parseArgs", () => {
     expect(opts.saveBlockers).toBe("out/b.json");
   });
 
-  it("cuts the walk sizes to --only-sizes", () => {
-    expect(parseArgs([...URL_ARGS, "--only-sizes", "1280x800,1440x900,390x844"]).sizes).toEqual(["1280x800", "390x844"]);
-    expect(parseArgs([...URL_ARGS, "--only-sizes", "1440x900"]).sizes).toEqual([]);
+  it("cuts the sizes to --only-sizes", () => {
+    expect(parseArgs([...URL_ARGS, "--only-sizes", "1280x800,390x844"]).sizes).toEqual(["390x844"]);
+    expect(parseArgs([...URL_ARGS, "--sizes", "360x640,390x844", "--only-sizes", "1440x900"]).sizes).toEqual([]);
+  });
+
+  it("no longer knows --require: every rule blocks", () => {
+    expect(() => parseArgs([...URL_ARGS, "--require", "BO1"])).toThrow(/unknown option --require/);
   });
 
   it("rejects an unknown stage group, a bad size and a bad job count", () => {
     expect(() => parseArgs([...URL_ARGS, "--stages", "recall"])).toThrow(/unknown stage group "recall"/);
     expect(() => parseArgs([...URL_ARGS, "--only-sizes", "1280-800"])).toThrow(/must look like 1280x800/);
+    expect(() => parseArgs([...URL_ARGS, "--sizes", "big"])).toThrow(/must look like 1280x800/);
     expect(() => parseArgs([...URL_ARGS, "--jobs", "0"])).toThrow(/--jobs/);
     expect(() => parseArgs([...URL_ARGS, "--jobs", "two"])).toThrow(/--jobs/);
     expect(() => parseArgs([...URL_ARGS, "--baseline"])).toThrow(/needs a value/);
@@ -89,7 +93,7 @@ describe("parseStages and parseSizeList", () => {
 describe("stage groups after the demos (issue #39)", () => {
   it("has the opening group beside landing, seal and letter-page, and no demo, persona or live group", () => {
     expect(ALL_STAGE_GROUPS).toEqual(["landing", "seal", "opening", "letter-page", "letters", "how"]);
-    expect(STAGE_GROUPS.opening).toMatch(/still-sealed/);
+    expect(STAGE_GROUPS.opening).toMatch(/Still sealed/);
     for (const g of ["demo", "persona", "live"]) expect(ALL_STAGE_GROUPS).not.toContain(g);
     expect(RETIRED_STAGE_GROUPS).toEqual(["demo", "persona", "live"]);
   });
@@ -107,41 +111,19 @@ describe("stage groups after the demos (issue #39)", () => {
 });
 
 describe("planSections", () => {
-  it("runs every section of the old run, in the old order, by default", () => {
+  it("runs every stage group at each size, size by size", () => {
     const names = planSections(parseArgs(URL_ARGS)).map((s: { name: string }) => s.name);
-    expect(names.slice(0, 5)).toEqual(["walk 1366x800", "walk 1280x800", "walk 360x640", "walk 390x844", "walk 2560x1440"]);
-    expect(names).toContain("desk rows 1055x900");
-    expect(names).toContain("Top_Bar steps 360x640");
-    expect(names).toContain("qa-figures rows 360x640");
-    expect(names).toContain("qa-questions rows 1440x900");
-    expect(names.at(-3)).toBe("Soil strips 1440x900");
-    expect(names.slice(-2)).toEqual(["spec 16 rows 1440x900", "spec 16 rows 390x844"]);
-    expect(names).toContain("TB1 1440x900");
-    expect(names).toContain("TB1 390x844");
-    // No section reads /demo or a persona letter any more.
-    expect(names.some((n: string) => /^U9 |^demo rows |us-maya|eu-tomas/.test(n))).toBe(false);
-    expect(names).toHaveLength(5 + 4 + 2 + 2 + 6 + 1 + 2);
+    expect(names).toEqual([...ALL_STAGE_GROUPS.map((g) => `${g} 1440x900`), ...ALL_STAGE_GROUPS.map((g) => `${g} 390x844`)]);
   });
 
-  it("keeps one desktop and one phone size for the dev run", () => {
-    const sizes = new Set(planSections(parseArgs([...URL_ARGS, "--only-sizes", "1280x800,1440x900,390x844"])).map((s: { size: string }) => s.size));
-    expect([...sizes].sort()).toEqual(["1280x800", "1440x900", "390x844"]);
+  it("keeps only the sections of the chosen stage groups and sizes", () => {
+    const names = planSections(parseArgs([...URL_ARGS, "--stages", "opening,seal", "--only-sizes", "390x844"])).map((s: { name: string }) => s.name);
+    expect(names).toEqual(["seal 390x844", "opening 390x844"]);
   });
 
-  it("keeps only the sections of the chosen stage groups", () => {
-    const names = planSections(parseArgs([...URL_ARGS, "--stages", "opening", "--only-sizes", "1440x900,390x844"])).map((s: { name: string }) => s.name);
-    expect(names).toEqual([
-      "walk 390x844",
-      "TB1 1440x900",
-      "TB1 390x844",
-      "qa-figures rows 390x844",
-      "qa-questions rows 390x844",
-      "qa-figures rows 1440x900",
-      "qa-questions rows 1440x900",
-      "Soil strips 1440x900",
-      "spec 16 rows 1440x900",
-      "spec 16 rows 390x844",
-    ]);
+  it("has no section left from the old look", () => {
+    const names = planSections(parseArgs([...URL_ARGS, "--all-sizes"])).map((s: { name: string }) => s.name);
+    expect(names.some((n: string) => /desk|Top_Bar|TB1|Soil|spec 16|rows/.test(n))).toBe(false);
   });
 });
 
@@ -149,44 +131,35 @@ describe("sectionRuns", () => {
   it("runs a section when one of its groups is chosen and its size is kept", () => {
     expect(sectionRuns({ group: ["opening", "seal"], size: "390x844" }, { stages: ["seal"], onlySizes: ["390x844"] })).toBe(true);
     expect(sectionRuns({ group: "opening", size: "390x844" }, { stages: ["seal"] })).toBe(false);
-    expect(sectionRuns({ group: "seal", size: "1055x900" }, { onlySizes: ["1440x900"] })).toBe(false);
-    expect(sectionRuns({ group: "seal", size: "1055x900" }, {})).toBe(true);
+    expect(sectionRuns({ group: "seal", size: "360x640" }, { onlySizes: ["1440x900"] })).toBe(false);
+    expect(sectionRuns({ group: "seal", size: "360x640" }, {})).toBe(true);
   });
 });
 
 describe("blocker identity", () => {
-  it("is the check ID, row name, size, persona and stage, not the measured detail", () => {
-    expect(blockerKey(blocker())).toBe(blockerKey(blocker({ detail: "27.9em" })));
-    for (const field of ["check", "name", "size", "persona", "stage"]) {
+  it("is the check ID, row name, size and stage, not the measured detail", () => {
+    expect(blockerKey(blocker())).toBe(blockerKey(blocker({ detail: "button is 39 px tall" })));
+    for (const field of ["check", "name", "size", "stage"]) {
       expect(blockerKey(blocker())).not.toBe(blockerKey(blocker({ [field]: "other" })));
     }
   });
 
-  it("reads the persona from the stage names the check uses", () => {
-    expect(personaOfStage("eu-tomas/letter")).toBe("eu-tomas");
-    expect(personaOfStage("us-maya-recall")).toBe("us-maya");
-    expect(personaOfStage("us-maya receipts")).toBe("us-maya");
-    expect(personaOfStage("letter")).toBe("-");
-    expect(personaOfStage(null)).toBe("-");
-  });
-
-  it("puts the persona of the walk on each row", () => {
+  it("puts the stage and size on each row", () => {
     const lines: { kind: string; text: string }[] = [];
     const rep = makeReport((l: { kind: string; text: string }) => lines.push(l));
-    rep.setContext({ size: "360x640", stage: null, persona: "us-maya" });
-    rep.stage("letter");
-    rep.add("blocker", "W1", "28.1em", "letter-width");
-    rep.setContext({ size: "360x640", stage: "eu-tomas/letter" });
-    rep.add("polish", "W1", "27em", "letter-width");
-    expect(rep.items).toEqual([expect.objectContaining({ persona: "us-maya", stage: "letter", check: "W1", name: "letter-width", size: "360x640" })]);
-    expect(rep.rows.map((r: { persona: string }) => r.persona)).toEqual(["us-maya", "eu-tomas"]);
-    expect(lines.find((l) => l.kind === "blocker")?.text).toBe("  BLOCKER W1    letter-width   360x640 letter 28.1em");
+    rep.setContext({ size: "390x844", stage: null });
+    rep.stage("passkey/seal");
+    rep.add("blocker", "S22-N4", "button is 40 px tall", "look-22");
+    rep.add("polish", "S22-N4", "x", "look-22");
+    expect(rep.items).toEqual([{ level: "blocker", size: "390x844", stage: "passkey/seal", check: "S22-N4", name: "look-22", detail: "button is 40 px tall" }]);
+    expect(rep.rows).toHaveLength(2);
+    expect(lines.find((l) => l.kind === "blocker")?.text).toBe("  BLOCKER S22-N4 look-22  390x844 passkey/seal button is 40 px tall");
   });
 });
 
 describe("matchBaseline", () => {
   it("marks a blocker main already has as on main and the rest as new", () => {
-    const m = matchBaseline([blocker(), blocker({ size: "390x844" }), blocker({ check: "N1", name: "numbers-focus" })], [blocker({ detail: "x" }), blocker({ size: "390x844" })]);
+    const m = matchBaseline([blocker(), blocker({ size: "1440x900" }), blocker({ check: "S22-N2" })], [blocker({ detail: "x" }), blocker({ size: "1440x900" })]);
     expect(m.blockers.map((b: { onMain: boolean }) => b.onMain)).toEqual([true, true, false]);
     expect(m.onMain).toBe(2);
     expect(m.fresh).toBe(1);
@@ -198,11 +171,9 @@ describe("matchBaseline", () => {
     expect(m.fresh).toBe(1);
   });
 
-  it("counts a polish row on main only when --require makes that check a blocker", () => {
-    const polishOnMain = [{ ...blocker({ check: "BO1", name: "button-overflow" }), level: "polish" }];
-    const run = [blocker({ check: "BO1", name: "button-overflow" })];
-    expect(matchBaseline(run, polishOnMain).fresh).toBe(1);
-    expect(matchBaseline(run, polishOnMain, { required: ["BO1"] }).onMain).toBe(1);
+  it("never counts a polish row on main", () => {
+    const polishOnMain = [{ ...blocker(), level: "polish" }];
+    expect(matchBaseline([blocker()], polishOnMain).fresh).toBe(1);
   });
 
   it("calls every blocker new against an empty baseline", () => {
@@ -212,7 +183,7 @@ describe("matchBaseline", () => {
 
 describe("blockers file", () => {
   it("round-trips through readBlockersFile", () => {
-    const rows = [{ ...blocker(), level: "blocker" }, { ...blocker({ check: "T2" }), level: "polish" }];
+    const rows = [{ ...blocker(), level: "blocker" }, { ...blocker({ check: "S22-N5" }), level: "polish" }];
     const file = JSON.parse(JSON.stringify(blockersFile({ rows, counts: { blocker: 1, polish: 1, note: 0 }, run: { sizes: ["360x640"], onlySizes: null, stages: null }, complete: true })));
     const data = readBlockersFile(file);
     expect(data.blockers.map((b: { level: string }) => b.level)).toEqual(["blocker", "polish"]);
@@ -226,10 +197,10 @@ describe("blockers file", () => {
 });
 
 describe("baselineGaps", () => {
-  const full = { sizes: ["1366x800", "1280x800", "360x640", "390x844", "2560x1440"], onlySizes: null, stages: null };
+  const full = { sizes: ["1440x900", "390x844"], onlySizes: null, stages: null };
 
   it("finds no gap for a scoped run inside the full baseline", () => {
-    expect(baselineGaps(full, { sizes: ["1280x800", "390x844"], onlySizes: ["1280x800", "1440x900", "390x844"], stages: ["seal"] })).toEqual([]);
+    expect(baselineGaps(full, { sizes: ["390x844"], onlySizes: ["1440x900", "390x844"], stages: ["seal"] })).toEqual([]);
   });
 
   it("names walk sizes, stage groups and filtered sizes the baseline did not cover", () => {
@@ -260,7 +231,7 @@ describe("summary and Result lines", () => {
 
   it("says when the run did not finish", () => {
     const zero = { blocker: 0, polish: 0, note: 0 };
-    expect(summaryLines({ counts: zero, incomplete: ["walk 360x640 (stopped by SIGTERM)"] })).toContain("Incomplete: walk 360x640 (stopped by SIGTERM)");
+    expect(summaryLines({ counts: zero, incomplete: ["seal 390x844 (stopped by SIGTERM)"] })).toContain("Incomplete: seal 390x844 (stopped by SIGTERM)");
     expect(resultOf({ counts: zero, incomplete: ["x"] }).code).toBe(3);
     expect(resultOf({ counts, incomplete: ["x"] }).code).toBe(1);
   });
@@ -280,8 +251,8 @@ describe("quietKeeps", () => {
     const lines: { kind: string; couldNotRun?: boolean }[] = [];
     const rep = makeReport((l: { kind: string; couldNotRun?: boolean }) => lines.push(l));
     rep.setContext({ size: "390x844", stage: "seal" });
-    rep.add("note", "S", "could not run: locator.click: Timeout 30000ms exceeded.");
-    rep.add("note", "S2", "not on this build: no #live-letter on /demo/live");
+    rep.add("note", "S22", "could not run: locator.click: Timeout 30000ms exceeded.");
+    rep.add("note", "walk", "not on this build: no QA letter");
     expect(lines.map((l) => l.couldNotRun)).toEqual([true, false]);
   });
 });
@@ -319,9 +290,9 @@ describe("the layout gate without the persona letters (issue #39)", () => {
     expect(read("../../tools/qa/layout-baseline.mjs")).toContain('"--seed-letters"');
   });
 
-  it("walks no persona letter and no /demo page in the opening group", () => {
+  it("walks no persona letter and no /demo page", () => {
     const source = read("../../tools/qa/layout-check.mjs");
-    expect(source).not.toMatch(/PERSONAS\b|PERSONA_PATH|"\/demo\/personas\/eu-tomas"/);
-    expect(source).toContain('runs("opening")');
+    expect(source).not.toMatch(/PERSONAS\b|PERSONA_PATH|\/demo/);
+    expect(source).toContain('group === "opening"');
   });
 });

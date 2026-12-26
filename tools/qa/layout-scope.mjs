@@ -5,43 +5,28 @@
 // (src/lib/layout-check-baseline.test.ts).
 
 // The parts of the site a run can be limited to with --stages. Every section of
-// the check belongs to one group (some sections are split by page). A run
-// without --stages runs every group.
+// the check belongs to one group. A run without --stages runs every group.
 // The opening walks open fake QA letters that tools/qa/qa-letters.mjs seals into
 // the real letters table of a throwaway database (issue #39).
 export const STAGE_GROUPS = {
-  landing: "the landing page /: the scene, the Emergence, sealed and error stages, the hero rows and its Soil strip",
-  seal: "the sealing flow: Write, Press the seal, the Top_Bar steps, the desk rows and the sealed letter's receipts",
-  opening: "the opening flow on /l/<id> with QA letters: the still-sealed countdown, unlock with the backup key, Remember, the break and the receipts, with figures and without",
-  "letter-page": "/l/<id>: the letter page an unknown id renders",
-  letters: "spec 22 Your letters on /letters and Open a letter on /open",
-  how: "spec 22 /how-it-is-sealed, rebuilt",
+  landing: "Home on /",
+  seal: "/seal walked to Sealed: with a passkey, with a passkey and the backup key card, and with the backup key only",
+  opening: "QA letters on /l/<id>: Still sealed, then Unlock with the backup key, Remember and Reveal, with figures and without",
+  "letter-page": "/l/<id> for an unknown id: No letter here",
+  letters: "Your letters on /letters and Open a letter on /open",
+  how: "/how-it-is-sealed",
 };
 export const ALL_STAGE_GROUPS = Object.keys(STAGE_GROUPS);
 
-// The groups the check had before spec 22. Sections that only read these pages
-// (the TB1 rows) name them, so --stages letters,how does not run them.
-export const PRE_22_STAGE_GROUPS = ["landing", "seal", "opening", "letter-page"];
-
-// The spec 22 pages of the letters and how groups, in the order the walk visits them.
-// Each is measured only once it is on the build (see notBuiltNote).
-export const NEW_PAGES = [
-  { group: "letters", stage: "letters", path: "/letters" },
-  { group: "letters", stage: "open", path: "/open" },
-  { group: "how", stage: "how", path: "/how-it-is-sealed" },
+// The pages a reader opens directly, by stage group, with the data-screen values their
+// root may carry (design.md, "Check hooks and new layout rules").
+export const PAGES = [
+  { group: "landing", stage: "home", path: "/", screens: ["home"] },
+  { group: "letter-page", stage: "not-found", path: "/l/layoutcheck-unknown-id", screens: ["not-found"] },
+  { group: "letters", stage: "letters", path: "/letters", screens: ["letters-locked", "letters"] },
+  { group: "letters", stage: "open", path: "/open", screens: ["open"] },
+  { group: "how", stage: "how", path: "/how-it-is-sealed", screens: ["how"] },
 ];
-
-// The one note for a spec 22 page that is not on this build yet: it answered 404
-// or its root has no data-screen. Null when the page is there and is measured.
-// Pure, so tests check that a missing page is a note and never a BLOCKER.
-/**
- * @param {{ path: string, status: number | null, screen: string | null }} page
- */
-export function notBuiltNote({ path, status, screen }) {
-  if (status === 404) return `${path} answered HTTP 404: not on this build yet; not measured`;
-  if (!screen) return `${path} has no [data-screen] root: not on this build yet; not measured`;
-  return null;
-}
 
 // Groups an older run could name. They are gone with the demos (issue #39), so
 // --stages names the groups that replace them instead of a plain "unknown".
@@ -92,30 +77,17 @@ export function sectionRuns({ group, size = null }, { stages = null, onlySizes =
   return true;
 }
 
-// The persona a stage belongs to, from the stage names the check uses: Tomás's
-// walk stages carry "eu-tomas/", the persona row stages start with the key.
-// Maya's walk keeps its spec 07 names (no prefix), so the walk passes her key itself.
-export function personaOfStage(stage, keys = ["us-maya", "eu-tomas", "us-priya"]) {
-  if (typeof stage !== "string") return "-";
-  for (const key of keys) {
-    if (stage === key || stage.startsWith(`${key}/`) || stage.startsWith(`${key}-`) || stage.startsWith(`${key} `)) return key;
-  }
-  return "-";
-}
-
-// A blocker's identity: check ID, row name, size, persona and stage. The detail
-// (the measured values) is not part of it, so a blocker that moved by a pixel on
-// main is still the same blocker.
+// A blocker's identity: check ID, row name, size and stage. The detail (the
+// measured values) is not part of it, so a blocker that moved by a pixel on main
+// is still the same blocker.
 export function blockerKey(b) {
-  return [b.check ?? "-", b.name ?? "-", b.size ?? "-", b.persona ?? "-", b.stage ?? "-"].join("|");
+  return [b.check ?? "-", b.name ?? "-", b.size ?? "-", b.stage ?? "-"].join("|");
 }
 
 export const BLOCKERS_FORMAT = "efterhand-layout-blockers/1";
 
 // The file --save-blockers writes. `rows` are the run's BLOCKER and polish rows
-// (each with `level`); polish rows are kept so a later run with --require can
-// tell that a row it makes a BLOCKER already failed on main. `run` describes
-// what the run covered.
+// (each with `level`). `run` describes what the run covered.
 export function blockersFile({ rows, counts, run, complete }) {
   return {
     format: BLOCKERS_FORMAT,
@@ -123,7 +95,7 @@ export function blockersFile({ rows, counts, run, complete }) {
     complete: !!complete,
     run,
     counts,
-    blockers: rows.map((b) => ({ level: b.level ?? "blocker", check: b.check, name: b.name ?? "-", size: b.size ?? "-", persona: b.persona ?? "-", stage: b.stage ?? "-", detail: b.detail ?? "" })),
+    blockers: rows.map((b) => ({ level: b.level ?? "blocker", check: b.check, name: b.name ?? "-", size: b.size ?? "-", stage: b.stage ?? "-", detail: b.detail ?? "" })),
   };
 }
 
@@ -140,21 +112,17 @@ export function readBlockersFile(data) {
 
 // Marks each blocker of this run as new or already on main. A baseline blocker
 // matches at most one blocker of this run, so two identical blockers where main
-// has one count as one on main and one new. A polish row on main counts only
-// when its check ID is in this run's --require list: --require is what makes
-// that row a BLOCKER, so main with the same --require has it as a BLOCKER too.
+// has one count as one on main and one new. A polish row on main never matches.
 // Returns the blockers in their order, each with `onMain: true|false`, and the
 // two counts.
 /**
  * @param {object[]} blockers
  * @param {object[]} baseline
- * @param {{ required?: string[] }} [options]
  */
-export function matchBaseline(blockers, baseline, { required = [] } = {}) {
-  const req = new Set(required);
+export function matchBaseline(blockers, baseline) {
   const left = new Map();
   for (const b of baseline) {
-    if ((b.level ?? "blocker") !== "blocker" && !req.has(b.check)) continue;
+    if ((b.level ?? "blocker") !== "blocker") continue;
     const k = blockerKey(b);
     left.set(k, (left.get(k) ?? 0) + 1);
   }

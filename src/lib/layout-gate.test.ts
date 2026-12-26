@@ -95,10 +95,10 @@ describe("buildGateArgs", () => {
     expect(buildGateArgs({})).not.toContain("--save-blockers");
   });
 
-  it("keeps a baseline file layout-check can read", () => {
+  it("keeps an empty baseline file layout-check can read, so every blocker fails the gate", () => {
     const data = readBlockersFile(JSON.parse(readFileSync(GATE_BASELINE, "utf8")));
-    expect(data.blockers.length).toBeGreaterThan(0);
-    expect(data.blockers.every((b: { level?: string }) => b.level === "blocker")).toBe(true);
+    expect(data.blockers).toEqual([]);
+    expect(buildGateArgs({}, { baseline: GATE_BASELINE })).toContain(GATE_BASELINE);
   });
 });
 
@@ -270,35 +270,21 @@ describe("stageStaticAssets", () => {
   });
 });
 
-describe("preserved layout-check verdicts", () => {
-  // The gate runs tools/qa/layout-check.mjs unchanged, so its verdict rows must stay.
+describe("the layout-check verdicts the gate runs", () => {
+  // The gate runs tools/qa/layout-check.mjs, so its rules must be the spec 22 ones.
   // These checks read the source; they do not run a browser.
   const layoutCheckSource = readFileSync(
     fileURLToPath(new URL("../../tools/qa/layout-check.mjs", import.meta.url)),
     "utf8",
   );
 
-  for (const id of ["R10.1", "R10.6", "R14.3", "R5.4"]) {
-    it(`still has the ${id} verdict`, () => {
-      expect(layoutCheckSource).toContain(`"${id}"`);
-    });
-  }
+  it("runs S22-N1 to S22-N8 and the neutrality rows on every screen", () => {
+    expect(layoutCheckSource).toContain("checkS22(page)");
+    for (const id of ["NT1", "NT2"]) expect(layoutCheckSource).toContain(`"${id}"`);
+  });
 
-  for (const id of ["NB1", "GC1", "DL1", "PV1"]) {
-    it(`still emits the ${id} verdict row`, () => {
-      expect(layoutCheckSource).toContain(`verdictRow("${id}"`);
-    });
-  }
-
-  // The NB1, GC1, DL1 and PV1 verdict helpers have unit tests in their own test file.
-  const spec15TestSource = readFileSync(
-    fileURLToPath(new URL("./layout-check-spec15-rows.test.ts", import.meta.url)),
-    "utf8",
-  );
-
-  for (const helper of ["nb1Failures", "gc1Failures", "dl1Failures", "pv1Failures"]) {
-    it(`keeps the ${helper} verdict tests`, () => {
-      expect(spec15TestSource).toContain(`describe("${helper}"`);
-    });
-  }
+  it("imports no old look rules", () => {
+    expect(layoutCheckSource).not.toContain("layout-rules-17");
+    expect(existsSync(fileURLToPath(new URL("../../tools/qa/layout-rules-17.mjs", import.meta.url)))).toBe(false);
+  });
 });

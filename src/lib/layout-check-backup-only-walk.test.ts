@@ -15,7 +15,7 @@ import { extname, join, resolve } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { makeReport, sealWalkChoices, WAIT_PATHS, walkWaitPath } from "../../tools/qa/layout-check.mjs";
+import { makeReport, SEAL_PATHS, sealWalk, sealWalkChoices } from "../../tools/qa/layout-check.mjs";
 import { SCREEN_ACTION_MS, SCREEN_CHANGE_MS, runScreenSteps, screenSteps, waitForScreenChange, walkScreens } from "../../tools/qa/layout-screens-22.mjs";
 
 type Line = { kind: string; text: string };
@@ -29,11 +29,11 @@ const HAS_CHROMIUM = CHROMIUM !== null && existsSync(CHROMIUM);
 const BROWSER_HOOK_TIMEOUT_MS = 120_000;
 const WALK_TIMEOUT_MS = 180_000;
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
-const BACKUP_ONLY = WAIT_PATHS.find((p: { passkey: boolean }) => p.passkey === false);
+const BACKUP_ONLY = SEAL_PATHS.find((p: { passkey: boolean }) => p.passkey === false);
 
 describe("the backup key only walk's steps on the new screens", () => {
-  it("is the backup key only path in WAIT_PATHS", () => {
-    expect(BACKUP_ONLY?.label).toBe("the backup key only walk");
+  it("is the backup key only path in SEAL_PATHS", () => {
+    expect(BACKUP_ONLY).toMatchObject({ key: "backup-only", label: "with the backup key only" });
   });
 
   it("holds the wax on Seal and never looks for [data-backup-only-start]", () => {
@@ -69,7 +69,7 @@ function fakePage(state: { screen: string; press: boolean }) {
   };
   const page = {
     locator,
-    evaluate: async () => ({ look: true, screen: state.screen, sign: `${state.screen}||` }),
+    evaluate: async () => ({ screen: state.screen, sign: `${state.screen}||` }),
     mouse: { move: async () => {}, down: async () => held.push("down"), up: async () => held.push("up") },
   };
   return { page, held };
@@ -168,12 +168,11 @@ describe.skipIf(!HAS_CHROMIUM)("the backup key only walk in a browser", { timeou
     }
   });
 
-  it("walkWaitPath: the backup key only path reaches Backup key only and Sealed", async () => {
+  it("sealWalk: the backup key only path measures Seal, Nothing was sealed, Backup key only and Sealed", async () => {
     const lines: Line[] = [];
     const rep = makeReport((line: Line) => lines.push(line));
-    const ctx: Record<string, unknown> = { size: "390x844", w: 390, h: 844, base: ORIGIN, rep, stage: null, required: new Set(), memo: {}, ghostHook: false, shotsDir };
+    const ctx: Record<string, unknown> = { size: "390x844", w: 390, h: 844, base: ORIGIN, rep, stage: null, shotsDir };
     rep.setContext(ctx);
-    rep.stage("seal/keep");
     const serving = {
       newContext: async (options?: Parameters<Browser["newContext"]>[0]) => {
         const context = await browser.newContext(options);
@@ -182,11 +181,11 @@ describe.skipIf(!HAS_CHROMIUM)("the backup key only walk in a browser", { timeou
       },
     };
     const start = Date.now();
-    await walkWaitPath(serving, ctx, BACKUP_ONLY);
+    await sealWalk(serving, ctx, BACKUP_ONLY);
     const stages = lines.filter((l) => l.kind === "stage").map((l) => l.text.replace(/^\s*\[[^\]]*\]\s*/, ""));
-    const home = "seal/keep (the backup key only walk)";
-    for (const screen of ["seal", "failed", "backup-only", "sealed"]) expect(stages, screen).toContain(`${home} / ${screen}`);
-    expect(lines.some((l) => /was not reached/.test(l.text))).toBe(false);
-    expect(Date.now() - start).toBeLessThan(SCREEN_CHANGE_MS * 2);
+    for (const screen of ["seal", "failed", "backup-only", "sealed"]) expect(stages, screen).toContain(`backup-only/${screen}`);
+    expect(lines.filter((l) => l.kind === "blocker" && /^\s*BLOCKER walk/.test(l.text))).toEqual([]);
+    expect(lines.some((l) => l.kind === "ok" && /sealed with the backup key only/.test(l.text))).toBe(true);
+    expect(Date.now() - start).toBeLessThan(SCREEN_CHANGE_MS * 3);
   });
 });

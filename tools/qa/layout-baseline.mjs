@@ -49,6 +49,8 @@ import { readBlockersFile } from "./layout-scope.mjs";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const CHECK_SCRIPT = join(HERE, "layout-check.mjs");
 const SCOPE_SCRIPT = join(HERE, "layout-scope.mjs");
+const RULES_SCRIPT = join(HERE, "layout-rules-22.mjs");
+const SCREENS_SCRIPT = join(HERE, "layout-screens-22.mjs");
 const LETTERS_SCRIPT = join(HERE, "qa-letters.mjs");
 // The throwaway database. Its name passes the QA letter helper's test/qa rule.
 export const BASELINE_DB = "efterhand_qa";
@@ -135,8 +137,8 @@ export function locateBaseline({ base = null, cwd = process.cwd(), env = process
     ? git(root, ["rev-parse", "--verify", `${base}^{commit}`])
     : git(root, ["merge-base", "HEAD", "origin/main"]);
   const key = treeKey(root, commit);
-  const scripts = [CHECK_SCRIPT, SCOPE_SCRIPT, LETTERS_SCRIPT].map((p) => git(root, ["hash-object", p]));
-  const mainScripts = ["tools/qa/layout-check.mjs", "tools/qa/layout-scope.mjs", "tools/qa/qa-letters.mjs"].map((p) => gitOrNull(root, ["rev-parse", `${commit}:${p}`]));
+  const scripts = [CHECK_SCRIPT, SCOPE_SCRIPT, RULES_SCRIPT, SCREENS_SCRIPT, LETTERS_SCRIPT].map((p) => git(root, ["hash-object", p]));
+  const mainScripts = ["layout-check.mjs", "layout-scope.mjs", "layout-rules-22.mjs", "layout-screens-22.mjs", "qa-letters.mjs"].map((p) => gitOrNull(root, ["rev-parse", `${commit}:tools/qa/${p}`]));
   const dir = baselineDir(env);
   const file = join(dir, baselineName({ key, scripts, mainScripts }));
   return { root, commit, key, dir, file, cached: existsSync(file) };
