@@ -68,7 +68,7 @@ const ID = encodeBase64url(new Uint8Array(16).fill(1));
 
 /** Envelope fields other than the timestamps; the timestamps vary per test. */
 const BASE_ENVELOPE = {
-  formatVersion: 1,
+  formatVersion: 3,
   letterId: ID,
   opensAt: EARLIEST.toISOString(),
   payloadCiphertext: "REREREREREREREREREREREREREREREREREREREREREQ",
@@ -82,6 +82,7 @@ const BASE_ENVELOPE = {
         "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIi",
     },
   ],
+  wax: "red",
 } as const;
 
 /** A real-letter envelope sealed at `sealedAt` and opening at `opensAt`. */
@@ -643,10 +644,32 @@ describe("storeRealLetter", () => {
       expect(fake.shelf()).toHaveLength(0);
     });
 
-    it.each([1, 2] as const)("stores red for a format %i letter", async (v) => {
-      await storeRealLetter(await submit(envelopeOf(v, "both")));
-      expect(fake.letters()[0].wax).toBe("red");
-    });
+    it.each([1, 2] as const)(
+      "refuses a format %i letter with envelope, before any database access",
+      async (v) => {
+        for (const factors of ["backup", "passkey", "both"] as const) {
+          const error = await errorFrom(
+            storeRealLetter(await submit(envelopeOf(v, factors))),
+          );
+          expect(error).toBeInstanceOf(LetterStoreError);
+          expect((error as LetterStoreError).check).toBe("envelope");
+        }
+        expect(fake.statements()).toHaveLength(0);
+        expect(fake.letters()).toHaveLength(0);
+        expect(fake.drafts()).toHaveLength(1);
+      },
+    );
+
+    it.each([1, 2] as const)(
+      "refuses a format %i letter with a shelf as envelope, not shelf",
+      async (v) => {
+        const error = await errorFrom(
+          storeRealLetter({ ...(await submit(envelopeOf(v, "both"))), shelf: SHELF }),
+        );
+        expect((error as LetterStoreError).check).toBe("envelope");
+        expect(fake.statements()).toHaveLength(0);
+      },
+    );
 
     it("stores the shelf row with the token's SHA-256, never the token", async () => {
       const envelope = envelopeOf(3, "both", "green");
@@ -685,11 +708,7 @@ describe("storeRealLetter", () => {
       expect(fake.drafts()).toHaveLength(1);
     });
 
-    it.each([
-      ["format 3 with the backup key only", 3, "backup"],
-      ["format 2", 2, "both"],
-      ["format 1", 1, "passkey"],
-    ] as const)(
+    it.each([["format 3 with the backup key only", 3, "backup"]] as const)(
       "refuses a shelf on %s before any database access",
       async (_label, v, factors) => {
         const error = await errorFrom(

@@ -3,7 +3,7 @@
 //
 // Unlike the browser-only crypto unit tests and the schema integration test, this suite exercises the WHOLE round trip against a real Postgres: it
 // seals a v1 payload in the test (as the browser would), stores it through
-// a direct insert into `letters`, reads it back through the exported route handlers,
+// the test-only direct insert in `legacy-letters.ts`, reads it back through the exported route handlers,
 // releases the server secret, verifies the envelope hash, decrypts, and asserts
 // the decrypted payload deep-equals the original. It then records recall
 // answers, and proves the immutability triggers and the letters 3-month lock
@@ -31,12 +31,12 @@ import {
 } from "@/lib/crypto";
 import type { SealResult, BackupKeyBytes } from "@/lib/crypto";
 import {
-  canonicalize,
   envelopeHash,
   encodeBase64url,
   decodeBase64url,
 } from "@/lib/seal-format";
 import type { PayloadV1 } from "@/lib/seal-format";
+import { insertLegacyLetter } from "./legacy-letters";
 import { describeDb } from "./setup";
 
 // Route handlers under test, aliased to names that read in the test body.
@@ -179,24 +179,16 @@ describeDb("seal, store, open, record answers, immutability (integration)", () =
   });
 
   /**
-   * Store a sealed letter in `letters` with a direct parameterised insert of its
-   * canonical envelope, hash, instants and server secret, as the seal route
-   * would. The route itself is not used because it sets `sealed_at` from the
-   * server clock and requires a draft.
+   * Store a sealed format 1 letter in `letters` with the test-only direct
+   * insert. The seal route is not used: it accepts only format 3, sets
+   * `sealed_at` from the server clock and requires a draft.
    */
   async function storeLetter(sealed: SealedLetter): Promise<void> {
-    const { envelope, envelopeHash: hash } = sealed.sealResult;
-    await sql`
-      INSERT INTO letters (id, envelope, envelope_hash, sealed_at, opens_at, server_secret)
-      VALUES (
-        ${sealed.letterId},
-        ${canonicalize(envelope)},
-        ${hash},
-        ${envelope.sealedAt},
-        ${envelope.opensAt},
-        ${Buffer.from(sealed.serverSecret)}
-      )
-    `;
+    const hash = await insertLegacyLetter(sql, {
+      envelope: sealed.sealResult.envelope,
+      serverSecret: sealed.serverSecret,
+    });
+    expect(hash).toBe(sealed.sealResult.envelopeHash);
   }
 
   // Placeholder so the suite is discoverable while the real tests (steps 2-6)

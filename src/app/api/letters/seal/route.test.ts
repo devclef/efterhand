@@ -63,7 +63,7 @@ const ID = encodeBase64url(new Uint8Array(16).fill(5));
 /** A backup-wrapped real envelope whose opens_at is `opensAtMs`. */
 function realEnvelope(opensAtMs: number, overrides: Record<string, unknown> = {}) {
   return {
-    formatVersion: 1,
+    formatVersion: 3,
     letterId: ID,
     opensAt: new Date(opensAtMs).toISOString(),
     payloadCiphertext: "REREREREREREREREREREREREREREREREREREREREREQ",
@@ -77,6 +77,7 @@ function realEnvelope(opensAtMs: number, overrides: Record<string, unknown> = {}
           "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIi",
       },
     ],
+    wax: "red",
     ...overrides,
   } as Record<string, unknown>;
 }
@@ -582,11 +583,43 @@ describe("POST /api/letters/seal: wax and shelf", () => {
     expect(storeRealLetterSpy.mock.calls[0][0].shelf).toBeUndefined();
   });
 
-  it.each([1, 2] as const)("still seals a format %i letter without a shelf", async (v) => {
-    const res = await POST(postRequest(await validBody(envelopeOf(v, "both"))));
-    expect(res.status).toBe(201);
-    expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
-  });
+  it.each([
+    [1, "backup"],
+    [1, "passkey"],
+    [1, "both"],
+    [2, "backup"],
+    [2, "passkey"],
+    [2, "both"],
+  ] as const)(
+    "refuses a format %i letter (%s) with 400 invalid_envelope and no store call",
+    async (v, factors) => {
+      const res = await POST(postRequest(await validBody(envelopeOf(v, factors))));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_envelope" });
+      expectNothingStored();
+    },
+  );
+
+  it.each([1, 2] as const)(
+    "refuses a format %i letter with a shelf as invalid_envelope",
+    async (v) => {
+      const res = await POST(
+        postRequest(await validBody(envelopeOf(v, "both"), { shelf: shelfBody() })),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_envelope" });
+      expectNothingStored();
+    },
+  );
+
+  it.each(["backup", "passkey", "both"] as const)(
+    "still seals a format 3 letter (%s) with 201",
+    async (factors) => {
+      const res = await POST(postRequest(await validBody(envelopeOf(3, factors))));
+      expect(res.status).toBe(201);
+      expect(storeRealLetterSpy).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     ["a short token", { token: encodeBase64url(new Uint8Array(31)) }],
@@ -605,11 +638,7 @@ describe("POST /api/letters/seal: wax and shelf", () => {
     expectNothingStored();
   });
 
-  it.each([
-    ["is sealed with the backup key only", 3, "backup"],
-    ["is format 2", 2, "both"],
-    ["is format 1", 1, "passkey"],
-  ] as const)(
+  it.each([["is sealed with the backup key only", 3, "backup"]] as const)(
     "refuses a shelf when the envelope %s with 400 invalid_body naming shelf",
     async (_label, v, factors) => {
       const res = await POST(
