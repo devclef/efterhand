@@ -27,7 +27,7 @@
 
 import { randomBytes } from "node:crypto";
 
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import type { Sql } from "postgres";
 
@@ -263,7 +263,13 @@ describeDb("open stored letters of every format (integration)", () => {
   });
 
   beforeEach(() => {
+    // CI leaves RP_ID unset, and the prepare route answers 503 without it.
+    vi.stubEnv("RP_ID", RP_ID);
     resetLimiterForTests();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
