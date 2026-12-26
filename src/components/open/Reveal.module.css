@@ -1,0 +1,197 @@
+/* Reveal (spec 22, design.md "Screens > Reveal", mockups/reveal.png and
+   reveal-phone.png). Spec 22 tokens only. The only motion is the wax parting,
+   which BrokenWax owns and which reduced motion turns into a cut. */
+
+/* The letter's name: the h1, small and quiet above the first question. */
+.name {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.question {
+  margin-top: 24px;
+}
+
+.question + .question {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.questionText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Phones: one column, in DOM order (remembered, wax, wrote). */
+.pair {
+  display: grid;
+  gap: 32px;
+  margin-top: 32px;
+}
+
+.side {
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* Both answers of a question always use this one class: same size, weight
+   and colour, whatever was written, including "I don't remember". */
+.answer {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: clamp(26px, 3.4vw, 44px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* When either answer is long, both sides take this. */
+.long {
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.wax {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.pair .wax {
+  margin-top: 0;
+}
+
+/* The wax is 240 px wide; on the narrowest phones it shrinks with the column. */
+.wax > * {
+  max-width: 100%;
+}
+
+/* The break was already seen: drawn parted, with no motion. */
+.still :global([data-wax="broken"]) > * {
+  animation: none;
+}
+
+@media (min-width: 900px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .first {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    min-height: 420px;
+  }
+
+  .alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.close {
+  display: grid;
+  gap: 32px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+
+.letter {
+  min-width: 0;
+  max-width: 720px;
+}
+
+.letterLine {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* The letter as sealed: line breaks kept, long words wrapped, never a
+   sideways scroll. */
+.letterText {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The figures are still the old receipts until #138 moves them. On this page they
+   follow the spec 22 rules: no orange (the old --accent ring and rule take the
+   ink colour), a 44 px Source control, a closed Source with no laid-out content,
+   and a big value whose line is as tall as its glyphs, so it does not run into
+   the period line under it. */
+.figures {
+  --accent: var(--ink);
+  min-width: 0;
+}
+
+.figures details > summary {
+  min-height: 44px;
+  padding-block: 0.6rem;
+  box-sizing: border-box;
+}
+
+.figures details:not([open]) > :not(summary) {
+  display: none;
+}
+
+.figures [data-role="then"],
+.figures [data-role="now"] {
+  line-height: 1.35;
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .close {
+    grid-template-columns: minmax(0, 720px) minmax(0, 1fr);
+    column-gap: 48px;
+  }
+
+  .letter {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .figures {
+    grid-column: 1 / -1;
+  }
+
+  .actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    width: 190px;
+  }
+}

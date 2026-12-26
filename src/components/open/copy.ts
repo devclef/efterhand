@@ -9,6 +9,7 @@ export const OPEN_COPY = {
   /** The accessible name of the header links. */
   navLabel: "Pages",
   yourLetters: "Your letters",
+  openALetter: "Open a letter",
 
   // Still sealed (design.md "Screens > Still sealed").
   stillSealed: "Still sealed",
@@ -79,6 +80,37 @@ export const OPEN_COPY = {
     month: "a month",
     months: "{count} months",
   },
+
+  // Reveal (design.md "Screens > Reveal").
+  youRemembered: "You remembered",
+  youWrote: "You wrote",
+  /** {date} is the sealing date. Shown only after the hash check has passed. */
+  letterUnchanged: "The letter, {date}. Unchanged since it was sealed.",
+  /** The same line before the hash check has passed: no "Unchanged". */
+  letterSealedOn: "The letter, {date}.",
+  /** The page title and `h1` of a letter that has no name. */
+  yourLetter: "Your letter",
+  saveCopy: "Save a copy",
+  writeAnother: "Write another",
+  yourNumbers: "Your numbers, then and now",
+
+  // The text of the file "Save a copy" makes (design.md "Screens > Reveal").
+  /** {day} is the sealing day as YYYY-MM-DD. */
+  copyFileName: "efterhand-{day}.txt",
+  copySealed: "Sealed {date}",
+  copyOpens: "Opening date {date}",
+  /** One sealed figure: "3.41 USD per gallon · Sep 2026 · U.S. city average". */
+  copyThen: "Then: {value} {unit} · {period} · {region}",
+  /** A number the reader remembered, in the unit the figure is shown in. */
+  copyRemembered: "You remembered: {value}",
+  copyRememberedUnit: "You remembered: {value} {unit}",
+  copySource: "Source: {source}, series {series}",
+  copySourceLink: "Link: {url}",
+  copySelfReported: "Source: self-reported",
+  /** The exact sealed value, written when the figure is shown rescaled. */
+  copyAsPublished: "As published: {value} {unit}",
+  /** The last line of the file. */
+  copyFingerprint: "Fingerprint: {fingerprint}",
 
   // The letter page while it asks the server, or while the Unlock screen loads.
   oneMoment: "One moment",

@@ -26,15 +26,11 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * here: `setState(state)` fixes which `FlowState` the selector sees, so each
  * tag's view can be rendered and scanned without a browser or any I/O.
  *
- * For Remember and the reveal the root is the Ceremony root (design.md "OpeningFlow
- * changes"). It keeps the same `role="region"`,
- * `aria-label` and `tabIndex={-1}` as the old plain root `div` and adds
- * `data-ceremony` (the Stage) and `data-ceremony-motion` (`full` or `calm`).
- * Because the root now mounts the motion and skip providers, this file mocks
- * `@/components/ceremony/motion` and `@/components/ceremony/skip` the same way
- * `CeremonyRoot.test.tsx` does, so the static render is deterministic. Those
- * mocks are pass-throughs that also make the server/first render's motion mode
- * controllable.
+ * Every screen of the letter page has the spec 22 look (`data-look="22"`), the
+ * Reveal included (#137): no Ceremony root and no Scene. This file still mocks
+ * `@/components/ceremony/motion` and `@/components/ceremony/skip` with
+ * pass-throughs, so a test can set the motion mode and prove that no screen
+ * draws a motion control or a Ceremony attribute with either mode.
  *
  * A fetch guard fails any call to `global.fetch`: the selector must never fetch
  * (the real hook's effects, which do fetch, are stubbed out), so a render that
@@ -44,8 +40,8 @@ import type { OpenedPayload } from "@/components/reveal/opened-payload";
  * - a failed/verification-failed open renders no letter text, question or
  *   figure;
  * - `submit_failed` shows the retry control and no reveal;
- * - the reveal's first stage shows what was remembered and nothing from inside
- *   the letter;
+ * - nothing from inside the letter shows before the reveal, which is entered
+ *   only after the record is stored;
  * - an unknown state renders safely (nothing, no throw).
  */
 
@@ -243,20 +239,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Read the first value of `attr` in the markup (the root region's own). */
-function attr(html: string, name: string): string | null {
-  const match = new RegExp(`${name}="([^"]*)"`).exec(html);
-  return match ? match[1] : null;
-}
-
 // --- tests -------------------------------------------------------------------
 
 describe("OpeningFlow view selection", () => {
-  it("wraps the old-look views in a labelled focus region named for the letter", () => {
+  it("gives the Reveal one heading, the letter's name, as a -1 tab stop so it can take focus", () => {
     const html = render(REVEAL_1);
-    expect(html).toContain(`aria-label="${LIVE_COPY.regionLabel}"`);
-    expect(html).toContain('role="region"');
-    expect(html).toContain('tabindex="-1"');
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toMatch(new RegExp(`<h1[^>]*tabindex="-1"[^>]*>${OPEN_COPY.yourLetter}<`));
   });
 
   it.each([
@@ -278,13 +267,19 @@ describe("OpeningFlow view selection", () => {
     expect(html).not.toContain('role="region"');
   });
 
-  it("drops data-look=22 once the reveal shows (the reveal keeps the old look until #137)", () => {
-    expect(render(REVEAL_1)).not.toContain('data-look="22"');
+  it.each([1, 2, 3] as const)("draws the Reveal at stage %i in the new look, outside the Scene", (stage) => {
+    const html = render({ ...REVEAL_1, stage } as FlowState);
+    expect(html).toContain('data-look="22"');
+    expect(html.match(/data-screen="[^"]*"/g)).toEqual(['data-screen="reveal"']);
+    expect(html).not.toContain("data-ceremony");
+    expect(html).not.toContain("data-topbar");
+    expect(html).not.toContain('role="region"');
+    expect(html).not.toContain(CEREMONY_COPY.sealButton);
   });
 
-  it("hands over from the new Remember to the old Break the seal step with one look's hooks at a time", () => {
+  it("hands over from Remember to the Reveal with one screen's hooks at a time", () => {
     // The layout walk picks its driver from these hooks, so a page must never
-    // carry both sets, or neither. #137 replaces the second half.
+    // carry both sets, or neither.
     const before = render(RECALL);
     expect(before.match(/data-screen="[^"]*"/g)).toEqual(['data-screen="remember"']);
     expect(before.match(/name="remember"/g)).toHaveLength(1);
@@ -292,11 +287,9 @@ describe("OpeningFlow view selection", () => {
     expect(before).not.toContain("data-ceremony");
 
     const after = render(REVEAL_1);
-    expect(after.match(/data-ceremony="[^"]*"/g)).toEqual(['data-ceremony="marks"']);
-    expect(after).toContain(CEREMONY_COPY.sealButton);
-    expect(after).not.toContain("data-look");
-    expect(after).not.toContain("data-screen");
+    expect(after.match(/data-screen="[^"]*"/g)).toEqual(['data-screen="reveal"']);
     expect(after).not.toContain('name="remember"');
+    expect(after).toContain(`>${OPEN_COPY.saveCopy}<`);
   });
 
   it("shows a new-look status line while loading or fetching the secret (spec 22)", () => {
@@ -418,28 +411,16 @@ describe("OpeningFlow view selection", () => {
     }
   });
 
-  it("shows the reveal stage 1 (what was remembered) and no letter or figure yet", () => {
-    const html = render({
-      tag: "reveal",
-      opened: OPENED,
-      record: RECORD,
-      stage: 1,
-    });
-    // Stage 1 shows its own "Your testimony" heading (no paper panel),
-    // the Answer_List at every size, and the seal group below it.
-    expect(html).toContain(REVEAL_COPY.stage1Title);
-    expect(html).toContain(CEREMONY_COPY.skipToReceipts);
-    // Stage 1 is the `marks` Stage: the remembered answers above the unbroken
-    // seal, its hint line and the "Break the seal" button (owned by SealBreak).
-    expect(html).toContain(CEREMONY_COPY.sealButton);
-    expect(html).toContain(esc(CEREMONY_COPY.sealHint));
-    // Stages 2 (letter) and 3 (figures) are filled by a later task: the letter
-    // text and the sealed figure must not appear at stage 1.
-    for (const needle of SEALED_PAYLOAD_STRINGS) {
-      expect(html, `reveal stage 1 must not leak "${needle}"`).not.toContain(
-        needle,
-      );
-    }
+  it("shows the broken wax, the letter and the sealed figure once the record is stored (R8.1, R11)", () => {
+    // `reveal` is entered only after POST_OK, so everything sealed shows.
+    const html = render(REVEAL_1);
+    expect(html).toContain('data-wax="broken"');
+    expect(html).toContain(OPENED.payload.letter_text);
+    expect(html).toContain("3.412");
+    expect(html).toContain(esc(OPEN_COPY.letterUnchanged.replace("{date}", "1 October 2024")));
+    // The page asks nothing more: no Break the seal button, no stage pacing.
+    expect(html).not.toContain(CEREMONY_COPY.sealButton);
+    expect(html).not.toContain(CEREMONY_COPY.skipToReceipts);
   });
 
   it("maps each open_failed kind to its own error copy, with no payload", () => {
@@ -492,8 +473,7 @@ describe("OpeningFlow view selection", () => {
     expect(() => {
       html = render(unknown);
     }).not.toThrow();
-    // The wrapper region still renders; its view slot is empty.
-    expect(html).toContain('role="region"');
+    expect(html).not.toContain("data-screen");
     for (const needle of SEALED_PAYLOAD_STRINGS) {
       expect(html).not.toContain(needle);
     }
@@ -517,105 +497,38 @@ describe("OpeningFlow passes the letter id through unchanged", () => {
 
 });
 
-describe("OpeningFlow Ceremony root attributes (R3.1, R3.2, R17.3)", () => {
-  it(
-    "carries data-ceremony (the Stage) alongside the region role",
-    () => {
+describe("OpeningFlow on the Reveal (spec 22)", () => {
+  it.each(["full", "calm"] as const)(
+    "draws no Ceremony root and no motion attribute with motion %s: the wax owns the only motion",
+    (mode) => {
+      setMotionMode(mode);
       const html = render(REVEAL_1);
-      expect(html).toContain('role="region"');
-      expect(attr(html, "data-ceremony")).toBe("marks");
-    },
-  );
-
-  it(
-    "reports data-ceremony-motion as full on the server / first render (R17.3)",
-    () => {
-      setMotionMode("full");
-      const html = render(REVEAL_1);
-      expect(attr(html, "data-ceremony-motion")).toBe("full");
-    },
-  );
-
-  it(
-    "reports data-ceremony-motion as calm once motion resolves to calm (R11.2)",
-    () => {
-      setMotionMode("calm");
-      const html = render(REVEAL_1);
-      expect(attr(html, "data-ceremony-motion")).toBe("calm");
-    },
-  );
-
-  it(
-    "keeps the full set of view-per-tag assertions true under the Ceremony root",
-    () => {
-      // The Stage changes but the view inside each state is unchanged: a few
-      // representative tags still render their own view's copy.
-      expect(
-        render({ tag: "recall", opened: OPENED, drafts: DRAFTS, invalid: [] }),
-      ).toContain(OPENED.payload.recall_questions[0].text);
-      const revealHtml = render({
-        tag: "reveal",
-        opened: OPENED,
-        record: RECORD,
-        stage: 1,
-      });
-      // Stage 1 now shows its "Your testimony" heading (it was
-      // hidden before), so this inverts from `not.toContain`.
-      expect(revealHtml).toContain(REVEAL_COPY.stage1Title);
-      // Stage 1 is the `marks` Stage: the "Break the seal" button is shown.
-      expect(revealHtml).toContain(CEREMONY_COPY.sealButton);
+      expect(html).not.toContain("data-ceremony-motion");
+      expect(html).not.toContain('role="region"');
     },
   );
 });
 
-// --- controls placement -----------------------------
+// --- the motion control -------
 //
-// On the letter page the Top_Bar holds Calm and Skip, so the region must not
-// render them again. Counting the
-// button text, not the copy, keeps the check on the rendered controls.
+// Counting the button text, not the copy, keeps the check on the rendered
+// controls.
 
 function countCalmButtons(html: string): number {
   return html.split(`>${CEREMONY_COPY.calmOn}<`).length - 1;
 }
 
-describe("OpeningFlow controls placement (spec 07 task 2)", () => {
-
-  it("renders no Calm inside the region (the Top_Bar holds it, controls=host)", () => {
-    setMotionMode("full");
-    setState(REVEAL_1);
-    const html = renderToStaticMarkup(
-      createElement(OpeningFlow, { letterId: "letter-1" }),
-    );
-    // The Top_Bar's Calm is the only one; the region after it holds none.
-    const region = html.slice(html.indexOf("</header>"));
-    expect(html).toContain("</header>");
-    expect(countCalmButtons(region)).toBe(0);
-    expect(region).not.toContain(`>${CEREMONY_COPY.skip}<`);
-  });
-});
-
-// --- the one motion control -------
-//
-// The letter page holds exactly one Calm, in its Top_Bar.
-
-/**
- * The letter page. Remember and the reveal bring their own SceneShell Top_Bar
- * (CeremonyFlow), so the flow alone is the page's content.
- */
+/** The letter page: the flow alone is the page's content. */
 function renderLetterPage(state: FlowState): string {
   return render(state);
 }
 
-/** One row per old-look Stage checked on the letter page. */
-const STAGE_STATES: ReadonlyArray<readonly [string, FlowState]> = [
-  ["reveal stage 1", REVEAL_1],
-];
-
-describe("OpeningFlow one motion control per Stage (spec X2.7)", () => {
-  it.each(STAGE_STATES)("the letter page at %s renders exactly one Calm (the Top_Bar)", (_name, state) => {
+describe("OpeningFlow motion controls (spec 22)", () => {
+  it("shows no motion control on the Reveal: reduced motion turns the break into a cut", () => {
     setMotionMode("full");
-    const html = renderLetterPage(state);
-    expect(countCalmButtons(html), `Calm count at ${_name}`).toBe(1);
+    const html = renderLetterPage(REVEAL_1);
+    expect(countCalmButtons(html)).toBe(0);
+    expect(html).not.toContain(`>${CEREMONY_COPY.skip}<`);
   });
 
   it("shows no motion control on Remember, where nothing moves (spec 22)", () => {

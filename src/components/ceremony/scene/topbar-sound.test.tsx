@@ -215,10 +215,8 @@ describe("the sound control on a plain page (spec 09 sound placement)", () => {
     expect(shell).toMatch(/setSoundSlotReady\(true\)/);
   });
 
-  it("passes sound to the plain Scene of the letter page's Remember and reveal", () => {
-    // The letter page's Scene moved into CeremonyFlow (spec 22): Still sealed
-    // and Unlock have the new look and load no Scene.
+  it("draws no Scene on the letter page: every screen there has the new look (spec 22, #137)", () => {
     const letter = readFileSync(resolve(__dirname, "..", "..", "reveal", "CeremonyFlow.tsx"), "utf8");
-    expect(letter).toMatch(/variant="plain"[^>]*\bsound\b/);
+    expect(letter).not.toMatch(/<SceneShell\b/);
   });
 });
