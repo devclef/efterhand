@@ -31,7 +31,7 @@ Screenshots go to `product-walk-shots/<run>/<part>/<nn>-<screen>.png`. `product-
 |---|---|
 | `passkey` | Home, then `/seal`: write, make a passkey, seal. Find it under Your letters. Seal a second letter with the same passkey and see both. |
 | `formats` | Each QA seed below: a still-sealed letter shows only its seal; the others unlock, then Remember, Reveal and Save a copy. |
-| `backup-only` | `/seal` with the backup key only, the backup key card and its print view, then the letter opened from the card's link. |
+| `backup-only` | `/seal` with the backup key only, the backup key card and its print view, then the card's link. The link shows Still sealed and does not open the letter, because a new letter opens three months later at the earliest. |
 
 Each walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion at 1440x900, and once by keyboard only at 1440x900.
 
@@ -67,17 +67,18 @@ So no screenshots exist yet. The table below is what the walk will shoot, with t
 | `letter` | passkey, backup-only | `…/<nn>-letter.png` | `.kiro/specs/22-one-of-a-kind/mockups/write.png` | `.kiro/specs/22-one-of-a-kind/mockups/write-phone.png` | not run |
 | `questions` | passkey, backup-only | `…/<nn>-questions.png` | `.kiro/specs/22-one-of-a-kind/mockups/questions.png` | `.kiro/specs/22-one-of-a-kind/mockups/questions-phone.png` | not run |
 | `seal` | passkey, backup-only | `…/<nn>-seal.png` | `.kiro/specs/22-one-of-a-kind/mockups/seal.png` | none | not run |
-| `confirm` | backup-only | `…/<nn>-confirm.png` | `.kiro/specs/22-one-of-a-kind/mockups/confirm.png` | none | not run |
+| `confirm` | passkey, backup-only | `…/<nn>-confirm.png` | `.kiro/specs/22-one-of-a-kind/mockups/confirm.png` | none | not run |
 | `backup-only` | backup-only | `…/<nn>-backup-only.png` | none | none | not run |
+| `failed` | backup-only | `…/<nn>-failed.png` | `.kiro/specs/22-one-of-a-kind/mockups/no-passkey.png` | none | not run |
 | `sealed` | passkey, backup-only | `…/<nn>-sealed.png` | `.kiro/specs/22-one-of-a-kind/mockups/sealed.png` | none | not run |
 | `card` | backup-only | `…/<nn>-card.png` | `.kiro/specs/22-one-of-a-kind/mockups/cards.png` | `.kiro/specs/22-one-of-a-kind/mockups/cards-phone.png` | not run |
 | `print` | backup-only | `…/<nn>-print.png` | `.kiro/specs/22-one-of-a-kind/mockups/cards.png` | `.kiro/specs/22-one-of-a-kind/mockups/cards-phone.png` | not run |
 | `letters-locked` | passkey | `…/<nn>-letters-locked.png` | `.kiro/specs/22-one-of-a-kind/mockups/letters-locked.png` | none | not run |
 | `letters` | passkey | `…/<nn>-letters.png` | `.kiro/specs/22-one-of-a-kind/mockups/letters.png` | none | not run |
-| `waiting` | formats | `…/<nn>-waiting.png` | `.kiro/specs/22-one-of-a-kind/mockups/waiting.png` | none | not run |
-| `unlock` | formats, backup-only | `…/<nn>-unlock.png` | `.kiro/specs/22-one-of-a-kind/mockups/unlock.png` | none | not run |
-| `remember` | formats, backup-only | `…/<nn>-remember.png` | `.kiro/specs/22-one-of-a-kind/mockups/remember.png` | none | not run |
-| `reveal` | formats, backup-only | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-phone.png` | not run |
+| `waiting` | formats, backup-only | `…/<nn>-waiting.png` | `.kiro/specs/22-one-of-a-kind/mockups/waiting.png` | none | not run |
+| `unlock` | formats | `…/<nn>-unlock.png` | `.kiro/specs/22-one-of-a-kind/mockups/unlock.png` | none | not run |
+| `remember` | formats | `…/<nn>-remember.png` | `.kiro/specs/22-one-of-a-kind/mockups/remember.png` | none | not run |
+| `reveal` | formats | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-phone.png` | not run |
 | `reveal` (with figures) | formats (`figures` seed) | `…/<nn>-reveal.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers.png` | `.kiro/specs/22-one-of-a-kind/mockups/reveal-numbers-phone.png` | not run |
 | `reveal saved` | formats | `…/<nn>-reveal-saved.png` | as `reveal` | as `reveal` | not run |
 
@@ -85,9 +86,9 @@ So no screenshots exist yet. The table below is what the walk will shoot, with t
 
 The walk did not run, so it found no screen problems. These are the issues for the owner to open. The agent may not call GitHub.
 
-1. **Run the whole-product walk on a machine with Docker.** Run `node tools/qa/product-walk.mjs` from the worktree root. Open one issue per failure listed in `product-walk-shots/report.md`, each with its screenshot path (`product-walk-shots/<run>/<part>/<nn>-<screen>.png`). Screenshot: none, the walk could not start here.
+1. **Run the whole-product walk on a machine with Docker before closing the ticket.** Run `node tools/qa/product-walk.mjs` from the worktree root. Add the pictures from `product-walk-shots/report.md` to the PR. Open one issue per failure listed in `product-walk-shots/report.md`, each with its screenshot path (`product-walk-shots/<run>/<part>/<nn>-<screen>.png`). Screenshot: none, the walk could not start here.
 2. **The walk has never run in a real browser.** Its plan, mockup map, report and keyboard steps are unit-tested in `src/test/product-walk.test.ts`. The parts that talk to `next start`, Postgres and the virtual authenticator are not. A first run may fail in the script itself, not the product. Screenshot: none.
-3. **Some screens have no phone mockup to compare against:** `seal`, `confirm`, `sealed`, `letters-locked`, `letters`, `waiting`, `unlock` and `remember`. The phone shots will sit beside the desktop mockup. Screenshot: none.
+3. **Some screens have no phone mockup to compare against:** `seal`, `confirm`, `failed`, `sealed`, `letters-locked`, `letters`, `waiting`, `unlock` and `remember`. The phone shots will sit beside the desktop mockup. Screenshot: none.
 4. **The `backup-only` notice has no mockup.** Its shot is listed with "no mockup". Screenshot: none.
 
 ## What the walk does not cover
