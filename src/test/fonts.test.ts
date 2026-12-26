@@ -24,6 +24,14 @@ describe("font setup", () => {
     expect(layout).not.toMatch(/\bconst\s+(serif|sans)\b/);
   });
 
+  it("layout.tsx loads neither Inter nor EB Garamond", () => {
+    expect(layout).not.toMatch(/Inter-Variable\.woff2|EBGaramond-Variable\.woff2/);
+  });
+
+  it("globals.css uses neither --font-serif nor --font-sans", () => {
+    expect(css).not.toMatch(/--font-serif|--font-sans/);
+  });
+
   it("every localFont call in layout.tsx declares a fallback", () => {
     const calls = [...layout.matchAll(/localFont\(\s*\{([\s\S]*?)\}\s*\)/g)];
     expect(calls.length).toBeGreaterThan(0);

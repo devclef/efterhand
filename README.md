@@ -6,6 +6,8 @@ Seal what you believe now, a goal, a worry, a decision. When it opens, you remem
 
 The name is from the Swedish *i efterhand*: in hindsight. It runs at [efterhand.com](https://efterhand.com).
 
+![Efterhand's home page: a red wax seal above the words Read what you believed, in hindsight.](docs/readme-home.png)
+
 ## Why a wax seal
 
 Since 1735 the French Académie des sciences has kept *plis cachetés*, sealed envelopes that prove what someone knew, and when. A classroom time capsule works the same way: you write to your future self, and the letter comes back years later.
@@ -13,6 +15,8 @@ Since 1735 the French Académie des sciences has kept *plis cachetés*, sealed e
 A wax seal proves the letter was not changed. It cannot stop your memory of it from changing. So before the seal breaks, Efterhand asks you to remember first. What you remember is stored, encrypted, before anything sealed is shown. Then you see it beside what you wrote. Efterhand never says what the gap means.
 
 ## How it works
+
+![The Letter screen, with a short letter being written.](docs/readme-write.png)
 
 1. **Write.** Write a letter to your future self, in plain text up to 5,000 characters. You can start from an occasion (the year ahead, work, family, a decision) or from a blank page. Add up to three questions in your own voice, and answer each one as you write.
 2. **Add a receipt.** Optional. Add official fuel prices for the U.S. or the EU, or a number only you know, labelled as self-reported.

@@ -69,25 +69,15 @@ describe("home page `/`", () => {
     }
   });
 
-  it("reaches none of the old scene, its Ghost or the old landing page", () => {
+  it("reaches none of the old scene or the old landing page", () => {
     const reached = [...importGraph(PAGE)].map((file) =>
       relative(SRC_DIR, file).split(sep).join("/"),
     );
     expect(
       reached.filter((path) =>
-        /^components\/(landing|ceremony)\/|^lib\/landing-backdrop/.test(path),
+        /^components\/(landing|ceremony)\//.test(path),
       ),
     ).toEqual([]);
-  });
-});
-
-// The old backdrop is not on a page any more. Its rules hold until the file goes.
-describe("the old landing backdrop module", () => {
-  it("is a client module with no crypto, opening flow, API or database import", () => {
-    const wrapper = join(SRC_DIR, "lib", "landing-backdrop.ts");
-    expect(readFileSync(wrapper, "utf8").trimStart().startsWith('"use client";')).toBe(true);
-    expect(specifiersOf(wrapper).length).toBeGreaterThan(0);
-    expectNoServerOrCryptoImport(wrapper);
   });
 });
 

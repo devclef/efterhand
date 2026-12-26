@@ -2,40 +2,20 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Footer } from "@/components/ui/Footer";
 import { BRAND } from "@/lib/brand";
 import { HOME_DESCRIPTION } from "@/lib/page-metadata";
 
-// Self-hosted fonts loaded via next/font/local: a build-time local import that
-// bundles the woff2 files and serves them from the app's own origin. It emits a
-// <style> tag (allowed by style-src 'unsafe-inline') and font files from 'self'
-// (allowed by font-src 'self'); it makes no remote font request, so the strict
-// CSP is satisfied. Both faces are variable fonts covering their full weight
-// range from a single file. See src/app/fonts/NOTE.md.
-const ebGaramond = localFont({
-  src: "./fonts/EBGaramond-Variable.woff2",
-  variable: "--font-serif",
-  weight: "400 800",
-  display: "swap",
-  fallback: ["Georgia", "Times New Roman", "serif"],
-});
-
-const inter = localFont({
-  src: "./fonts/Inter-Variable.woff2",
-  variable: "--font-sans",
-  weight: "100 900",
-  display: "swap",
-  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-});
-
-// The new look's one typeface (spec 22). Not preloaded: only pages with
-// data-look="22" use it until the old look is deleted.
+// Efterhand's one typeface, Geist (spec 22, design.md "Type"), self-hosted via
+// next/font/local: a build-time local import that bundles the woff2 file and
+// serves it from the app's own origin. It emits a <style> tag (allowed by
+// style-src 'unsafe-inline') and a font file from 'self' (allowed by font-src
+// 'self'); it makes no remote font request, so the strict CSP is satisfied.
+// One variable file covers the full weight range. See src/app/fonts/NOTE.md.
 const geist = localFont({
   src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist",
   weight: "100 900",
   display: "swap",
-  preload: false,
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
 
@@ -87,20 +67,9 @@ export default async function RootLayout({
   await headers();
 
   return (
-    <html
-      lang="en"
-      className={`${ebGaramond.variable} ${inter.variable} ${geist.variable}`}
-    >
-      <body>
-        {children}
-        {/* Layout-owned wrapper: keeps the footer in normal flow, below the page
-            content in stacking order, with a spacer so Stage content that
-            overflows the scene at 360x640 cannot end under the footer (issue #199).
-            See `.site-footer` in globals.css. */}
-        <div className="site-footer">
-          <Footer />
-        </div>
-      </body>
+    <html lang="en" className={geist.variable}>
+      {/* Every page brings its own header and footer (src/components/shell). */}
+      <body>{children}</body>
     </html>
   );
 }

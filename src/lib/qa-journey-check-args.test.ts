@@ -10,25 +10,23 @@ import {
   main,
   parseArgs,
   sealedLetterId,
-  sweepRoutes,
 } from "../../tools/qa/journey-check.mjs";
 
 /**
- * Pure tests for the journey check's check list and options (issue #39): the
- * walks are /, /seal and a still-sealed /l/<id>, and the demo and sealing checks
- * are gone.
+ * Pure tests for the journey check's check list and options (issues #39 and
+ * #142): the checks for removed pages and old-look hooks are gone.
  */
 
 const URL_ARG = ["--url", "https://efterhand.example"];
 
 describe("journey-check check list", () => {
   it("runs the read-only checks by default", () => {
-    expect(ALL_CHECKS).toEqual(["J1", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J15", "Q1.2"]);
+    expect(ALL_CHECKS).toEqual(["J1", "J4", "J5", "J6", "J7", "J8", "J9", "J15", "J16"]);
     expect(parseArgs(URL_ARG).require).toEqual(ALL_CHECKS);
   });
 
-  it("lists the demo and sealing checks as retired, and none of them runs by default", () => {
-    expect(RETIRED_CHECKS).toEqual(["J2", "J10", "J11", "J12", "J13"]);
+  it("lists the removed-page and old-look checks as retired, and none of them runs by default", () => {
+    expect(RETIRED_CHECKS).toEqual(["J2", "J3", "J10", "J11", "J12", "J13", "Q1.2"]);
     for (const id of RETIRED_CHECKS) expect(ALL_CHECKS).not.toContain(id);
   });
 
@@ -43,7 +41,7 @@ describe("journey-check check list", () => {
 
 describe("journey-check options", () => {
   it("--require trims spaces and upper-cases ids", () => {
-    expect(parseArgs([...URL_ARG, "--require", " j1 , q1.2 "]).require).toEqual(["J1", "Q1.2"]);
+    expect(parseArgs([...URL_ARG, "--require", " j1 , j16 "]).require).toEqual(["J1", "J16"]);
   });
 
   it("requires --url and names the usage", () => {
@@ -101,10 +99,5 @@ describe("journey-check still-sealed letter id", () => {
   it("rejects an id that could change the path", () => {
     expect(() => parseArgs([...URL_ARG, "--sealed-letter", "../api/openings"])).toThrow(/letters, digits/);
     expect(() => sealedLetterId("a/b", {})).toThrow(/letters, digits/);
-  });
-
-  it("the page sweep opens /l/<id> only when an id is given", () => {
-    expect(sweepRoutes(null)).toEqual(["/", "/seal"]);
-    expect(sweepRoutes("abc")).toEqual(["/", "/seal", "/l/abc"]);
   });
 });
