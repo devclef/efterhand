@@ -1,46 +1,45 @@
 #!/usr/bin/env node
 // Efterhand Journey_Check (spec 09 design.md "A6. The Journey_Check"; narrowed to
-// the real pages in issue #39). Owner-only: tools/** is not an agent path.
+// the real pages in issue #39; moved to the new look in issue #142).
 //
 // A scheduled GitHub Actions job runs this script against production. It opens
-// the real pages in headless Chromium and only reads them: it never seals a
-// letter, never records an opening and never posts to a sealing route. It walks
-// three pages, and only these: /, /seal and a still-sealed /l/<id>.
-//   /          the landing page.
-//   /seal      the Write step, loaded and shown. The seal is never pressed and
-//              nothing is posted to /api/letters.
-//   /l/<id>    a letter that is still sealed: the countdown, nothing else. The id
-//              is an existing still-sealed letter's, given with --sealed-letter or
-//              JOURNEY_SEALED_LETTER_ID. Without one the walk is skipped with a note.
+// the new-look pages in headless Chromium and only reads them: it never seals a
+// letter, never records an opening and sends no request but GET or HEAD to the
+// app. It types, clicks and presses nothing. It walks these pages, and only these:
+//   /                  Home (data-screen="home").
+//   /seal              the Letter screen as it loads (data-screen="letter").
+//   /letters           Your letters, before the passkey prompt
+//                      (data-screen="letters-locked").
+//   /open              Open a letter (data-screen="open").
+//   /how-it-is-sealed  How it is sealed (data-screen="how").
+//   /l/not-a-letter    No letter here: HTTP 404 and data-screen="not-found".
+//   /l/<id>            a letter that is still sealed: data-screen="waiting" with its
+//                      wax. The id is an existing still-sealed letter's, given with
+//                      --sealed-letter or JOURNEY_SEALED_LETTER_ID. Without one that
+//                      page is skipped with a note.
 // It fails the run when any of these is false:
 //   J1 figures-api      every series in /api/figures has a non-null figure. Fetch only.
-//   J3 seal-picker      /seal offers at least one enabled figure row at 1366x800.
 //   J4 assets           /icon.svg and /opengraph-image answer HTTP 200. Fetch only.
-//   J5 scroll-width     /, /seal and the still-sealed /l/<id>: no sideways scroll at
-//                       the five Evidence_Sizes.
-//   J6 phone            PH1 to PH7 at 390x844 and 360x640 on / and /seal
-//                       (runPhoneChecks from layout-check.mjs).
+//   J5 scroll-width     every page: no sideways scroll at the Evidence_Sizes.
+//   J6 look-22          S22-N1 to S22-N7 (design.md "Check hooks and new layout
+//                       rules") on every page at 1440x900 and 390x844 (runPhoneChecks).
 //   J7 retired-phrases  no Retired_Phrase in the rendered HTML of any page opened.
-//   J8 fonts            FONT1 on every page opened (runFontCheck).
-//   J9 seal-write       /seal at 1440x900 and 390x844 shows the Write step
-//                       (data-live-step="write"): no sideways scroll, one
-//                       Motion_Control and no console error. Nothing is typed or pressed.
+//   J8 fonts            S22-N8 on every page opened (runFontCheck).
+//   J9 screens          every page at 1440x900 and 390x844 answers its HTTP status,
+//                       shows data-look="22" with its data-screen, and logs no
+//                       console error.
 //   J15 still-sealed    GET /api/letters/<id> answers 200 with status "sealed", and
-//                       /l/<id> at 1440x900 and 390x844 reaches the sealed Stage
-//                       (data-ceremony="sealed").
-//   Q1.2 landing-seal   GET / answers 200 and its raw server-rendered HTML contains
-//                       [data-landing-seal]. Fetch only.
-//   NOPOST              the browser aborted no non-GET request to /api/letters or
-//                       /api/openings. Always on: a walk that tries to seal fails here.
-// Checks J2, J10, J11, J12 and J13 walked the demos or sealed letters on
-// production. They are gone (issue #39); naming one in --require prints a note.
-// A phone or font check whose element isn't on production yet prints a note, not a FAIL.
-// When /seal shows no sealing flow (realSealing is off on that build), the /seal rows print a
-// note, not a FAIL: there is nothing on the page to measure.
+//                       /l/<id> at 1440x900 and 390x844 shows the waiting screen.
+//   J16 home-html       GET / answers 200 and its raw server-rendered HTML carries
+//                       data-look="22" and data-screen="home". Fetch only.
+//   NOPOST              the browser aborted no request but GET or HEAD to the app.
+//                       Always on: a walk that tries to seal or record fails here.
+// Checks J2, J3, J10 to J13 and Q1.2 walked removed pages or old-look hooks
+// (issues #39 and #142). Naming one in --require prints a note.
 //
 // Then it keeps one Journey_Issue (label journey:failure, assigned to devclef)
 // in step: a failing run opens it or comments on it; a passing run with it open
-// comments and closes it.
+// comments and closes it. Those are the only writes, and they go to api.github.com.
 //
 // Network: requests go only to --url and api.github.com. The browser aborts any
 // request to another origin. GITHUB_TOKEN is used only for api.github.com; no app
@@ -56,8 +55,8 @@
 //                           and no environment fallback.
 //   --chromium <path>       Browser binary. Default $CHROMIUM_PATH, then /usr/bin/chromium.
 //   --require <ids>         Checks to run. Default all of ALL_CHECKS.
-//   --sealed-letter <id>    An existing still-sealed letter for J15 and J5. Default
-//                           $JOURNEY_SEALED_LETTER_ID. Without either, J15 is skipped.
+//   --sealed-letter <id>    An existing still-sealed letter for J15 and the page sweep.
+//                           Default $JOURNEY_SEALED_LETTER_ID. Without either, J15 is skipped.
 //   JOURNEY_SHOT_DIR        Where the JavaScript-disabled screenshot is saved. Default:
 //                           a folder under the OS temp directory, outside the repository.
 //   --no-issue              Print results only; do not touch GitHub.
@@ -73,29 +72,38 @@ import { pathToFileURL } from "node:url";
 
 import { runFontCheck, runPhoneChecks } from "./layout-check.mjs";
 
-export const ALL_CHECKS = ["J1", "J3", "J4", "J5", "J6", "J7", "J8", "J9", "J15", "Q1.2"];
-// Checks that walked the demos or sealed letters on production (issue #39).
-export const RETIRED_CHECKS = ["J2", "J10", "J11", "J12", "J13"];
-export const SEAL_PATH = "/seal";
-export const PLAIN_ROUTES = ["/", SEAL_PATH];
-export const PHONE_ROUTES = ["/", SEAL_PATH];
+export const ALL_CHECKS = ["J1", "J4", "J5", "J6", "J7", "J8", "J9", "J15", "J16"];
+// Checks that walked removed pages or old-look hooks (issues #39 and #142).
+export const RETIRED_CHECKS = ["J2", "J3", "J10", "J11", "J12", "J13", "Q1.2"];
+export const NOT_A_LETTER_PATH = "/l/not-a-letter";
+/**
+ * The pages every run opens. `screens` are the data-screen values the page may
+ * show as it loads; `status` is the HTTP status it answers (default 200).
+ */
+export const PAGES = [
+  { route: "/", screens: ["home"] },
+  { route: "/seal", screens: ["letter"] },
+  { route: "/letters", screens: ["letters-locked"] },
+  { route: "/open", screens: ["open"] },
+  { route: "/how-it-is-sealed", screens: ["how"] },
+  { route: NOT_A_LETTER_PATH, label: "/l/<not-a-letter>", screens: ["not-found"], status: 404 },
+];
+// The still-sealed letter shows its wax on the waiting screen. The loading state
+// uses data-screen="waiting" too, but has no wax.
+export const SEALED_READY = '[data-look="22"][data-screen="waiting"] [data-wax]';
 export const SEALED_LETTER_ENV = "JOURNEY_SEALED_LETTER_ID";
 export const LETTER_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-export const LANDING_SEAL_THRESHOLD = "HTTP 200 and [data-landing-seal] in the server-rendered HTML of /";
+export const HOME_HTML_THRESHOLD = 'HTTP 200 and data-look="22" data-screen="home" in the server-rendered HTML of /';
 export const STILL_SEALED_THRESHOLD = 'HTTP 200 and status "sealed"';
-export const SEAL_WALK_SIZES = ["1440x900", "390x844"];
-export const MOTION_CONTROL_SELECTOR = 'button[aria-label*="motion" i]';
-export const EVIDENCE_SIZES = ["2560x1440", "1366x800", "1280x800", "390x844", "360x640"];
-export const PHONE_SIZES = ["390x844", "360x640"];
+export const LOOK_SIZES = ["1440x900", "390x844"];
+export const EVIDENCE_SIZES = ["2560x1440", "1440x900", "1366x800", "1280x800", "390x844", "360x640"];
 export const SHOT_SIZE = "1440x900";
 export const LABEL = "journey:failure";
 export const TITLE = "Journey check: failure";
 export const ASSIGNEE = "devclef";
-// The routes a walk may never post to: preparing or sealing a letter, or recording an opening.
-export const SEALING_ROUTES = ["/api/letters", "/api/openings"];
 export const USAGE = "Usage: node tools/qa/journey-check.mjs --url <origin> [--chromium <path>] [--require <ids>] [--sealed-letter <id>] [--no-issue] [--reduced-motion] [--no-js-shot]";
 const PAGE_TIMEOUT_MS = 30_000;
-const STAGE_TIMEOUT_MS = 20_000;
+const SCREEN_TIMEOUT_MS = 20_000;
 
 // The same patterns as src/test/retired-phrases.test.ts (spec 09 task 9, F8).
 export const RETIRED_PHRASES = [
@@ -124,59 +132,46 @@ export function formatLine(r) {
   return `${head} ${r.id} ${r.where} ${r.measured} threshold=${r.threshold}`;
 }
 
-/**
- * Whether a request would prepare or seal a letter or record an opening: any method
- * but GET or HEAD to a path under SEALING_ROUTES. Pure. The browser aborts these.
- */
-export function isSealingRequest(method, url) {
-  if (method === "GET" || method === "HEAD") return false;
-  let path;
-  try {
-    path = new URL(url).pathname;
-  } catch {
-    return false;
-  }
-  return SEALING_ROUTES.some((route) => path === route || path.startsWith(`${route}/`));
+/** Whether a request to the app could change anything: any method but GET or HEAD. Pure. The browser aborts these. */
+export function isWriteRequest(method) {
+  return method !== "GET" && method !== "HEAD";
+}
+
+/** The pages a run opens: PAGES, and the still-sealed letter when one is given. */
+export function journeyPages(sealedLetter) {
+  if (!sealedLetter) return [...PAGES];
+  return [...PAGES, { route: `/l/${encodeURIComponent(sealedLetter)}`, label: "/l/<id>", screens: ["waiting"], ready: SEALED_READY }];
+}
+
+/** The selector a page is ready at: its own `ready`, else the new-look root with one of its screens. Pure. */
+export function readySelector(page) {
+  return page.ready ?? page.screens.map((s) => `[data-look="22"][data-screen="${s}"]`).join(", ");
+}
+
+/** Console errors that count. A page that is meant to answer 404 logs that 404, which does not. Pure. */
+export function countedErrors(errors, expectedStatus = 200) {
+  if (expectedStatus !== 404) return [...errors];
+  return errors.filter((e) => !/\b404\b/.test(String(e)));
 }
 
 /**
- * The note for /seal when it shows no sealing flow (realSealing is off on that build), or null when
- * the flow is there. Pure. A 404, or a 200 page with no [data-seal-mode] root, is no sealing flow.
- * `sealMode` is that root's attribute value, or null when the page has none.
- */
-export function noSealingFlowNote({ httpStatus, sealMode }) {
-  if (httpStatus === 404) return `${SEAL_PATH} answered HTTP 404: this build shows no sealing flow (realSealing is off); not measured`;
-  if (httpStatus === 200 && !sealMode) return `${SEAL_PATH} shows no sealing flow (no [data-seal-mode]; realSealing is off); not measured`;
-  return null;
-}
-
-/** The [data-seal-mode] value on a loaded page, or null. */
-async function sealModeOf(page) {
-  return page.evaluate(() => document.querySelector("[data-seal-mode]")?.getAttribute("data-seal-mode") ?? null).catch(() => null);
-}
-
-/**
- * J9 verdict for the Write step of /seal. Pure. Fails when the page is not on the
- * expected step, when the document scrolls sideways, when the Motion_Control
- * count is not 1, or when the console logged an error.
+ * J9 verdict for one page as it loads. Pure. Fails when the HTTP status is not the
+ * expected one, when the page root is not the new look, when the screen is not one
+ * of the expected ones, or when the console logged an error.
  * @returns {{status:"pass"|"fail", measured:string, threshold:string}}
  */
-export function evaluateLiveStep({ expected, step, scrollWidth, clientWidth, motionCount, consoleErrors }) {
+export function evaluateScreen({ expected, expectedStatus = 200, httpStatus, look, screen, consoleErrors }) {
   const fails = [];
-  if (step !== expected) fails.push(`reached step "${step ?? "none"}", need "${expected}"`);
-  if (scrollWidth > clientWidth) fails.push(`scrollWidth ${scrollWidth}px > clientWidth ${clientWidth}px`);
-  if (motionCount !== 1) fails.push(`Motion_Control count ${motionCount}, need 1`);
+  if (httpStatus !== expectedStatus) fails.push(`HTTP ${httpStatus ?? "none"}, need ${expectedStatus}`);
+  if (look !== "22") fails.push(`data-look="${look ?? "none"}", need "22"`);
+  if (!expected.includes(screen)) fails.push(`data-screen="${screen ?? "none"}", need ${expected.map((s) => `"${s}"`).join(" or ")}`);
   if (consoleErrors.length) {
     const first = String(consoleErrors[0]).split("\n")[0].slice(0, 160);
     fails.push(`${consoleErrors.length} console error(s), first: ${first}`);
   }
-  const threshold = `step "${expected}", no sideways scroll, Motion_Control count 1, no console error`;
+  const threshold = `HTTP ${expectedStatus}, data-look="22", data-screen ${expected.join(" or ")}, no console error`;
   if (fails.length) return { status: "fail", measured: fails.join("; "), threshold };
-  return {
-    status: "pass",
-    measured: `step="${step}" scrollWidth=${scrollWidth} clientWidth=${clientWidth} motion=${motionCount} consoleErrors=0`,
-    threshold,
-  };
+  return { status: "pass", measured: `HTTP ${httpStatus} data-look="22" data-screen="${screen}" consoleErrors=0`, threshold };
 }
 
 /**
@@ -195,18 +190,19 @@ export function compareStillSealed({ httpStatus, body }) {
 }
 
 /**
- * Q1.2 verdict for the raw HTML of /. Pure. Fails unless the request answered 200
- * and the HTML carries data-landing-seal in the first render.
+ * J16 verdict for the raw HTML of /. Pure. Fails unless the request answered 200
+ * and the first render carries the new-look Home root.
  * @returns {{status:"pass"|"fail", measured:string, threshold:string}}
  */
-export function compareLandingSeal({ httpStatus, html }) {
-  const threshold = LANDING_SEAL_THRESHOLD;
+export function compareHomeHtml({ httpStatus, html }) {
+  const threshold = HOME_HTML_THRESHOLD;
   const fail = (measured) => ({ status: "fail", measured, threshold });
   if (httpStatus === null) return fail("request failed");
   if (httpStatus !== 200) return fail(`HTTP ${httpStatus}`);
   if (typeof html !== "string") return fail("no HTML body");
-  if (!html.includes("data-landing-seal")) return fail("data-landing-seal missing from the server-rendered HTML");
-  return { status: "pass", measured: "data-landing-seal in server-rendered HTML", threshold };
+  const missing = ['data-look="22"', 'data-screen="home"'].filter((hook) => !html.includes(hook));
+  if (missing.length) return fail(`${missing.join(" and ")} missing from the server-rendered HTML`);
+  return { status: "pass", measured: 'data-look="22" data-screen="home" in server-rendered HTML', threshold };
 }
 
 /** Retired phrases in a page's rendered HTML, as text with the tags removed. */
@@ -289,9 +285,9 @@ export function parseArgs(argv) {
 }
 
 /**
- * A page whose requests to any origin but ctx.origin are aborted, and whose sealing
- * requests (isSealingRequest) are aborted and recorded in ctx.blocked. `motion` is the
- * prefers-reduced-motion emulation; `javaScript` false disables JavaScript.
+ * A page whose requests to any origin but ctx.origin are aborted, and whose requests
+ * to the app by any method but GET or HEAD (isWriteRequest) are aborted and recorded
+ * in ctx.blocked. `javaScript` false disables JavaScript.
  */
 async function newPage(browser, ctx, size, javaScript = true) {
   const [width, height] = parseSize(size);
@@ -307,7 +303,7 @@ async function newPage(browser, ctx, size, javaScript = true) {
     const url = request.url();
     if (url.startsWith("data:") || url.startsWith("blob:")) return route.continue();
     if (new URL(url).origin !== ctx.origin) return route.abort();
-    if (isSealingRequest(request.method(), url)) {
+    if (isWriteRequest(request.method())) {
       ctx.blocked.push(`${request.method()} ${new URL(url).pathname}`);
       return route.abort();
     }
@@ -318,24 +314,28 @@ async function newPage(browser, ctx, size, javaScript = true) {
   return { context, page };
 }
 
-const stageOf = (page) =>
-  page.evaluate(() => document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") ?? null);
-
-async function waitForStage(page, name, timeout = STAGE_TIMEOUT_MS) {
+/** Waits until the page shows `selector`. True when it did. */
+async function waitForReady(page, selector, timeout = SCREEN_TIMEOUT_MS) {
   try {
-    await page.waitForFunction(
-      (n) => document.querySelector("[data-ceremony]")?.getAttribute("data-ceremony") === n,
-      name,
-      { timeout },
-    );
+    await page.locator(selector).first().waitFor({ state: "attached", timeout });
     return true;
   } catch {
     return false;
   }
 }
 
-/** Per-page checks every opened page gets: J7, J8, and J6 at the Phone_Sizes. */
-async function pageChecks(page, ctx, where, route, size) {
+/** The new-look hooks on the page root, or nulls. */
+async function rootHooks(page) {
+  return page
+    .evaluate(() => {
+      const root = document.querySelector("[data-screen]");
+      return { look: root?.getAttribute("data-look") ?? null, screen: root?.getAttribute("data-screen") ?? null };
+    })
+    .catch(() => ({ look: null, screen: null }));
+}
+
+/** Per-page checks every opened page gets: J7, J8, and J6 at the LOOK_SIZES. */
+async function pageChecks(page, ctx, where, size) {
   if (ctx.wants("J7")) {
     // Text a reader typed (spec 10 S2.2) is never checked.
     const html = await page.evaluate(() => {
@@ -349,12 +349,12 @@ async function pageChecks(page, ctx, where, route, size) {
   if (ctx.wants("J8")) {
     await page.evaluate(() => document.fonts.ready);
     const r = await runFontCheck(page);
-    ctx.add(res("J8", where, r.status === "missing" ? "note" : r.status, r.detail.replace(/ threshold=.*$/, ""), "loaded and first"));
+    ctx.add(res("J8", where, r.status, r.detail.replace(/ threshold=.*$/, ""), "design.md S22-N8"));
   }
-  if (ctx.wants("J6") && size && PHONE_SIZES.includes(size)) {
-    for (const r of await runPhoneChecks(page, size, route)) {
+  if (ctx.wants("J6") && LOOK_SIZES.includes(size)) {
+    for (const r of await runPhoneChecks(page)) {
       const threshold = (/threshold=(.*)$/.exec(r.detail) ?? [])[1] ?? "-";
-      ctx.add(res("J6", `${where} ${r.id}`, r.status === "missing" ? "note" : r.status, r.detail.replace(/ threshold=.*$/, ""), threshold));
+      ctx.add(res("J6", `${where} ${r.id}`, r.status, r.detail.replace(/ threshold=.*$/, ""), threshold));
     }
   }
 }
@@ -394,8 +394,8 @@ async function checkJ4(ctx) {
   }
 }
 
-/** Q1.2 (spec 13): the Landing_Seal is in the raw HTML of /. Fetch only. */
-async function checkQ12(ctx) {
+/** J16: the new-look Home root is in the raw HTML of /. Fetch only. */
+async function checkHomeHtml(ctx) {
   let httpStatus = null;
   let html = null;
   try {
@@ -405,67 +405,16 @@ async function checkQ12(ctx) {
   } catch {
     httpStatus = null;
   }
-  const verdict = compareLandingSeal({ httpStatus, html });
-  ctx.add(res("Q1.2", "/ server-rendered HTML", verdict.status, verdict.measured, verdict.threshold));
-}
-
-// The Figure_Rows of the Write step's receipt card. A row past the limit is `aria-disabled`.
-const J3_ROW = '[data-receipt-view="public"] [data-figure-row]:not([aria-disabled="true"])';
-
-async function checkJ3(page, ctx) {
-  await page.locator(J3_ROW).first().waitFor({ state: "attached", timeout: STAGE_TIMEOUT_MS }).catch(() => {});
-  const enabled = await page.locator(J3_ROW).count();
-  ctx.add(res("J3", SEAL_PATH, enabled > 0 ? "pass" : "fail", `enabled=${enabled}`, ">=1"));
-}
-
-/**
- * J9: opens /seal at each SEAL_WALK_SIZES and checks the Write step as it loads.
- * It types nothing and presses nothing, so no draft leaves the browser and the seal
- * is never pressed.
- */
-async function checkSealWrite(browser, ctx) {
-  for (const size of SEAL_WALK_SIZES) {
-    const { context, page } = await newPage(browser, ctx, size);
-    const errors = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
-    });
-    page.on("pageerror", (error) => errors.push(firstLine(error)));
-    try {
-      const r = await page.goto(`${ctx.origin}${SEAL_PATH}`, { waitUntil: "load" });
-      const off = noSealingFlowNote({ httpStatus: r?.status() ?? null, sealMode: r?.status() === 200 ? await sealModeOf(page) : null });
-      if (off) {
-        ctx.add(res("J9", `${SEAL_PATH} ${size}`, "note", off, "the Write step shows"));
-        continue;
-      }
-      if (!r || r.status() !== 200) {
-        ctx.add(res("J9", `${SEAL_PATH} ${size}`, "fail", `HTTP ${r?.status() ?? "none"}`, "200"));
-        continue;
-      }
-      await page.locator('[data-live-step="write"]').first().waitFor({ timeout: STAGE_TIMEOUT_MS }).catch(() => {});
-      const snap = await page.evaluate((motion) => ({
-        step: document.querySelector("[data-live-step]")?.getAttribute("data-live-step") ?? null,
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-        motionCount: document.querySelectorAll(motion).length,
-      }), MOTION_CONTROL_SELECTOR);
-      const verdict = evaluateLiveStep({ expected: "write", ...snap, consoleErrors: errors.splice(0) });
-      ctx.add(res("J9", `${SEAL_PATH} ${size} write`, verdict.status, verdict.measured, verdict.threshold));
-    } catch (error) {
-      ctx.add(res("J9", `${SEAL_PATH} ${size}`, "fail", `walk error: ${firstLine(error)}`, "the Write step shows"));
-    } finally {
-      await context.close();
-    }
-  }
+  const verdict = compareHomeHtml({ httpStatus, html });
+  ctx.add(res("J16", "/ server-rendered HTML", verdict.status, verdict.measured, verdict.threshold));
 }
 
 /**
  * J15: the still-sealed letter. GET /api/letters/<id> must say "sealed", and /l/<id>
- * must reach the sealed Stage at each SEAL_WALK_SIZES. Reads only.
+ * must show the waiting screen with its wax at each LOOK_SIZES. Reads only.
  */
 async function checkStillSealed(browser, ctx) {
   const id = ctx.sealedLetter;
-  const apiWhere = `/api/letters/<id>`;
   let got = { status: null, body: null };
   try {
     got = await getJson(ctx, `/api/letters/${encodeURIComponent(id)}`);
@@ -473,16 +422,18 @@ async function checkStillSealed(browser, ctx) {
     got = { status: null, body: null };
   }
   const verdict = compareStillSealed({ httpStatus: got.status, body: got.body });
-  ctx.add(res("J15", apiWhere, verdict.status, verdict.measured, verdict.threshold));
-  for (const size of SEAL_WALK_SIZES) {
+  ctx.add(res("J15", "/api/letters/<id>", verdict.status, verdict.measured, verdict.threshold));
+  for (const size of LOOK_SIZES) {
     const where = `/l/<id> ${size}`;
+    const threshold = `HTTP 200 and ${SEALED_READY}`;
     const { context, page } = await newPage(browser, ctx, size);
     try {
       const r = await page.goto(`${ctx.origin}/l/${encodeURIComponent(id)}`, { waitUntil: "load" });
-      const reached = r?.status() === 200 && (await waitForStage(page, "sealed"));
-      ctx.add(res("J15", where, reached ? "pass" : "fail", `HTTP ${r?.status() ?? "none"} stage=${await stageOf(page)}`, 'HTTP 200 and data-ceremony="sealed"'));
+      const reached = r?.status() === 200 && (await waitForReady(page, SEALED_READY));
+      const hooks = await rootHooks(page);
+      ctx.add(res("J15", where, reached ? "pass" : "fail", `HTTP ${r?.status() ?? "none"} data-screen="${hooks.screen ?? "none"}"`, threshold));
     } catch (error) {
-      ctx.add(res("J15", where, "fail", `page error: ${firstLine(error)}`, 'data-ceremony="sealed"'));
+      ctx.add(res("J15", where, "fail", `page error: ${firstLine(error)}`, threshold));
     } finally {
       await context.close();
     }
@@ -513,40 +464,43 @@ async function jsOffShot(browser, ctx) {
   }
 }
 
-/** The routes the page sweep opens: the plain routes, and the still-sealed letter when one is given. */
-export function sweepRoutes(sealedLetter) {
-  return sealedLetter ? [...PLAIN_ROUTES, `/l/${encodeURIComponent(sealedLetter)}`] : [...PLAIN_ROUTES];
-}
-
+/**
+ * Opens every page of journeyPages at every EVIDENCE_SIZES, waits for its screen,
+ * and runs J5 to J9 on it. It types, clicks and presses nothing.
+ */
 async function sweep(browser, ctx) {
   for (const size of EVIDENCE_SIZES) {
-    for (const route of sweepRoutes(ctx.sealedLetter)) {
-      const letter = route.startsWith("/l/");
-      const label = letter ? "/l/<id>" : route;
+    for (const p of journeyPages(ctx.sealedLetter)) {
+      const where = `${p.label ?? p.route} ${size}`;
+      const expectedStatus = p.status ?? 200;
       const { context, page } = await newPage(browser, ctx, size);
+      const errors = [];
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+      page.on("pageerror", (error) => errors.push(firstLine(error)));
       try {
-        const r = await page.goto(`${ctx.origin}${route}`, { waitUntil: "load" });
-        if (route === SEAL_PATH && r?.status() === 404) {
-          ctx.add(res("J5", `${label} ${size}`, "note", noSealingFlowNote({ httpStatus: 404, sealMode: null }), "200"));
-          continue;
-        }
-        if (!r || r.status() !== 200 || (letter && !(await waitForStage(page, "sealed")))) {
-          ctx.add(res("J5", `${label} ${size}`, "fail", `HTTP ${r?.status() ?? "none"}`, letter ? 'HTTP 200 and data-ceremony="sealed"' : "200"));
-          continue;
-        }
+        const r = await page.goto(`${ctx.origin}${p.route}`, { waitUntil: "load" });
+        const httpStatus = r?.status() ?? null;
+        const ready = httpStatus === expectedStatus && (await waitForReady(page, readySelector(p)));
         await sleep(500);
+        // J9 reads PAGES; J15 reads the still-sealed letter.
+        if (ctx.wants("J9") && LOOK_SIZES.includes(size) && PAGES.includes(p)) {
+          const hooks = await rootHooks(page);
+          const verdict = evaluateScreen({ expected: p.screens, expectedStatus, httpStatus, ...hooks, consoleErrors: countedErrors(errors, expectedStatus) });
+          ctx.add(res("J9", where, verdict.status, verdict.measured, verdict.threshold));
+        }
+        if (!ready) {
+          ctx.add(res("J5", where, "fail", `HTTP ${httpStatus ?? "none"}, screen not shown`, `HTTP ${expectedStatus} and ${readySelector(p)}`));
+          continue;
+        }
         if (ctx.wants("J5")) {
           const w = await scrollWidth(page);
-          ctx.add(res("J5", `${label} ${size}`, w.sw <= w.cw ? "pass" : "fail", `scrollWidth=${w.sw} clientWidth=${w.cw}`, "scrollWidth<=clientWidth"));
+          ctx.add(res("J5", where, w.sw <= w.cw ? "pass" : "fail", `scrollWidth=${w.sw} clientWidth=${w.cw}`, "scrollWidth<=clientWidth"));
         }
-        await pageChecks(page, ctx, `${label} ${size}`, route, PHONE_ROUTES.includes(route) ? size : null);
-        if (route === SEAL_PATH && size === "1366x800" && ctx.wants("J3")) {
-          const off = noSealingFlowNote({ httpStatus: 200, sealMode: await sealModeOf(page) });
-          if (off) ctx.add(res("J3", SEAL_PATH, "note", off, ">=1"));
-          else await checkJ3(page, ctx);
-        }
+        await pageChecks(page, ctx, where, size);
       } catch (error) {
-        ctx.add(res("J5", `${label} ${size}`, "fail", `page error: ${firstLine(error)}`, "page opens"));
+        ctx.add(res("J5", where, "fail", `page error: ${firstLine(error)}`, "page opens"));
       } finally {
         await context.close();
       }
@@ -583,17 +537,17 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   console.log(`Efterhand journey check: ${ctx.origin} at ${runAtIso}. Checks: ${[...wanted].join(",")}. Still-sealed letter: ${sealedLetter ? "given" : "none"}`);
 
   for (const id of RETIRED_CHECKS) {
-    if (wanted.has(id)) ctx.add(res(id, "-", "note", "removed with the demos (issue #39); not run", "-"));
+    if (wanted.has(id)) ctx.add(res(id, "-", "note", "removed with the old pages and the old look (issues #39 and #142); not run", "-"));
   }
   if (wanted.has("J1")) await checkJ1(ctx);
   if (wanted.has("J4")) await checkJ4(ctx);
-  if (wanted.has("Q1.2")) await checkQ12(ctx);
+  if (wanted.has("J16")) await checkHomeHtml(ctx);
   if (wanted.has("J15") && !sealedLetter) {
     ctx.add(res("J15", "/l/<id>", "note", `skipped: no still-sealed letter id given (pass --sealed-letter <id> or set ${SEALED_LETTER_ENV})`, STILL_SEALED_THRESHOLD));
   }
 
-  const sweepWanted = ["J3", "J5", "J6", "J7", "J8"].some((id) => wanted.has(id));
-  const browserChecks = sweepWanted || wanted.has("J9") || (wanted.has("J15") && sealedLetter);
+  const sweepWanted = ["J5", "J6", "J7", "J8", "J9"].some((id) => wanted.has(id));
+  const browserChecks = sweepWanted || (wanted.has("J15") && sealedLetter);
   if (browserChecks) {
     const executablePath = opts.chromium ?? env.CHROMIUM_PATH ?? (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
     let browser;
@@ -607,13 +561,12 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     try {
       if (sweepWanted) await sweep(browser, ctx);
       if (sweepWanted && !opts.noJsShot) await jsOffShot(browser, ctx);
-      if (wanted.has("J9")) await checkSealWrite(browser, ctx);
       if (wanted.has("J15") && sealedLetter) await checkStillSealed(browser, ctx);
     } finally {
       await browser.close();
     }
     const blocked = ctx.blocked.length ? `aborted ${ctx.blocked.length}: ${[...new Set(ctx.blocked)].join(", ")}` : "aborted 0";
-    ctx.add(res("NOPOST", "every page opened", ctx.blocked.length ? "fail" : "pass", blocked, `no non-GET request to ${SEALING_ROUTES.join(" or ")}`));
+    ctx.add(res("NOPOST", "every page opened", ctx.blocked.length ? "fail" : "pass", blocked, "no request but GET or HEAD to the app"));
   }
 
   const failed = results.filter((r) => r.status === "fail").length;
