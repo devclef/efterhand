@@ -935,7 +935,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   line-height: 1.4;
-  /* No inner scrollbar: the height follows the text (AuthorQuestions). */
+  /* No inner scrollbar: the height follows the text. */
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
