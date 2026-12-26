@@ -1,7 +1,7 @@
 // WCAG 2.2 AA contrast
 // The live demo draws its text on the paper panel of the Seal_Page and
 // Unavailable state, and on the Letter_Page. Both load the scene tokens in
-// src/components/ceremony/scene/tokens.css (LiveLetter and SealPage import it),
+// src/components/ceremony/scene/tokens.css (SceneShell and CeremonyFlow import it),
 // so the paper, ink, Accent and on-Accent values are read from that file. The
 // paper-deep surface still comes from globals.css.
 //
@@ -153,8 +153,13 @@ describe("passkey and backup key warnings stay plain (R17.6, R17.7)", () => {
 });
 
 describe("the rendered colours are the tokens the pairs were read from", () => {
-  const liveDir = here;
-  const sealPage = readFileSync(resolve(liveDir, "SealPage.tsx"), "utf8");
+  // SealPage is all in the new look. The one state of /seal on the old paper is
+  // Unavailable, which the route puts on the Scene shell.
+  const sealRoute = readFileSync(resolve(srcRoot, "app", "seal", "page.tsx"), "utf8");
+  const sceneShell = readFileSync(
+    resolve(srcRoot, "components", "ceremony", "scene", "SceneShell.tsx"),
+    "utf8",
+  );
   // The Letter_Page's old-look part (Remember and the reveal) lives in
   // CeremonyFlow since spec 22; Still sealed and Unlock use the new tokens.
   const liveLetter = readFileSync(
@@ -167,9 +172,10 @@ describe("the rendered colours are the tokens the pairs were read from", () => {
   );
 
   it("loads tokens.css on both the Seal_Page and the Letter_Page", () => {
-    const IMPORT = 'import "@/components/ceremony/scene/tokens.css";';
-    expect(sealPage).toContain(IMPORT);
-    expect(liveLetter).toContain(IMPORT);
+    expect(sealRoute).toMatch(/<SceneShell[^>]*>\s*<Unavailable \/>/);
+    expect(sealRoute).toContain('from "@/components/ceremony/scene/SceneShell";');
+    expect(sceneShell).toContain('import "./tokens.css";');
+    expect(liveLetter).toContain('import "@/components/ceremony/scene/tokens.css";');
   });
 
   it("sets no colour literal in live.module.css except the print and QR surfaces", () => {

@@ -3,7 +3,6 @@
 // a DOM (`write/fake-hooks.test-data.ts`).
 
 import type * as ReactModule from "react";
-import type { ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CryptoModule } from "./crypto-module";
@@ -30,8 +29,10 @@ vi.mock("@/components/reveal/figures-api", async (original) => ({
 }));
 vi.mock("./stepper/step-start", () => ({ startStep: () => {} }));
 
+import { BackupOnlyScreen, type BackupOnlyScreenProps } from "@/components/write/BackupOnlyScreen";
 import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
-import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
+import { FailedScreen, type FailedScreenProps } from "@/components/write/FailedScreen";
+import { runScreen } from "@/components/write/fake-hooks.test-data";
 import { fakePage } from "@/components/write/fake-page";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
 import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
@@ -42,9 +43,8 @@ import { encodeBase64url } from "@/lib/seal-format";
 
 import type { SealApi, SealBody } from "./api";
 import { sealingTimeZone } from "./real-opening";
-import { SealFailure } from "./SealFailure";
 import { SealPage } from "./SealPage";
-import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
+import { LiveStepper } from "./stepper/LiveStepper";
 
 const NOW = "2026-12-24T12:00:00.000Z";
 const OPENS = "2028-05-01";
@@ -102,15 +102,11 @@ function mount(config?: Parameters<CreateFake>[0]) {
     store: () => store(),
     seal,
     shows,
+    failed: () => propsOf<FailedScreenProps>(FailedScreen),
+    backupOnly: () => propsOf<BackupOnlyScreenProps>(BackupOnlyScreen),
+    questions: () => propsOf<QuestionsScreenProps>(QuestionsScreen),
     confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
     sealed: () => propsOf<SealedScreenProps>(SealedScreen),
-    /** The one component a step in the old look draws. */
-    oldStep() {
-      const { renderStep } = propsOf<LiveStepperProps>(LiveStepper);
-      const step = renderStep({} as Parameters<typeof renderStep>[0]) as ReactElement<Props>;
-      const parts = [step, ...[step.props.children].flat()] as (ReactElement<Props> | null)[];
-      return parts.find((part) => part?.type === SealFailure);
-    },
     prompts: () => port.calls.map(({ method }) => method),
   };
 }
@@ -189,9 +185,9 @@ describe("sealing a letter on /seal", () => {
     const page = mount({ failure: "cancel_get" });
     page.seal().onExistingPasskeyChange(true);
     page.seal().onExistingPress();
-    await until(() => page.shows(LiveStepper));
-    expect(page.oldStep()?.type).toBe(SealFailure);
-    (page.oldStep()?.props.onRetry as () => void)();
+    await until(() => page.shows(FailedScreen));
+    expect(page.failed()).toMatchObject({ state: { tag: "cancelled", askedForExisting: true }, wax: "blue" });
+    page.failed().onRetry();
     expect(page.seal()).toMatchObject({
       stage: { kind: "ready" },
       opensOn: OPENS,
@@ -205,5 +201,59 @@ describe("sealing a letter on /seal", () => {
     page.store();
     await until(() => page.seal().stage.kind === "stored");
     expect(envelopeOf(page.sent).wax).toBe("blue");
+  });
+
+  it("makes a new passkey when none was found, but only on the next press", async () => {
+    const page = mount({ failure: "cancel_get" });
+    page.seal().onExistingPasskeyChange(true);
+    page.seal().onExistingPress();
+    await until(() => page.shows(FailedScreen));
+    page.failed().onNewPasskey();
+    expect(page.seal()).toMatchObject({ stage: { kind: "ready" }, existingPasskey: false, wax: "blue" });
+    expect(page.prompts()).toEqual(["get"]);
+    page.seal().onCreatePress();
+    expect(page.prompts()).toEqual(["get", "create"]);
+  });
+
+  it.each([
+    { from: "a closed prompt", config: { failure: "cancel_create" }, state: { tag: "cancelled" } },
+    {
+      from: "a device that cannot lock",
+      config: { available: false },
+      state: { tag: "cannot_lock", passkeyCreated: false },
+    },
+  ] as const)("goes Back from the backup key to $from, with everything typed kept", async ({ config, state }) => {
+    const page = mount(config);
+    page.seal().onCreatePress();
+    await until(() => page.shows(FailedScreen));
+    expect(page.failed().state).toEqual(state);
+    const prompts = page.prompts();
+    page.failed().onBackupKey();
+    page.backupOnly().onDecline();
+    expect(page.failed()).toMatchObject({ state, wax: "blue" });
+    expect(page.prompts()).toEqual(prompts);
+    expect(page.sent).toEqual([]);
+
+    page.failed().onRetry();
+    expect(page.seal()).toMatchObject({ stage: { kind: "ready" }, opensOn: OPENS, wax: "blue", problem: "" });
+    page.seal().onBack();
+    expect(page.questions().draft).toMatchObject({ text: "Dear me", answers: ["The move"] });
+  });
+
+  it("seals with a backup key on a second try after Back, with no other prompt", async () => {
+    const page = mount({ failure: "cancel_create" });
+    page.seal().onCreatePress();
+    await until(() => page.shows(FailedScreen));
+    page.failed().onBackupKey();
+    page.backupOnly().onDecline();
+
+    page.failed().onBackupKey();
+    expect(page.prompts()).toEqual(["create"]);
+    expect(page.sent).toEqual([]);
+    page.backupOnly().onSealPress();
+    page.store();
+    await until(() => page.shows(SealScreen) && page.seal().stage.kind === "stored");
+    expect(page.prompts()).toEqual(["create"]);
+    expect(envelopeOf(page.sent)).toMatchObject({ wax: "blue", wrappedDeks: [{ factor: "backup" }] });
   });
 });

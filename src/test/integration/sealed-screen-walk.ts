@@ -3,8 +3,7 @@
  * "Sealed"), for a letter with a passkey, with a backup key, or with both. It
  * runs only when a walk test calls it.
  */
-import { mkdirSync, readFileSync } from "node:fs";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 
 import type { Page } from "playwright-core";
 import { expect } from "vitest";
@@ -12,23 +11,12 @@ import { expect } from "vitest";
 import { LETTERS_HREF } from "../../components/letters/routes";
 import { WRITE_COPY } from "../../components/write/copy";
 
-import { letterIdFromCard, openKeyCard } from "./live-walk-helpers";
+import { letterIdFromCard, openKeyCard, saveShot } from "./live-walk-helpers";
 
 const SCREEN = '[data-screen="sealed"]';
 const KEY_SAVED = `${SCREEN} [name="key-saved"]`;
 /** An address that answers 204, so a page that leaves for it stays where it is. */
 const LEAVE_PATH = "/walk-leave-check";
-
-/** Save one QA_Shot in `dir`. The name carries the width and height. */
-export async function saveShot(
-  page: Page,
-  dir: string,
-  name: string,
-  size: { width: number; height: number },
-): Promise<void> {
-  mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}-${size.width}x${size.height}.png`) });
-}
 
 const button = (page: Page, name: string) =>
   page.locator(SCREEN).getByRole("button", { name, exact: true });
@@ -94,7 +82,7 @@ export async function walkSealedScreen(
     })
     .toBe(true);
   await screen.locator('[data-wax="sealed"]').waitFor({ state: "visible" });
-  await saveShot(page, dir, shot, size);
+  await saveShot(page, dir, shot, size.width, size.height);
 
   // The calendar comes first, and its file is a calendar with this letter's link.
   const actions = await screen.locator('[data-card="live-sealed"]').locator("button, a[href]").allTextContents();
@@ -124,7 +112,7 @@ export async function walkSealedScreen(
     expect(await page.locator(KEY_SAVED).count(), "the box before the card").toBe(0);
     expect(await asksBeforeLeaving(page, loadAway(page)), "asks before the card is open").toBe(true);
     await openKeyCard(page);
-    await saveShot(page, dir, `${shot}-key-card`, size);
+    await saveShot(page, dir, `${shot}-key-card`, size.width, size.height);
     keyText = await screen.locator("[data-live-backup-card] [data-live-key]").textContent();
     expect(await page.locator(KEY_SAVED).isChecked(), "the box at the start").toBe(false);
     expect(await done(page).count(), "Done before the tick").toBe(0);
@@ -140,7 +128,7 @@ export async function walkSealedScreen(
   expect(ics, "the letter's link in the calendar file").toContain(`/l/${letterId}`);
   // The card's own wax takes its pattern a moment after the card opens.
   await screen.locator('[data-live-letter-card] [data-wax="sealed"]').waitFor({ state: "visible", timeout: 10_000 });
-  await saveShot(page, dir, `${shot}-letter-card`, size);
+  await saveShot(page, dir, `${shot}-letter-card`, size.width, size.height);
   return { letterId, keyText };
 }
 

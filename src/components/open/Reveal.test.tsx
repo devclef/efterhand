@@ -19,13 +19,9 @@ vi.mock("@/components/wax/BrokenWax", () => ({
   ),
 }));
 
+const useFigures = vi.fn(() => ({ status: "loading" }));
 vi.mock("@/components/reveal/figures-api", () => ({
-  useFigures: () => ({ status: "loading" }),
-}));
-
-vi.mock("@/components/reveal/FiguresThenNow", () => ({
-  FiguresThenNow: () => <div data-figures-then-now="" />,
-  SelfReportedOnly: () => <div data-self-reported-only="" />,
+  useFigures: () => useFigures(),
 }));
 
 import type { Opened } from "@/components/reveal/opening-machine";
@@ -281,17 +277,77 @@ describe("Reveal figures and actions", () => {
     ],
   } as unknown as Payload;
 
-  it("still renders the figures under the letter", () => {
+  const ownPayload = {
+    ...textPayload(1),
+    metrics: [
+      {
+        id: "own1",
+        display_name: "My rent",
+        unit: "SEK per month",
+        region: "My flat",
+        source: "self-reported",
+        series_id: "self-reported",
+      },
+    ],
+    figures: [
+      {
+        kind: "self-reported",
+        metric_id: "own1",
+        value: "1234",
+        unit: "SEK per month",
+        region: "My flat",
+        period: "2025-12",
+        source: "self-reported",
+        series_id: "self-reported",
+        retrieved_at: "2025-12-20T09:00:00Z",
+      },
+    ],
+  } as unknown as Payload;
+
+  /** The text after the given marker, tags removed. */
+  const after = (markup: string, marker: string) =>
+    text(markup.slice(markup.indexOf(marker) + marker.length));
+
+  it("with figures: questions, the letter, the table, then the actions", () => {
+    useFigures.mockClear();
     const markup = html(figurePayload, record(["x"]));
-    expect(markup).toContain("data-figures-then-now");
-    expect(markup.indexOf(LETTER_TEXT)).toBeLessThan(markup.indexOf("data-figures-then-now"));
+    expect(useFigures).toHaveBeenCalled();
+    const at = (s: string) => markup.indexOf(s);
+    expect(at(QUESTIONS[0]!)).toBeLessThan(at(LETTER_TEXT));
+    expect(at(LETTER_TEXT)).toBeLessThan(at("data-figures-heading"));
+    expect(at("data-figures-heading")).toBeLessThan(at(OPEN_COPY.saveCopy));
+    expect(at(OPEN_COPY.saveCopy)).toBeLessThan(at(OPEN_COPY.writeAnother));
+    expect(markup.match(/data-figure-row=""/g)).toHaveLength(1);
+    expect(markup).toContain(OPEN_COPY.yourNumbers);
+    expect(markup).not.toContain("data-figures-then-now");
     expect((markup.match(/data-primary/g) ?? []).length).toBeLessThanOrEqual(1);
+    // Nothing comes after the actions: the page ends cleanly after the table.
+    expect(after(markup, OPEN_COPY.writeAnother)).toBe("");
   });
 
-  it("renders no figures block for a letter without figures", () => {
+  it("without figures: no numbers section and no figures fetch", () => {
+    useFigures.mockClear();
     const markup = html(textPayload(1), record(["x"]));
-    expect(markup).not.toContain("data-figures-then-now");
-    expect(markup).not.toContain("data-self-reported-only");
+    expect(useFigures).not.toHaveBeenCalled();
+    expect(markup).not.toContain("data-figures-heading");
+    expect(markup).not.toContain(OPEN_COPY.yourNumbers);
+    expect(markup).not.toMatch(/<table/);
+    expect(markup.indexOf(LETTER_TEXT)).toBeLessThan(markup.indexOf(OPEN_COPY.saveCopy));
+    expect(after(markup, OPEN_COPY.writeAnother)).toBe("");
+  });
+
+  it("with only self-reported numbers: the table, 'Only you know', no fetch", () => {
+    useFigures.mockClear();
+    const markup = html(ownPayload, record(["x"]));
+    expect(useFigures).not.toHaveBeenCalled();
+    expect(markup.match(/data-figure-row=""/g)).toHaveLength(1);
+    expect(markup).toContain('data-kind="own"');
+    expect(markup).toContain(OPEN_COPY.onlyYouKnow);
+    expect(markup).toContain("My rent");
+    expect(markup.indexOf(LETTER_TEXT)).toBeLessThan(markup.indexOf("data-figures-heading"));
+    expect(markup.indexOf("data-figures-heading")).toBeLessThan(
+      markup.indexOf(OPEN_COPY.saveCopy),
+    );
   });
 
   it("'Save a copy' passes the letter, the record and the zone to saveCopy", () => {

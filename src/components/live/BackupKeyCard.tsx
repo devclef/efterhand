@@ -141,3 +141,31 @@ export function BackupKeyCard({
     </section>
   );
 }
+
+/**
+ * The same card for a letter that is not sealed yet, for print only. The server
+ * gives the letter its ID while it seals, so here there is no link and no code:
+ * only the title, the key and how to keep it. The screen that uses it hides it
+ * on screen. It has no `data-live-key`, which marks the one key on the screen.
+ */
+export function UnsealedBackupKeyCard({ keyText }: Pick<BackupKeyCardProps, "keyText">) {
+  return (
+    <section
+      className={`${card.card} ${card.page}`}
+      data-live-print-card=""
+      data-surface="paper"
+      data-paper=""
+    >
+      <h2 className={card.title}>{LIVE_COPY.backupCardTitle}</h2>
+      <div className={card.key} translate="no">
+        {keyGroups(keyText).map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 ? " " : null}
+            <span className={card.group}>{group}</span>
+          </Fragment>
+        ))}
+      </div>
+      <p className={card.muted}>{WRITE_COPY.backupCardKeep}</p>
+    </section>
+  );
+}

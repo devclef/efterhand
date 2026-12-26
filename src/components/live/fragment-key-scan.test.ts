@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
  * network request, writes to storage or logs. The API modules never see the
  * key text. This is a text heuristic: comments and string literals are
  * blanked first. Each file is checked for existence, so the scan cannot pass
- * by reading nothing.
+ * by reading nothing. BackupKeyCard.tsx holds the print card too. The screens of
+ * /seal that show the key, or offer it, are on the path as well (spec 22).
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -21,6 +22,11 @@ const KEY_PATH_FILES = [
   "components/live/UnlockView.tsx",
   "components/live/BackupKeyCard.tsx",
   "components/live/unlock.ts",
+  "components/live/seal-step/clipboard.ts",
+  "components/live/seal-step/key-groups.ts",
+  "components/live/useSealFlow.ts",
+  "components/write/BackupOnlyScreen.tsx",
+  "components/write/FailedScreen.tsx",
   "components/reveal/OpeningFlow.tsx",
   "lib/cards/fragment.ts",
   "lib/cards/card-image.ts",
@@ -69,6 +75,27 @@ describe("backup key never leaves the browser (R21.6)", () => {
       }
     });
   }
+
+  it("the print card is in a scanned file, and the scan sees its code", () => {
+    expect(KEY_PATH_FILES).toContain("components/live/BackupKeyCard.tsx");
+    expect(read("components/live/BackupKeyCard.tsx")).toMatch(/function UnsealedBackupKeyCard\b/);
+  });
+
+  it("the failure screen never holds the key", () => {
+    expect(read("components/write/FailedScreen.tsx")).not.toMatch(/keyText|getBackupKeyText/);
+  });
+
+  it.each([
+    'fetch("/x", { body: keyText });',
+    "localStorage.setItem(name, keyText);",
+    "window.sessionStorage.key = keyText;",
+    "console.log(keyText);",
+    "navigator.sendBeacon(url, keyText);",
+    "document.cookie = keyText;",
+  ])("would notice %s", (leak) => {
+    const code = codeOnly(leak);
+    expect(FORBIDDEN.some((pattern) => pattern.test(code))).toBe(true);
+  });
 
   for (const rel of API_FILES) {
     it(`${rel} never references the key text`, () => {

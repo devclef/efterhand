@@ -165,22 +165,9 @@ describe("the Sealing_Flow step order", () => {
   });
 });
 
-describe("SealPage puts the failure screens on the Scene shell, and Seal in the new look", () => {
+describe("SealPage has Seal and every failure in the new look", () => {
   afterEach(() => {
     pageStub.step = null;
-  });
-
-  it("has the backdrop, the Calm control, no Demo chip and no sound around a failure", () => {
-    pageStub.step = "seal";
-    flowStub.state = { tag: "failed", kind: "network", passkeyCreated: false };
-    const html = render();
-    flowStub.state = { tag: "write" };
-    expect(html).toContain("data-soil-strip");
-    expect(html).toContain('data-topbar-slot="calm"');
-    expect(html).not.toContain('data-topbar-slot="chip"');
-    expect(html).not.toContain('data-topbar-slot="sound"');
-    expect(html).not.toContain("data-look");
-    expect(html).toMatch(/<h1[^>]*data-step-heading=""[^>]*tabindex="-1"[^>]*>Press the seal<\/h1>/);
   });
 
   it("gives every failure one heading that can take the focus", () => {
@@ -206,12 +193,17 @@ describe("SealPage puts the failure screens on the Scene shell, and Seal in the 
     expect(html).not.toMatch(/data-soil-strip|data-live-stepper|data-topbar/);
   });
 
-  it("puts nothing of the old look around This device cannot lock and Backup key only", () => {
+  it("puts nothing of the old look around Nothing was sealed and Backup key only", () => {
     pageStub.step = "seal";
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
     for (const [state, screen] of [
       [{ tag: "cannot_lock", passkeyCreated: false }, "failed"],
+      [{ tag: "cancelled" }, "failed"],
+      [{ tag: "cancelled", askedForExisting: true }, "failed"],
+      [{ tag: "failed", kind: "network", passkeyCreated: false }, "failed"],
+      [{ tag: "failed", kind: "missing_then", metricId: "us-diesel", passkeyCreated: false }, "failed"],
       [{ tag: "fallback_key", origin: "cannot_lock", passkeyCreated: false }, "backup-only"],
+      [{ tag: "fallback_key", origin: "cancelled", passkeyCreated: false }, "backup-only"],
       [{ tag: "fallback_key", origin: "seal_step", passkeyCreated: false }, "backup-only"],
     ] satisfies [SealState, string][]) {
       flowStub.state = state;
@@ -222,16 +214,6 @@ describe("SealPage puts the failure screens on the Scene shell, and Seal in the 
     }
     flowStub.state = { tag: "write" };
     flowStub.keyText = null;
-  });
-
-  it("keeps cancelled on the Scene shell", () => {
-    pageStub.step = "seal";
-    flowStub.state = { tag: "cancelled" };
-    const html = render();
-    flowStub.state = { tag: "write" };
-    expect(html).toContain("data-soil-strip");
-    expect(html).toContain("data-live-stepper");
-    expect(html).not.toContain("data-look");
   });
 });
 
@@ -316,9 +298,9 @@ describe("SealPage backup-only seal (spec 06, Part A)", () => {
     pageStub.step = null;
   });
 
-  it("the fallback_key screen has exactly one h1, from either origin", () => {
+  it("the fallback_key screen has exactly one h1, from every origin", () => {
     flowStub.keyText = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGG";
-    for (const origin of ["seal_step", "cannot_lock"] as const) {
+    for (const origin of ["seal_step", "cannot_lock", "cancelled"] as const) {
       pageStub.step = "seal";
       flowStub.state = { tag: "fallback_key", origin, passkeyCreated: false };
       const html = renderToStaticMarkup(

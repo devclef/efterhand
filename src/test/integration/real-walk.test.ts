@@ -53,6 +53,7 @@ import {
   letterIdFromCard,
   openStoredLetter,
   passkeyCalls,
+  saveShot,
   sealOrder,
   startWalkDatabase,
   storedEnvelope,
@@ -60,7 +61,7 @@ import {
   type WalkDatabase,
 } from "./live-walk-helpers";
 import { walkEnabled } from "./live-walk-matrix";
-import { pressDone, saveShot as saveShotIn, walkSealedScreen } from "./sealed-screen-walk";
+import { pressDone, walkSealedScreen } from "./sealed-screen-walk";
 
 /** The port the walk serves the local build on. It is not 3000, which a layout check may hold. */
 const REAL_WALK_PORT = 3100;
@@ -125,11 +126,6 @@ async function rectOf(locator: Locator): Promise<BoxRect> {
     bottom: box.y + box.height,
     left: box.x,
   };
-}
-
-/** Save one QA_Shot of this walk at the given size. */
-async function saveShot(page: Page, name: string, width: number, height: number): Promise<void> {
-  await saveShotIn(page, SHOTS_DIR, name, { width, height });
 }
 
 /** Wait until focus lands on the current step's [data-step-heading]. */
@@ -353,14 +349,14 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         // A page load does not move focus, so wait for the field to show.
         await page.locator(FIELDS.letter).waitFor({ state: "visible" });
         await page.locator(FIELDS.letter).fill(LETTER_TEXT);
-        await saveShot(page, "seal-letter", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal-letter", size.width, size.height);
 
         // Questions.
         await pressNext(page);
         await expectFocusOnHeading(page, "Questions");
         await page.locator(FIELDS.question).fill(QUESTION_TEXT);
         await page.locator(FIELDS.answer).fill(ANSWER_TEXT);
-        await saveShot(page, "seal-questions", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal-questions", size.width, size.height);
 
         // Seal opens on one year, red wax and a backup key.
         await pressNext(page);
@@ -369,7 +365,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.getByText(WRITE_COPY.lengthYear, { exact: true }).waitFor({ state: "visible" });
         expect(await page.getByRole("radio", { name: WRITE_COPY.waxNames.red }).isChecked(), "red at the start").toBe(true);
         expect(await page.locator(SEAL.backup).isChecked(), "a backup key at the start").toBe(true);
-        await saveShot(page, "seal", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal", size.width, size.height);
 
         // Two years, and no backup key. The wax waits for the second box.
         const twoYears = WRITE_COPY.lengthYears.replace("{n}", "2");
@@ -380,7 +376,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         expect(await page.locator(SEAL.understood).isChecked(), "the second box at the start").toBe(false);
         expect(await press.getAttribute("aria-disabled"), "the wax before the second box").toBe("true");
         await page.getByText(WRITE_COPY.understandFirst, { exact: true }).first().waitFor({ state: "visible" });
-        await saveShot(page, "seal-no-backup", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal-no-backup", size.width, size.height);
         const wax = await rectOf(press);
         await page.mouse.move((wax.left + wax.right) / 2, (wax.top + wax.bottom) / 2);
         await page.mouse.down();
@@ -461,12 +457,12 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         }
         const ownPeriod = await page.locator(ownField("period")).inputValue();
         expect(ownPeriod, "the period the screen fills in").toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        await saveShot(page, "seal-numbers", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal-numbers", size.width, size.height);
         await done.click();
         await expectFocusOnHeading(page, "Questions after Numbers");
         const lines = page.getByRole("list", { name: WRITE_COPY.numbersLabel }).getByRole("listitem");
         expect(await lines.count(), "numbers listed on Questions").toBe(2);
-        await saveShot(page, "seal-questions-numbers", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "seal-questions-numbers", size.width, size.height);
 
         // Back to Letter, then forward through every screen. Nothing is lost.
         await page.getByRole("button", { name: WRITE_COPY.backToLetter, exact: true }).click();
@@ -491,11 +487,11 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.getByRole("radio", { name: WRITE_COPY.waxNames.blue }).check();
         await holdTheWax(page);
         await expectScreen(page, "confirm");
-        await saveShot(page, "confirm-blue", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "confirm-blue", size.width, size.height);
         await confirmPasskey(page);
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
-        await saveShot(page, "just-sealed-blue", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "just-sealed-blue", size.width, size.height);
         await continueToSealed(page);
         const { letterId, keyText } = await walkSealedScreen(page, {
           size,
@@ -570,11 +566,11 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await writeToSeal(page);
         await page.locator(SEAL.press).click();
         await expectScreen(page, "confirm");
-        await saveShot(page, "confirm", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "confirm", size.width, size.height);
         await confirmPasskey(page);
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
-        await saveShot(page, "just-sealed", size.width, size.height);
+        await saveShot(page, SHOTS_DIR, "just-sealed", size.width, size.height);
         await continueToSealed(page);
         const first = await letterIdFromCard(page);
 

@@ -16,8 +16,8 @@ export type SealFailureKind =
   /** Real_Letter only: the seal route refused the date or the request (400). */
   | "invalid_date";
 
-/** Where the backup-key fallback started: the cannot_lock screen or the Seal_Step. */
-export type FallbackOrigin = "cannot_lock" | "seal_step";
+/** Where the backup-key fallback started: a failure screen or the Seal_Step. */
+export type FallbackOrigin = "cannot_lock" | "cancelled" | "seal_step";
 
 export type SealState =
   | { tag: "write" }
@@ -75,13 +75,19 @@ export type SealEvent =
   | { type: "CANCELLED" }
   | { type: "RETRY" }
   // Backup-key fallback. SEAL_STEP_BACKUP_START enters it from the Seal_Step
-  // (write); FALLBACK_START enters it from cannot_lock.
+  // (write); FALLBACK_START enters it from cannot_lock and from a
+  // cancelled that did not ask for a passkey the writer has.
   | { type: "SEAL_STEP_BACKUP_START" }
   | { type: "FALLBACK_START" }
   | { type: "FALLBACK_SEAL_PRESS" }
   | { type: "FALLBACK_DECLINE" };
 
 export const INITIAL_SEAL_STATE: SealState = { tag: "write" };
+
+/** Whether FALLBACK_START is accepted: the screen of this failure offers the backup key. */
+export function offersBackupKey(state: SealState): boolean {
+  return state.tag === "cannot_lock" || (state.tag === "cancelled" && !state.askedForExisting);
+}
 
 function failedState(event: Extract<SealEvent, { type: "FAILED" }>): SealState {
   return {
@@ -198,6 +204,17 @@ export function sealReducer(state: SealState, event: SealEvent): SealState {
       }
 
     case "cancelled":
+      switch (event.type) {
+        case "RETRY":
+          return { tag: "write" };
+        case "FALLBACK_START":
+          return offersBackupKey(state)
+            ? { tag: "fallback_key", origin: "cancelled", passkeyCreated: false }
+            : state;
+        default:
+          return state;
+      }
+
     case "failed":
       return event.type === "RETRY" ? { tag: "write" } : state;
 
@@ -206,11 +223,16 @@ export function sealReducer(state: SealState, event: SealEvent): SealState {
         case "FALLBACK_SEAL_PRESS":
           return { tag: "preparing" };
         case "FALLBACK_DECLINE":
-          // Declining from the Seal_Step returns to the form; from cannot_lock it
-          // shows the cannot-lock screen again.
-          return state.origin === "seal_step"
-            ? { tag: "write" }
-            : { tag: "cannot_lock", passkeyCreated: state.passkeyCreated };
+          // Declining goes back to where the fallback started: the form, or the
+          // same failure screen.
+          switch (state.origin) {
+            case "seal_step":
+              return { tag: "write" };
+            case "cancelled":
+              return { tag: "cancelled" };
+            case "cannot_lock":
+              return { tag: "cannot_lock", passkeyCreated: state.passkeyCreated };
+          }
         default:
           return state;
       }

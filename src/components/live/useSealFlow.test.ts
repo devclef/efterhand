@@ -292,6 +292,66 @@ describe("useSealFlow backup-key fallback", () => {
   });
 });
 
+describe("useSealFlow backup key after a closed prompt (spec 22, Requirement 5.7)", () => {
+  /** Closes the first prompt: cancelled, with no passkey made. */
+  async function closePrompt(press: "onCreatePress" | "onExistingPress") {
+    const built = await fallbackDeps({ failure: press === "onCreatePress" ? "cancel_create" : "cancel_get" });
+    const flow = mount(built.deps, draft());
+    sealReducerSpy.mockClear();
+    flow[press]();
+    await waitUntil(() =>
+      sealReducerSpy.mock.results.some(({ value }) => (value as SealState).tag === "cancelled"),
+    );
+    await flush();
+    const lastState = () => sealReducerSpy.mock.results.at(-1)?.value as SealState;
+    const prompts = () => built.createSpy.mock.calls.length + built.getSpy.mock.calls.length;
+    return { ...built, flow, lastState, prompts };
+  }
+
+  it("shows one key, and makes no prompt and no request", async () => {
+    const { flow, api, generateSpy, lastState, prompts } = await closePrompt("onCreatePress");
+    flow.onFallbackStart();
+    flow.onFallbackStart();
+    await flush();
+    expect(lastState()).toEqual({ tag: "fallback_key", origin: "cancelled", passkeyCreated: false });
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+    expect(flow.getBackupKeyText()).not.toBeNull();
+    expect(prompts()).toBe(1);
+    expect(api.prepare).not.toHaveBeenCalled();
+    expect(api.seal).not.toHaveBeenCalled();
+  });
+
+  it("declining drops the key and returns to the same screen", async () => {
+    const { flow, api, lastState, prompts } = await closePrompt("onCreatePress");
+    flow.onFallbackStart();
+    flow.onFallbackDecline();
+    await flush();
+    expect(lastState()).toEqual({ tag: "cancelled" });
+    expect(flow.getBackupKeyText()).toBeNull();
+    expect(prompts()).toBe(1);
+    expect(api.prepare).not.toHaveBeenCalled();
+  });
+
+  it("seals with the backup key alone, with no more prompts", async () => {
+    const { flow, api, prompts } = await closePrompt("onCreatePress");
+    flow.onFallbackStart();
+    flow.onFallbackSealPress();
+    await waitUntil(() => api.seal.mock.calls.length > 0);
+    const body = api.seal.mock.calls[0]?.[0] as unknown as {
+      envelope: { wrappedDeks: { factor: string }[] };
+    };
+    expect(body.envelope.wrappedDeks.map(({ factor }) => factor)).toEqual(["backup"]);
+    expect(prompts()).toBe(1);
+  });
+
+  it("starts nothing when the closed prompt asked for a passkey the writer has", async () => {
+    const { flow, generateSpy } = await closePrompt("onExistingPress");
+    flow.onFallbackStart();
+    expect(generateSpy).not.toHaveBeenCalled();
+    expect(flow.getBackupKeyText()).toBeNull();
+  });
+});
+
 /** A draft with the backup key card box ticked. */
 function draftWithCard(): SealDraft {
   return { ...draft(), backupCard: true };

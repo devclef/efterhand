@@ -8,6 +8,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
+  margin-block: auto;
   padding-block: 16px;
 }
 
@@ -36,5 +37,5 @@
 .end {
   display: grid;
   gap: 12px;
-  padding-block: 12px 24px;
+  padding-bottom: 24px;
 }

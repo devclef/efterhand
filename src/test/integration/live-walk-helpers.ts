@@ -6,6 +6,7 @@
 
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import path from "node:path";
 
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import postgres from "postgres";
@@ -104,6 +105,11 @@ export async function openKeyCard(page: Page): Promise<void> {
   await page.locator("[data-live-backup-card]").waitFor({ state: "visible" });
 }
 
+/** Save a screenshot of what the page shows, in a folder git ignores. The name carries the size. */
+export async function saveShot(page: Page, dir: string, name: string, width: number, height: number): Promise<void> {
+  await page.screenshot({ path: path.join(dir, `${name}-${width}x${height}.png`) });
+}
+
 /** A box in CSS pixels, as `getBoundingClientRect` reports it. */
 export type BoxRect = {
   top: number;
@@ -142,10 +148,11 @@ export async function asOwnClient(context: BrowserContext): Promise<void> {
  * Attach a virtual WebAuthn authenticator to the page's target. It is an internal
  * CTAP2 platform authenticator with resident keys, user verification and the PRF
  * extension, so `navigator.credentials` calls complete without a real device.
- * Without `hasPrf` it is a device whose passkey can't lock a letter.
+ * Without `hasPrf` it is a device whose passkey can't lock a letter. Without
+ * `isUserVerified` every prompt is refused, as when the writer closes it.
  * Returns the authenticator id that the CDP session reports.
  */
-export async function attachPrfAuthenticator(page: Page, hasPrf = true): Promise<string> {
+export async function attachPrfAuthenticator(page: Page, hasPrf = true, isUserVerified = true): Promise<string> {
   const session = await page.context().newCDPSession(page);
   await session.send("WebAuthn.enable", { enableUI: false });
   const result = (await session.send("WebAuthn.addVirtualAuthenticator", {
@@ -154,7 +161,7 @@ export async function attachPrfAuthenticator(page: Page, hasPrf = true): Promise
       transport: "internal",
       hasResidentKey: true,
       hasUserVerification: true,
-      isUserVerified: true,
+      isUserVerified,
       hasPrf,
       automaticPresenceSimulation: true,
     },

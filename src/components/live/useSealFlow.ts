@@ -23,7 +23,13 @@ import {
   type SealDeps,
   type SealDraft,
 } from "./seal-runner";
-import { INITIAL_SEAL_STATE, sealReducer, type SealEvent, type SealState } from "./seal-machine";
+import {
+  INITIAL_SEAL_STATE,
+  offersBackupKey,
+  sealReducer,
+  type SealEvent,
+  type SealState,
+} from "./seal-machine";
 import { checkRealOpening } from "./real-opening";
 
 export interface SealFlow {
@@ -229,10 +235,10 @@ export function useSealFlow(deps: SealDeps | null, draft: SealDraft): SealFlow {
 
   /**
    * Starts the backup-key fallback. The key is generated here, from the loaded
-   * module, and only once the reducer has accepted FALLBACK_START.
+   * module, and only from a failure that offers it. No prompt, no request.
    */
   const onFallbackStart = useCallback(() => {
-    if (deps === null || phase.current.tag !== "cannot_lock") return;
+    if (deps === null || !offersBackupKey(phase.current)) return;
     const bytes = deps.crypto.generateBackupKey();
     holdBackupKey(bytes, deps.crypto.formatBackupKey(bytes));
     send({ type: "FALLBACK_START" });

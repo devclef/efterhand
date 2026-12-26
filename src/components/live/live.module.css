@@ -2,8 +2,8 @@
  * Styles for the live Seal_Page (spec 06, design.md "Seal_Page").
  *
  * Colours and type come from the scene tokens in
- * src/components/ceremony/scene/tokens.css, which LiveLetter and SealPage load
- * (spec 07 R17.1). The paper panel reads --paper and --ink from there, so its
+ * src/components/ceremony/scene/tokens.css, which CeremonyFlow and the Scene
+ * shell load (spec 07 R17.1). The paper panel reads --paper and --ink from there, so its
  * text inherits the same ink on every paper surface of the page.
  *
  * The primary button uses the Accent (--accent) with --on-accent text. Orange
