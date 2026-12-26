@@ -257,6 +257,30 @@ describe("RevealFigures", () => {
     expect(markup).not.toContain(REVEAL_COPY.formulaLabel);
   });
 
+  it("names the Now figure's unit and region on a not comparable row", () => {
+    const markup = render([THEN], ready(nowWith("3.600", { region: "Another region" })));
+    const notes = [...markup.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map((m) => text(m[1]));
+    expect(notes).toContain("Now: USD per gallon. Another region.");
+    const meta = text(markup.match(/<p[^>]*data-figure-meta[^>]*>.*?<\/p>/)![0]);
+    expect(meta).toContain("Testland average.");
+    expect(meta).not.toContain("Another region");
+  });
+
+  it("shows no Now unit and region line when they match the sealed ones", () => {
+    const markup = render([THEN], ready(nowWith("3.600")));
+    expect(text(markup)).not.toContain("Now: USD per gallon.");
+  });
+
+  it("never drops a digit the reader typed", () => {
+    const record = {
+      version: 2,
+      answers: [{ question_id: "n1", kind: "number", value: "3.456" }],
+    } as unknown as RecallRecordV2;
+    const markup = render([THEN], ready(nowWith("3.600")), record);
+    const remembered = markup.match(/data-figure-value="remembered"[^>]*>(.*?)<\/span>/)!;
+    expect(remembered[1]).toBe("3.456");
+  });
+
   it("says Only you know in the Now cell of a number of the reader's own", () => {
     const markup = render([OWN], null);
     const row = markup.match(/<tr[^>]*data-figure-row[^>]*>.*?<\/tr>/)![0];
@@ -365,6 +389,13 @@ describe("RevealFigures.module.css", () => {
       expect(match[1]).toMatch(/^var\(--(ink|muted|line|focus)\)$/);
     }
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+  });
+
+  it("keeps the name a 44 px target with its text in line with the values", () => {
+    const name = rule(wide, ".name");
+    expect(name).toMatch(/min-height:\s*44px;/);
+    expect(name).toMatch(/align-items:\s*flex-start;/);
+    expect(name).toMatch(/text-decoration-color:\s*var\(--muted\);/);
   });
 
   it("draws every value with one class", () => {

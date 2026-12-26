@@ -120,6 +120,8 @@ export const OPEN_COPY = {
   figureThenRetrieved: "Then: {label}",
   /** {label} is the retrieved label of the figure now. */
   figureNowRetrieved: "Now: {label}",
+  /** The unit and region of the figure now, on a row whose unit or region differs. */
+  figureNowUnitRegion: "Now: {unit}. {region}.",
 
   // The text of the file "Save a copy" makes (design.md "Screens > Reveal").
   /** {day} is the sealing day as YYYY-MM-DD. */

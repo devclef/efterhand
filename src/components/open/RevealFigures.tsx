@@ -105,12 +105,15 @@ function nowFor(
 
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 
-/** A typed answer, shown like the figures beside it. It is already in the shown unit. */
+/**
+ * A typed answer, shown like the figures beside it. It is already in the shown
+ * unit. It never drops a digit the reader typed: 3.456 stays 3.456.
+ */
 function shownAnswer(value: string, unit: string, region: string): string {
   if (!DECIMAL.test(value)) return value;
   const point = value.indexOf(".");
   const digits = point === -1 ? 0 : value.length - point - 1;
-  return formatValue(value, region, displayPrecisionForUnit(unit) ?? digits);
+  return formatValue(value, region, Math.max(displayPrecisionForUnit(unit) ?? 0, digits));
 }
 
 const part = (text: string): string => OPEN_COPY.figurePart.replace("{part}", text);
@@ -208,6 +211,14 @@ function Row({
   if (kind === "same_period") notes.push(samePeriodLine(then.period));
   if (kind === "not_comparable" && change !== undefined && !change.comparable) {
     notes.push(REVEAL_COPY.notComparable, REVEAL_COPY.reason[change.reason]);
+    // The line under the name holds the sealed unit and region; say the Now ones too.
+    if (nowFigure !== undefined && (nowFigure.unit !== then.unit || nowFigure.region !== then.region)) {
+      notes.push(
+        OPEN_COPY.figureNowUnitRegion
+          .replace("{unit}", displayFigureValue(nowFigure.value, nowFigure.unit, nowFigure.region).unit)
+          .replace("{region}", nowFigure.region),
+      );
+    }
   }
 
   const rescaleNote = rescaleNoteText(then.unit, unit);

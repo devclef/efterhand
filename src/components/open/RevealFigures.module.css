@@ -62,10 +62,11 @@
   min-width: 0;
 }
 
-/* The name opens the formula and the sources. A 44 px target. */
+/* The name opens the formula and the sources. A 44 px target. Its text sits at
+   the top, in line with the values in the row. */
 .name {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   min-height: 44px;
   box-sizing: border-box;
   color: var(--ink);
@@ -75,7 +76,7 @@
   cursor: pointer;
   list-style: none;
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--muted);
   text-underline-offset: 4px;
 }
 
