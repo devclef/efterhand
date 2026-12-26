@@ -351,7 +351,34 @@ describe("RevealFigures.module.css", () => {
     return source.slice(at, source.indexOf("}", at));
   }
   const wide = css.slice(0, css.indexOf("@media (max-width: 599px)"));
-  const phone = css.slice(css.indexOf("@media (max-width: 599px)"));
+  const phone = css.slice(
+    css.indexOf("@media (max-width: 599px)"),
+    css.indexOf("@media (min-width: 600px)"),
+  );
+  const wideMedia = css.slice(css.indexOf("@media (min-width: 600px)"));
+
+  // Blocker C2: with overflow-wrap: anywhere a Then value of 3.41 broke into "3.4" and "1".
+  it("keeps a value whole: break-word, never anywhere", () => {
+    const value = rule(wide, ".value");
+    expect(value).toMatch(/overflow-wrap:\s*break-word;/);
+    expect(value).not.toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
+  it("keeps each column heading on one line at 600 px and wider", () => {
+    expect(css.indexOf("@media (min-width: 600px)")).toBeGreaterThan(
+      css.indexOf("@media (max-width: 599px)"),
+    );
+    expect(rule(wideMedia, ".head th")).toMatch(/white-space:\s*nowrap;/);
+    expect(rule(wide, ".head th")).not.toMatch(/white-space/);
+    expect(phone).not.toMatch(/white-space/);
+  });
+
+  it("leaves the stacked rows under 600 px as they were", () => {
+    expect(phone).toMatch(/\.row\s*\{\s*padding:\s*16px 0;\s*border-bottom:\s*1px solid var\(--line\);\s*\}/);
+    expect(phone).toMatch(/\.row > td\s*\{\s*margin-top:\s*12px;\s*\}/);
+    expect(rule(phone, ".label")).toMatch(/display:\s*block;/);
+    expect(phone).not.toMatch(/\.value/);
+  });
 
   it("at 1440x900 keeps four columns, the name in the wide one and no stack labels", () => {
     expect(wide).not.toMatch(/@media/);
