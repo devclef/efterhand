@@ -359,14 +359,6 @@
   }
 }
 
-/* The full /l/<id> link must wrap inside a 360 px viewport, never clip. */
-.linkText {
-  display: block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: break-all;
-}
-
 .primary {
   display: inline-flex;
   align-items: center;
@@ -629,107 +621,7 @@
   outline-offset: 2px;
 }
 
-/*
- * Keepsakes on the sealed state (task 11, design Part D): the printable letter
- * card and the calendar download. The card is a paper surface that sets its own
- * ink, so its text never inherits a colour from the panel around it.
- */
-.keepsakes {
-  margin-top: 2rem;
-}
-
-/*
- * The card is the shared paper panel (ui/paper.module.css), so its surface,
- * border and ink come from there. The card keeps its own padding, under a
- * more specific selector so it still wins over the shared paper padding.
- */
-.keepsakes .card {
-  padding: clamp(1rem, 3vw, 1.5rem);
-}
-
-.card {
-  margin: 0;
-  min-width: 0;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.cardSeal {
-  display: block;
-  margin: 0 auto;
-}
-
-.cardTitle {
-  margin: 0.75rem 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--ink);
-}
-
-/* White behind the code so it scans on a dark-toned paper; the quiet zone is part of the symbol. */
-.cardQr {
-  width: min(100%, 14rem);
-  margin: 0 0 1rem;
-  padding: 0.5rem;
-  background-color: #ffffff;
-  line-height: 0;
-}
-
-.cardQr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.cardOpens {
-  margin: 0 0 0.5rem;
-  color: var(--ink);
-}
-
-.cardLink {
-  margin: 0 0 1rem;
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-  word-break: break-all;
-}
-
-/* The Fingerprint label and the 16 groups under the link (spec 08 R14.4). The
-   groups are monospace and wide-spaced so the reader can compare them against
-   the opening Fingerprint by eye. Plain ink, no judgement colour. */
-.cardFingerprintLabel {
-  margin: 0 0 0.25rem;
-  color: var(--ink-soft);
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.cardFingerprint {
-  margin: 0 0 1rem;
-  color: var(--ink);
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9375rem;
-  letter-spacing: 0.04em;
-  overflow-wrap: anywhere;
-}
-
-/* The backup key card and the control that opens it, below the letter card. */
-.backupCard {
-  margin-top: 2rem;
-}
-
-.backupOffer {
-  margin-top: 2rem;
-}
-
-/* Controls and the rest of the sealed page are hidden when the card is printed. */
+/* A printed card shows none of its controls. */
 @media print {
   .noPrint {
     display: none !important;
@@ -740,26 +632,6 @@
     padding: 0;
     background-color: #ffffff;
     box-shadow: none;
-  }
-
-  .keepsakes {
-    margin-top: 0;
-  }
-
-  .backupCard {
-    margin-top: 0;
-  }
-
-  .card {
-    --ink: #000000;
-    --ink-soft: #000000;
-    color: #000000;
-    background-color: #ffffff;
-    border: none;
-  }
-
-  .card * {
-    color: #000000;
   }
 }
 

@@ -189,7 +189,7 @@ export const PAIRS: Pair[] = [
     name: "sealed / sealed",
     step: "sealed",
     state: SEALED,
-    h1: REAL_COPY.stillSealed,
+    h1: WRITE_COPY.sealedUntil,
   },
 ];
 
@@ -234,7 +234,7 @@ for (const pair of PAIRS) {
   describe(`Real_Mode, ${pair.name}`, () => {
     it("shows one page: a screen of the new look, or the Live_Stepper in the Scene", () => {
       const html = renderReal(pair.step, pair.state);
-      const isOld = pair.step === "sealed" || OLD_FAILURE_TAGS.some((tag) => tag === pair.state.tag);
+      const isOld = OLD_FAILURE_TAGS.some((tag) => tag === pair.state.tag);
       const screen =
         pair.state.tag === "created" ? "confirm" : (NEW_FAILURE_SCREENS[pair.state.tag] ?? pair.step);
       expect(countOf(html, 'data-look="22"')).toBe(isOld ? 0 : 1);

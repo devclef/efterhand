@@ -4,6 +4,7 @@ import { NEXT_STATE, fakePage, linkPress } from "./fake-page";
 import {
   EXTRA_ENTRY,
   goHome,
+  goTo,
   goOn,
   onExtraEntry,
   pressWordmark,
@@ -114,6 +115,16 @@ describe("goHome and goOn", () => {
     goHome(page.history, router);
     expect(router.replace).toHaveBeenCalledWith("/");
     expect(router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts any page of the site in place of the extra entry", () => {
+    const router = fakeRouter();
+    const page = fakePage();
+    goTo("/letters", page.history, router);
+    expect(router.push).toHaveBeenCalledWith("/letters");
+    watchBack(page, true, vi.fn())();
+    goTo("/letters", page.history, router);
+    expect(router.replace).toHaveBeenCalledWith("/letters");
   });
 
   it("goes back past both entries", () => {

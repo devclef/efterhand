@@ -28,7 +28,7 @@ import { Header, type HeaderWordmark } from "@/components/shell/Header";
 import { Page } from "@/components/shell/Page";
 import { TextButton } from "@/components/shell/TextButton";
 import { Tick } from "@/components/shell/Tick";
-import { browserTimeZone, formatLongDate } from "@/components/ui/letter-date";
+import { formatLongDate } from "@/components/ui/letter-date";
 import type { WaxColour } from "@/components/wax/params";
 import { Wax } from "@/components/wax/Wax";
 
@@ -46,11 +46,13 @@ export interface SealedScreenProps {
   name: string;
   /** The colour the letter was sealed with. */
   wax: WaxColour;
+  /** The zone the letter was sealed in, so the date is the one Seal showed. */
+  timeZone: string;
   /** APP_ORIGIN without a trailing slash. */
   appOrigin: string;
   /** The printed key from formatBackupKey, or null when none is held. */
   backupKeyText: string | null;
-  leaving: Pick<Leaving, "wordmark">;
+  leaving: Pick<Leaving, "wordmark" | "goTo">;
   /** Whether `/letters` exists. Only tests pass it. */
   lettersPage?: boolean;
 }
@@ -63,6 +65,7 @@ export function SealedScreen({
   state,
   name,
   wax,
+  timeZone,
   appOrigin,
   backupKeyText,
   leaving,
@@ -78,6 +81,8 @@ export function SealedScreen({
   const keyAtRisk = heldKey !== null && keepNeedsLeaveGuard(gate);
   useLeaveGuard(keyAtRisk);
   const wordmark = keyAtRisk ? { ...leaving.wordmark, onClick: loadHome } : leaving.wordmark;
+
+  const doneHref = lettersPage ? LETTERS_HREF : HOME;
 
   // A card takes the place of its button, so it takes the focus too.
   useEffect(() => {
@@ -114,9 +119,7 @@ export function SealedScreen({
           </div>
           <h1 className={styles.heading} data-step-heading="" tabIndex={-1}>
             {WRITE_COPY.sealedUntil}{" "}
-            <span className={styles.date}>
-              {formatLongDate(new Date(opensAt), browserTimeZone())}
-            </span>
+            <span className={styles.date}>{formatLongDate(new Date(opensAt), timeZone)}</span>
           </h1>
           {/* A function, so a "$&" in the name stays as it was typed. */}
           <p className={styles.text}>{WRITE_COPY.noLongerChanged.replace("{name}", () => name)}</p>
@@ -191,7 +194,12 @@ export function SealedScreen({
             <p className={styles.important}>{LIVE_COPY.keepOpenFirst}</p>
           )}
           {keyAtRisk ? null : (
-            <TextButton href={lettersPage ? LETTERS_HREF : HOME}>{WRITE_COPY.done}</TextButton>
+            <TextButton
+              href={doneHref}
+              onClick={(event) => pressWordmark(event, () => leaving.goTo(doneHref))}
+            >
+              {WRITE_COPY.done}
+            </TextButton>
           )}
         </div>
       </div>

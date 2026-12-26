@@ -55,6 +55,7 @@ vi.mock("./useSealFlow", () => ({
 import { figuresResponseFrom } from "@/components/reveal/figures-stub.test-data";
 import { markLettersOpened, resetVisitForTests } from "@/components/letters/visit";
 import { LeaveDialog, type LeaveDialogProps } from "@/components/shell/LeaveDialog";
+import { Tick, type TickProps } from "@/components/shell/Tick";
 import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
 import type { Leaving } from "@/components/write/use-leaving";
 import { fakePage, linkPress, type FakePage } from "@/components/write/fake-page";
@@ -66,11 +67,13 @@ import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterS
 import { NumbersScreen, type NumbersScreenProps } from "@/components/write/NumbersScreen";
 import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
 import { SealScreen, type SealScreenProps, type SealStage } from "@/components/write/SealScreen";
+import { SealedScreen, type SealedScreenProps } from "@/components/write/SealedScreen";
+import { formatLongDate } from "@/components/ui/letter-date";
 import { DEMO_FIGURES } from "@/lib/figures/demo";
 
+import { sealingTimeZone } from "./real-opening";
 import { SealPage } from "./SealPage";
 import { SealFailure } from "./SealFailure";
-import { SealedView } from "./SealedView";
 import type { StepperStep } from "./stepper/live-steps";
 import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
 
@@ -123,8 +126,9 @@ function drawn(node: unknown): ReactElement<Props>[] {
   return [element, ...drawn(element.props.children)];
 }
 
-function mount() {
-  const screen = runScreen(() => SealPage({ rpId: "letters.test", appOrigin: "https://letters.test", deps: { nowMs: () => now } }), []);
+/** `inside` are the screens to look into as well. */
+function mount(inside: Parameters<typeof runScreen>[1] = []) {
+  const screen = runScreen(() => SealPage({ rpId: "letters.test", appOrigin: "https://letters.test", deps: { nowMs: () => now } }), inside);
   const propsOf = <P,>(type: unknown) => screen.find(String(type), (el) => el.type === type) as P;
   const shows = (type: unknown) => screen.has((el) => el.type === type);
 
@@ -141,6 +145,7 @@ function mount() {
     if (shows(LetterScreen)) return "letter";
     if (shows(QuestionsScreen)) return "questions";
     if (shows(NumbersScreen)) return "numbers";
+    if (shows(SealedScreen)) return "sealed";
     if ([SealScreen, ConfirmScreen, CannotLockScreen, BackupOnlyScreen].some(shows)) return "seal";
     return propsOf<LiveStepperProps>(LiveStepper).state.step;
   };
@@ -150,6 +155,8 @@ function mount() {
     numbers,
     seal,
     confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
+    sealed: () => propsOf<SealedScreenProps>(SealedScreen),
+    press: screen.press,
     oldStep,
     step,
     shows,
@@ -162,6 +169,11 @@ function mount() {
     retry() {
       const failure = oldStep().find(({ type }) => type === SealFailure);
       (failure?.props.onRetry as () => void)();
+    },
+    /** The writer ticks "I have saved this key" on Sealed. */
+    tickKeySaved() {
+      const { onChange } = propsOf<TickProps>(Tick);
+      onChange?.({ target: { checked: true } } as never);
     },
     dialog: () => propsOf<LeaveDialogProps>(LeaveDialog),
     leaving: () =>
@@ -178,8 +190,8 @@ function fillToSeal() {
 }
 
 /** Fills everything, one part on each screen, and stops on Seal. */
-function fillAll() {
-  const screen = mount();
+function fillAll(inside?: Parameters<typeof mount>[0]) {
+  const screen = mount(inside);
   screen.letter().onDraftChange({ type: "NAME_CHANGED", name: "Autumn" });
   screen.letter().onDraftChange({ type: "TEXT_CHANGED", text: "Dear me" });
   screen.letter().onPromptMemoryChange(MEMORY);
@@ -280,7 +292,7 @@ describe("moving between the steps", () => {
     expect(stub.startStep).toHaveBeenCalledTimes(moves.length);
   });
 
-  it("starts the failure, Confirm, stored and Keep screens at their heading too, once each", () => {
+  it("starts the failure, Confirm, stored and Sealed screens at their heading too, once each", () => {
     const screen = fillAll();
     stub.startStep.mockClear();
     const flow: [SealState, number][] = [
@@ -438,7 +450,53 @@ describe("the stored letter", () => {
 
     screen.seal().onContinue();
     expect(screen.step()).toBe("sealed");
-    expect(screen.oldStep().map(({ type }) => type)).toContain(SealedView);
+    expect(screen.shows(LiveStepper)).toBe(false);
+    expect(screen.sealed()).toMatchObject({
+      state: SEALED,
+      name: "Autumn",
+      wax: "blue",
+      timeZone: sealingTimeZone().timeZone,
+      appOrigin: "https://letters.test",
+      backupKeyText: null,
+    });
+  });
+
+  it("names an unnamed letter for the day it was sealed, not the day it is shown", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "write" });
+    screen.seal().onBack();
+    screen.questions().onDraftChange({ type: "NAME_CHANGED", name: "  " });
+    screen.questions().onNext();
+    screen.flow(SEALED);
+    now += 5 * 86_400_000;
+    screen.seal().onContinue();
+    const day = formatLongDate(new Date(SEALED.sealedAt), sealingTimeZone().timeZone);
+    expect(screen.sealed().name).toBe(`Letter of ${day}`);
+  });
+
+  it("shows the new name of a letter that was renamed after a failure", () => {
+    const screen = fillAll();
+    screen.flow({ tag: "sealing" });
+    screen.flow({ tag: "failed", kind: "server", passkeyCreated: false });
+    screen.retry();
+    screen.flow({ tag: "write" });
+    screen.seal().onBack();
+    screen.questions().onDraftChange({ type: "NAME_CHANGED", name: " Winter " });
+    screen.questions().onNext();
+    screen.flow({ tag: "sealing" });
+    screen.flow(SEALED);
+    screen.seal().onContinue();
+    expect(screen.sealed().name).toBe("Winter");
+  });
+
+  it("puts the name in no address and no history entry", () => {
+    const screen = fillAll();
+    screen.flow(SEALED);
+    screen.seal().onContinue();
+    screen.sealed().leaving.goTo("/letters");
+    expect(screen.sealed().name).toBe("Autumn");
+    const traces = [page.entries, page.pushes, page.loads, stub.router.push.mock.calls, stub.router.replace.mock.calls];
+    expect(JSON.stringify(traces)).not.toContain("Autumn");
   });
 });
 
@@ -548,9 +606,32 @@ describe("leaving", () => {
     screen.leaving().wordmark.onClick?.(plainPress as never);
     expect(page.loads).toEqual(["/"]);
     expect(wentHome()).toEqual([]);
-    // From here the Keep step has its own guard.
+  });
+
+  it("still asks on Sealed until the key is said to be saved", () => {
+    stub.key = "KEY";
+    const screen = fillAll([SealedScreen]);
+    screen.flow({ ...SEALED, factors: "both" });
+    // The page's guard comes off and the screen's goes on in one go: React runs
+    // the effects of a commit together, so no press can fall between them.
+    expect(unloadAsks()).toBe(true);
     screen.seal().onContinue();
+    expect(page.listening.filter((type) => type === "beforeunload")).toHaveLength(1);
+    expect(unloadAsks()).toBe(true);
+    screen.press(WRITE_COPY.saveBackupKey);
+    expect(unloadAsks()).toBe(true);
+    screen.tickKeySaved();
     expect(unloadAsks()).toBe(false);
+  });
+
+  it("puts the next page in place of the extra history entry after Done", () => {
+    const screen = fillAll();
+    expect(page.entries).toHaveLength(3);
+    screen.flow(SEALED);
+    screen.seal().onContinue();
+    screen.sealed().leaving.goTo("/letters");
+    expect(stub.router.replace.mock.calls).toEqual([["/letters"]]);
+    expect(stub.router.push).not.toHaveBeenCalled();
   });
 
   it("asks nothing while nothing is typed", () => {
@@ -569,13 +650,12 @@ describe("leaving", () => {
     screen.seal().onContinue();
     expect(screen.step()).toBe("sealed");
     expect(unloadAsks()).toBe(false);
-    const press = linkPress("https://letters.test/", { wordmark: true });
-    page.fire(press);
-    expect(press.defaultPrevented).toBe(false);
-    expect(screen.dialog().open).toBe(false);
+    screen.leaving().wordmark.onClick?.(plainPress as never);
+    expect(wentHome()).toEqual([["/"]]);
+    expect(screen.leaving().dialog.open).toBe(false);
     // The extra history entry is passed over, so one press of Back leaves.
     page.pressBack();
-    expect(screen.dialog().open).toBe(false);
+    expect(screen.leaving().dialog.open).toBe(false);
     expect(page.index()).toBe(0);
   });
 });

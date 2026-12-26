@@ -48,8 +48,8 @@ export interface LiveStepperProps {
 }
 
 /**
- * The layout of the screens of /seal still in the old look: Keep, and the
- * failures of the Seal step (spec 09 D2). It shows the Step_Indicator and the
+ * The layout of the screens of /seal still in the old look: two failures of the
+ * Seal step, cancelled and failed (spec 09 D2). It shows the Step_Indicator and the
  * current step, which brings its own surface. The other screens are pages of
  * their own (spec 22), and SealPage moves focus from each screen to the next.
  * The focus move here is for a step change while the stepper stays mounted.

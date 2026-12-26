@@ -162,9 +162,6 @@ export const LIVE_COPY = {
   notNow: "Not now",
   sealedTitle: "Your letter is sealed",
   sealedBody: "It cannot be changed now.",
-  opensAt: "Opens at {time}",
-  /** The done line of the sealed view, once the opening time has passed. */
-  countdownDone: "The time has come.",
   /** The unit words of the time left, singular then plural. `formatRemaining` picks one. */
   remainingUnits: {
     month: "month",
@@ -180,17 +177,6 @@ export const LIVE_COPY = {
   },
   /** Joins the two units of the time left, for example "3 months and 4 days". */
   remainingPair: "{first} and {second}",
-  /** The time left before the opening time. `{remaining}` is the text of `formatRemaining`. */
-  opensIn: "Opens in {remaining}",
-  linkLabel: "Your letter link",
-  copyLink: "Copy link",
-  /** The status under the Copy link button after a press. */
-  linkCopied: "Link copied.",
-  linkCopyFailed: "The link was not copied. Select the link above and copy it by hand.",
-  goToLetter: "Go to your letter",
-  keepLink: "Keep this link. This page does not keep your key, so it cannot show the key again after you close it.",
-  keyReminder:
-    "Your backup key opens this letter after the opening date. Paste it into the key field on the letter page.",
   regionLabel: "Your letter",
   unlockTitle: "Unlock your letter",
   unlockPasskey: "Unlock with your passkey",
@@ -222,15 +208,8 @@ export const LIVE_COPY = {
   letterCardHint:
     "Scan the code to open the letter. Before the opening time it shows only that the letter is still sealed. This card holds no key.",
   letterCardFingerprint: "Fingerprint at sealing",
-  /**
-   * The one sentence near the seal on the Keep step (U6.1). It says where the
-   * relief comes from and nothing more: it never says the seal verifies or
-   * proves the letter.
-   */
-  sealDrawnFrom: "This seal is drawn from the letter's fingerprint.",
   saveCardImage: "Save the card as an image",
   printCard: "Print or save as PDF",
-  downloadIcs: "Add to your calendar",
   icsSummary: "Your letter opens",
   icsDescription: `Open your ${BRAND.name} letter: {link}`,
   backupCardOption: "Also make a backup key card",
@@ -239,18 +218,8 @@ export const LIVE_COPY = {
   backupCardTitle: "Backup key card",
   backupCardWhat: "This card opens your letter on its own after the opening date.",
   backupCardKeep: "Keep it somewhere safe, like a house key.",
-  backupCardShow: "Show my backup key card",
-  /** The Keep step's finish gate, for a letter sealed with the backup key only. */
-  keepWarningOnlyKey: `This key is the only way to open this letter. A lost key means a lost letter. ${BRAND.name} cannot recover it.`,
-  keepConfirmOnlyKey:
-    "I have saved or printed this key. I understand it is the only way to open this letter.",
-  /** The same gate for a letter sealed with a passkey and a backup key. */
-  keepWarningBoth: `This key opens the letter if you lose your passkey. If you lose both, the letter can never be opened. ${BRAND.name} cannot recover it.`,
-  keepConfirmBoth:
-    "I have saved or printed this key. I understand it opens this letter if I lose my passkey.",
+  /** On Sealed, until the backup key card is opened. */
   keepOpenFirst: "Open your backup key card first. Then save the key or print the card.",
-  keepFinish: "Finish",
-  keepFinished: "This page can be closed now. It cannot show the key again after that.",
   backupCardKeyLabel: "Your backup key",
   backupCardQrHint: "Scan this code to open the letter link with your backup key.",
   /** The phone line under the Step_Track. `{n}` is the step number, `{total}` the count, `{label}` its name. */

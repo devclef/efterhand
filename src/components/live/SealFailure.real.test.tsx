@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { WRITE_COPY } from "@/components/write/copy";
+
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { SealFailure, type SealFailureProps } from "./SealFailure";
 import type { SealState } from "./seal-machine";
@@ -38,7 +40,7 @@ describe("SealFailure for a real letter that was not sealed", () => {
       const html = render(failed(kind));
       expect(html).not.toContain(LIVE_COPY.letterCardTitle);
       expect(html).not.toContain(LIVE_COPY.backupCardTitle);
-      expect(html).not.toContain(LIVE_COPY.downloadIcs);
+      expect(html).not.toContain(WRITE_COPY.addToCalendar);
       expect(html).not.toContain(LIVE_COPY.sealedTitle);
     },
   );

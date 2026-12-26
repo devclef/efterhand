@@ -73,10 +73,14 @@ export function watchBack(page: PageLike, typed: boolean, ask: () => void): () =
   return () => page.removeEventListener("popstate", listener);
 }
 
-/** Goes home. The extra entry is replaced, so Back does not stop on it later. */
+/** Goes to a page of this site. The extra entry is replaced, so Back does not stop on it later. */
+export function goTo(href: string, history: Pick<HistoryLike, "state">, router: RouterLike): void {
+  if (onExtraEntry(history)) router.replace(href);
+  else router.push(href);
+}
+
 export function goHome(history: Pick<HistoryLike, "state">, router: RouterLike): void {
-  if (onExtraEntry(history)) router.replace(HOME);
-  else router.push(HOME);
+  goTo(HOME, history, router);
 }
 
 /** Goes where the writer was heading, from the extra entry. */
@@ -109,14 +113,14 @@ export interface PressLike {
 }
 
 /**
- * A press on the wordmark. One that opens a new tab or window, or downloads,
- * is left to the browser: this page stays.
+ * A press on a link that leaves, such as the wordmark. One that opens a new
+ * tab or window, or downloads, is left to the browser: this page stays.
  */
-export function pressWordmark(event: PressLike, leaveForHome: () => void): void {
+export function pressWordmark(event: PressLike, leave: () => void): void {
   const { button, altKey, ctrlKey, metaKey, shiftKey } = event;
   if (button !== 0 || altKey || ctrlKey || metaKey || shiftKey) return;
   event.preventDefault();
-  leaveForHome();
+  leave();
 }
 
 export interface LinksPageLike

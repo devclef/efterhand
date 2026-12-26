@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOGUE } from "@/lib/figures/catalogue";
 
+import { WRITE_COPY } from "@/components/write/copy";
+
 import { LIVE_COPY, REAL_COPY } from "./copy";
 import { RECALL_SUBJECTS } from "./recall-subjects";
 import { SealFailure, seriesName, type SealFailureProps } from "./SealFailure";
@@ -51,9 +53,9 @@ function renderText(
 function expectNoSealedCopy(txt: string): void {
   expect(txt).not.toContain(LIVE_COPY.sealedTitle);
   expect(txt).not.toContain(LIVE_COPY.sealedBody);
-  expect(txt).not.toContain(LIVE_COPY.goToLetter);
+  expect(txt).not.toContain(WRITE_COPY.sealedUntil);
   expect(txt).not.toContain(REAL_COPY.stillSealed);
-  expect(txt).not.toContain(LIVE_COPY.countdownDone);
+  expect(txt).not.toContain(WRITE_COPY.addToCalendar);
 }
 
 describe("SealFailure — cannot_lock", () => {

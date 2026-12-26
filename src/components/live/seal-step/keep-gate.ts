@@ -1,5 +1,5 @@
 /**
- * The finish gate of the Keep step, for a letter whose backup key is held.
+ * The gate of the Sealed screen, for a letter whose backup key is held.
  *
  * The writer opens the backup key card, ticks the box to say the key was saved
  * or printed, then finishes. The page cannot check that the key was saved. It

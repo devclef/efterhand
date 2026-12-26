@@ -36,12 +36,14 @@ import { fakePage } from "@/components/write/fake-page";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
 import { QuestionsScreen, type QuestionsScreenProps } from "@/components/write/QuestionsScreen";
 import { SealScreen, type SealScreenProps } from "@/components/write/SealScreen";
+import { SealedScreen, type SealedScreenProps } from "@/components/write/SealedScreen";
+import { formatLongDate } from "@/components/ui/letter-date";
 import { encodeBase64url } from "@/lib/seal-format";
 
 import type { SealApi, SealBody } from "./api";
+import { sealingTimeZone } from "./real-opening";
 import { SealFailure } from "./SealFailure";
 import { SealPage } from "./SealPage";
-import { SealedView } from "./SealedView";
 import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
 
 const NOW = "2026-12-24T12:00:00.000Z";
@@ -101,12 +103,13 @@ function mount(config?: Parameters<CreateFake>[0]) {
     seal,
     shows,
     confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
+    sealed: () => propsOf<SealedScreenProps>(SealedScreen),
     /** The one component a step in the old look draws. */
     oldStep() {
       const { renderStep } = propsOf<LiveStepperProps>(LiveStepper);
       const step = renderStep({} as Parameters<typeof renderStep>[0]) as ReactElement<Props>;
       const parts = [step, ...[step.props.children].flat()] as (ReactElement<Props> | null)[];
-      return parts.find((part) => part?.type === SealFailure || part?.type === SealedView);
+      return parts.find((part) => part?.type === SealFailure);
     },
     prompts: () => port.calls.map(({ method }) => method),
   };
@@ -142,7 +145,8 @@ describe("sealing a letter on /seal", () => {
     });
 
     page.seal().onContinue();
-    expect(page.oldStep()?.type).toBe(SealedView);
+    expect(page.sealed().state.envelopeHash).toBe(page.sent[0]?.envelopeHash);
+    expect(page.shows(LiveStepper)).toBe(false);
   });
 
   it("seals the picked wax and a backup key into the letter", async () => {
@@ -155,8 +159,19 @@ describe("sealing a letter on /seal", () => {
     expect(page.prompts()).toEqual(["get"]);
     expect(envelopeOf(page.sent)).toMatchObject({ formatVersion: 3, wax: "blue" });
     page.seal().onContinue();
-    expect(page.oldStep()?.props.state).toMatchObject({ factors: "both" });
-    expect((page.oldStep()?.props.getBackupKeyText as () => string | null)()).toMatch(/^[0-9A-Z-]+$/);
+    expect(page.sealed().state.factors).toBe("both");
+    expect(page.sealed().backupKeyText).toMatch(/^[0-9A-Z-]+$/);
+  });
+
+  it("shows the name the letter was sealed with, on its sealing day when it has none", async () => {
+    const page = mount();
+    page.seal().onExistingPress();
+    page.store();
+    await until(() => page.seal().stage.kind === "stored");
+    page.seal().onContinue();
+    // Noon UTC on 24 December, in the zone of the machine that runs the test.
+    const day = formatLongDate(new Date(NOW), sealingTimeZone().timeZone);
+    expect(page.sealed()).toMatchObject({ name: `Letter of ${day}`, wax: "blue", appOrigin: "https://letters.test" });
   });
 
   it("makes no backup key when the writer turned it off", async () => {
@@ -166,8 +181,8 @@ describe("sealing a letter on /seal", () => {
     page.store();
     await until(() => page.seal().stage.kind === "stored");
     page.seal().onContinue();
-    expect(page.oldStep()?.props.state).toMatchObject({ factors: "passkey" });
-    expect((page.oldStep()?.props.getBackupKeyText as () => string | null)()).toBeNull();
+    expect(page.sealed().state.factors).toBe("passkey");
+    expect(page.sealed().backupKeyText).toBeNull();
   });
 
   it("keeps the date, the colour and the passkey switch after a closed prompt and Try again", async () => {

@@ -424,7 +424,7 @@ describe("SealPage asks before unsaved writing is lost", () => {
     expect(guardStub.active).not.toContain(true);
   });
 
-  it("guards a held backup key on the stored Seal screen, then leaves it to the Keep step", () => {
+  it("guards a held backup key on the stored Seal screen, then leaves it to Sealed", () => {
     for (const factors of ["backup", "both"] as const) {
       pageStub.step = "seal";
       expect(guardFor({ ...sealed, factors }), factors).toBe(true);
@@ -432,7 +432,7 @@ describe("SealPage asks before unsaved writing is lost", () => {
       expect(guardStub.active, factors).toEqual([false, true]);
       pageStub.step = "sealed";
       expect(guardFor({ ...sealed, factors }), factors).toBe(true);
-      // The page's two are off. Only the Keep step's is on.
+      // The page's two are off. Only Sealed's is on.
       expect(guardStub.active, factors).toEqual([false, false, true]);
     }
   });

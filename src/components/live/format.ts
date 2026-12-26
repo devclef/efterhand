@@ -1,4 +1,4 @@
-// Display formatting for the Seal_Page and sealed view. Display only: nothing
+// Display formatting for the Seal_Page and the letter page. Display only: nothing
 // here decides whether a letter is open. Pure module: no I/O.
 //
 // Letter DATES are written one way, by the one letter-date module

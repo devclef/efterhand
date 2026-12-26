@@ -24,8 +24,8 @@ import styles from "./reveal.module.css";
  * the zone the letter was sealed in.
  *
  * The time left is written in its two largest units, such as "3 months and
- * 4 days", in the same words as the Keep step of the Seal_Page. It is written
- * again at most once a minute, and each second only in the last minute.
+ * 4 days". It is written again at most once a minute, and each second only in
+ * the last minute.
  *
  * It is a DISPLAY-ONLY convenience driven by the browser clock. The client
  * clock never decides whether the letter may open (crypto.md: "The client clock

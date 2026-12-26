@@ -34,7 +34,6 @@ const sealed: SealedScreenProps["state"] = {
   tag: "sealed",
   letterId: "abc123DEF456ghi789jk",
   sealedAt: "2026-12-24T12:00:00.000Z",
-  // Noon, so it is the same day in the time zone of any test machine.
   opensAt: "2027-12-24T12:00:00.000Z",
   offsetMs: 0,
   factors: "both",
@@ -45,6 +44,7 @@ const withKey: SealedScreenProps = {
   state: sealed,
   name: NAME,
   wax: "blue",
+  timeZone: "UTC",
   appOrigin: "https://letters.example",
   backupKeyText: KEY,
   leaving,
@@ -120,6 +120,18 @@ describe("SealedScreen", () => {
     ]);
   });
 
+  it("shows the opening day in the zone the letter was sealed in", () => {
+    const at = (opensAt: string, timeZone: string) =>
+      wordsOf(draw({ ...withKey, state: { ...sealed, opensAt }, timeZone }));
+    // Midnight on 1 May in each zone.
+    expect(at("2028-04-30T10:00:00.000Z", "Pacific/Kiritimati")).toContain("1 May 2028");
+    expect(at("2028-05-01T10:00:00.000Z", "Pacific/Honolulu")).toContain("1 May 2028");
+  });
+
+  it("never says the seal proves or verifies the letter", () => {
+    expect(wordsOf(draw(withKey)).join(" ")).not.toMatch(/verif|certif|prove|proof|valid/i);
+  });
+
   it("has one filled button, the calendar", () => {
     const html = draw(withKey);
     expect(html.match(/data-primary/g)).toHaveLength(1);
@@ -169,9 +181,12 @@ describe("SealedScreen", () => {
 
 describe("the calendar file", () => {
   it("is made in the click, and holds no name, letter text or key", () => {
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
     const screen = run(withKey);
     expect(downloadTextFile).not.toHaveBeenCalled();
     screen.press("Add the date to my calendar");
+    expect(fetched).not.toHaveBeenCalled();
     expect(downloadTextFile).toHaveBeenCalledOnce();
     const [text, file, type] = vi.mocked(downloadTextFile).mock.calls[0]!;
     expect(file).toBe("efterhand-letter-abc123DEF456ghi789jk.ics");
@@ -279,6 +294,30 @@ describe("Done", () => {
     expect(target({ ...noKey, lettersPage: false })).toBe("/");
     // LETTERS_PAGE_BUILT, which routes.test.ts checks against the page itself.
     expect(target(noKey)).toBe(LETTERS_HREF);
+  });
+});
+
+describe("a press on Done", () => {
+  const goTo = vi.fn();
+  const done = () =>
+    run({ ...noKey, leaving: { ...leaving, goTo } }).find(
+      "Done",
+      ({ props }) => props.children === WRITE_COPY.done,
+    ).onClick as (event: object) => void;
+  const press = { button: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
+
+  it("goes through the page, which knows of the extra history entry", () => {
+    const preventDefault = vi.fn();
+    done()({ ...press, preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(LETTERS_HREF);
+  });
+
+  it("is the browser's when it opens a new tab", () => {
+    const preventDefault = vi.fn();
+    done()({ ...press, ctrlKey: true, preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(goTo).not.toHaveBeenCalled();
   });
 });
 

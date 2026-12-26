@@ -11,12 +11,14 @@ import { BackupOnlyScreen } from "@/components/write/BackupOnlyScreen";
 import { CannotLockScreen } from "@/components/write/CannotLockScreen";
 import { ConfirmScreen } from "@/components/write/ConfirmScreen";
 import { HOME, pressWordmark } from "@/components/write/leaving";
+import { letterNameToSeal } from "@/components/write/letter-name";
 import { hasAnythingTyped, INITIAL_PROMPT_MEMORY, type PromptMemory } from "@/components/write/letter-rules";
 import { LetterScreen } from "@/components/write/LetterScreen";
 import { NumbersScreen } from "@/components/write/NumbersScreen";
 import { defaultOpening } from "@/components/write/opening-steps";
 import { QuestionsScreen } from "@/components/write/QuestionsScreen";
 import { backupChoiceFor, backupPlan, sealProblem } from "@/components/write/seal-rules";
+import { SealedScreen } from "@/components/write/SealedScreen";
 import { SealScreen, type SealStage } from "@/components/write/SealScreen";
 import { startsWithExistingPasskey } from "@/components/write/starting-passkey";
 import { useLeaving } from "@/components/write/use-leaving";
@@ -26,7 +28,6 @@ import type { LoadedFigures } from "@/lib/figures";
 import { sealApi, type SealApi } from "./api";
 import { sealFiguresFrom } from "./catalogue-list";
 import styles from "./live.module.css";
-import { SealedView } from "./SealedView";
 import { SealFailure } from "./SealFailure";
 import { useLeaveGuard } from "./seal-step/leave-guard";
 import type { FallbackOrigin, SealState } from "./seal-machine";
@@ -89,9 +90,9 @@ export interface SealPageProps {
  * on mount (useCryptoModule); the two presses stay disabled until it has
  * (R15.3). The page root carries `data-live-step={state.tag}` for the QA agent.
  *
- * Letter, Questions, Numbers, Seal, Confirm, This device cannot lock and
- * Backup key only are whole pages of the new look (spec 22), each with its own
- * header and `main`. Keep and the cancelled and failed screens still sit in the
+ * Letter, Questions, Numbers, Seal, Confirm, This device cannot lock, Backup key
+ * only and Sealed are whole pages of the new look (spec 22), each with its own
+ * header and `main`. The cancelled and failed screens still sit in the
  * Live_Stepper on the Scene shell. All state is above that switch.
  */
 export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
@@ -177,7 +178,7 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
       : state.tag === "created"
         ? "confirm"
         : state.tag;
-  const oldLook = screen === "sealed" || FAILURE_TAGS.has(screen);
+  const oldLook = FAILURE_TAGS.has(screen);
 
   // Until the seal is stored, the draft is held only in this page, on every
   // step and failure screen, so leaving asks before it is lost. Called once,
@@ -187,8 +188,8 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
     oldLook,
   );
 
-  // Until the Keep step, which has its own guard, a stored letter's backup key
-  // is only in this page.
+  // A stored letter's backup key is only in this page. Sealed has its own guard,
+  // which goes on in the same commit that takes this one off.
   const keyAtRisk =
     state.tag === "sealed" &&
     state.factors !== "passkey" &&
@@ -218,12 +219,19 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
 
   const rootRef = useRef<HTMLDivElement>(null);
 
+  // The name the letter was sealed with, for Sealed. Only in this page's memory,
+  // and read when the seal is stored, so a name changed after a failure counts.
+  const [sealedName, setSealedName] = useState("");
+
   // Once the seal is stored, the draft is dropped from the stepper state and
   // Back is no longer offered (spec 09, D2.3). The Seal screen stays, with the
   // letter's pattern, until Continue.
   useEffect(() => {
-    if (state.tag === "sealed" && !stepper.sealed) dispatchStepper({ type: "SEALED" });
-  }, [state.tag, stepper.sealed]);
+    if (state.tag !== "sealed" || stepper.sealed) return;
+    // As the runner named it. An unnamed letter is named for its sealing day.
+    setSealedName(letterNameToSeal(writeDraft.name, new Date(state.sealedAt), timeZone.timeZone));
+    dispatchStepper({ type: "SEALED" });
+  }, [state, stepper.sealed, writeDraft.name, timeZone]);
 
   // Every new screen starts at its top, with focus on its heading. A page load
   // takes no focus.
@@ -261,6 +269,16 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
         backupOnlyScreen(state.origin)
       ) : stepper.step === "seal" && stage !== null ? (
         sealScreen(stage)
+      ) : state.tag === "sealed" ? (
+        <SealedScreen
+          state={state}
+          name={sealedName}
+          wax={wax}
+          timeZone={timeZone.timeZone}
+          appOrigin={appOrigin}
+          backupKeyText={flow.getBackupKeyText()}
+          leaving={leaving}
+        />
       ) : (
         <>
           <SceneShell variant="plain" demo={false} backdrop>
@@ -348,20 +366,10 @@ export function SealPage({ rpId, appOrigin, deps }: SealPageProps) {
   }
 
   /**
-   * One screen in the old look: Keep, cancelled or failed. Only `failed` has no title
-   * of its own, so it gets the step's name as its h1.
+   * One screen in the old look: cancelled or failed. Only `failed` has no title of
+   * its own, so it gets the step's name as its h1.
    */
   function renderStep() {
-    if (state.tag === "sealed") {
-      return (
-        <SealedView
-          state={state}
-          appOrigin={appOrigin}
-          nowMs={nowMs}
-          getBackupKeyText={flow.getBackupKeyText}
-        />
-      );
-    }
     return (
       <>
         {state.tag === "failed" ? stepHeading(stepper.step) : null}

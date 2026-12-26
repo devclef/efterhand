@@ -99,7 +99,7 @@ describe("LiveStepper", () => {
   });
 
   it("carries the step on its section so the layout check can tell them apart", () => {
-    expect(render("sealed")).toContain('data-step="sealed"');
+    expect(render("seal")).toContain('data-step="seal"');
   });
 
   it("gives the content the current step and the draft", () => {
@@ -132,13 +132,11 @@ describe("LiveStepper", () => {
 
 describe("LiveStepper sections (X1)", () => {
   it("draws no Primary_Card and no h2: each step brings its surface and heading", () => {
-    for (const step of ["seal", "sealed"] as const) {
-      const html = render(step);
-      expect(html).toContain(`data-step="${step}"`);
-      expect(html).not.toContain("data-card");
-      expect(html).not.toContain("data-primary-control");
-      expect(html, step).not.toContain("<h2");
-    }
+    const html = render("seal");
+    expect(html).toContain('data-step="seal"');
+    expect(html).not.toContain("data-card");
+    expect(html).not.toContain("data-primary-control");
+    expect(html).not.toContain("<h2");
   });
 });
 
@@ -232,31 +230,18 @@ describe("LiveStepper step dots (spec 19)", () => {
   });
 
   it("marks exactly one current step, with done before and todo after", () => {
-    const cases: [StepperStep, number][] = [
-      ["seal", 1],
-      ["sealed", 2],
-    ];
-    for (const [step, position] of cases) {
-      const html = render(step);
-      const expected = [0, 1, 2].map((index) => ({
-        state:
-          index < position ? "done" : index === position ? "current" : "todo",
-        current: index === position,
-      }));
-      expect(dots(html), step).toEqual(expected);
-      expect(html.match(/aria-current="step"/g), step).toHaveLength(1);
-    }
+    const html = render("seal");
+    expect(dots(html)).toEqual([
+      { state: "done", current: false },
+      { state: "current", current: true },
+      { state: "todo", current: false },
+    ]);
+    expect(html.match(/aria-current="step"/g)).toHaveLength(1);
   });
 
-  it("announces Step n of 3 with the step name, for the steps it shows", () => {
-    const cases: [StepperStep, number, string][] = [
-      ["seal", 2, "Press the seal"],
-      ["sealed", 3, "Keep"],
-    ];
-    for (const [step, n, label] of cases) {
-      const html = render(step);
-      expect(html, step).toContain(`Step ${n} of 3: ${label}`);
-      expect(html, step).toContain(`Step ${n} of 3 · ${label}`);
-    }
+  it("announces Step n of 3 with the step name, for the step it shows", () => {
+    const html = render("seal");
+    expect(html).toContain("Step 2 of 3: Press the seal");
+    expect(html).toContain("Step 2 of 3 · Press the seal");
   });
 });

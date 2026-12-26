@@ -1,7 +1,7 @@
 // The backup key screen's Copy and Clear presses, run end to end. The repo has
 // no DOM test environment, so React's hooks are a small stand-in that keeps
 // state between renders, and handlers are called from the element tree, as in
-// keep-walk.test.ts.
+// write/SealedScreen.test.tsx.
 
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
