@@ -241,6 +241,34 @@ describe("RevealFigures.module.css", () => {
     expect(media).toMatch(/\.label\s*\{\s*display:\s*block;/);
   });
 
+  // The column rules behind the 1440x900 and 390x844 shots (reveal-numbers.png and
+  // reveal-numbers-phone.png): four columns on a wide screen, one stack on a phone.
+  function rule(source: string, selector: string): string {
+    const at = source.indexOf(`${selector} {`);
+    expect(at, `no rule for ${selector}`).toBeGreaterThanOrEqual(0);
+    return source.slice(at, source.indexOf("}", at));
+  }
+  const wide = css.slice(0, css.indexOf("@media (max-width: 599px)"));
+  const phone = css.slice(css.indexOf("@media (max-width: 599px)"));
+
+  it("at 1440x900 keeps four columns, the name in the wide one and no stack labels", () => {
+    expect(wide).not.toMatch(/@media/);
+    expect(rule(wide, ".table")).toMatch(/width:\s*100%;/);
+    expect(rule(wide, ".nameHead")).toMatch(/width:\s*50%;/);
+    expect(rule(wide, ".label")).toMatch(/display:\s*none;/);
+    expect(rule(wide, ".head th")).toMatch(/text-align:\s*left;/);
+    expect(wide).not.toMatch(/\.head\s*\{[^}]*position:\s*absolute/);
+  });
+
+  it("at 390x844 hides the header row from sight only and drops an empty remembered cell", () => {
+    const head = rule(phone, ".head");
+    expect(head).toMatch(/position:\s*absolute;/);
+    expect(head).toMatch(/clip:\s*rect\(0 0 0 0\);/);
+    expect(head).not.toMatch(/display:\s*none/);
+    expect(rule(phone, ".row > td[data-empty]")).toMatch(/display:\s*none;/);
+    expect(phone).toMatch(/\.row > th,\s*\.row > td\s*\{\s*padding:\s*0;/);
+  });
+
   it("has no text under 16 px", () => {
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)(px|rem)/g)) {
       const px = match[2] === "rem" ? Number(match[1]) * 16 : Number(match[1]);
