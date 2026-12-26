@@ -1,41 +1,38 @@
 "use client";
 
 /**
- * The part of the Opening_Flow after the key: Remember (spec 22, new look) and
- * the reveal (old look, inside the plain Scene shell until #137).
+ * The part of the Opening_Flow after the key: Remember and the Reveal, both in
+ * the spec 22 look.
  *
  * `OpeningFlow` owns the flow hook and loads this module with a dynamic
  * `import()` only when one of these states is due (spec 22, design.md "Moving
- * over without breaking main"). So Still sealed, Unlock and the errors, which
- * have the new look, never load the Scene, the Top_Bar or the ceremony code,
- * and the first load of `/l/[id]` does not carry them.
+ * over without breaking main"). So Still sealed, Unlock and the errors never
+ * load this code, and the first load of `/l/[id]` does not carry it.
  *
  * View per tag, in `CeremonyFlow`:
  * - `recall` / `submitting` / `submit_failed` -> `open/Remember`, on its own
- *   new-look `Page` (`data-look="22"`) and outside the Scene and
- *   `CeremonyRoot`. One element with one key for all three states, so the
- *   question index and the typed numbers survive a failed post. `recall` breaks
- *   the seal with `flow.submit`; `submit_failed` with `flow.retryPost`, which
- *   posts the same stored bytes again (R8.7, R8.9).
- * - `reveal` -> the plain Scene around `CeremonyRegion` and `Reveal`.
+ *   new-look `Page` (`data-look="22"`). One element with one key for all three
+ *   states, so the question index and the typed numbers survive a failed post.
+ *   `recall` breaks the seal with `flow.submit`; `submit_failed` with
+ *   `flow.retryPost`, which posts the same stored bytes again (R8.7, R8.9).
+ * - `reveal` -> `open/Reveal` (`data-look="22"`). The seal breaks once
+ *   (requirements R11.1): the wax parts as the Reveal first mounts after the
+ *   record is stored. The mount then moves the reducer to its last stage, so a
+ *   Reveal that mounts again for the same opening (the page drawn again from a
+ *   finished opening) draws the wax already parted, with no motion.
  * - every other tag, the errors included -> nothing. `OpeningFlow` draws those
  *   screens itself.
  *
- * `CeremonyRegion` still draws the old `RecallStep` for the recall states. The
- * page never reaches it there, because `CeremonyFlow` draws Remember first; the
- * ceremony tests render it directly and keep it until the old look goes.
- *
- * Focus (R9.6): the region is `CeremonyRoot`. It keeps `tabIndex={-1}`,
- * `role="region"` and the `aria-label`, owns the focus effect (the newest Stage
- * heading), and carries `data-ceremony` and `data-ceremony-motion`.
+ * `CeremonyRegion` is the old reveal (Scene stages and SealBreak). The page no
+ * longer reaches it; the ceremony tests render it directly and keep it until
+ * the old look is deleted (spec 22 tasks 25 and 26).
  *
  * Crypto boundary (R14.6): this module imports no `@/lib/crypto`. Every string
  * comes from the copy modules (R15.1).
  */
 
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import "@/components/ceremony/scene/tokens.css";
-import { SceneShell } from "@/components/ceremony/scene/SceneShell";
 import { SoundSlotContext } from "@/components/ceremony/scene/SoundSlotContext";
 import { CeremonyRoot } from "@/components/ceremony/CeremonyRoot";
 import { MotionProvider } from "@/components/ceremony/motion";
@@ -43,7 +40,6 @@ import { SkipProvider } from "@/components/ceremony/skip";
 import { useSealBreak, type SealController } from "@/components/ceremony/seal/useSealBreak";
 import { browserTimeZone } from "@/components/ui/letter-date";
 import { LIVE_COPY } from "@/components/live/copy";
-import liveStyles from "@/components/live/live.module.css";
 import { StepTrack } from "@/components/live/stepper/StepTrack";
 import { CEREMONY_COPY } from "@/components/ceremony/copy";
 import type { OpeningFlow as OpeningFlowHandle } from "./useOpeningFlow";
@@ -52,6 +48,7 @@ import { REVEAL_COPY } from "./copy";
 import { letterTrackStep } from "./letter-track";
 import { Reveal } from "./Reveal";
 import { Remember } from "@/components/open/Remember";
+import { Reveal as OpenReveal } from "@/components/open/Reveal";
 import type { FlowState } from "./opening-machine";
 import styles from "./reveal.module.css";
 
@@ -63,18 +60,38 @@ export type CeremonyFlowProps = {
 };
 
 /**
- * Remember on its own page while the record is not stored yet; after that, the
- * plain Scene, with the Top_Bar's Calm and sound controls, around the region.
+ * Remember while the record is not stored yet; after that, the Reveal. Every
+ * other tag draws nothing here.
  */
-export function CeremonyFlow({ flow, letterId }: CeremonyFlowProps) {
+export function CeremonyFlow({ flow }: CeremonyFlowProps) {
   const remember = rememberFor(flow);
   if (remember !== null) return remember;
+  if (flow.state.tag !== "reveal") return null;
+  return <RevealScreen flow={flow} />;
+}
+
+/**
+ * The Reveal for the `reveal` state. Whether the break was already seen is
+ * read once, as this mounts: the reducer enters `reveal` at stage 1 and only
+ * this mount moves it on, so a later stage means the wax has parted before.
+ * The move happens after the first paint and does not change this mount's
+ * reading, so the parting that has started runs to its end.
+ */
+function RevealScreen({ flow }: { flow: OpeningFlowHandle }) {
+  const state = flow.state as Extract<FlowState, { tag: "reveal" }>;
+  const [breakSeen] = useState(() => state.stage > 1);
+  const { showAll } = flow;
+  useEffect(() => {
+    if (!breakSeen) showAll();
+  }, [breakSeen, showAll]);
   return (
-    <SceneShell variant="plain" demo={false} controls="calm" sound>
-      <div className={liveStyles.letterColumn}>
-        <CeremonyRegion flow={flow} letterId={letterId} />
-      </div>
-    </SceneShell>
+    <OpenReveal
+      opened={state.opened}
+      record={state.record}
+      wax={flow.look?.wax ?? null}
+      breakSeen={breakSeen}
+      focusOnMount={!breakSeen}
+    />
   );
 }
 

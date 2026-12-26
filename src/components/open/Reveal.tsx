@@ -26,6 +26,7 @@ import { BRAND } from "@/lib/brand";
 import type { RecallRecordV1, RecallRecordV2 } from "@/lib/recall";
 
 import { OPEN_COPY } from "./copy";
+import { useHeadingFocus } from "./heading-focus";
 import styles from "./Reveal.module.css";
 import { saveCopy as saveCopyFile, type SaveCopyInput } from "./save-copy";
 
@@ -49,6 +50,11 @@ export type RevealProps = {
   hashVerified?: boolean;
   /** True when the break was already seen: the wax is drawn parted, still. */
   breakSeen?: boolean;
+  /**
+   * True when the Reveal replaces Remember during this visit: the name heading
+   * takes focus as it mounts, because Remember's button is gone.
+   */
+  focusOnMount?: boolean;
   /** The zone the sealing date is written in. Defaults to the browser's. */
   timeZone?: string;
   /** Saves the copy. Defaults to `saveCopy`; a test passes its own. */
@@ -120,6 +126,7 @@ export function RevealBody({
   wax = null,
   hashVerified,
   breakSeen = false,
+  focusOnMount = false,
   timeZone,
   onSaveCopy = saveCopyFile,
   figures,
@@ -130,6 +137,7 @@ export function RevealBody({
   const zone = timeZone ?? browserTimeZone();
   const sealedDate = formatLetterDate(header.sealedAt, { kind: "iana", timeZone: zone });
   const verified = hashVerified ?? /^[0-9a-f]{64}$/.test(envelopeHash);
+  const heading = useHeadingFocus<HTMLHeadingElement>(focusOnMount);
 
   // The name is also the page title.
   useEffect(() => {
@@ -177,7 +185,12 @@ export function RevealBody({
         />
       }
     >
-      <h1 className={styles.name} data-user-content={named ? "" : undefined}>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className={styles.name}
+        data-user-content={named ? "" : undefined}
+      >
         {title}
       </h1>
 

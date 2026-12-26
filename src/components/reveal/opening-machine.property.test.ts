@@ -21,10 +21,10 @@
 //
 // 2. Render clauses. For every state this task's views render, assert the
 //    renderToStaticMarkup output:
-//      - the sealed letter text appears only in a reveal at stage >= 2
-//        (SealedLetter), and nowhere earlier;
-//      - the sealed figure value/source/series/url appear only in a reveal at
-//        stage 3 (FiguresThenNow), and nowhere earlier; the raw figure period
+//      - the sealed letter text appears only in the reveal, and nowhere
+//        earlier;
+//      - the sealed figure value/source/series/url appear only in the reveal
+//        (FiguresThenNow), and nowhere earlier; the raw figure period
 //        is reformatted so it never appears verbatim, at any stage;
 //      - recall question text appears only in recall/submitting/submit_failed/
 //        reveal;
@@ -358,9 +358,9 @@ function render(state: FlowState): string {
 // Every reachable state this task renders, with the slice each view needs. The
 // `revealsQuestion` flag marks the states whose view may render a recall
 // question text (RecallStep or RememberedAnswers); every other state must not.
-// `revealsLetter` marks the states that render the sealed letter text (reveal
-// stage >= 2); `revealsFigures` marks the states that render the sealed figure
-// values/period/source/series/url (reveal stage 3 only).
+// `revealsLetter` marks the states that render the sealed letter text;
+// `revealsFigures` marks the states that render the sealed figure
+// values/period/source/series/url. Both are the reveal only.
 type RenderCase = {
   state: FlowState;
   revealsQuestion: boolean;
@@ -433,22 +433,21 @@ const RENDER_CASES: RenderCase[] = [
     revealsLetter: false,
     revealsFigures: false,
   },
-  // Reveal stage 1: the `marks` Stage. The reader's remembered answers, the
-  // unbroken seal and the "Break the seal" button. No letter, no figures.
+  // The Reveal (spec 22) draws everything at once, at every stage: the record
+  // is stored, the seal breaks, then the answers, the letter and the figures.
+  // The stage only says whether the break was already seen.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 1 },
     revealsQuestion: true,
-    revealsLetter: false,
-    revealsFigures: false,
+    revealsLetter: true,
+    revealsFigures: true,
   },
-  // Reveal stage 2: the sealed letter is now shown; figures are not yet.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 2 },
     revealsQuestion: true,
     revealsLetter: true,
-    revealsFigures: false,
+    revealsFigures: true,
   },
-  // Reveal stage 3: letter and the figures then vs now are both shown.
   {
     state: { tag: "reveal", opened: OPENED, record: RECORD, stage: 3 },
     revealsQuestion: true,
@@ -508,9 +507,9 @@ describe("Property 17: views never render letter content before the reveal", () 
     vi.unstubAllGlobals();
   });
 
-  it("renders the letter text only in a reveal at stage >= 2 (R9.1)", async () => {
-    // The letter body belongs to reveal stage 2 (SealedLetter): it appears in a
-    // reveal at stage 2 or 3 and nowhere else. fast-check drives the same render
+  it("renders the letter text only in the reveal (R9.1)", async () => {
+    // The letter body appears in the reveal, after the record is stored, and
+    // nowhere else. fast-check drives the same render
     // repeatedly to pin the invariant with numRuns 100, as Property 17 requires.
     await fc.assert(
       fc.property(
@@ -531,41 +530,17 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders the marks Stage at reveal stage 1: unbroken seal and \"Break the seal\" (SealBreak)", async () => {
-    // Stage 1 is the `marks` Stage. It shows the seal-break control and never
-    // the old stage-1 \"Read the letter\" button (stage1Next was removed). The
-    // seal-break control belongs to stage 1 only: once the seal has broken and
-    // the reveal is at stage 2 or 3, it is gone.
-    const stage1 = RENDER_CASES.filter(
-      (c) => c.state.tag === "reveal" && c.state.stage === 1,
-    );
-    const afterBreak = RENDER_CASES.filter(
-      (c) =>
-        c.state.tag === "reveal" && (c.state.stage === 2 || c.state.stage === 3),
-    );
+  it("draws the broken wax only in the reveal, and no Break the seal button there (R11.1)", async () => {
+    // Remember's last button breaks the seal. The Reveal asks nothing more.
     await fc.assert(
-      fc.property(fc.constantFrom(...stage1), ({ state }) => {
+      fc.property(fc.constantFrom(...RENDER_CASES), ({ state }) => {
         const html = render(state);
-        expect(html).toContain(CEREMONY_COPY.sealButton);
-        expect(html).not.toContain("Read the letter");
-        expect(html).not.toContain(PAYLOAD.letter_text);
-        for (const needle of STAGE3_VERBATIM_STRINGS) {
-          expect(html.includes(needle)).toBe(false);
+        expect(html.includes('data-wax="broken"'), `${state.tag} broken wax`).toBe(
+          state.tag === "reveal",
+        );
+        if (state.tag === "reveal") {
+          expect(/<button[^>]*>Break the seal<\/button>/.test(html)).toBe(false);
         }
-      }),
-      { numRuns: 100 },
-    );
-    await fc.assert(
-      fc.property(fc.constantFrom(...afterBreak), ({ state }) => {
-        const html = render(state);
-        // The Step_Indicator lists "Break the seal" as a step name, so the check is for the button element, not the label text.
-        expect(
-          /<button[^>]*>Break the seal<\/button>/.test(html),
-          `${state.tag} must not render the seal-break button after the break`,
-        ).toBe(false);
-        // The folded letter at stage 3 is a disclosure summarised "Read the
-        // letter again", which is not the old button, so match the exact label.
-        expect(html.includes(">Read the letter<")).toBe(false);
       }),
       { numRuns: 100 },
     );
@@ -633,12 +608,12 @@ describe("Property 17: views never render letter content before the reveal", () 
     );
   });
 
-  it("renders the sealed figure strings only in the reveal's figure stage (stage 3, R9.1)", async () => {
-    // The figure value, source, series and url belong to reveal stage 3
-    // (FiguresThenNow): they appear only in a reveal at stage 3 and nowhere
-    // earlier. The raw period "2024-07" is never shown even at stage 3, because
-    // FigureLine reformats it with formatPeriod; the formatted form is asserted at
-    // stage 3 and the raw form is asserted absent everywhere.
+  it("renders the sealed figure strings only in the reveal (R9.1)", async () => {
+    // The figure value, source, series and url appear only in the reveal
+    // (FiguresThenNow) and nowhere earlier. The raw period "2024-07" is never
+    // shown, because FigureLine reformats it with formatPeriod; the formatted
+    // form is asserted in the reveal and the raw form is asserted absent
+    // everywhere.
     await fc.assert(
       fc.property(
         fc.constantFrom(...RENDER_CASES),
