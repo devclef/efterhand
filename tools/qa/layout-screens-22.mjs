@@ -1,8 +1,6 @@
-// The screen walk for the spec 22 look (GitHub issue #118; design.md, "Check hooks and new
-// layout rules"). Each walk step looks at the current screen first. When the page root has
-// data-look="22", it reads data-screen and drives that screen through the hooks below. A page
-// without data-look="22" is handed to the walk's old driver, unchanged, so a flow that has some
-// old and some new screens still completes.
+// The screen walk (GitHub issue #118; spec 22 design.md, "Check hooks and new layout rules").
+// Each walk step reads the page root's data-screen first and drives that screen through the
+// hooks below. Every page has one look, so there is no other driver.
 //
 // Hooks used (design.md):
 //   letter       name="letter-name", name="letter", then [data-primary]
@@ -30,11 +28,11 @@
 // Exports:
 //   NEW_SCREENS               every data-screen value this walk drives.
 //   END_SCREENS               screens a walk ends on, after their steps run.
-//   SCREEN_READ()             in-page reading: { look, screen, sign }.
-//   pickScreenDriver(r)       { kind: "new", screen } | { kind: "old" } | { kind: "unknown", screen }.
+//   SCREEN_READ()             in-page reading: { screen, sign }.
+//   pickScreenDriver(r)       { kind: "new", screen } | { kind: "none" } | { kind: "unknown", screen }.
 //   screenSteps(screen, walk) the steps for one screen, as data.
 //   runScreenSteps(page, s)   runs those steps with Playwright.
-//   walkScreens(page, walk, options)  drives screens until `until`, an end screen, or an old page.
+//   walkScreens(page, walk, options)  drives screens until `until` or an end screen.
 
 export const NEW_SCREENS = ["letter", "questions", "seal", "confirm", "failed", "backup-only", "sealed", "waiting", "unlock", "remember", "reveal"];
 export const END_SCREENS = ["sealed", "waiting", "reveal"];
@@ -54,23 +52,25 @@ export const BACKUP_ONLY_BOXES = ['[name="no-backup-understood"]', '[name="key-s
 const SEALED_WAX = '[data-wax="sealed"]';
 const BUSY_WAX = '[data-press][data-wax="pressed"], [data-wax="sealed"]';
 
+// The sign of a page with no [data-screen] root yet, for example while it loads.
+const NO_SCREEN = "none";
+
 /**
- * The page's look and screen. `sign` changes whenever the screen, a wax state or the h1
- * changes, so a walk sees the next question on Remember and the sealed wax on Seal.
+ * The page's screen: the data-screen of its root. `sign` changes whenever the screen, a wax
+ * state or the h1 changes, so a walk sees the next question on Remember and the sealed wax on Seal.
  */
 export const SCREEN_READ = () => {
-  const root = document.documentElement.getAttribute("data-look") === "22" ? document.documentElement : document.querySelector('[data-look="22"]');
-  if (!root) return { look: false, screen: null, sign: "old" };
-  const screen = root.getAttribute("data-screen") ?? root.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null;
+  const screen = document.querySelector("[data-screen]")?.getAttribute("data-screen") ?? null;
+  if (!screen) return { screen: null, sign: "none" };
   const waxes = [...document.querySelectorAll("[data-wax]")].map((el) => el.getAttribute("data-wax")).join(",");
   const h1 = (document.querySelector("h1")?.textContent ?? "").trim().slice(0, 80);
-  return { look: true, screen, sign: `${screen}|${waxes}|${h1}` };
+  return { screen, sign: `${screen}|${waxes}|${h1}` };
 };
 
-/** Which driver a reading gets. A page without data-look="22" always gets the old one. */
+/** Which driver a reading gets: none yet (no data-screen), a screen's own, or unknown. */
 export function pickScreenDriver(reading) {
-  if (!reading || reading.look !== true) return { kind: "old" };
-  const screen = reading.screen ?? null;
+  const screen = reading?.screen ?? null;
+  if (!screen) return { kind: "none" };
   if (!NEW_SCREENS.includes(screen)) return { kind: "unknown", screen };
   return { kind: "new", screen };
 }
@@ -276,9 +276,9 @@ export async function runScreenSteps(page, steps) {
   }
 }
 
-/** The page's screen reading. A page that cannot be read counts as old. */
+/** The page's screen reading. A page that cannot be read has no screen yet. */
 export async function readScreen(page) {
-  return page.evaluate(SCREEN_READ).catch(() => ({ look: false, screen: null, sign: "old" }));
+  return page.evaluate(SCREEN_READ).catch(() => ({ screen: null, sign: NO_SCREEN }));
 }
 
 /** Waits until the reading's sign differs from `sign`. Returns the new reading. */
@@ -287,14 +287,17 @@ export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS
   for (;;) {
     const r = await readScreen(page);
     if (r.sign !== sign) return r;
-    if (Date.now() > end) throw new Error(`data-screen stayed "${sign.split("|")[0]}" for ${timeout / 1000} s after its steps`);
+    if (Date.now() > end) {
+      if (sign === NO_SCREEN) throw new Error(`no [data-screen] root showed within ${timeout / 1000} s`);
+      throw new Error(`data-screen stayed "${sign.split("|")[0]}" for ${timeout / 1000} s after its steps`);
+    }
     await sleep(SCREEN_POLL_MS);
   }
 }
 
 /**
  * Drives screens one at a time. Before each step it reads the screen:
- *   - an old page (no data-look="22") runs `old(page)` and ends the walk ("old");
+ *   - a page with no data-screen yet (still loading) is waited for, up to SCREEN_CHANGE_MS;
  *   - a screen in `until` ends the walk before its steps;
  *   - a new screen runs `onScreen(screen)`, then its steps; an end screen then ends the walk.
  * Returns { ended, trail }, where trail lists the new screens seen, in order.
@@ -303,7 +306,6 @@ export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS
 export async function walkScreens(page, walk = {}, options = {}) {
   const {
     until = [],
-    old = async () => {},
     onScreen = async () => {},
     maxSteps = 24,
     read = readScreen,
@@ -314,9 +316,9 @@ export async function walkScreens(page, walk = {}, options = {}) {
   let reading = await read(page);
   for (let i = 0; i < maxSteps; i += 1) {
     const pick = pickScreenDriver(reading);
-    if (pick.kind === "old") {
-      await old(page);
-      return { ended: "old", trail };
+    if (pick.kind === "none") {
+      reading = await wait(page, reading.sign);
+      continue;
     }
     if (pick.kind === "unknown") throw new Error(`no driver for data-screen="${pick.screen}" (after ${trail.join(" > ") || "nothing"})`);
     trail.push(pick.screen);

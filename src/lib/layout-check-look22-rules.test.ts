@@ -6,8 +6,8 @@
 // fail its bad page at 390x844. Every good page must also pass every rule, so a good page never
 // passes one rule by breaking another.
 //
-// The app-*.html pages are shaped like the app: data-look="22" on a div inside a body set in another
-// font, with the shell's CSS. They run at both sizes.
+// The app-*.html pages are shaped like the app: the data-screen root is a div inside a body set in
+// another font, with the shell's CSS. They run at both sizes.
 //
 // Without a Chromium binary ($CHROMIUM_PATH, else /usr/bin/chromium) the browser tests are skipped.
 // That is decided once, below, before any test runs.
@@ -25,7 +25,6 @@ import {
   S22_SIZES,
   checkS22,
   checkS22Rule,
-  isLook22,
 } from "../../tools/qa/layout-rules-22.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
@@ -64,7 +63,7 @@ function fixtureName(id: string, kind: "good" | "bad"): string {
   return `${id.replace("S22-", "").toLowerCase()}-${kind}.html`;
 }
 
-describe("S22 rule list and isLook22", () => {
+describe("S22 rule list", () => {
   it("names eight rules with the S22- prefix, every one a blocker", () => {
     expect(S22_RULE_IDS).toEqual(["S22-N1", "S22-N2", "S22-N3", "S22-N4", "S22-N5", "S22-N6", "S22-N7", "S22-N8"]);
     expect(S22_LEVEL).toBe("blocker");
@@ -76,28 +75,14 @@ describe("S22 rule list and isLook22", () => {
     for (const id of S22_RULE_IDS) {
       for (const kind of ["good", "bad"] as const) {
         const html = readFileSync(join(FIXTURES, fixtureName(id, kind)), "utf8");
-        expect(html).toContain('data-look="22"');
+        expect(html).toMatch(/data-screen="[a-z-]+"/);
       }
     }
   });
 
-  const el = (attrs: Record<string, string>, parent: unknown = null, child: unknown = null) => ({
-    getAttribute: (name: string) => attrs[name] ?? null,
-    closest: () => parent,
-    querySelector: () => child,
-  });
-
-  it("reads data-look=22 on the root, an ancestor or a descendant", () => {
-    expect(isLook22(el({ "data-look": "22" }))).toBe(true);
-    expect(isLook22(el({}, {}))).toBe(true);
-    expect(isLook22(el({}, null, {}))).toBe(true);
-  });
-
-  it("is false for the old look, another value and no root", () => {
-    expect(isLook22(el({}))).toBe(false);
-    expect(isLook22(el({ "data-look": "21" }))).toBe(false);
-    expect(isLook22(null)).toBe(false);
-    expect(isLook22(undefined)).toBe(false);
+  it("apply to every page, with no data-look switch", () => {
+    const source = readFileSync(join(REPO, "tools/qa/layout-rules-22.mjs"), "utf8");
+    expect(source).not.toMatch(/isLook22|\[data-look/);
   });
 });
 
@@ -150,15 +135,6 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
       await page.close();
     }
   }
-
-  it("reads data-look=22 from a loaded page", async () => {
-    const page = await open("n1-good.html", "390x844");
-    try {
-      expect(await page.evaluate(isLook22)).toBe(true);
-    } finally {
-      await page.close();
-    }
-  });
 
   for (const id of S22_RULE_IDS) {
     describe(id, () => {
@@ -252,7 +228,7 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
 
   it("S22-N8 finds the wrong font and the missing Geist face", async () => {
     const messages = (await failuresOf("n8-bad.html", "390x844", "S22-N8")).map((f) => f.message);
-    expect(messages.some((m) => m.startsWith('[data-look="22"] root font is Arial'))).toBe(true);
+    expect(messages.some((m) => m.startsWith("page root font is Arial"))).toBe(true);
     expect(messages).toContain("document.fonts reports no Geist face loaded");
   });
 
@@ -266,7 +242,7 @@ describe.skipIf(!HAS_CHROMIUM)("S22 rules on the fixture pages", { timeout: BROW
 
     it("S22-N8 fails a root that is not in Geist, though all its text is", async () => {
       expect(await failuresOf("app-n8-bad.html", size)).toEqual([
-        { id: "S22-N8", level: "blocker", message: '[data-look="22"] root font is Arial, need Geist' },
+        { id: "S22-N8", level: "blocker", message: "page root font is Arial, need Geist" },
       ]);
     });
 

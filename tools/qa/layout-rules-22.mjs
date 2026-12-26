@@ -1,9 +1,8 @@
 // Spec 22 browser rules for the layout check (GitHub issue #118; design.md, "Check hooks and new
-// layout rules"). They apply to a page whose root has data-look="22". Pages without it keep the
-// old rules in tools/qa/layout-check.mjs, unchanged.
+// layout rules"). They apply to every page: there is one look.
 //
-// Rule IDs: layout-check.mjs already uses N1 to N8 for older rows, so, as design.md says, these
-// rules are named S22-N1 to S22-N8. Every failure is a BLOCKER.
+// Rule IDs: the layout check used N1 to N8 for older rows when these rules were added, so, as
+// design.md says, they are named S22-N1 to S22-N8. Every failure is a BLOCKER.
 //
 //   S22-N1  no sideways scroll at the given size, and also at 320 px wide.
 //   S22-N2  exactly one h1, and at most one [data-primary].
@@ -30,24 +29,18 @@
 //           design.md asks for a borderless name and letter.
 //   S22-N7  no [data-ghost], [data-ghost-pit], soil ([data-soil-canvas], [data-soil-strip]), serif
 //           text, or the old orange accent (#ff7b1c, or the --accent token when a page defines it).
-//   S22-N8  the computed font of every [data-look="22"] root, every text element and every control
-//           is Geist, and document.fonts reports a Geist face loaded. The body does not count: in
-//           the app the root is a div inside a body that keeps the old look's font.
+//   S22-N8  the computed font of every page root ([data-screen], else the body), every text element
+//           and every control is Geist, and document.fonts reports a Geist face loaded.
 //
-// The ghost, soil, serif and orange detectors reuse the selectors and colour of the old rules in
-// layout-check.mjs (GZ1 and LG1 for [data-ghost] and [data-ghost-pit], GO1 for [data-soil-strip],
-// FONT1 for the --font-serif token, ACCENT_HEX and the --accent token for orange). They are copied,
-// not imported: page.evaluate serialises each in-page function, so it can use nothing outside its
-// own body, and layout-check.mjs imports this file.
+// S22-N7 looks for the hooks, the --font-serif token and the orange (#ff7b1c, or the --accent token)
+// the old look used, so none of it comes back. page.evaluate serialises each in-page function, so it
+// can use nothing outside its own body.
 //
 // Exports:
 //   S22_RULE_IDS              the rule IDs, in order.
 //   S22_SIZES                 the sizes the rules run at (1440x900, 390x844).
 //   S22_N1_NARROW_PX          the extra width S22-N1 checks (320).
 //   S22_LEVEL                 the report level of every failure ("blocker").
-//   isLook22(root)            true when root, an ancestor or a descendant has data-look="22".
-//                             Runs in the page (pass it to page.evaluate) or on any DOM element.
-//   readIsLook22(page)        isLook22 on the loaded page's document element.
 //   S22_READ(options)         the in-page check: { "S22-N2": [problem, ...], ... } for options.ids.
 //   S22_N1_READ()             the in-page sideways-scroll reading at the current size.
 //   checkS22Rule(page, id)    failures [{ id, level, message }] for one rule; [] when it passes.
@@ -64,23 +57,6 @@ const S22_OPTIONS = {
   fieldContrast: 3,
   accentHex: "#ff7b1c",
 };
-
-/**
- * True when root, one of its ancestors or one of its descendants carries data-look="22".
- * With no root it reads the document element, so page.evaluate(isLook22) works as is.
- */
-export function isLook22(root) {
-  const el = root ?? (typeof document !== "undefined" ? document.documentElement : null);
-  if (!el || typeof el.getAttribute !== "function") return false;
-  if (el.getAttribute("data-look") === "22") return true;
-  if (typeof el.closest === "function" && el.closest('[data-look="22"]')) return true;
-  return typeof el.querySelector === "function" && !!el.querySelector('[data-look="22"]');
-}
-
-/** isLook22 on the page's document element. */
-export async function readIsLook22(page) {
-  return page.evaluate(isLook22);
-}
 
 /** Sideways scroll at the current size: { scrollWidth, clientWidth, width }. */
 export const S22_N1_READ = () => {
@@ -535,11 +511,11 @@ export const S22_READ = async ({ ids, minTargetPx, textContrast, fieldContrast, 
 
     if (out["S22-N8"]) {
       await document.fonts.ready;
-      const roots = [...document.querySelectorAll('[data-look="22"]')];
-      if (roots.length === 0) out["S22-N8"].push('no [data-look="22"] root to read the font from');
+      const screens = [...document.querySelectorAll("[data-screen]")];
+      const roots = screens.length ? screens : [document.body].filter(Boolean);
       for (const root of roots) {
         const fam = firstFamily(css(root).fontFamily);
-        if (!isGeist(fam)) out["S22-N8"].push(`[data-look="22"] root font is ${fam || "unset"}, need Geist`);
+        if (!isGeist(fam)) out["S22-N8"].push(`page root font is ${fam || "unset"}, need Geist`);
       }
       // Tick boxes and radios draw no glyphs, so their font does not count.
       const glyphControls = [...document.querySelectorAll(`a[href], ${BUTTON_SELECTOR}, ${FIELD_SELECTOR}`)].filter(shown);
