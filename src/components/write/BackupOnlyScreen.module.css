@@ -1,5 +1,7 @@
 .screen {
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 12px;
   padding-block: 16px 24px;
 }
@@ -24,36 +26,48 @@
   text-wrap: pretty;
 }
 
-/* The groups wrap whole, never inside a group. */
-.key {
+.panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 4px;
-  padding: 16px;
-  border-radius: 10px;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 8px;
+  padding: 22px;
+  border-radius: 16px;
   color: var(--ink);
   background: var(--panel);
-  font-size: 1.1875rem;
+}
+
+/* Three groups, then the rest. On a narrow phone a line wraps between groups. */
+.key {
+  font-size: clamp(1.25rem, 5.6vw, 1.375rem);
   font-weight: 500;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
 .group {
+  display: inline-block;
+  margin-right: 0.3em;
   white-space: nowrap;
 }
 
-.copy {
+.group:last-child {
+  margin-right: 0;
+}
+
+/* Empty until Copy or Clear is pressed, and then it takes no room. */
+.result {
   display: grid;
   justify-items: start;
   gap: 4px;
 }
 
-/* Empty until Copy or Clear is pressed. */
+.result:not(:has(.status:not(:empty), button)) {
+  margin-top: -18px;
+}
+
 .status {
-  min-height: 1.5em;
   max-width: none;
   margin: 0;
   color: var(--muted);
@@ -61,17 +75,15 @@
   line-height: 1.5;
 }
 
-.warning {
-  max-width: none;
-  margin: 0;
-  color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
 .end {
   display: grid;
-  gap: 12px;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+/* The card is only for paper. card.module.css shows it, alone, in print. */
+@media screen {
+  .printOnly {
+    display: none;
+  }
 }

@@ -1,5 +1,6 @@
 // The words of the writing screens (spec 22, design.md "Letter",
-// "Questions", "Numbers", "Seal" and "Confirm passkey"). The words quoted there are final. Pure module: no React.
+// "Questions", "Numbers", "Seal", "Confirm passkey", "Nothing was sealed" and
+// "Backup key only"). The words quoted there are final. Pure module: no React.
 
 import { LIVE_COPY, REAL_COPY } from "@/components/live/copy";
 import { DESK_COPY } from "@/components/live/desk/copy";
@@ -153,6 +154,40 @@ export const WRITE_COPY = {
   confirmText: "Your device asks once more. This checks that the passkey can open the letter again.",
   confirmPasskey: "Confirm your passkey",
   nothingSealedYet: "Nothing is sealed yet.",
+
+  /** Nothing was sealed: one heading, then the words and buttons of each cause. */
+  failedHeading: "Nothing was sealed",
+  failedCancelled: "You closed the prompt, or it timed out. Your letter is still here.",
+  failedNoPasskey: "Your device found no Efterhand passkey. Your letter is still here.",
+  failedCannotLock:
+    "This device cannot lock a letter with a passkey. A backup key works just as well.",
+  /** Only when the device made a passkey before it said it can't lock. */
+  failedPasskeyNote: REAL_COPY.passkeyDeleteNote,
+  failedNetwork: "Your letter was not sealed. Check your connection and try again.",
+  failedBusy: "Efterhand is busy right now. Try again later. Your letter is still here.",
+  failedClock: "Your device clock is off by too much. Check your device time and try again.",
+  failedTooEarly: "A letter must open at least three months after it is sealed.",
+  /** Not in design.md: the date, or the request with it, was refused. */
+  failedInvalidDate:
+    "Efterhand could not seal the letter with that date. Choose another date and try again. Your letter is still here.",
+  /** `{name}` is the series the figure is from. */
+  failedMissingFigure:
+    "No figure is available for {name}. Choose different figures and try again.",
+  tryAgain: "Try again",
+  sealWithBackupKey: "Seal with a backup key",
+  sealWithBackupKeyInstead: "Seal with a backup key instead",
+  makeNewPasskey: "Make a new passkey",
+  anotherDate: "Choose another date",
+  changeNumbers: "Change the numbers",
+
+  /** Backup key only. The words after Copy and Clear are still in the live copy. */
+  backupKeyHeading: LIVE_COPY.fallbackTitle,
+  backupKeyText:
+    "This key is the only way to open this letter. Efterhand cannot recover it.",
+  copyTheKey: "Copy the key",
+  printKeyCard: "Print the key card",
+  keySaved: "I have saved this key. I understand a lost key means a lost letter.",
+  sealWithThisKey: LIVE_COPY.sealWithKey,
 
   leave: "Leave",
   leaveTitle: "Leave without sealing?",
