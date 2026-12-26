@@ -181,7 +181,7 @@ describe.skipIf(!hasBrowser)("keyboard steps in a browser", () => {
       const run = { width: 390, height: 844, reducedMotion: false };
       const { page } = await walk.newContext(browser, run, { prf: true });
       // WebAuthn needs a secure origin; localhost is one, so serve a blank page there.
-      await page.route("http://localhost/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>walk</title>" }));
+      await page.route("http://localhost/**", (route: { fulfill: (r: { contentType: string; body: string }) => Promise<void> }) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>walk</title>" }));
       await page.goto("http://localhost/", { waitUntil: "load" });
       const passkey = await walk.seedPasskey(page);
       expect(passkey.rpId).toBe("localhost");
@@ -191,7 +191,7 @@ describe.skipIf(!hasBrowser)("keyboard steps in a browser", () => {
       // The same check as the unlock screen runs, on the same page after a navigation.
       await page.goto("http://localhost/l/next", { waitUntil: "load" });
       const again = await page.evaluate(
-        async ({ id, s }) => {
+        async ({ id, s }: { id: number[]; s: number[] }) => {
           const got = (await navigator.credentials.get({
             publicKey: {
               challenge: crypto.getRandomValues(new Uint8Array(32)),
