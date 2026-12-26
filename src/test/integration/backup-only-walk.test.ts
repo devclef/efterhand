@@ -81,7 +81,7 @@ async function openFailure(page: Page): Promise<void> {
 
 /** From the failure screen to the backup key screen. */
 async function startBackupOnly(page: Page): Promise<void> {
-  await button(page, LIVE_COPY.fallbackButton).click();
+  await button(page, WRITE_COPY.sealWithBackupKey).click();
   await page.locator(FALLBACK).waitFor({ state: "visible", timeout: 10_000 });
 }
 

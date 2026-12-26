@@ -30,7 +30,9 @@ vi.mock("@/components/reveal/figures-api", async (original) => ({
 }));
 vi.mock("./stepper/step-start", () => ({ startStep: () => {} }));
 
+import { BackupOnlyScreen, type BackupOnlyScreenProps } from "@/components/write/BackupOnlyScreen";
 import { ConfirmScreen, type ConfirmScreenProps } from "@/components/write/ConfirmScreen";
+import { FailedScreen, type FailedScreenProps } from "@/components/write/FailedScreen";
 import { runScreen, type Props } from "@/components/write/fake-hooks.test-data";
 import { fakePage } from "@/components/write/fake-page";
 import { LetterScreen, type LetterScreenProps } from "@/components/write/LetterScreen";
@@ -39,7 +41,6 @@ import { SealScreen, type SealScreenProps } from "@/components/write/SealScreen"
 import { encodeBase64url } from "@/lib/seal-format";
 
 import type { SealApi, SealBody } from "./api";
-import { SealFailure } from "./SealFailure";
 import { SealPage } from "./SealPage";
 import { SealedView } from "./SealedView";
 import { LiveStepper, type LiveStepperProps } from "./stepper/LiveStepper";
@@ -100,13 +101,15 @@ function mount(config?: Parameters<CreateFake>[0]) {
     store: () => store(),
     seal,
     shows,
+    failed: () => propsOf<FailedScreenProps>(FailedScreen),
+    backupOnly: () => propsOf<BackupOnlyScreenProps>(BackupOnlyScreen),
     confirm: () => propsOf<ConfirmScreenProps>(ConfirmScreen),
     /** The one component a step in the old look draws. */
     oldStep() {
       const { renderStep } = propsOf<LiveStepperProps>(LiveStepper);
       const step = renderStep({} as Parameters<typeof renderStep>[0]) as ReactElement<Props>;
       const parts = [step, ...[step.props.children].flat()] as (ReactElement<Props> | null)[];
-      return parts.find((part) => part?.type === SealFailure || part?.type === SealedView);
+      return parts.find((part) => part?.type === SealedView);
     },
     prompts: () => port.calls.map(({ method }) => method),
   };
@@ -174,9 +177,9 @@ describe("sealing a letter on /seal", () => {
     const page = mount({ failure: "cancel_get" });
     page.seal().onExistingPasskeyChange(true);
     page.seal().onExistingPress();
-    await until(() => page.shows(LiveStepper));
-    expect(page.oldStep()?.type).toBe(SealFailure);
-    (page.oldStep()?.props.onRetry as () => void)();
+    await until(() => page.shows(FailedScreen));
+    expect(page.failed()).toMatchObject({ state: { tag: "cancelled", askedForExisting: true }, wax: "blue" });
+    page.failed().onRetry();
     expect(page.seal()).toMatchObject({
       stage: { kind: "ready" },
       opensOn: OPENS,
@@ -190,5 +193,36 @@ describe("sealing a letter on /seal", () => {
     page.store();
     await until(() => page.seal().stage.kind === "stored");
     expect(envelopeOf(page.sent).wax).toBe("blue");
+  });
+
+  it("makes a new passkey when none was found, but only on the next press", async () => {
+    const page = mount({ failure: "cancel_get" });
+    page.seal().onExistingPasskeyChange(true);
+    page.seal().onExistingPress();
+    await until(() => page.shows(FailedScreen));
+    page.failed().onNewPasskey();
+    expect(page.seal()).toMatchObject({ stage: { kind: "ready" }, existingPasskey: false, wax: "blue" });
+    expect(page.prompts()).toEqual(["get"]);
+    page.seal().onCreatePress();
+    expect(page.prompts()).toEqual(["get", "create"]);
+  });
+
+  it("seals with a backup key after a closed prompt, and Not now goes back to it", async () => {
+    const page = mount({ failure: "cancel_create" });
+    page.seal().onCreatePress();
+    await until(() => page.shows(FailedScreen));
+    page.failed().onBackupKey();
+    expect(page.backupOnly().origin).toBe("cancelled");
+    page.backupOnly().onDecline();
+    expect(page.failed().state).toEqual({ tag: "cancelled" });
+
+    page.failed().onBackupKey();
+    expect(page.prompts()).toEqual(["create"]);
+    expect(page.sent).toEqual([]);
+    page.backupOnly().onSealPress();
+    page.store();
+    await until(() => page.shows(SealScreen) && page.seal().stage.kind === "stored");
+    expect(page.prompts()).toEqual(["create"]);
+    expect(envelopeOf(page.sent)).toMatchObject({ wax: "blue", wrappedDeks: [{ factor: "backup" }] });
   });
 });

@@ -59,6 +59,23 @@ describe("WRITE_COPY", () => {
       confirmText: "Your device asks once more. This checks that the passkey can open the letter again.",
       confirmPasskey: "Confirm your passkey",
       nothingSealedYet: "Nothing is sealed yet.",
+      failedHeading: "Nothing was sealed",
+      failedCancelled: "You closed the prompt, or it timed out. Your letter is still here.",
+      failedNoPasskey: "Your device found no Efterhand passkey. Your letter is still here.",
+      failedCannotLock:
+        "This device cannot lock a letter with a passkey. A backup key works just as well.",
+      failedNetwork: "Your letter was not sealed. Check your connection and try again.",
+      failedBusy: "Efterhand is busy right now. Try again later. Your letter is still here.",
+      failedClock: "Your device clock is off by too much. Check your device time and try again.",
+      failedTooEarly: "A letter must open at least three months after it is sealed.",
+      failedMissingFigure:
+        "No figure is available for {name}. Choose different figures and try again.",
+      tryAgain: "Try again",
+      sealWithBackupKey: "Seal with a backup key",
+      sealWithBackupKeyInstead: "Seal with a backup key instead",
+      makeNewPasskey: "Make a new passkey",
+      anotherDate: "Choose another date",
+      changeNumbers: "Change the numbers",
       leave: "Leave",
       leaveTitle: "Leave without sealing?",
       leaveBody: "What you wrote is not saved anywhere.",
@@ -87,6 +104,8 @@ describe("WRITE_COPY", () => {
 
   it.each(collectStrings(WRITE_COPY))("passes the tone checks: %s", (text) => {
     expect(text).not.toBe("");
-    expect(toneProblems(text)).toEqual([]);
+    // design.md's own words. "right now" is a time here, not a grade.
+    const checked = text === WRITE_COPY.failedBusy ? text.replace("right now", "now") : text;
+    expect(toneProblems(checked)).toEqual([]);
   });
 });

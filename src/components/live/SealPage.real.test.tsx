@@ -15,7 +15,6 @@ import type { SealDeps } from "./seal-runner";
 import {
   initialStepperState,
   reduceStepper,
-  stepName,
   type StepperStep,
 } from "./stepper/live-steps";
 
@@ -103,11 +102,11 @@ const FAILURE_TAGS = [
   "failed",
   "fallback_key",
 ] as const;
-/** The failure screens still in the Live_Stepper on the Scene shell. */
-const OLD_FAILURE_TAGS = ["cancelled", "failed"] as const;
-/** The failure screens that are whole pages of the new look, and their data-screen. */
-const NEW_FAILURE_SCREENS: Record<string, string> = {
+/** The data-screen of each failure. All are whole pages of the new look. */
+const FAILURE_SCREENS: Record<string, string> = {
   cannot_lock: "failed",
+  cancelled: "failed",
+  failed: "failed",
   fallback_key: "backup-only",
 };
 
@@ -159,13 +158,25 @@ export const PAIRS: Pair[] = [
     name: "seal / cannot_lock",
     step: "seal",
     state: { tag: "cannot_lock", passkeyCreated: false },
+    h1: WRITE_COPY.failedHeading,
   },
-  { name: "seal / cancelled", step: "seal", state: { tag: "cancelled" } },
+  {
+    name: "seal / cancelled",
+    step: "seal",
+    state: { tag: "cancelled" },
+    h1: WRITE_COPY.failedHeading,
+  },
+  {
+    name: "seal / cancelled (asked for a passkey the writer has)",
+    step: "seal",
+    state: { tag: "cancelled", askedForExisting: true },
+    h1: WRITE_COPY.failedHeading,
+  },
   {
     name: "seal / failed",
     step: "seal",
     state: { tag: "failed", kind: "network", passkeyCreated: false },
-    h1: stepName("seal"),
+    h1: WRITE_COPY.failedHeading,
   },
   {
     name: "seal / fallback_key",
@@ -234,9 +245,9 @@ for (const pair of PAIRS) {
   describe(`Real_Mode, ${pair.name}`, () => {
     it("shows one page: a screen of the new look, or the Live_Stepper in the Scene", () => {
       const html = renderReal(pair.step, pair.state);
-      const isOld = pair.step === "sealed" || OLD_FAILURE_TAGS.some((tag) => tag === pair.state.tag);
+      const isOld = pair.step === "sealed";
       const screen =
-        pair.state.tag === "created" ? "confirm" : (NEW_FAILURE_SCREENS[pair.state.tag] ?? pair.step);
+        pair.state.tag === "created" ? "confirm" : (FAILURE_SCREENS[pair.state.tag] ?? pair.step);
       expect(countOf(html, 'data-look="22"')).toBe(isOld ? 0 : 1);
       expect(countOf(html, `data-screen="${screen}"`)).toBe(isOld ? 0 : 1);
       for (const old of ["data-live-stepper", "data-topbar=", "data-soil-strip"]) {
@@ -349,24 +360,13 @@ describe("Real_Mode requests and failure screens", () => {
     expect(urls.some((url) => url.includes("/demo"))).toBe(false);
   });
 
-  for (const tag of Object.keys(NEW_FAILURE_SCREENS)) {
+  for (const tag of FAILURE_TAGS) {
     it(`shows ${tag} as its own page, with no wax button and no step track`, () => {
       const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
       if (pair === undefined) throw new Error(`no pair for ${tag}`);
       const html = renderReal(pair.step, pair.state);
       expect(html).not.toContain("data-press");
       expect(html).not.toContain('data-state="current"');
-    });
-  }
-
-  for (const tag of OLD_FAILURE_TAGS) {
-    it(`replaces the step content on ${tag} and keeps Press the seal current`, () => {
-      const pair = PAIRS.find((candidate) => candidate.state.tag === tag);
-      if (pair === undefined) throw new Error(`no pair for ${tag}`);
-      const html = renderReal(pair.step, pair.state);
-      expect(html).not.toContain("data-press");
-      expect(html).toContain(stepName("seal"));
-      expect(countOf(html, 'data-state="current"')).toBe(1);
     });
   }
 });
