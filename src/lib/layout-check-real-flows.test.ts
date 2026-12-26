@@ -41,7 +41,7 @@ describe("the opening walk on a letter without figures", () => {
   });
 
   it("waits for the stages stagesAfterBreak names, and stops with a blocker when none is reached", () => {
-    const fn = body("openingWalk");
+    const fn = body("marksToClose");
     expect(fn).toContain("const afterBreak = stagesAfterBreak(p.figures);");
     expect(fn).toContain("const reached = await waitForAnyStage(page, afterBreak);");
     const blocker = fn.indexOf('does not reach the ${afterBreak.join(" or ")} stage');
@@ -50,7 +50,7 @@ describe("the opening walk on a letter without figures", () => {
   });
 
   it("skips the letter stage and the figures button when close is reached", () => {
-    const fn = body("openingWalk");
+    const fn = body("marksToClose");
     const branch = fn.indexOf('if (reached === "close") {');
     const letterStage = fn.indexOf('ctx.rep.stage(S("letter"));');
     const figuresButton = fn.indexOf("const figures = await figuresButton(page);");
@@ -64,7 +64,7 @@ describe("the opening walk on a letter without figures", () => {
   });
 
   it("runs the close checks for that letter", () => {
-    const fn = body("openingWalk");
+    const fn = body("marksToClose");
     const close = fn.slice(fn.indexOf("// Close."));
     expect(close).toMatch(/^\/\/ Close\.\n {2}if \(reached === "close" \|\| \(await waitForStage\(page, "close", 12000\)\)\) \{/);
     for (const id of ["RC1", "X1", "CT1", "F2", "NT1", "FT1", "ST1", "SI1", "CF1"]) {
