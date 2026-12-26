@@ -152,7 +152,7 @@ describe("LetterScreen styles", () => {
       .join("");
 
   it("uses the new look's tokens only, and the caret colour only for the caret", () => {
-    const tokens = /\[data-look="22"\] \{([^}]*)\}/.exec(read("src/app/globals.css"))?.[1] ?? "";
+    const tokens = /\n:root,\s*body \{([^}]*)\}/.exec(read("src/app/globals.css"))?.[1] ?? "";
     for (const [, token] of css.matchAll(/var\((--[\w-]+)/g)) expect(tokens).toContain(`${token}:`);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     expect(css.replace("caret-color: var(--caret);", "")).not.toContain("--caret");

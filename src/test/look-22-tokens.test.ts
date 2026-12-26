@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Spec 22, task 1: Geist and the new-look tokens sit beside the old ones.
+// Spec 22: Geist is the one typeface and the new-look tokens sit on :root and
+// body. The old fonts, tokens and the data-look switch are gone (#142).
 // These checks read the source as text, so they hold without a build.
 
 const root = process.cwd();
@@ -50,31 +51,39 @@ describe("Geist font in the root layout", () => {
     /localFont\(\{[^}]*Geist-Variable\.woff2[^}]*\}\)/,
   )?.[0];
 
-  it("loads Geist with next/font/local", () => {
+  it("loads Geist with next/font/local, preloaded", () => {
     expect(call).toBeDefined();
     expect(call).toMatch(/src:\s*["']\.\/fonts\/Geist-Variable\.woff2["']/);
     expect(call).toMatch(/weight:\s*["']100 900["']/);
     expect(call).toMatch(/display:\s*["']swap["']/);
-    expect(call).toMatch(/preload:\s*false/);
+    expect(call).not.toMatch(/preload:\s*false/);
     expect(call).toMatch(/variable:\s*["']--font-geist["']/);
   });
 
-  it("puts the Geist class on <html> beside the old fonts", () => {
+  it("is the only localFont call in the layout", () => {
+    expect(layout.match(/localFont\(/g)).toHaveLength(1);
+  });
+
+  it("puts only the Geist class on <html>", () => {
     const name = layout.match(/const (\w+) = localFont\(\{[^}]*Geist/)?.[1];
     expect(name).toBeDefined();
     const html = layout.match(/<html[\s\S]*?>/)?.[0] ?? "";
-    expect(html).toContain(`\${${name}.variable}`);
-    expect(html).toContain("${ebGaramond.variable}");
-    expect(html).toContain("${inter.variable}");
+    expect(html).toContain(`className={${name}.variable}`);
   });
 
-  it("wraps the shared footer in .site-footer", () => {
-    expect(layout).toMatch(/className="site-footer"[\s\S]*<Footer \/>/);
+  it("loads neither Inter nor EB Garamond", () => {
+    expect(layout).not.toMatch(/Inter-Variable|EBGaramond|ebGaramond|\binter\b/);
+    expect(layout).not.toMatch(/--font-serif|--font-sans/);
+  });
+
+  it("adds no shared footer: every page brings its own", () => {
+    expect(layout).not.toContain("site-footer");
+    expect(layout).not.toContain("<Footer");
   });
 });
 
-describe('[data-look="22"] tokens in globals.css', () => {
-  const body = ruleBody('[data-look="22"]');
+describe(":root and body tokens in globals.css", () => {
+  const body = ruleBody(":root, body");
 
   it("has the block", () => {
     expect(body).toBeDefined();
@@ -86,29 +95,33 @@ describe('[data-look="22"] tokens in globals.css', () => {
     expect(decls.get(token)?.toLowerCase()).toBe(value);
   });
 
-  it("sets font, colour and background from the tokens", () => {
-    expect(decls.get("font-family")).toBe("var(--font-geist)");
-    expect(decls.get("color")).toBe("var(--ink)");
-    expect(decls.get("background")).toBe("var(--bg)");
+  it("sets exactly the spec 22 tokens there", () => {
+    expect([...decls.keys()].sort()).toEqual(Object.keys(TOKENS).sort());
   });
 
-  it("makes html and body charcoal under a moved page", () => {
-    const b = ruleBody(
-      'html:has([data-look="22"]), body:has([data-look="22"])',
-    );
+  it("sets the body's font, colour and background from the tokens", () => {
+    const b = declarations(ruleBody("body") ?? "");
+    expect(b.get("font-family")).toBe("var(--font-geist)");
+    expect(b.get("color")).toBe("var(--ink)");
+    expect(b.get("background")).toBe("var(--bg)");
+  });
+
+  it("makes html and body charcoal", () => {
+    const b = ruleBody("html, body");
     expect(b).toBeDefined();
     expect(declarations(b ?? "").get("background")?.toLowerCase()).toBe(
       "#17181a",
     );
   });
 
-  it("hides the shared footer on a moved page", () => {
-    const b = ruleBody('body:has([data-look="22"]) .site-footer');
-    expect(b).toBeDefined();
-    expect(declarations(b ?? "").get("display")).toBe("none");
+  it("has no data-look switch and no site footer rule", () => {
+    expect(cssCode).not.toContain("data-look");
+    expect(cssCode).not.toContain(".site-footer");
   });
 
-  it("keeps the old footer rule as it was", () => {
-    expect(cssCode).toMatch(/\.site-footer\s*\{[^}]*position:\s*relative/);
+  it("has none of the old look's tokens or fonts", () => {
+    expect(cssCode).not.toMatch(
+      /--(paper|ink-soft|purple|accent|soil|ghost|wax|text)\b|--font-(serif|sans)|#0b0912/,
+    );
   });
 });

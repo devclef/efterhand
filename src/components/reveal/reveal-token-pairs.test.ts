@@ -5,8 +5,7 @@
 // checked automatically. Each token is resolved to its hex value in the CSS
 // that defines it, and its contrast ratio is computed against every surface a
 // reveal stage can sit on:
-//   - the two paper variants (--paper, --paper-deep), which the stage panel
-//     (StagePanel) uses.
+//   - the paper (--paper), which the stage panel (StagePanel) uses.
 // The desk text pairs were removed with the desk (spec 07 task 9, R4.8).
 //
 // Threshold: 4.5:1 for every text pair. That is the AA bar for normal text and
@@ -21,7 +20,6 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const revealCssPath = resolve(here, "reveal.module.css");
-const globalsCssPath = resolve(here, "..", "..", "app", "globals.css");
 const sceneTokensPath = resolve(here, "..", "ceremony", "scene", "tokens.css");
 
 const WCAG_AA_NORMAL = 4.5;
@@ -74,10 +72,9 @@ function contrastRatio(a: string, b: string): number {
 
 describe("reveal text token pairs meet WCAG 2.2 AA", () => {
   const revealCss = readFileSync(revealCssPath, "utf8");
-  // The paper tokens: --paper-deep and --ink-soft in globals.css, --ink and
-  // --paper in scene/tokens.css. Each is defined in one of the two files.
-  // The new look's [data-look="22"] block (spec 22) is a different look; skip it.
-  const paperTokensCss = `${readFileSync(globalsCssPath, "utf8").replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "")}\n${readFileSync(sceneTokensPath, "utf8")}`;
+  // The paper tokens (--ink, --ink-soft, --paper) are in scene/tokens.css.
+  // globals.css holds only the new look's tokens since #142.
+  const paperTokensCss = readFileSync(sceneTokensPath, "utf8");
 
   // Spec 07 R14: the figures sit on the dark desk and use the scene tokens
   // (scene/tokens.css). They are checked against --bg below, not the paper.
@@ -98,11 +95,11 @@ describe("reveal text token pairs meet WCAG 2.2 AA", () => {
     }
   });
 
-  const paperSurfaces = ["--paper", "--paper-deep"] as const;
+  const paperSurfaces = ["--paper"] as const;
   const paper = Object.fromEntries(
     paperSurfaces.map((s) => [
       s,
-      readHexToken(paperTokensCss, s, "globals.css or scene/tokens.css"),
+      readHexToken(paperTokensCss, s, "scene/tokens.css"),
     ]),
   ) as Record<(typeof paperSurfaces)[number], string>;
 
@@ -112,7 +109,7 @@ describe("reveal text token pairs meet WCAG 2.2 AA", () => {
         const text = readHexToken(
           paperTokensCss,
           token,
-          "globals.css or scene/tokens.css",
+          "scene/tokens.css",
         );
         expect(contrastRatio(text, paper[surface])).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
       });

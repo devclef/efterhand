@@ -18,11 +18,11 @@ const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"];
 
 /**
  * Temporary exemptions, keyed by the file name under src/components/landing/.
- * `/` renders src/components/home. constants.ts waits here only because
- * src/lib/landing-backdrop.ts still imports it. Never add a new file.
+ * `/` renders src/components/home. constants.ts waits here until frontend-dev
+ * deletes the old landing folder. Never add a new file.
  */
 const TEMPORARY_EXEMPTIONS: Record<string, string> = {
-  "constants.ts": "imported by src/lib/landing-backdrop.ts, which no page uses",
+  "constants.ts": "no page uses it; it goes with the old landing folder",
 };
 
 function isTestFile(path: string): boolean {

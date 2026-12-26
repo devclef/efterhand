@@ -2,8 +2,9 @@
 // The live demo draws its text on the paper panel of the Seal_Page and
 // Unavailable state, and on the Letter_Page. Both load the scene tokens in
 // src/components/ceremony/scene/tokens.css (SceneShell and CeremonyFlow import it),
-// so the paper, ink, Accent and on-Accent values are read from that file. The
-// paper-deep surface still comes from globals.css.
+// so the paper, ink, Accent and on-Accent values are read from that file.
+// globals.css holds only the new look's tokens since #142, so the old
+// paper-deep pairs are gone.
 //
 // Every text/surface pair is read from the real CSS files, so the test tracks
 // the tokens rather than a copy of them. Each pair must reach WCAG 2.2 AA
@@ -19,11 +20,6 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 // src/components/live -> src
 const srcRoot = resolve(here, "..", "..");
-// The new look's [data-look="22"] block (spec 22) is a different look; skip it.
-const globalsCss = readFileSync(
-  resolve(srcRoot, "app", "globals.css"),
-  "utf8",
-).replace(/\[data-look="22"\]\s*\{[^}]*\}/g, "");
 const tokensCss = readFileSync(
   resolve(srcRoot, "components", "ceremony", "scene", "tokens.css"),
   "utf8",
@@ -80,28 +76,24 @@ function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-// Scene tokens (tokens.css) and the paper-deep surface (globals.css).
+// Scene tokens (tokens.css).
 const paper = readHexToken(tokensCss, "--paper");
 const ink = readHexToken(tokensCss, "--ink");
 const inkSoft = readHexToken(tokensCss, "--ink-soft");
 const accent = readHexToken(tokensCss, "--accent");
 const onAccent = readHexToken(tokensCss, "--on-accent");
-const paperDeep = readHexToken(globalsCss, "--paper-deep");
 
 /** Each pair names the element that uses it, so a failure points at the rule. */
 const PAPER_PAIRS: ReadonlyArray<readonly [string, string, string]> = [
   ["panel ink (heading, labels, figure names)", ink, paper],
-  ["panel ink on deep paper (figure rows, warning box)", ink, paperDeep],
   ["panel ink-soft (hints, counts, figure meta)", inkSoft, paper],
-  ["panel ink-soft on deep paper (disabled button, fixture tag)", inkSoft, paperDeep],
   ["primary button text (on-accent on the Accent)", onAccent, accent],
-  ["passkey and backup key warning text (.warning p, ink on paper-deep)", ink, paperDeep],
   ["passkey and backup key warning label (.warningLabel, ink on paper)", ink, paper],
 ];
 
 describe("live demo tokens were read from the real CSS", () => {
   it("parsed every token as a 6-digit hex value", () => {
-    for (const hex of [paper, ink, inkSoft, accent, onAccent, paperDeep]) {
+    for (const hex of [paper, ink, inkSoft, accent, onAccent]) {
       expect(hex).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
