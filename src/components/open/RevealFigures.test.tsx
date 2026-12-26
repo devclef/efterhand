@@ -211,6 +211,27 @@ describe("RevealFigures", () => {
     expect(text(row)).toContain("9400");
   });
 
+  // Under 600 px each cell is a block with its own label (RevealFigures.module.css).
+  // The Then and Now cells of a number of the reader's own are never marked empty,
+  // so on a phone "Only you know" stacks under its Now label, under the Then value.
+  it("stacks the Only you know row as label and value cells under 600 px", () => {
+    const markup = render([OWN], null);
+    const row = markup.match(/<tr[^>]*data-figure-row[^>]*>.*?<\/tr>/)![0];
+    expect(row).toContain('data-kind="own"');
+    const cells = [...row.matchAll(/<td([^>]*)>(.*?)<\/td>/g)];
+    expect(cells).toHaveLength(3);
+    const [, thenCell, nowCell] = cells;
+    for (const cell of [thenCell, nowCell]) {
+      expect(cell[1]).not.toContain("data-empty");
+      expect(cell[2]).toMatch(/^<span class="[^"]*label[^"]*">/);
+    }
+    expect(text(thenCell[2])).toBe(`${OPEN_COPY.figuresThen} 9400`);
+    expect(text(nowCell[2])).toBe(`${OPEN_COPY.figuresNow} ${OPEN_COPY.onlyYouKnow}`);
+    const nowValue = nowCell[2].match(/<span class="([^"]*)" data-figure-value="own"/)!;
+    const thenValue = thenCell[2].match(/<span class="([^"]*)" data-figure-value="then"/)!;
+    expect(nowValue[1]).toBe(thenValue[1]);
+  });
+
   it("shows a skipped answer in the same class as any answer", () => {
     const markup = render([OWN], null);
     const remembered = markup.match(/<span class="([^"]*)" data-figure-value="remembered"[^>]*>(.*?)<\/span>/)!;
