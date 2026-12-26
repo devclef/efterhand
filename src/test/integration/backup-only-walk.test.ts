@@ -35,6 +35,8 @@ import {
   asOwnClient,
   attachPrfAuthenticator,
   launchWalkBrowser,
+  letterIdFromCard,
+  openKeyCard,
   openStoredLetter,
   passkeyCalls,
   sealOrder,
@@ -85,19 +87,15 @@ async function startBackupOnly(page: Page): Promise<void> {
   await page.locator(FALLBACK).waitFor({ state: "visible", timeout: 10_000 });
 }
 
-/** Tick, seal, and go on to Keep. Returns the letter's ID from its link. */
+/** Tick, seal, and go on to Sealed. Returns the letter's ID from its card. */
 async function sealWithKey(page: Page): Promise<string> {
   await page.locator(`${FALLBACK} input[type="checkbox"]`).check();
   await button(page, LIVE_COPY.sealWithKey).click();
   // The pattern is drawn a moment after the server's answer.
   await page.locator('[data-screen="seal"] [data-wax="sealed"]').waitFor({ state: "visible", timeout: 60_000 });
   await button(page, WRITE_COPY.continueOn).click();
-  // Read from the link's own element: in the whole page's text the link runs
-  // straight into the "Copy link" button, which would lengthen the letter ID.
-  const link = (await page.locator("[data-live-link]").first().textContent()) ?? "";
-  const match = /\/l\/([A-Za-z0-9_-]+)$/.exec(link.trim());
-  if (!match) throw new Error("no letter link is shown after the seal");
-  return match[1] as string;
+  await page.locator('[data-screen="sealed"]').waitFor({ state: "visible", timeout: 10_000 });
+  return letterIdFromCard(page);
 }
 
 const WALK_ON = walkEnabled(process.env) && Boolean(process.env.DATABASE_URL);
@@ -194,7 +192,7 @@ describe.skipIf(!WALK_ON)("Backup-only seal QA walk (spec 20, task 10)", () => {
       const shownKey = normaliseKey((await page.locator("[data-live-key]").textContent()) ?? "");
       expect(shownKey.length, "the key's length").toBeGreaterThan(0);
       await sealWithKey(page);
-      await page.locator("[data-live-backup-offer]").click();
+      await openKeyCard(page);
       const card = (await page.locator("[data-live-backup-card]").textContent()) ?? "";
       expect(normaliseKey(card).includes(shownKey), "the card holds the key").toBe(true);
     });

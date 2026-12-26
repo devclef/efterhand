@@ -11,6 +11,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import postgres from "postgres";
 
 import { assertQaDatabaseUrl } from "../../../tools/qa/qa-letters.mjs";
+import { WRITE_COPY } from "../../components/write/copy";
 import { openLetter, parseBackupKey } from "../../lib/crypto";
 
 /** The app the browser walks drive: a local production build. */
@@ -83,6 +84,24 @@ export const SEAL_ORDER_INIT_SCRIPT = `(function () {
 /** What `SEAL_ORDER_INIT_SCRIPT` recorded since the page loaded. */
 export async function sealOrder(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __sealOrder: string[] }).__sealOrder);
+}
+
+/**
+ * Opens the letter card on the Sealed screen and returns the letter's ID from
+ * the link on it. The screen shows no link until a card is open.
+ */
+export async function letterIdFromCard(page: Page): Promise<string> {
+  await page.getByRole("button", { name: WRITE_COPY.saveLetterCard, exact: true }).click();
+  const link = await page.locator("[data-live-letter-card] [data-live-card-link]").textContent();
+  const id = /\/l\/([A-Za-z0-9_-]+)$/.exec(link?.trim() ?? "")?.[1];
+  if (!id) throw new Error("the letter card shows no letter link");
+  return id;
+}
+
+/** Opens the backup key card on the Sealed screen, in place of its button. */
+export async function openKeyCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: WRITE_COPY.saveBackupKey, exact: true }).click();
+  await page.locator("[data-live-backup-card]").waitFor({ state: "visible" });
 }
 
 /** A box in CSS pixels, as `getBoundingClientRect` reports it. */

@@ -54,7 +54,6 @@ function expectNoSealedCopy(txt: string): void {
   expect(txt).not.toContain(LIVE_COPY.sealedTitle);
   expect(txt).not.toContain(LIVE_COPY.sealedBody);
   expect(txt).not.toContain(WRITE_COPY.sealedUntil);
-  expect(txt).not.toContain(REAL_COPY.stillSealed);
   expect(txt).not.toContain(WRITE_COPY.addToCalendar);
 }
 

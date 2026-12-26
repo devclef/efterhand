@@ -307,7 +307,6 @@ export const REAL_COPY = {
   invalidDate:
     `${BRAND.name} could not seal the letter with that date. Choose another date and try again. Nothing was sealed, and your letter is still here.`,
   dateMissing: "Choose an opening date before you seal.",
-  stillSealed: "This letter is still sealed.",
   /**
    * The figure hint on /seal (spec 10, C2.13). A real letter with a question
    * may seal with no figure, so the hint says so. `{max}` is the most figures.

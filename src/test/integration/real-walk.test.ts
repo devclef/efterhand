@@ -4,7 +4,7 @@
  * Serves the local build with RP_ID=localhost against a
  * throwaway Postgres container, then drives the real sealing flow in headless
  * Chromium with a virtual passkey. Every walk goes Letter, Questions, Seal and
- * Keep, at both sizes:
+ * Sealed, at both sizes:
  *   - a new passkey with the backup key off: the second box, the hold, Confirm,
  *     two prompts;
  *   - a new passkey with a backup key and blue wax, with an official figure and a
@@ -37,7 +37,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { QA_FAKE_FIGURE_VALUE, QA_FAKE_SOURCE_URL, QA_METRIC } from "../../../tools/qa/qa-letters.mjs";
 import { createPostgresFigureStore } from "../../../scripts/fetch-figures-store";
 import { SEAL_PRESS_HOLD_MS } from "../../components/live/press/constants";
-import { REAL_COPY } from "../../components/live/copy";
 import { HOME_COPY } from "../../components/home/copy";
 import { WRITE_COPY } from "../../components/write/copy";
 
@@ -50,6 +49,8 @@ import {
   checkRectInside,
   databaseCommandEnv,
   launchWalkBrowser,
+  letterIdFromCard,
+  openKeyCard,
   openStoredLetter,
   passkeyCalls,
   sealOrder,
@@ -200,13 +201,17 @@ async function expectJustSealed(page: Page, prompts: readonly string[]): Promise
   expect(await page.getByRole("button", { name: WRITE_COPY.back, exact: true }).count(), "Back once stored").toBe(0);
 }
 
-/** Continue to Keep, and return the letter's ID from its link. */
-async function continueToKeep(page: Page): Promise<string> {
+/** Continue to Sealed, save a QA_Shot of it at `size`, and return the letter's ID from its card. */
+async function continueToSealed(page: Page, size?: { width: number; height: number }): Promise<string> {
   await page.getByRole("button", { name: WRITE_COPY.continueOn, exact: true }).click();
-  await page.getByText(REAL_COPY.stillSealed).first().waitFor({ state: "visible" });
-  await expectFocusOnHeading(page, "Keep");
-  const link = (await page.locator("[data-live-link]").first().textContent()) ?? "";
-  return link.trim().split("/").pop() ?? "";
+  await expectScreen(page, "sealed");
+  await expectFocusOnHeading(page, "Sealed");
+  // Before the card opens and the page scrolls to it.
+  if (size) {
+    await page.locator('[data-screen="sealed"] [data-wax="sealed"]').waitFor({ state: "visible" });
+    await saveShot(page, "sealed", size.width, size.height);
+  }
+  return letterIdFromCard(page);
 }
 
 /** Start a page of one walk: a passkey, the two counters, and a slower seal request. */
@@ -406,12 +411,11 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.getByText(twoYears, { exact: true }).waitFor({ state: "visible" });
         expect(await page.locator(SEAL.understood).isChecked(), "the second box after Back").toBe(true);
 
-        // The hold, Confirm, the stored letter, Keep.
+        // The hold, Confirm, the stored letter, Sealed.
         await holdTheWax(page);
         await confirmPasskey(page);
         await expectJustSealed(page, ["create", "get"]);
-        const letterId = await continueToKeep(page);
-        await saveShot(page, "keep", size.width, size.height);
+        const letterId = await continueToSealed(page, size);
         const header = JSON.parse(await storedEnvelope(db.databaseUrl, letterId));
         expect(header).toMatchObject({ formatVersion: 3, wax: "red" });
         expect(header.wrappedDeks.map((wrap: { factor: string }) => wrap.factor), "the keys").toEqual(["passkey"]);
@@ -489,8 +493,8 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
         await saveShot(page, "just-sealed-blue", size.width, size.height);
-        const letterId = await continueToKeep(page);
-        await page.locator("[data-live-backup-offer]").click();
+        const letterId = await continueToSealed(page);
+        await openKeyCard(page);
         const keyText = (await page.locator("[data-live-backup-card] [data-live-key]").textContent()) ?? "";
 
         const { payload, envelope } = await openStoredLetter(
@@ -562,7 +566,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await expectJustSealed(page, ["create", "get"]);
         await page.waitForTimeout(PATTERN_FADE_MS);
         await saveShot(page, "just-sealed", size.width, size.height);
-        const first = await continueToKeep(page);
+        const first = await continueToSealed(page);
 
         // The second letter uses it: one prompt, and no Confirm.
         await writeToSeal(page);
@@ -571,7 +575,7 @@ describe.skipIf(!walkEnabled(process.env))("real walk", () => {
         await page.getByRole("button", { name: WRITE_COPY.newPasskey, exact: true }).waitFor({ state: "visible" });
         await page.locator(SEAL.press).click();
         await expectJustSealed(page, ["get"]);
-        const second = await continueToKeep(page);
+        const second = await continueToSealed(page);
 
         const headers = await Promise.all(
           [first, second].map(async (id) => JSON.parse(await storedEnvelope(db!.databaseUrl, id))),
