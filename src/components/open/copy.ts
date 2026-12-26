@@ -93,6 +93,27 @@ export const OPEN_COPY = {
   saveCopy: "Save a copy",
   writeAnother: "Write another",
   yourNumbers: "Your numbers, then and now",
+  /** The column headings of the numbers table, after `youRemembered`. */
+  figuresThen: "Then",
+  figuresNow: "Now",
+  /** The heading of the name column, read by screen readers only. */
+  figuresName: "Number",
+  /** The Now cell of a number of the reader's own. */
+  onlyYouKnow: "Only you know",
+  /** The line under the name of a number of the reader's own. */
+  ownNumber: "Your own number.",
+  /** One part of the line under a name: a unit, a region or a publisher. */
+  figurePart: "{part}.",
+  /** The periods of both figures. */
+  figurePeriods: "{then} and {now}.",
+  /** The period of a figure shown on its own. */
+  figurePeriod: "{period}.",
+  /** {change} is the signed percent, or the signed difference without one. */
+  figureChange: "Change {change}.",
+  figureSource: "Source: {source}",
+  figureSeries: "Series: {series}",
+  /** The source of the figure now, when it differs from the one sealed. */
+  figureNowSource: "Now from: {source}",
 
   // The text of the file "Save a copy" makes (design.md "Screens > Reveal").
   /** {day} is the sealing day as YYYY-MM-DD. */

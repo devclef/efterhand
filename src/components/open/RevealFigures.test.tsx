@@ -1,0 +1,261 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { REVEAL_COPY } from "@/components/reveal/copy";
+import type { FiguresState } from "@/components/reveal/figures-api";
+import type { Opened } from "@/components/reveal/opening-machine";
+import { formatPeriod } from "@/lib/figures";
+import type { FiguresResponseV1 } from "@/lib/figures/now";
+import type { RecallRecordV2 } from "@/lib/recall";
+import type { FigureV1, MetricDefinitionV1 } from "@/lib/seal-format";
+
+import { OPEN_COPY } from "./copy";
+import { RevealFigures } from "./RevealFigures";
+
+// Clearly fake figures: a made-up publisher, series and link. None is a real price.
+const METRIC: MetricDefinitionV1 = {
+  id: "test-fuel",
+  display_name: "Test fuel price",
+  unit: "USD per gallon",
+  region: "Testland average",
+  source: "Test Publisher",
+  series_id: "TEST_SERIES_1",
+};
+
+const OWN_METRIC: MetricDefinitionV1 = {
+  id: "my-rent",
+  display_name: "My rent",
+  unit: "kr per month",
+  region: "My flat",
+  source: "self-reported",
+  series_id: "self-reported-rent",
+};
+
+const URL_THEN = "https://example.test/series/then";
+
+const THEN: FigureV1 = {
+  kind: "official",
+  metric_id: METRIC.id,
+  value: "3.000",
+  unit: METRIC.unit,
+  region: METRIC.region,
+  period: "2025-09",
+  source: METRIC.source,
+  series_id: METRIC.series_id,
+  retrieved_at: "2025-10-01T00:00:00Z",
+  source_url: URL_THEN,
+};
+
+const OWN: FigureV1 = {
+  kind: "self-reported",
+  metric_id: OWN_METRIC.id,
+  value: "9400",
+  unit: OWN_METRIC.unit,
+  region: OWN_METRIC.region,
+  period: "2025-09",
+  source: "self-reported",
+  series_id: OWN_METRIC.series_id,
+  retrieved_at: "2025-10-01T00:00:00Z",
+};
+
+const nowWith = (value: string, over: Partial<FigureV1> = {}): FigureV1 =>
+  ({ ...THEN, value, period: "2026-09", retrieved_at: "2026-10-01T00:00:00Z", ...over }) as FigureV1;
+
+function ready(figure: FigureV1 | null, listed = true): FiguresState {
+  const series = listed
+    ? [
+        {
+          metric: {
+            source: METRIC.source,
+            series_id: METRIC.series_id,
+            unit: METRIC.unit,
+            region: METRIC.region,
+          },
+          period_type: "month",
+          last_success_at: null,
+          figure,
+        },
+      ]
+    : [];
+  return {
+    status: "ready",
+    figures: {
+      format: "revenant-figures-v1",
+      generated_at: "2026-10-01T00:00:00Z",
+      source_mode: "file",
+      series,
+    } as unknown as FiguresResponseV1,
+  };
+}
+
+function opened(figures: FigureV1[], metrics: MetricDefinitionV1[] = [METRIC, OWN_METRIC]): Opened {
+  return {
+    letterId: "AAAAAAAAAAAAAAAAAAAAAA",
+    header: { sealedAt: "2025-10-01T00:00:00.000Z", opensAt: "2026-10-01T00:00:00.000Z" },
+    openingKey: {} as CryptoKey,
+    envelopeHash: "0".repeat(64),
+    payload: {
+      letter_text: "A test letter.",
+      written_as_of: "2025-10-01",
+      metrics,
+      figures,
+      recall_questions: [
+        { id: "n1", answer_type: "number", text: "What did it cost?", metric_id: METRIC.id },
+        { id: "n2", answer_type: "number", text: "What was the rent?", metric_id: OWN_METRIC.id },
+      ],
+    },
+  } as unknown as Opened;
+}
+
+const RECORD = {
+  version: 2,
+  answers: [
+    { question_id: "n1", kind: "number", value: "3.5" },
+    { question_id: "n2", kind: "no_answer" },
+  ],
+} as unknown as RecallRecordV2;
+
+const render = (figures: FigureV1[], state: FiguresState | null, record = RECORD) =>
+  renderToStaticMarkup(<RevealFigures opened={opened(figures)} record={record} figures={state} />);
+
+const text = (markup: string) =>
+  markup
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** The markup with every value, period and percent removed: only structure and classes. */
+const shape = (markup: string) =>
+  markup.replace(/>[^<]*</g, "><").replace(/data-kind="[^"]*"/g, "");
+
+describe("RevealFigures", () => {
+  it("draws a table with You remembered, Then and Now", () => {
+    const markup = render([THEN], ready(nowWith("3.600")));
+    expect(markup).toContain("<table");
+    const heads = [...markup.matchAll(/<th scope="col"[^>]*>(.*?)<\/th>/g)].map((m) => text(m[1]));
+    expect(heads.slice(1)).toEqual([OPEN_COPY.youRemembered, OPEN_COPY.figuresThen, OPEN_COPY.figuresNow]);
+    expect(text(markup)).toContain(OPEN_COPY.yourNumbers);
+  });
+
+  it("shows the unit, region, publisher, both periods, the change and a source link", () => {
+    const markup = render([THEN], ready(nowWith("3.600")));
+    const meta = text(markup.match(/<p[^>]*data-figure-meta[^>]*>.*?<\/p>/)![0]);
+    expect(meta).toContain("USD per gallon.");
+    expect(meta).toContain("Testland average.");
+    expect(meta).toContain("Test Publisher.");
+    expect(meta).toContain(`${formatPeriod("2025-09", METRIC.region)} and ${formatPeriod("2026-09", METRIC.region)}.`);
+    expect(meta).toContain("Change +20.0%.");
+    expect(markup).toContain(`href="${URL_THEN}"`);
+    expect(text(markup)).toContain("3.50");
+    expect(text(markup)).toContain("3.00");
+    expect(text(markup)).toContain("3.60");
+  });
+
+  it("opens the formula and the sources from the name", () => {
+    const markup = render([THEN], ready(nowWith("3.600")));
+    const details = markup.match(/<details[^>]*>(.*?)<\/details>/)![1];
+    expect(details).toMatch(/<summary[^>]*>.*Test fuel price.*<\/summary>/);
+    expect(text(details)).toContain(`${REVEAL_COPY.formulaLabel}: (3.600 - 3.000) / 3.000 x 100 = +20.0%`);
+    expect(text(details)).toContain("Source: Test Publisher");
+    expect(text(details)).toContain("Series: TEST_SERIES_1");
+    expect(details).toContain(`href="${URL_THEN}"`);
+  });
+
+  it("uses the same markup and classes for a rise, a fall and no change", () => {
+    const rise = render([THEN], ready(nowWith("3.600")));
+    const fall = render([THEN], ready(nowWith("2.400")));
+    const same = render([THEN], ready(nowWith("3.000")));
+    expect(shape(fall)).toBe(shape(rise));
+    expect(shape(same)).toBe(shape(rise));
+    for (const markup of [rise, fall, same]) {
+      expect(markup).not.toMatch(/[↑↓▲▼]/);
+      expect(markup).not.toMatch(/\b(green|red)\b/i);
+    }
+  });
+
+  it("keeps the now message for a series no longer published", () => {
+    const markup = render([THEN], ready(null, false));
+    expect(text(markup)).toContain(REVEAL_COPY.nowRetired);
+    expect(markup).not.toContain("data-change");
+    expect(markup).toContain(`href="${URL_THEN}"`);
+  });
+
+  it("keeps the now message for a series with no figure yet", () => {
+    const markup = render([THEN], ready(null));
+    expect(text(markup)).toContain(REVEAL_COPY.nowNotYet);
+    expect(markup).not.toContain("data-change");
+  });
+
+  it("says when the figures can't be compared, and shows no change", () => {
+    const markup = render([THEN], ready(nowWith("3.600", { region: "Another region" })));
+    const words = text(markup);
+    expect(words).toContain(REVEAL_COPY.notComparable);
+    expect(words).toContain(REVEAL_COPY.reason.region);
+    expect(markup).not.toContain("data-change");
+    expect(markup).not.toContain(REVEAL_COPY.formulaLabel);
+  });
+
+  it("says Only you know in the Now cell of a number of the reader's own", () => {
+    const markup = render([OWN], null);
+    const row = markup.match(/<tr[^>]*data-figure-row[^>]*>.*?<\/tr>/)![0];
+    expect(text(row)).toContain(OPEN_COPY.onlyYouKnow);
+    expect(text(row)).toContain(OPEN_COPY.ownNumber);
+    expect(text(row)).toContain("kr per month.");
+    expect(text(row)).toContain("My flat.");
+    expect(text(row)).toContain(`${formatPeriod("2025-09", OWN.region)}.`);
+    expect(text(row)).toContain("9400");
+  });
+
+  it("shows a skipped answer in the same class as any answer", () => {
+    const markup = render([OWN], null);
+    const remembered = markup.match(/<span class="([^"]*)" data-figure-value="remembered"[^>]*>(.*?)<\/span>/)!;
+    expect(remembered[2]).toBe(OPEN_COPY.noAnswer);
+    const then = markup.match(/<span class="([^"]*)" data-figure-value="then"/)!;
+    expect(remembered[1]).toBe(then[1]);
+  });
+
+  it("lists the official figures before the reader's own", () => {
+    const markup = render([OWN, THEN], ready(nowWith("3.600")));
+    expect(markup.indexOf("Test fuel price")).toBeLessThan(markup.indexOf("My rent"));
+  });
+
+  it("renders nothing for a letter with no figures", () => {
+    expect(render([], null)).toBe("");
+  });
+});
+
+describe("RevealFigures.module.css", () => {
+  const css = readFileSync(join(__dirname, "RevealFigures.module.css"), "utf8");
+
+  it("turns each row into a stack of label and value under 600 px", () => {
+    const at = css.indexOf("@media (max-width: 599px)");
+    expect(at).toBeGreaterThanOrEqual(0);
+    const media = css.slice(at);
+    expect(media).toMatch(/\.row > td\s*\{[^}]*\}/);
+    expect(media).toMatch(/\.table,\s*\.table tbody,\s*\.row,\s*\.row > th,\s*\.row > td\s*\{\s*display:\s*block;/);
+    expect(media).toMatch(/\.label\s*\{\s*display:\s*block;/);
+  });
+
+  it("has no text under 16 px", () => {
+    for (const match of css.matchAll(/font-size:\s*([0-9.]+)(px|rem)/g)) {
+      const px = match[2] === "rem" ? Number(match[1]) * 16 : Number(match[1]);
+      expect(px).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  it("uses only the spec 22 tokens for colour", () => {
+    for (const match of css.matchAll(/(?:^|[^-])color:\s*([^;]+);/g)) {
+      expect(match[1]).toMatch(/^var\(--(ink|muted|line|focus)\)$/);
+    }
+    expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+  });
+
+  it("draws every value with one class", () => {
+    expect(css.match(/^\.value\s*\{/gm)).toHaveLength(1);
+  });
+});
