@@ -8,7 +8,6 @@ import * as brandCopy from "./brand/copy";
 import * as ceremonyCopy from "./ceremony/copy";
 import * as homeCopy from "./home/copy";
 import * as howCopy from "./how/copy";
-import * as landingCopy from "./landing/copy";
 import * as lettersCopy from "./letters/copy";
 import * as liveCopy from "./live/copy";
 import * as notFoundCopy from "./not-found/copy";
@@ -63,7 +62,6 @@ const COPY_MODULES: Record<string, Record<string, unknown>> = {
   "src/components/ceremony/scene/copy.ts": sceneCopy,
   "src/components/home/copy.ts": homeCopy,
   "src/components/how/copy.ts": howCopy,
-  "src/components/landing/copy.ts": landingCopy,
   "src/components/letters/copy.ts": lettersCopy,
   "src/components/live/copy.ts": liveCopy,
   "src/components/live/desk/copy.ts": deskCopy,

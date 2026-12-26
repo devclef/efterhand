@@ -1,8 +1,8 @@
 // Feature: 09-demo-polish (landing hero, B1, B4 and Group P)
 //
 // Layout constants for the landing hero. The values are design.md
-// "Constants" (landing/constants.ts rows). landing.module.css repeats them as
-// literals; constants.test.ts checks that the stylesheet matches.
+// "Constants" (landing/constants.ts rows). The old landing page is gone. This
+// file stays only because src/lib/landing-backdrop.ts imports it.
 
 /** Below this width the hero stacks and the phone layout applies (Group P). */
 export const PHONE_BELOW_PX = 600;
