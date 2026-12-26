@@ -12,7 +12,6 @@
 import { useEffect, type ReactNode } from "react";
 
 import { LETTERS_HREF, OPEN_LETTER_HREF } from "@/components/letters/routes";
-import { FiguresThenNow, SelfReportedOnly } from "@/components/reveal/FiguresThenNow";
 import { useFigures, type FiguresState } from "@/components/reveal/figures-api";
 import type { Opened } from "@/components/reveal/opening-machine";
 import { sealedAnswerOf, testimonyTextOf } from "@/components/reveal/receipts";
@@ -28,6 +27,7 @@ import type { RecallRecordV1, RecallRecordV2 } from "@/lib/recall";
 import { OPEN_COPY } from "./copy";
 import { useHeadingFocus } from "./heading-focus";
 import styles from "./Reveal.module.css";
+import { RevealFigures } from "./RevealFigures";
 import { saveCopy as saveCopyFile, type SaveCopyInput } from "./save-copy";
 
 /** Answers longer than this use the smaller size on both sides. */
@@ -70,7 +70,8 @@ export function answerSize(remembered: string, wrote: string | undefined): "long
 
 /**
  * Picks the body. Figures are read from the API only when the letter has
- * sealed official figures, as the old reveal does.
+ * sealed official figures. A letter with only its own numbers, or none,
+ * fetches nothing.
  */
 export function Reveal(props: RevealProps) {
   const hasOfficial = props.opened.payload.figures.some(
@@ -219,11 +220,7 @@ export function RevealBody({
 
         {figureCount > 0 ? (
           <div className={styles.figures}>
-            {figures !== null ? (
-              <FiguresThenNow opened={opened} record={record} figures={figures} primaryCard={false} />
-            ) : (
-              <SelfReportedOnly payload={payload} />
-            )}
+            <RevealFigures opened={opened} record={record} figures={figures} />
           </div>
         ) : null}
 

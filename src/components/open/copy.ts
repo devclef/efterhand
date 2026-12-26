@@ -93,6 +93,43 @@ export const OPEN_COPY = {
   saveCopy: "Save a copy",
   writeAnother: "Write another",
   yourNumbers: "Your numbers, then and now",
+  /** The column headings of the numbers table, after `youRemembered`. */
+  figuresThen: "Then",
+  figuresNow: "Now",
+  /** The heading of the name column, read by screen readers only. */
+  figuresName: "Number",
+  /** The Now cell of a number of the reader's own. */
+  onlyYouKnow: "Only you know",
+  /** The line under the name of a number of the reader's own. */
+  ownNumber: "Your own number.",
+  /**
+   * One part of the line under a name: a unit, a region or a publisher. No
+   * second full stop is added to a part that already ends in one ("U.S.").
+   */
+  figurePart: "{part}.",
+  /** The periods of both figures. */
+  figurePeriods: "{then} and {now}.",
+  /** The period of a figure shown on its own. */
+  figurePeriod: "{period}.",
+  /** {change} is the signed percent, or the signed difference without one. */
+  figureChange: "Change {change}.",
+  figureSource: "Source: {source}",
+  figureSeries: "Series: {series}",
+  /**
+   * The source of the figure now, when it differs from the one sealed, and on
+   * every row whose figures can't be compared.
+   */
+  figureNowSource: "Now from: {source}",
+  /** The period, unit and region of the figure now; each is a figurePart. */
+  figureNowPeriodUnitRegion: "Now: {period} {unit} {region}",
+  /** The full sealed series name, when a short name stands in for it. */
+  figureSeriesName: "Sealed as: {name}",
+  /** {label} is the retrieved label of the figure sealed with the letter. */
+  figureThenRetrieved: "Then: {label}",
+  /** {label} is the retrieved label of the figure now. */
+  figureNowRetrieved: "Now: {label}",
+  /** The unit and region of the figure now, on a row whose unit or region differs; each is a figurePart. */
+  figureNowUnitRegion: "Now: {unit} {region}",
 
   // The text of the file "Save a copy" makes (design.md "Screens > Reveal").
   /** {day} is the sealing day as YYYY-MM-DD. */
