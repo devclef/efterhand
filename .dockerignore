@@ -38,6 +38,7 @@ tools/qa/*
 !tools/qa/layout-gate.mjs
 !tools/qa/qa-letters.mjs
 !tools/qa/product-walk.mjs
+!tools/qa/deploy-check.mjs
 scripts/
 # ...except the migration entrypoint, which the runtime image invokes
 # (`node scripts/migrate.mjs`). Un-ignore just that one file.
