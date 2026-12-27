@@ -66,6 +66,14 @@ Spec 17 adds `tools/qa/layout-gate.mjs`, which runs the layout-check blockers ag
 
 `.kiro/agents/prompts/qa.md` describes a browser walk through the Playwright MCP server. The generated agent files do not start that server, so QA treats the browser as unavailable (one minor finding, never a blocker) and reviews the code. The layout check above does not need it.
 
+## Deploy check
+
+A merged ticket is not live until the site reports its commit. The `deploy-check` job in `.github/workflows/freshness-check.yml` runs `tools/qa/deploy-check.mjs` on the freshness schedule, or by hand.
+
+- **What it does:** it reads the live commit from `/api/health` and compares it with `main`. When a commit on `main` has been missing from the site for 6 hours or more, or the live build can't be read, it opens one issue labelled `deploy:behind`. Later runs comment on that issue instead of opening another. When the site catches up, it closes the issue.
+- **Setup:** it needs the repository variable `PRODUCTION_URL`. Without it the job does not run. `FRESHNESS_ASSIGNEE` is optional and names who the issue is assigned to.
+- **Owner step:** the owner must enable the `freshness-check` workflow in the repository's Actions settings. A scheduled workflow does nothing until it is enabled.
+
 ## When something goes wrong
 
 - **status:blocked:** read the issue and PR comments, then the run in the Crew dashboard Tasks page. Fix the ticket or the code, remove `status:blocked`, and set the right status label.
