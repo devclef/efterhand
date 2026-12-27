@@ -17,9 +17,12 @@
 //                names both.
 //   sealed       "Save my backup key" when the walk opens the card, then name="key-saved"
 //   waiting      "Still sealed" shows, and no name="backup-key" field
-//   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key"
+//   unlock       "Use the backup key" when the field is closed, name="backup-key", "Unlock with this key";
+//                with walk.unlockWith "passkey", "Unlock with your passkey" instead; with "link",
+//                only "Unlock with this key", because the card's QR link filled the field
 //   remember     name="remember", one question at a time, then [data-primary]
-//   reveal       "You remembered" and "You wrote" show
+//   reveal       "You remembered" and "You wrote" show; with walk.sealedAnswers false
+//                (a format 1 letter) only "You remembered", and no "You wrote"
 //
 // Nothing here turns on Simulated_Mode. The passkey prompts are answered by the Chrome DevTools
 // virtual authenticator the seal walk adds: CTAP2 with PRF for a passkey walk, and CTAP2 without
@@ -44,6 +47,7 @@ export const SCREEN_CHANGE_MS = 30000;
 export const SCREEN_POLL_MS = 200;
 export const SCREEN_ACTION_MS = 8000;
 export const UNLOCK_WITH_KEY_LABEL = "Unlock with this key";
+export const UNLOCK_WITH_PASSKEY_LABEL = "Unlock with your passkey";
 export const DEFAULT_REMEMBER = "Remembered for the QA walk";
 
 // The box on Backup key only goes by one of these names.
@@ -139,6 +143,10 @@ export function screenSteps(screen, walk = {}) {
         { op: "expectAbsent", sel: '[name="backup-key"]' },
       ];
     case "unlock":
+      // walk.unlockWith "passkey" presses the passkey button instead (tools/qa/product-walk.mjs).
+      if (walk.unlockWith === "passkey") return [{ op: "click", role: "button", name: UNLOCK_WITH_PASSKEY_LABEL }];
+      // "link": the page took the key from the link. Typing it again would hide a field left empty.
+      if (walk.unlockWith === "link") return [{ op: "click", role: "button", name: UNLOCK_WITH_KEY_LABEL }];
       return [
         { op: "click", role: "button", name: "Use the backup key", ifPresent: true, unless: '[name="backup-key"]' },
         { op: "fill", sel: '[name="backup-key"]', text: walk.backupKey ?? "" },
@@ -150,6 +158,14 @@ export function screenSteps(screen, walk = {}) {
       return [{ op: "fill", sel: '[name="remember"]', text: walk.remember?.[at] ?? DEFAULT_REMEMBER }, primary];
     }
     case "reveal":
+      // A format 1 letter seals its questions with no answer, so its Reveal has no
+      // "You wrote" side. walk.sealedAnswers false says so; unset, both are required.
+      if (walk.sealedAnswers === false) {
+        return [
+          { op: "expectText", text: "You remembered" },
+          { op: "expectAbsentText", text: "You wrote" },
+        ];
+      }
       return [
         { op: "expectText", text: "You remembered" },
         { op: "expectText", text: "You wrote" },
@@ -220,6 +236,11 @@ export async function runScreenSteps(page, steps) {
       if (await shown(page, step.sel)) throw new Error(`${step.sel} is shown, want none`);
       continue;
     }
+    if (step.op === "expectAbsentText") {
+      const loc = page.getByText(step.text, { exact: false }).first();
+      if (await loc.isVisible().catch(() => false)) throw new Error(`"${step.text}" is shown, want none`);
+      continue;
+    }
     if (step.op === "checkAny") {
       await checkAny(page, step);
       continue;
@@ -281,11 +302,11 @@ export async function readScreen(page) {
   return page.evaluate(SCREEN_READ).catch(() => ({ screen: null, sign: NO_SCREEN }));
 }
 
-/** Waits until the reading's sign differs from `sign`. Returns the new reading. */
-export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS) {
+/** Waits until the sign of `read(page)` differs from `sign`. Returns the new reading. */
+export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS, read = readScreen) {
   const end = Date.now() + timeout;
   for (;;) {
-    const r = await readScreen(page);
+    const r = await read(page);
     if (r.sign !== sign) return r;
     if (Date.now() > end) {
       if (sign === NO_SCREEN) throw new Error(`no [data-screen] root showed within ${timeout / 1000} s`);

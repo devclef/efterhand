@@ -38,3 +38,6 @@ qa-shots/
 
 # Machine-specific agent settings
 .claude/
+
+# Product walk screenshots and report (node tools/qa/product-walk.mjs)
+product-walk-shots/
