@@ -302,11 +302,11 @@ export async function readScreen(page) {
   return page.evaluate(SCREEN_READ).catch(() => ({ screen: null, sign: NO_SCREEN }));
 }
 
-/** Waits until the reading's sign differs from `sign`. Returns the new reading. */
-export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS) {
+/** Waits until the sign of `read(page)` differs from `sign`. Returns the new reading. */
+export async function waitForScreenChange(page, sign, timeout = SCREEN_CHANGE_MS, read = readScreen) {
   const end = Date.now() + timeout;
   for (;;) {
-    const r = await readScreen(page);
+    const r = await read(page);
     if (r.sign !== sign) return r;
     if (Date.now() > end) {
       if (sign === NO_SCREEN) throw new Error(`no [data-screen] root showed within ${timeout / 1000} s`);

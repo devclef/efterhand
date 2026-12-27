@@ -3,7 +3,7 @@
 // production build and Postgres, so the browser check below is skipped without them.
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -11,9 +11,14 @@ import { describe, expect, it } from "vitest";
 import * as walk from "../../tools/qa/product-walk.mjs";
 import { backupKeyFragmentUrl } from "@/components/live/BackupKeyCard";
 import { FIGURES_TIMEOUT_MS } from "@/components/live/figures-state";
+import { LETTERS_COPY } from "@/components/letters/copy";
+import { OPEN_COPY } from "@/components/open/copy";
 import { buildCopyText, type SaveCopyInput } from "@/components/open/save-copy";
 import { REVEAL_COPY } from "@/components/reveal/copy";
-import { NEW_SCREENS, screenSteps } from "../../tools/qa/layout-screens-22.mjs";
+import { WAX_COLOURS } from "@/components/wax/params";
+import { WRITE_COPY } from "@/components/write/copy";
+import { isLetterId } from "@/lib/seal-format";
+import { NEW_SCREENS, runScreenSteps, screenSteps } from "../../tools/qa/layout-screens-22.mjs";
 import { QA_SEEDS, formatBackupKey, qaFixtures, qaFormatFixtures } from "../../tools/qa/qa-letters.mjs";
 
 const ROOT = join(__dirname, "..", "..");
@@ -33,7 +38,7 @@ describe("walkPlan", () => {
       expect(mine.filter((r) => r.input === "keyboard")).toHaveLength(1);
       expect(mine).toHaveLength(5);
     }
-    expect(walk.WALKS.map((w: { key: string }) => w.key)).toEqual(["passkey", "formats", "backup-only"]);
+    expect(walk.WALKS.map((w: { key: string }) => w.key)).toEqual(["passkey", "formats", "backup-only", "pages"]);
   });
 
   it("gives every run its own id and size", () => {
@@ -75,8 +80,79 @@ describe("screen-to-mockup map", () => {
     expect(walk.mockupFor("reveal", { figures: true })).toMatch(/reveal-numbers\.png$/);
     expect(walk.mockupFor("reveal saved", { width: 390, figures: true })).toMatch(/reveal-numbers-phone\.png$/);
     expect(walk.mockupFor("remember 2")).toMatch(/remember\.png$/);
-    expect(walk.mockupFor("backup-only")).toBeNull();
     expect(walk.mockupFor("something else")).toBeNull();
+  });
+
+  const M22 = ".kiro/specs/22-one-of-a-kind/mockups";
+  const M23 = ".kiro/specs/23-in-hindsight/mockups";
+
+  it.each([
+    ["numbers", "numbers.png", "numbers-phone.png"],
+    ["open", "open.png", "open.png"],
+    ["how", "how.png", "how-phone.png"],
+    ["not-found", "not-found.png", "not-found.png"],
+    ["cancelled", "cancelled.png", "cancelled.png"],
+    ["failed", "no-passkey.png", "no-passkey.png"],
+    ["backup-only", "no-passkey.png", "no-passkey.png"],
+    ["seal-blue", "seal-blue.png", "seal-blue.png"],
+    ["seal-stored", "seal-pressed.png", "seal-pressed.png"],
+  ])("puts %s beside %s, and %s on a phone", (screen, desktop, phone) => {
+    expect(walk.mockupFor(screen)).toBe(`${M22}/${desktop}`);
+    expect(walk.mockupFor(screen, { width: 390 })).toBe(`${M22}/${phone}`);
+    expect(walk.mockupFor(screen, { width: 320 })).toBe(`${M22}/${phone}`);
+  });
+
+  it("uses every mockup of specs 22 and 23, or leaves it out with a reason", () => {
+    const files = [M22, M23].flatMap((dir) =>
+      readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".png")).map((f) => `${dir}/${f}`),
+    );
+    expect(files).toContain(`${M22}/numbers.png`);
+    expect(files).toContain(`${M23}/home.png`);
+    const used = new Set(Object.values(walk.SCREEN_MOCKUPS).flatMap((row) => Object.values((row ?? {}) as Record<string, string>)));
+    const left: Record<string, string> = walk.MOCKUP_EXCLUSIONS;
+    expect(files.filter((f) => !used.has(f) && !(f in left))).toEqual([]);
+    // The list stays short and true: only real files that no row uses, each with a reason.
+    expect(Object.keys(left).sort()).toEqual([`${M22}/home-phone.png`, `${M22}/home.png`]);
+    for (const [file, reason] of Object.entries(left)) {
+      expect(files).toContain(file);
+      expect(used.has(file), file).toBe(false);
+      expect(reason.length, file).toBeGreaterThan(20);
+    }
+  });
+
+  it("has every screen, mockup and left-out mockup in docs/product-walk.md", () => {
+    const doc = readFileSync(join(ROOT, "docs", "product-walk.md"), "utf8");
+    const rows = doc.split("\n").filter((line) => line.startsWith("|"));
+    for (const [screen, row] of Object.entries(walk.SCREEN_MOCKUPS)) {
+      const mine = rows.filter((line) => line.startsWith(`| \`${screen}\` `));
+      expect(mine.length, screen).toBeGreaterThan(0);
+      for (const file of Object.values((row ?? {}) as Record<string, string>)) expect(mine.join("\n"), screen).toContain(`\`${file}\``);
+    }
+    for (const file of Object.keys(walk.MOCKUP_EXCLUSIONS)) expect(doc).toContain(`\`${file}\``);
+    for (const w of walk.WALKS) expect(rows.some((line) => line.startsWith(`| \`${w.key}\` `)), w.key).toBe(true);
+  });
+});
+
+describe("the added screens' controls", () => {
+  it("uses the page's own words", () => {
+    expect(walk.NUMBERS_STEPS.open).toEqual([{ op: "click", role: "button", name: WRITE_COPY.addNumber }]);
+    expect(walk.NUMBERS_STEPS.done).toEqual([{ op: "click", role: "button", name: WRITE_COPY.done }]);
+    expect(walk.NUMBERS_LOADING_TEXT).toBe(WRITE_COPY.figuresLoading);
+    expect(walk.openLinkSteps("L")).toEqual([
+      { op: "fill", role: "textbox", name: LETTERS_COPY.openLabel, text: "L" },
+      { op: "click", role: "button", name: LETTERS_COPY.openButton },
+    ]);
+    expect(walk.NOT_FOUND_HEADING).toBe(OPEN_COPY.notFoundHeading);
+    expect(walk.ONE_MOMENT_HEADING).toBe(OPEN_COPY.oneMoment);
+    expect(walk.BLUE_WAX_LABEL).toBe(WRITE_COPY.waxNames.blue);
+    // The keyboard run presses the arrow key once to go from red to blue.
+    expect(WAX_COLOURS.slice(0, 2)).toEqual(["red", "blue"]);
+  });
+
+  it("makes well-formed letter IDs, a new one each time", () => {
+    const ids: string[] = Array.from({ length: 50 }, () => walk.unknownLetterId());
+    expect(ids.every(isLetterId)).toBe(true);
+    expect(new Set(ids).size).toBe(50);
   });
 });
 
@@ -300,6 +376,83 @@ describe.skipIf(!hasBrowser)("keyboard steps in a browser", () => {
       expect(await walk.filledKeyFields(page)).toHaveLength(0);
       await page.fill('[name="backup-key"]', "x");
       expect(await walk.filledKeyFields(page)).toHaveLength(1);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("picks blue wax by mouse and by keyboard", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const page = await browser.newPage();
+      for (const input of ["mouse", "keyboard"]) {
+        await page.setContent(
+          '<button>Back</button><div role="radiogroup"><input type="radio" name="w" aria-label="Red wax" checked><input type="radio" name="w" aria-label="Blue wax"><input type="radio" name="w" aria-label="Green wax"></div>',
+        );
+        await walk.pickBlueWax(page, input);
+        expect(await page.getByRole("radio", { name: "Blue wax" }).isChecked(), input).toBe(true);
+      }
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("does not take a status line or a wax being drawn for a screen", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(`<main data-screen="unlock"><h1>${OPEN_COPY.oneMoment}</h1></main>`);
+      expect(await walk.readShownScreen(page)).toEqual({ screen: null, sign: "none" });
+
+      await page.setContent('<main data-screen="unlock"><i data-wax="pressed"></i><h1>Ready</h1></main>');
+      await page.evaluate(() => {
+        setTimeout(() => document.querySelector("[data-wax]")!.setAttribute("data-wax", "sealed"), 200);
+      });
+      expect(await walk.readShownScreen(page)).toEqual({ screen: "unlock", sign: "unlock|sealed|Ready" });
+
+      // On Seal a pressed wax is right, so it is read at once.
+      await page.setContent('<main data-screen="seal"><i data-wax="pressed"></i><h1>Seal</h1></main>');
+      expect(await walk.readShownScreen(page)).toEqual({ screen: "seal", sign: "seal|pressed|Seal" });
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("shoots a letter sealed between the shot and the steps before it presses Continue", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent(
+        '<main data-screen="seal"><i data-press data-wax="pressed">wax</i><h1>Seal</h1><button data-primary onclick="document.querySelector(\'main\').dataset.screen=\'confirm\'">Continue</button></main>',
+      );
+      const shots: string[] = [];
+      const rc = {
+        run: { input: "mouse" },
+        run_: runScreenSteps,
+        shoot: async (p: typeof page, _part: string, name: string) => {
+          shots.push(name);
+          await p.evaluate(() => document.querySelector("[data-wax]")!.setAttribute("data-wax", "sealed"));
+        },
+      };
+      const r = await walk.walkAndShoot(page, rc, "part", {}, { until: ["confirm"] });
+      expect(r.ended).toBe("confirm");
+      expect(shots).toEqual(["seal", "seal-stored"]);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  it("refuses every passkey prompt when the device does not verify the writer", async () => {
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: CHROMIUM, headless: true });
+    try {
+      const { page } = await walk.newContext(browser, { width: 390, height: 844, reducedMotion: false }, { prf: true, verified: false });
+      await page.route("http://localhost/**", (route: { fulfill: (r: { contentType: string; body: string }) => Promise<void> }) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>walk</title>" }));
+      await page.goto("http://localhost/", { waitUntil: "load" });
+      await expect(walk.seedPasskey(page)).rejects.toThrow(/NotAllowedError/);
     } finally {
       await browser.close();
     }

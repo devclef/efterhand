@@ -8,7 +8,8 @@
 //
 // Walks:
 //   passkey      Home, then /seal: write, make a passkey, seal. Find it under Your letters.
-//                Seal a second letter with the same passkey and see both on the shelf.
+//                On the way, open Numbers from Questions and come back. Seal a second letter
+//                with the same passkey, in blue wax, and see both on the shelf.
 //   formats      The QA seeds (tools/qa/qa-letters.mjs) in formats 1, 2 and 3: a still-sealed
 //                letter shows only its seal; the others unlock with a passkey or with the
 //                backup key, then Remember, Reveal and Save a copy, whose file must hold the
@@ -17,9 +18,12 @@
 //   backup-only  /seal with the backup key only, the backup key card, its print view, then
 //                the card's printed link. That link stops at Still sealed: a new letter opens
 //                months later. The formats walk is the one that opens a letter from a QR link.
+//   pages        How it is sealed, a letter link that matches no letter, and Open a letter,
+//                where a pasted link must lead to its letter. Then a seal whose passkey prompt
+//                is refused, which must end on Nothing was sealed.
 //
 // Every walk runs at 1440x900, 390x844 and 320x640, once more with reduced motion, and once
-// keyboard-only (Tab, Enter and Space to move and press; letters are typed into fields).
+// keyboard-only (Tab, Enter, Space and an arrow key for the wax; letters are typed into fields).
 // Each screen gets a screenshot in <out>/<run>/<walk>/, and <out>/report.md puts each one
 // next to its mockup and lists every failure.
 //
@@ -48,6 +52,8 @@ import {
   SCREEN_POLL_MS,
   readScreen,
   runScreenSteps,
+  screenSteps,
+  waitForScreenChange,
   walkScreens,
 } from "./layout-screens-22.mjs";
 import { assertQaDatabaseUrl, qaFixtures, qaFormatFixtures, writeQaLetters } from "./qa-letters.mjs";
@@ -64,6 +70,7 @@ export const WALKS = [
   { key: "passkey", label: "seal with a passkey, twice, and find both under Your letters" },
   { key: "formats", label: "open the seeded letters in formats 1, 2 and 3" },
   { key: "backup-only", label: "seal with the backup key only and follow the card's link to Still sealed" },
+  { key: "pages", label: "How it is sealed, no letter here, Open a letter, and a seal whose prompt is refused" },
 ];
 
 /**
@@ -95,16 +102,23 @@ const M23 = ".kiro/specs/23-in-hindsight/mockups";
  * The mockup for each screen the walks reach, relative to the worktree root. `phone` is used
  * below PHONE_WIDTH, `figures` on a Reveal of a letter with figures. null means no mockup.
  * Every NEW_SCREENS screen has a row, plus the pages the walks reach that have no data-screen
- * driver: home, the shelf, and the backup key card and its print view.
+ * driver, and the states with a mockup of their own: seal-blue (another wax), seal-stored
+ * (just sealed) and cancelled (Nothing was sealed after a refused prompt; its data-screen is
+ * "failed"). A mockup no row uses is in MOCKUP_EXCLUSIONS.
  */
 export const SCREEN_MOCKUPS = {
   home: { desktop: `${M23}/home.png`, phone: `${M23}/home-phone.png` },
   letter: { desktop: `${M22}/write.png`, phone: `${M22}/write-phone.png` },
   questions: { desktop: `${M22}/questions.png`, phone: `${M22}/questions-phone.png` },
+  numbers: { desktop: `${M22}/numbers.png`, phone: `${M22}/numbers-phone.png` },
   seal: { desktop: `${M22}/seal.png` },
+  "seal-blue": { desktop: `${M22}/seal-blue.png` },
+  "seal-stored": { desktop: `${M22}/seal-pressed.png` },
   confirm: { desktop: `${M22}/confirm.png` },
   failed: { desktop: `${M22}/no-passkey.png` },
-  "backup-only": null,
+  cancelled: { desktop: `${M22}/cancelled.png` },
+  // design.md "Backup key only" links the same picture.
+  "backup-only": { desktop: `${M22}/no-passkey.png` },
   sealed: { desktop: `${M22}/sealed.png` },
   card: { desktop: `${M22}/cards.png`, phone: `${M22}/cards-phone.png` },
   print: { desktop: `${M22}/cards.png`, phone: `${M22}/cards-phone.png` },
@@ -119,6 +133,15 @@ export const SCREEN_MOCKUPS = {
     figures: `${M22}/reveal-numbers.png`,
     figuresPhone: `${M22}/reveal-numbers-phone.png`,
   },
+  open: { desktop: `${M22}/open.png` },
+  how: { desktop: `${M22}/how.png`, phone: `${M22}/how-phone.png` },
+  "not-found": { desktop: `${M22}/not-found.png` },
+};
+
+/** Every mockup no screen is compared with, and why. */
+export const MOCKUP_EXCLUSIONS = {
+  [`${M22}/home.png`]: "spec 23 replaced this Home; the walk uses spec 23's home.png",
+  [`${M22}/home-phone.png`]: "spec 23 replaced this Home; the walk uses spec 23's home-phone.png",
 };
 
 export const PHONE_WIDTH = 600;
@@ -283,6 +306,62 @@ export const FIGURES_LOADING_TEXT = "Loading this figure.";
 /** Past the page's own 30 s limit (FIGURES_TIMEOUT_MS), after which it says the request failed. */
 export const FIGURES_WAIT_MS = 35000;
 
+/** What Numbers says while the official figures load: WRITE_COPY.figuresLoading. */
+export const NUMBERS_LOADING_TEXT = "Loading the official figures.";
+/** The heading for a link that matches no letter: OPEN_COPY.notFoundHeading. */
+export const NOT_FOUND_HEADING = "No letter here";
+/** The first wax after red, the one the walk starts with: WRITE_COPY.waxNames.blue. */
+export const BLUE_WAX_LABEL = "Blue wax";
+
+/** The heading of the status line between two opening screens: OPEN_COPY.oneMoment. */
+export const ONE_MOMENT_HEADING = "One moment";
+
+/** Where wax without its pattern is right: before the letter is stored. */
+const PLAIN_WAX_SCREENS = ["seal", "confirm"];
+
+/**
+ * Waits until every sealed wax shows its pattern. Until the browser has drawn it, the page
+ * shows a plain pressed wax (Wax.tsx), and data-wax changes when the drawing takes over. If the
+ * drawing fails the plain picture stays, so this gives up quietly and the screenshot shows it.
+ */
+export async function waitForWax(page, screen, timeout = SCREEN_ACTION_MS) {
+  if (PLAIN_WAX_SCREENS.includes(String(screen).split(" ")[0])) return;
+  await page.waitForFunction(() => !document.querySelector('[data-wax="pressed"]'), null, { timeout }).catch(() => {});
+}
+
+/**
+ * readScreen for a screen that is ready to use. A "One moment" status line counts as no screen
+ * yet: it carries the data-screen of the screen it waits for and none of its controls. A wax
+ * still being drawn is waited for, so its change is not taken for a new screen.
+ */
+export async function readShownScreen(page) {
+  let r = await readScreen(page);
+  if (r.screen && !PLAIN_WAX_SCREENS.includes(r.screen) && r.sign.includes("pressed")) {
+    await waitForWax(page, r.screen);
+    r = await readScreen(page);
+  }
+  return r.sign.endsWith(`|${ONE_MOMENT_HEADING}`) ? { screen: null, sign: "none" } : r;
+}
+
+/** A well-formed letter ID that no letter has: 16 random bytes, as isLetterId wants. */
+export function unknownLetterId() {
+  return randomBytes(16).toString("base64url");
+}
+
+/** From Questions to Numbers, and back. Both controls are the page's own (WRITE_COPY). */
+export const NUMBERS_STEPS = {
+  open: [{ op: "click", role: "button", name: "Add a number from today" }],
+  done: [{ op: "click", role: "button", name: "Done" }],
+};
+
+/** On Open a letter: put the link in the field and press the button (LETTERS_COPY). */
+export function openLinkSteps(link) {
+  return [
+    { op: "fill", role: "textbox", name: "Letter link", text: link },
+    { op: "click", role: "button", name: "Open the letter" },
+  ];
+}
+
 // --- Keyboard steps -------------------------------------------------------------------
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -414,6 +493,8 @@ export async function runStepsByKeyboard(page, steps) {
 
 const SEAL_PATH = "/seal";
 const LETTERS_PATH = "/letters";
+const OPEN_PATH = "/open";
+const HOW_PATH = "/how-it-is-sealed";
 
 const KEY_FIELD = '[name="backup-key"]';
 
@@ -434,6 +515,19 @@ export async function waitForFigures(page, timeout = FIGURES_WAIT_MS) {
   }
 }
 
+/** Picks blue wax on Seal, where red is picked at the start: a click, or Tab and the arrow key. */
+export async function pickBlueWax(page, input) {
+  const blue = page.getByRole("radio", { name: BLUE_WAX_LABEL, exact: true });
+  if (input === "keyboard") {
+    // Tab stops only at the picked radio of a group. The arrow key goes to the next one.
+    await tabTo(page, page.locator('[role="radiogroup"]').filter({ has: blue }).first(), "the wax colours");
+    await page.keyboard.press("ArrowRight");
+  } else {
+    await blue.check({ timeout: SCREEN_ACTION_MS });
+  }
+  if (!(await blue.isChecked())) throw new Error("blue wax is not picked");
+}
+
 /** One run's helpers: screenshots, failures, steps by mouse or keyboard. */
 function runContext(run, opts, results) {
   let count = 0;
@@ -444,6 +538,7 @@ function runContext(run, opts, results) {
     run_,
     async shoot(page, part, screen, { figures = false } = {}) {
       count += 1;
+      await waitForWax(page, screen);
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
       const shot = shotPath(opts.out, run.id, part, count, screen);
       mkdirSync(dirname(shot), { recursive: true });
@@ -468,7 +563,11 @@ function runContext(run, opts, results) {
   };
 }
 
-export async function newContext(browser, run, { prf }) {
+/**
+ * A browser context for one run, with a virtual authenticator on its page. Without `verified`
+ * the device refuses every prompt, as when the writer closes it.
+ */
+export async function newContext(browser, run, { prf, verified = true }) {
   const context = await browser.newContext({
     viewport: { width: run.width, height: run.height },
     reducedMotion: run.reducedMotion ? "reduce" : "no-preference",
@@ -485,7 +584,7 @@ export async function newContext(browser, run, { prf }) {
   const cdp = await context.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
   await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: prf, automaticPresenceSimulation: true },
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: verified, hasPrf: prf, automaticPresenceSimulation: true },
   });
   return { context, page };
 }
@@ -500,28 +599,61 @@ async function firstScreen(page) {
 async function waitForScreen(page, wanted, timeout = SCREEN_CHANGE_MS) {
   const end = Date.now() + timeout;
   for (;;) {
-    const r = await readScreen(page);
+    const r = await readShownScreen(page);
     if (wanted.includes(r.screen)) return r.screen;
     if (Date.now() > end) throw new Error(`data-screen is ${r.screen ?? "none"} after ${timeout / 1000} s, want ${wanted.join(" or ")}`);
     await sleep(SCREEN_POLL_MS);
   }
 }
 
+/** Questions, Numbers and back: shoots Numbers once its official figures have loaded or failed. */
+async function visitNumbers(page, rc, part) {
+  await rc.run_(page, NUMBERS_STEPS.open);
+  await waitForScreen(page, ["numbers"]);
+  await page.getByText(NUMBERS_LOADING_TEXT).first().waitFor({ state: "hidden", timeout: FIGURES_WAIT_MS });
+  await rc.shoot(page, part, "numbers");
+  await rc.run_(page, NUMBERS_STEPS.done);
+  await waitForScreen(page, ["questions"]);
+}
+
+const SEALED_WAX = '[data-wax="sealed"]';
+
 /**
  * walkScreens with a screenshot on every screen and the run's input. `beforeShot(screen)` runs
- * before each one. A Reveal with figures is shot only when its figures have loaded.
+ * before each one. A Reveal with figures is shot only when its figures have loaded. With
+ * `numbers` the walk visits Numbers from Questions; with `blueWax` it picks blue wax on Seal.
+ * The letter just sealed is still on data-screen "seal", and is shot as "seal-stored".
  */
-async function walkAndShoot(page, rc, part, walk, options = {}) {
+export async function walkAndShoot(page, rc, part, walk, options = {}) {
   const seen = new Map();
+  let storedShot = false;
+  const shoot = async (name) => {
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    await rc.shoot(page, part, n === 1 ? name : `${name} ${n}`, { figures: options.figures });
+    return n;
+  };
   return walkScreens(page, walk, {
     ...options,
-    run: rc.run_,
+    read: readShownScreen,
+    wait: (p, sign) => waitForScreenChange(p, sign, SCREEN_CHANGE_MS, readShownScreen),
+    // The wax can seal between the shot and the steps. "Continue" then waits for the next
+    // reading, so the walk never leaves a sealed letter without its shot.
+    run: (p, steps) => rc.run_(p, steps.filter((step) => step.when !== SEALED_WAX || storedShot)),
     onScreen: async (screen) => {
-      const n = (seen.get(screen) ?? 0) + 1;
-      seen.set(screen, n);
       if (screen === "reveal" && options.figures) await waitForFigures(page);
       await options.beforeShot?.(screen);
-      await rc.shoot(page, part, n === 1 ? screen : `${screen} ${n}`, { figures: options.figures });
+      if (screen === "seal" && (await visible(page.locator(SEALED_WAX).first()))) {
+        await shoot("seal-stored");
+        storedShot = true;
+        return;
+      }
+      const n = await shoot(screen);
+      if (screen === "questions" && n === 1 && options.numbers) await visitNumbers(page, rc, part);
+      if (screen === "seal" && n === 1 && options.blueWax) {
+        await pickBlueWax(page, rc.run.input);
+        await shoot("seal-blue");
+      }
     },
   });
 }
@@ -549,11 +681,11 @@ async function shelf(page, rc, part, want) {
   if (ids.size !== want) throw new Error(`Your letters shows ${ids.size} letter(s), want ${want}`);
 }
 
-async function sealOne(page, rc, part, walk) {
+async function sealOne(page, rc, part, walk, options) {
   await rc.ownClient(page);
   await page.goto(`${rc.base}${SEAL_PATH}`, { waitUntil: "load" });
   if (!(await firstScreen(page))) throw new Error(`${SEAL_PATH} shows no [data-screen] root`);
-  const r = await walkAndShoot(page, rc, part, walk);
+  const r = await walkAndShoot(page, rc, part, walk, options);
   if (r.ended !== "sealed") throw new Error(`sealing ended on ${r.ended}, want sealed (${r.trail.join(" > ")})`);
 }
 
@@ -568,14 +700,14 @@ async function passkeyWalk(browser, rc) {
     const choices = { passkey: true, backup: false, existingPasskey: false };
     let ok = false;
     await guarded(rc, "first letter", page, async () => {
-      await sealOne(page, rc, "first letter", { ...choices, letterName: "Product walk, first", letter: "The first letter of the product walk." });
+      await sealOne(page, rc, "first letter", { ...choices, letterName: "Product walk, first", letter: "The first letter of the product walk." }, { numbers: true });
       await rc.run_(page, [{ op: "click", role: "link", name: "Done" }]);
       await shelf(page, rc, "first letter", 1);
       ok = true;
     });
     if (!ok) return;
     await guarded(rc, "second letter", page, async () => {
-      await sealOne(page, rc, "second letter", { ...choices, existingPasskey: true, letterName: "Product walk, second", letter: "The second letter, with the same passkey." });
+      await sealOne(page, rc, "second letter", { ...choices, existingPasskey: true, letterName: "Product walk, second", letter: "The second letter, with the same passkey." }, { blueWax: true });
       await page.goto(`${rc.base}${LETTERS_PATH}`, { waitUntil: "load" });
       await shelf(page, rc, "second letter", 2);
     });
@@ -712,6 +844,60 @@ async function backupOnlyWalk(browser, rc) {
   }
 }
 
+async function pagesWalk(browser, rc, opts) {
+  const { context, page } = await newContext(browser, rc.run, { prf: true });
+  try {
+    await guarded(rc, "how it is sealed", page, async () => {
+      await page.goto(`${rc.base}${HOW_PATH}`, { waitUntil: "load" });
+      await firstScreen(page);
+      await waitForScreen(page, ["how"]);
+      await rc.shoot(page, "how it is sealed", "how");
+    });
+    await guarded(rc, "letter not found", page, async () => {
+      await rc.ownClient(page);
+      await page.goto(`${rc.base}/l/${unknownLetterId()}`, { waitUntil: "load" });
+      await waitForScreen(page, ["not-found"]);
+      // A letter that did not load has the same data-screen, so the heading decides.
+      await rc.run_(page, [{ op: "expectText", text: NOT_FOUND_HEADING }]);
+      await rc.shoot(page, "letter not found", "not-found");
+    });
+    await guarded(rc, "open a letter", page, async () => {
+      const seeded = await writeQaLetters({ databaseUrl: opts.databaseUrl });
+      const letter = seeded.letters.find((l) => l.fixture === "still-sealed");
+      await rc.ownClient(page);
+      await page.goto(`${rc.base}${OPEN_PATH}`, { waitUntil: "load" });
+      await firstScreen(page);
+      await waitForScreen(page, ["open"]);
+      await rc.shoot(page, "open a letter", "open");
+      await rc.run_(page, openLinkSteps(`${rc.base}${letter.link}`));
+      await page.waitForURL(`${rc.base}${letter.link}`, { timeout: SCREEN_ACTION_MS });
+      await waitForScreen(page, ["waiting"]);
+      await rc.run_(page, screenSteps("waiting"));
+      await rc.shoot(page, "open a letter", "waiting");
+    });
+  } finally {
+    await context.close();
+  }
+  // Its own context: this device refuses every prompt.
+  const refused = await newContext(browser, rc.run, { prf: true, verified: false });
+  try {
+    await guarded(rc, "cancelled prompt", refused.page, async () => {
+      const p = refused.page;
+      await rc.ownClient(p);
+      await p.goto(`${rc.base}${SEAL_PATH}`, { waitUntil: "load" });
+      if (!(await firstScreen(p))) throw new Error(`${SEAL_PATH} shows no [data-screen] root`);
+      const walk = { passkey: true, backup: true, existingPasskey: false, letterName: "Product walk, cancelled", letter: "A letter whose passkey prompt is refused." };
+      const r = await walkScreens(p, walk, { until: ["failed", "confirm", "sealed"], run: rc.run_ });
+      if (r.ended !== "failed") throw new Error(`a refused prompt ended on ${r.ended}, want failed (${r.trail.join(" > ")})`);
+      const cause = await p.locator("[data-live-failure]").first().getAttribute("data-live-failure", { timeout: SCREEN_ACTION_MS });
+      if (cause !== "cancelled") throw new Error(`Nothing was sealed names ${cause}, want cancelled`);
+      await rc.shoot(p, "cancelled prompt", "cancelled");
+    });
+  } finally {
+    await refused.context.close();
+  }
+}
+
 // --- Setup: database, build, server -------------------------------------------------------
 
 function freePort() {
@@ -802,7 +988,7 @@ function stopServer(server) {
 }
 
 function printUsage() {
-  console.log("Usage: node tools/qa/product-walk.mjs [--out product-walk-shots] [--skip-build] [--walks passkey,formats,backup-only] [--chromium <path>]");
+  console.log(`Usage: node tools/qa/product-walk.mjs [--out product-walk-shots] [--skip-build] [--walks ${WALKS.map((w) => w.key).join(",")}] [--chromium <path>]`);
 }
 
 async function main(env = process.env) {
@@ -872,7 +1058,8 @@ async function main(env = process.env) {
       try {
         if (run.walk === "passkey") await passkeyWalk(browser, rc);
         else if (run.walk === "formats") await formatsWalk(browser, rc, opts);
-        else await backupOnlyWalk(browser, rc);
+        else if (run.walk === "backup-only") await backupOnlyWalk(browser, rc);
+        else await pagesWalk(browser, rc, opts);
       } catch (error) {
         rc.fail(run.walk, null, `the run stopped: ${firstLine(error)}`);
       }
