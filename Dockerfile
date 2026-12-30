@@ -4,10 +4,10 @@
 # Multi-stage build: install deps, build the standalone output, then run it
 # from a minimal non-root image. See .kiro/steering/tech.md and deploy.md.
 
-# Pinned base image: node:22.24.0-alpine, the Node version in .nvmrc.
+# Pinned base image: node:26.15.1-alpine, the Node version in .nvmrc.
 # Pinned by the multi-arch index digest, never :latest; Dependabot proposes
 # bumps. Keep the tag and .nvmrc in step (src/lib/dockerfile.test.ts checks).
-FROM node:22.24.0-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 
 # --- deps: install exactly what package-lock.json resolves -------------------
 FROM base AS deps
