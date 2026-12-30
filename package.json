@@ -27,7 +27,7 @@
     "@e965/xlsx": "0.20.3",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
-    "postgres": "4.3.0",
+    "postgres": "4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
