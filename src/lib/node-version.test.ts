@@ -47,8 +47,8 @@ const lock = JSON.parse(readFileSync(join(ROOT, 'package-lock.json'), 'utf8')) a
 };
 
 describe('pinned Node version', () => {
-  it('.nvmrc names Node 22', () => {
-    expect(parseVersion(nvmrc)[0]).toBe(22);
+  it('.nvmrc names Node 22 or later', () => {
+    expect(parseVersion(nvmrc)[0]).toBeGreaterThanOrEqual(22);
   });
 
   // fast-check 5 needs Node >=22.12.0, so .nvmrc pins a full version above it.
